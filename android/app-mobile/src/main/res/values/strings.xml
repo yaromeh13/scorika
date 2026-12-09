@@ -289,4 +289,5 @@
     <string name="remote_notification_title">Remote playback</string>
     <string name="remote_notification_disconnect">Disconnect</string>
     <string name="settings_search_auto_pagination">Auto pagination</string>
+    <string name="instrument_cpiano">CPiano instrument</string>
 </resources>
