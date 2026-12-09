@@ -215,8 +215,103 @@
 ?>
 <html xmlns="http://www.w3.org/1999/xhtml" >
 <head>
-	<meta http-equiv="content-type" content="text/html; charset=utf-8" />
-	<meta charset="utf-8">
+<meta http-equiv="content-type" content="text/html; charset=utf-8" />
+<meta charset="utf-8">
+<style type="text/css">
+/* =========================================================
+   BASE CSS — 2013–2015 safe (no vars, no vh-only, no modern APIs)
+   Modern polish lives in /tv.css (loaded only when flex/grid/… ok)
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   0. MINIMAL RESET (prerequisite for layout)
+   box-sizing: IE8+, Chrome 10+, Safari 5.1+ — safe for 2013 TVs
+   --------------------------------------------------------- */
+*,
+*::before,
+*::after {
+    -webkit-box-sizing: border-box;
+    -moz-box-sizing: border-box;
+    box-sizing: border-box;
+}
+
+/* ---------------------------------------------------------
+   1. HTML / BODY — solid base (works without tv.css)
+   height:100% chain for full-screen TV shells (avoid vh alone)
+   --------------------------------------------------------- */
+html, body {
+    display: block;
+    background-color: #1c1b21 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
+}
+
+body {
+    cursor: default;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 16px;
+    font-weight: normal;
+    line-height: 1.5;
+    color: #ffffff;
+}
+
+a {
+    color: #ffffff;
+    text-decoration: none;
+}
+
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6 {
+    margin-top: 0;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    line-height: 1.2;
+}
+/* Initial App Splash */
+#app-splash {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #1c1b21;
+    z-index: 999999;
+    text-align: center;
+    -webkit-transition: opacity 0.7s ease, visibility 0s linear 0.7s;
+    transition: opacity 0.7s ease, visibility 0s linear 0.7s;
+}
+
+#app-splash img {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 260px;
+    height: auto;
+    margin-left: -130px;
+    margin-top: -90px;
+}
+#app-splash svg {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 260px;
+    height: auto;
+    margin-left: -130px;
+    margin-top: -90px;
+}
+#app-splash svg {
+    color: #ffffff;
+    fill: currentColor;
+}
+
+#app-splash.splash-hide {
+    opacity: 0;
+    visibility: hidden;
+}
+</style>
 	<meta id="viewport" name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, minimum-scale=1, maximum-scale=1">
     <meta name="theme-color" content="#070707"/>
     <meta name="cleartype" content="on">
@@ -224,7 +319,6 @@
     <meta name="cdn-site-verification" content="QPGJ6m9CCdnJiS"/>
 	<title>Hamrah Music</title>
 	<link href="/base.css" rel="stylesheet" type="text/css" />
-	<link href="/main.css" rel="stylesheet" type="text/css" />
     <link href="/fonts.css" rel="stylesheet" type="text/css" />
     <script src="/js/telegram-web-app.js?v=8.0"></script>
 	<!-- Telegram.js -->	
@@ -233,8 +327,103 @@
 	
 	<!-- <script src="https://cdn.jsdelivr.net/npm/vexflow@5.0.0-beta.0/build/cjs/vexflow.js"></script> -->
     <script src="/js/vexflow.js"></script>
+    <script type="text/javascript">
+    (function () {
+        function getByClass(className) {
+            var elements = document.getElementsByTagName("*");
+            var i, el, classes;
     
-	
+            for (i = 0; i < elements.length; i++) {
+                el = elements[i];
+                classes = " " + el.className + " ";
+    
+                if (classes.indexOf(" " + className + " ") !== -1) {
+                    return el;
+                }
+            }
+    
+            return null;
+        }
+    
+        function getStyle(el, name) {
+            var style;
+    
+            if (window.getComputedStyle) {
+                style = window.getComputedStyle(el, null);
+                if (style) return style[name];
+            }
+    
+            style = el.currentStyle || el.style;
+            return style ? style[name] : "unknown";
+        }
+    
+    })();
+    
+    /* JSON helper — native when present; ES3 fallback for Maple (no JSON global) */
+    (function (g) {
+        function quoteStr(s) {
+            return '"' + String(s)
+                .replace(/\\/g, '\\\\')
+                .replace(/"/g, '\\"')
+                .replace(/\r/g, '\\r')
+                .replace(/\n/g, '\\n')
+                .replace(/\t/g, '\\t')
+                + '"';
+        }
+    
+        function stringifyJSON(value) {
+            var i, k, out, t;
+            if (typeof JSON !== 'undefined' && typeof JSON.stringify === 'function') {
+                try { return JSON.stringify(value); } catch (e0) {}
+            }
+            if (value === null) { return 'null'; }
+            t = typeof value;
+            if (t === 'number') { return isFinite(value) ? String(value) : 'null'; }
+            if (t === 'boolean') { return value ? 'true' : 'false'; }
+            if (t === 'string') { return quoteStr(value); }
+            if (t === 'object') {
+                if (Object.prototype.toString.call(value) === '[object Array]') {
+                    out = [];
+                    for (i = 0; i < value.length; i++) {
+                        out.push(stringifyJSON(value[i]) || 'null');
+                    }
+                    return '[' + out.join(',') + ']';
+                }
+                out = [];
+                for (k in value) {
+                    if (Object.prototype.hasOwnProperty.call(value, k) &&
+                        typeof value[k] !== 'undefined' &&
+                        typeof value[k] !== 'function') {
+                        out.push(quoteStr(k) + ':' + stringifyJSON(value[k]));
+                    }
+                }
+                return '{' + out.join(',') + '}';
+            }
+            return undefined;
+        }
+    
+        function parseJSON(text) {
+            var s;
+            if (text == null || text === '') { return null; }
+            if (typeof JSON !== 'undefined' && typeof JSON.parse === 'function') {
+                return JSON.parse(text);
+            }
+            s = String(text);
+            /* Crockford-style sanity check then Function (trusted API body only) */
+            if (/^[\],:{}\s]*$/.test(
+                s.replace(/\\(?:["\\\/bfnrt]|u[0-9a-fA-F]{4})/g, '@')
+                 .replace(/"[^"\\\n\r]*"|true|false|null|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?/g, ']')
+                 .replace(/(?:^|:|,)(?:\s*\[)+/g, '')
+            )) {
+                return (new Function('return (' + s + ');'))();
+            }
+            throw new Error('parseJSON: invalid JSON');
+        }
+    
+        g.parseJSON = parseJSON;
+        g.stringifyJSON = stringifyJSON;
+    })(typeof window !== 'undefined' ? window : this);
+</script>
 <style>	
     .margin-top-15{
         margin-top: 15px;
@@ -1578,7 +1767,23 @@
 </style>
 </head>
 <body>
-<main class="ln">
+<script>
+//document.body.style.margin = "0";
+//document.body.style.padding = "0";
+/* SVG capability — progressive enhancement for modern browsers */
+window.HA_SVG = (function () {
+    try {
+        return !!(document.createElementNS &&
+            document.createElementNS("http://www.w3.org/2000/svg", "svg").createSVGRect);
+    } catch (e) {
+        return false;
+    }
+})();
+</script>
+<div id="app-splash">
+    <img src="/image/hamrah_music_white_red.png" alt="Hamrah Music">
+</div>
+<div class="ln">
     <div class="ln-app">
             <nav class="nav-top">
         <div class="nav-top-cnt">
@@ -2055,9 +2260,598 @@
         </div>
  
         </div>
-</main>
+</div>
 <script>
+window.HM_MODERN_CSS_READY = false;
+window.HM_APP_READY = false;
+window.HM_SPLASH_REMOVED = false;
+
+var ASPLASH = document.getElementById("app-splash");
+var svg_logo = '<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="1260px" height="435px" version="1.1" style="shape-rendering:geometricPrecision; text-rendering:geometricPrecision; image-rendering:optimizeQuality; fill-rule:evenodd; clip-rule:evenodd" viewBox="0 0 1260 435" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><style type="text/css"><![CDATA[ .fil0 {fill:white} .fil1 {fill:red;fill-rule:nonzero}]]></style></defs><g id="Hamrah_x0020_Music"><metadata id="CorelCorpID_0Corel-Layer"/><path id="Hamrah_x0020_Logo" class="fil0" d="M127.17 0.22l127.28 127.28 825.53 0 180.13 180 -127.28 127.28 -127.28 -127.28 -825.57 0 -180.09 -180 127.28 -127.28zm215.13 277.78l-31.29 0 0 -55 -42.41 0 0 55 -31.29 0 0 -124.19 31.29 0 0 45.44 42.41 0 0 -45.44 31.29 0 0 124.19zm680.39 0l-31.29 0 0 -55 -42.41 0 0 55 -31.29 0 0 -124.19 31.29 0 0 45.44 42.41 0 0 -45.44 31.29 0 0 124.19zm-589.48 -30.42l0 -24.4c-6.1,0.64 -11.06,1.17 -14.82,1.63 -3.79,0.42 -7.48,1.31 -11.13,2.65 -3.16,1.1 -5.6,2.8 -7.38,5.03 -1.73,2.27 -2.62,5.28 -2.62,9.03 0,5.49 1.45,9.25 4.36,11.3 2.94,2.06 7.23,3.08 12.94,3.08 3.15,0 6.38,-0.74 9.68,-2.19 3.29,-1.45 6.27,-3.51 8.97,-6.13zm0 18.06c-2.49,2.09 -4.72,3.97 -6.67,5.64 -1.98,1.62 -4.61,3.29 -7.94,4.95 -3.23,1.6 -6.38,2.84 -9.46,3.69 -3.05,0.85 -7.34,1.27 -12.87,1.27 -10.28,0 -18.83,-3.47 -25.6,-10.41 -6.8,-6.94 -10.2,-15.65 -10.2,-26.21 0,-8.68 1.73,-15.69 5.17,-21 3.44,-5.35 8.4,-9.6 14.89,-12.72 6.56,-3.18 14.39,-5.41 23.5,-6.65 9.11,-1.24 18.9,-2.2 29.39,-2.91l0 -0.64c0,-6.41 -2.38,-10.87 -7.09,-13.31 -4.72,-2.45 -11.81,-3.69 -21.23,-3.69 -4.3,0 -9.29,0.78 -15,2.34 -5.71,1.56 -11.31,3.54 -16.77,5.95l-3.08 0 0 -28.19c3.61,-1.03 9.39,-2.27 17.44,-3.68 8.01,-1.42 16.13,-2.13 24.28,-2.13 20.07,0 34.67,3.33 43.85,10.02 9.18,6.7 13.75,16.9 13.75,30.64l0 79.4 -36.36 0 0 -12.36zm202.62 12.36l0 -58.15c0,-5.74 -0.11,-10.59 -0.32,-14.52 -0.22,-3.93 -0.82,-7.16 -1.88,-9.63 -1.03,-2.48 -2.66,-4.32 -4.86,-5.46 -2.19,-1.13 -5.24,-1.7 -9.21,-1.7 -2.8,0 -5.53,0.6 -8.26,1.81 -2.7,1.2 -5.67,2.94 -8.87,5.13l0 82.52 -36.37 0 0 -58.15c0,-5.67 -0.1,-10.48 -0.35,-14.45 -0.25,-4 -0.89,-7.23 -1.95,-9.7 -1.03,-2.48 -2.66,-4.32 -4.86,-5.46 -2.16,-1.13 -5.21,-1.7 -9.11,-1.7 -3.01,0 -5.92,0.71 -8.75,2.09 -2.87,1.38 -5.64,2.98 -8.37,4.85l0 82.52 -36.37 0 0 -116.45 36.37 0 0 12.9c5.96,-5.07 11.56,-9 16.8,-11.83 5.29,-2.84 11.21,-4.25 17.77,-4.25 7.12,0 13.39,1.7 18.78,5.06 5.43,3.4 9.54,8.47 12.37,15.16 6.99,-6.52 13.58,-11.51 19.78,-14.98 6.17,-3.51 12.48,-5.24 18.83,-5.24 5.42,0 10.24,0.85 14.53,2.58 4.29,1.74 7.94,4.32 10.92,7.79 3.26,3.72 5.67,8.15 7.3,13.32 1.63,5.14 2.45,11.87 2.45,20.15l0 75.79 -36.37 0zm141.79 -82.02l-3.01 0c-1.38,-0.5 -3.41,-0.89 -6.06,-1.13 -2.63,-0.25 -5.57,-0.36 -8.76,-0.36 -3.83,0 -7.83,0.57 -12.02,1.67 -4.22,1.09 -8.29,2.4 -12.26,3.93l0 77.91 -36.37 0 0 -116.45 36.37 0 0 16.69c1.66,-1.53 3.97,-3.44 6.95,-5.74 2.94,-2.34 5.63,-4.18 8.04,-5.56 2.66,-1.6 5.74,-2.94 9.25,-4.11 3.51,-1.13 6.81,-1.7 9.96,-1.7 1.18,0 2.49,0.03 3.94,0.11 1.45,0.07 2.8,0.17 3.97,0.31l0 34.43zm77.99 51.6l0 -24.4c-6.1,0.64 -11.06,1.17 -14.82,1.63 -3.79,0.42 -7.48,1.31 -11.13,2.65 -3.16,1.1 -5.6,2.8 -7.37,5.03 -1.74,2.27 -2.63,5.28 -2.63,9.03 0,5.49 1.46,9.25 4.36,11.3 2.95,2.06 7.23,3.08 12.94,3.08 3.16,0 6.38,-0.74 9.68,-2.19 3.3,-1.45 6.27,-3.51 8.97,-6.13zm0 18.06c-2.48,2.09 -4.72,3.97 -6.67,5.64 -1.98,1.62 -4.61,3.29 -7.94,4.95 -3.22,1.6 -6.38,2.84 -9.46,3.69 -3.05,0.85 -7.34,1.27 -12.87,1.27 -10.28,0 -18.82,-3.47 -25.59,-10.41 -6.81,-6.94 -10.21,-15.65 -10.21,-26.21 0,-8.68 1.73,-15.69 5.17,-21 3.44,-5.35 8.4,-9.6 14.89,-12.72 6.56,-3.18 14.39,-5.41 23.5,-6.65 9.11,-1.24 18.9,-2.2 29.39,-2.91l0 -0.64c0,-6.41 -2.38,-10.87 -7.09,-13.31 -4.72,-2.45 -11.8,-3.69 -21.23,-3.69 -4.29,0 -9.29,0.78 -15,2.34 -5.71,1.56 -11.31,3.54 -16.77,5.95l-3.08 0 0 -28.19c3.62,-1.03 9.39,-2.27 17.44,-3.68 8.01,-1.42 16.13,-2.13 24.28,-2.13 20.07,0 34.67,3.33 43.85,10.02 9.18,6.7 13.76,16.9 13.76,30.64l0 79.4 -36.37 0 0 -12.36z"/><path id="Music" class="fil1" d="M523.69 417.25l-21.24 0 0 -56.23 -15.44 36.28 -14.5 0 -15.44 -36.28 0 56.23 -20.07 0 0 -84.82 24.56 0 18.8 41.87 18.73 -41.87 24.6 0 0 84.82zm51.84 1.75c-11.4,0 -20.17,-2.76 -26.31,-8.26 -6.13,-5.51 -9.2,-13.56 -9.2,-24.15l0 -54.16 21.35 0 0 52.87c0,5.89 1.11,10.27 3.33,13.17 2.21,2.87 5.81,4.31 10.83,4.31 4.88,0 8.45,-1.38 10.75,-4.16 2.29,-2.76 3.44,-7.21 3.44,-13.32l0 -52.87 21.35 0 0 54.1c0,10.44 -2.99,18.47 -8.98,24.07 -5.97,5.6 -14.84,8.4 -26.56,8.4zm78.08 -0.23c-6.47,0 -12.17,-0.63 -17.09,-1.89 -4.92,-1.24 -9.47,-2.8 -13.69,-4.67l0 -20.16 1.93 0c4.26,3.6 8.92,6.36 14.04,8.3 5.11,1.93 10.07,2.9 14.89,2.9 1.21,0 2.8,-0.14 4.79,-0.39 2,-0.27 3.59,-0.68 4.8,-1.26 1.48,-0.65 2.74,-1.54 3.75,-2.69 1.03,-1.16 1.54,-2.68 1.54,-4.57 0,-2.12 -0.84,-3.85 -2.51,-5.19 -1.65,-1.32 -3.66,-2.29 -5.97,-2.9 -2.88,-0.75 -5.95,-1.47 -9.24,-2.15 -3.28,-0.68 -6.34,-1.52 -9.17,-2.51 -6.58,-2.32 -11.26,-5.43 -14.12,-9.33 -2.84,-3.91 -4.26,-8.81 -4.26,-14.7 0,-7.94 3.36,-14.36 10.07,-19.27 6.73,-4.92 15.11,-7.37 25.16,-7.37 5.06,0 10.08,0.5 15.07,1.53 4.98,1.03 9.45,2.41 13.4,4.16l0 19.39 -1.87 0c-3.15,-2.68 -6.98,-4.94 -11.51,-6.79 -4.53,-1.84 -9.17,-2.78 -13.96,-2.78 -1.85,0 -3.52,0.14 -5,0.39 -1.47,0.27 -3.03,0.78 -4.66,1.54 -1.32,0.58 -2.47,1.48 -3.42,2.66 -0.98,1.19 -1.46,2.51 -1.46,3.99 0,2.16 0.76,3.87 2.29,5.15 1.54,1.26 4.51,2.41 8.91,3.44 2.84,0.64 5.58,1.27 8.22,1.87 2.63,0.62 5.45,1.44 8.44,2.51 5.87,2.12 10.25,4.97 13.11,8.57 2.86,3.58 4.29,8.32 4.29,14.2 0,8.44 -3.3,15.2 -9.93,20.34 -6.61,5.11 -15.56,7.68 -26.84,7.68zm90.01 -1.52l-45.85 0 0 -14.82 12.25 0 0 -55.18 -12.25 0 0 -14.82 45.85 0 0 14.82 -12.25 0 0 55.18 12.25 0 0 14.82zm50.64 1.63c-12.72,0 -22.81,-3.85 -30.28,-11.55 -7.48,-7.7 -11.22,-18.51 -11.22,-32.47 0,-13.46 3.75,-24.17 11.24,-32.18 7.51,-7.99 17.6,-12 30.31,-12 3.37,0 6.42,0.2 9.11,0.57 2.7,0.38 5.26,0.91 7.73,1.59 1.95,0.58 4.05,1.36 6.32,2.35 2.28,0.98 4.13,1.83 5.53,2.55l0 20.24 -2.16 0c-1.03,-0.91 -2.32,-1.98 -3.87,-3.25 -1.58,-1.26 -3.33,-2.5 -5.31,-3.71 -1.96,-1.2 -4.14,-2.23 -6.51,-3.09 -2.38,-0.84 -4.87,-1.26 -7.45,-1.26 -3.07,0 -5.89,0.48 -8.46,1.45 -2.55,0.96 -5,2.65 -7.31,5.02 -2.12,2.16 -3.87,5.1 -5.21,8.77 -1.34,3.68 -2.02,8.01 -2.02,13.01 0,5.27 0.7,9.7 2.1,13.28 1.42,3.58 3.24,6.47 5.54,8.67 2.19,2.12 4.65,3.66 7.37,4.61 2.7,0.95 5.42,1.42 8.1,1.42 2.83,0 5.49,-0.47 8.04,-1.38 2.54,-0.91 4.7,-1.95 6.43,-3.07 1.91,-1.15 3.58,-2.34 5.02,-3.54 1.44,-1.21 2.7,-2.28 3.75,-3.21l1.95 0 0 19.91c-1.56,0.72 -3.37,1.54 -5.41,2.47 -2.04,0.93 -4.16,1.71 -6.32,2.35 -2.66,0.8 -5.13,1.4 -7.45,1.83 -2.31,0.41 -5.5,0.62 -9.56,0.62z"/></g></svg>';
+
+if (HA_SVG && ASPLASH && svg_logo) {ASPLASH.innerHTML = svg_logo;}
+
+window.HM_RemoveSplash = function () {
+    if (window.HM_SPLASH_REMOVED || !window.HM_APP_READY) {
+        return;
+    }
+
+    var splash = document.getElementById("app-splash");
+
+    if (!splash) {
+        window.HM_SPLASH_REMOVED = true;
+        return;
+    }
+
+    window.HM_SPLASH_REMOVED = true;
+
+    if (window.HM_MODERN_CSS_READY) {
+        splash.className += " splash-hide";
+
+        window.setTimeout(function () {
+            if (splash.parentNode) {
+                splash.parentNode.removeChild(splash);
+            }
+        }, 750);
+    } else {
+        if (splash.parentNode) {
+            splash.parentNode.removeChild(splash);
+        }
+    }
+};
+
+(function () {
+    // ADD Modern CSS
+    var test = document.createElement("div");
+    var style = test.style;
+
+    var supportsFlex =
+        typeof style.flex !== "undefined" ||
+        typeof style.webkitFlex !== "undefined";
+
+    var supportsGrid =
+        typeof style.grid !== "undefined" ||
+        typeof style.webkitGrid !== "undefined";
+
+    var supportsTransition =
+        typeof style.transition !== "undefined" ||
+        typeof style.webkitTransition !== "undefined";
+
+    var supportsTransform =
+        typeof style.transform !== "undefined" ||
+        typeof style.webkitTransform !== "undefined";
+
+    var supportsFilter =
+        typeof style.filter !== "undefined" ||
+        typeof style.webkitFilter !== "undefined";
+
+    if (
+        supportsFlex &&
+        supportsGrid &&
+        supportsTransition &&
+        supportsTransform &&
+        supportsFilter
+    ) {
+        var css = document.createElement("link");
+        css.rel = "stylesheet";
+        css.type = "text/css";
+        css.href = "/main.css?1.0";
+
+        css.onload = function () {
+            window.HM_MODERN_CSS_READY = true;
+            window.HM_RemoveSplash();
+        };
+
+        document.getElementsByTagName("head")[0].appendChild(css);
+    }
+})();
+</script>
+<script>
+(function () {
+
+    self._next = self._next || [];
+    var SN = self._next;
+    SN.user = SN.user || [];
+    SN.user.fv = SN.user.fv || [];
+
+    /* API Helper: Checks the primary server via Ping first; if it fails, falls back to the Web TV API. */
+    SN.apiBase = "";
+    SN.apiMode = "checking";
+    SN.loginEnabled = true;
+    SN.apiReady = false;
+    SN.thumbBase = "https://hamrahang.ir/thumb/";
+    SN.cdnBase = "https://cdn.hamrahang.ir";
+    SN.cdnMp3 = "https://cdn.hamrahang.ir/mp3/";
+    SN.apiReadyCallbacks = [];
+
+    SN.onAPIReady = function (callback) {
+        if (SN.apiReady) { callback(); }
+        else { SN.apiReadyCallbacks.push(callback); }
+    };
+
+    SN.initAPI = function () {
+        var mainPing = "https://hamrahang.ir/app/ping";
+        var mainBase = "https://hamrahang.ir/";
+    
+        var pageProtocol = location.protocol === "https:"
+            ? "https:"
+            : "http:";
+    
+        var isTvHost = location.hostname.toLowerCase() === "tv.hamrahang.ir";
+    
+        var fallbackBase = pageProtocol + "//tv.hamrahang.ir/tv-api.php/";
+    
+        var finished = false;
+        var xhr = new XMLHttpRequest();
+        var timer = null;
+    
+        function finish(useMain) {
+            if (finished) { return; }
+            finished = true;
+    
+            if (timer) {
+                clearTimeout(timer);
+            }
+    
+            /*
+             * HTTP + Main Ping success:
+             * Redirect the TV website to HTTPS before starting the SPA.
+             */
+            if (useMain && isTvHost && pageProtocol === "http:") {
+                var secureUrl = "https://tv.hamrahang.ir" +
+                    (location.pathname || "/") +
+                    (location.search || "") +
+                    (location.hash || "");
+    
+                try {
+                    location.replace(secureUrl);
+                    return;
+                } catch (e) {
+                    log("HTTPS redirect failed:", e);
+                }
+            }
+    
+            if (useMain) {
+                SN.apiBase = mainBase;
+                SN.apiMode = "main";
+                SN.loginEnabled = true;
+    
+                SN.thumbBase = "https://cdn.hamrahang.ir/thumb/";
+                SN.cdnBase = "https://cdn.hamrahang.ir";
+                SN.cdnMp3 = "https://cdn.hamrahang.ir/mp3/";
+    
+            } else {
+                SN.apiBase = fallbackBase;
+                SN.apiMode = "fallback";
+                SN.loginEnabled = false;
+    
+                SN.thumbBase = pageProtocol + "//cdn.hamrahang.ir/thumb/";
+                SN.cdnBase = pageProtocol + "//cdn.hamrahang.ir";
+                SN.cdnMp3 = pageProtocol + "//cdn.hamrahang.ir/mp3/";
+    
+                try {
+                    if (document.body.className.indexOf("api-fallback") < 0) {
+                        // document.body.className += " api-fallback";
+                    }
+                } catch (e) {}
+            }
+    
+            SN.apiReady = true;
+    
+            log(
+                "API mode:",
+                SN.apiMode,
+                SN.apiBase,
+                "protocol:",
+                pageProtocol,
+                "thumb:",
+                SN.thumbBase
+            );
+    
+            var callbacks = SN.apiReadyCallbacks || [];
+            SN.apiReadyCallbacks = [];
+    
+            for (var i = 0; i < callbacks.length; i++) {
+                try {
+                    callbacks[i]();
+                } catch (e) {
+                    log(e);
+                }
+            }
+        }
+    
+        /*
+         * Local / external host:
+         * Keep the existing local API behavior.
+         */
+        if (!/(^|\.)hamrahang\.ir$/i.test(location.hostname)) {
+            SN.apiBase = "/api/";
+            SN.apiMode = "local";
+            SN.loginEnabled = true;
+    
+            SN.thumbBase = "https://hamrahang.ir/thumb/";
+            SN.cdnBase = "https://cdn.hamrahang.ir";
+            SN.cdnMp3 = "https://cdn.hamrahang.ir/mp3/";
+    
+            SN.apiReady = true;
+    
+            var localCallbacks = SN.apiReadyCallbacks || [];
+            SN.apiReadyCallbacks = [];
+    
+            for (var li = 0; li < localCallbacks.length; li++) {
+                try {
+                    localCallbacks[li]();
+                } catch (e) {
+                    log(e);
+                }
+            }
+    
+            return;
+        }
+    
+        /*
+         * Check the main API first.
+         */
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4 || finished) {
+                return;
+            }
+    
+            if (xhr.status >= 200 && xhr.status < 300) {
+                try {
+                    var ping = parseJSON(xhr.responseText);
+    
+                    if (ping && ping.status === "ok") {
+                        finish(true);
+                        return;
+                    }
+                } catch (e) {}
+            }
+    
+            finish(false);
+        };
+    
+        xhr.onerror = function () {
+            finish(false);
+        };
+    
+        timer = setTimeout(function () {
+            try {
+                xhr.abort();
+            } catch (e) {}
+    
+            finish(false);
+        }, 6000);
+    
+        try {
+            xhr.open("GET", mainPing, true);
+            xhr.send(null);
+        } catch (e) {
+            finish(false);
+        }
+    };
+
+    function gu(td) {
+        if (!SN.apiReady || !SN.loginEnabled) {
+            log("User API unavailable:", SN.apiMode);
+            return;
+        }
+        var xhr = new XMLHttpRequest();
+        xhr.open(
+            "GET",
+            SN.apiBase + "?_qjs=ui&" + td,
+            true
+        );
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4) {return;}
+            if (xhr.status >= 200 && xhr.status < 300) {
+                var jd;
+                try {
+                    jd = parseJSON(xhr.responseText);
+                } catch (e) {
+                    log("Invalid JSON response");
+                    return;
+                }
+                SN.user = jd;
+                log(jd);
+            } else {
+                log("Response status: " + xhr.status);
+            }
+        };
+        xhr.onerror = function (){log("Network error");};
+        xhr.send(null);
+    }
+
+})(); 
+</script>
+<script>
+    // Helpers
+    // Safe Console Logger: Modern + Legacy Browser Support
+    // Safe Logger: Console + Optional TV Debug Panel
+    function log() {
+        var c, fn, args, i;
+        var tvLogger, panelMessage, value;
+    
+        args = [];
+        panelMessage = "";
+    
+        // Collect arguments for console and debug panel
+        for (i = 0; i < arguments.length; i++) {
+            value = arguments[i];
+            args.push(value);
+    
+            try {
+                panelMessage += (i > 0 ? " " : "") + String(value);
+            } catch (e0) {
+                panelMessage += (i > 0 ? " " : "") + "[unprintable]";
+            }
+        }
+    
+        // Console logging (if supported)
+        try {
+            c = window.console;
+    
+            if (c && typeof c.log === "function") {
+                fn = c.log;
+    
+                try {
+                    fn.apply(c, args);
+                } catch (e1) {
+                    for (i = 0; i < args.length; i++) {
+                        try {
+                            fn.call(c, String(args[i]));
+                        } catch (e2) {}
+                    }
+                }
+            }
+        } catch (e3) {}
+    
+        // TV Debug Panel (optional)
+        try {
+            tvLogger = window.tvlog;
+    
+            if (typeof tvLogger === "function") {
+                tvLogger(panelMessage);
+            }
+        } catch (e4) {}
+    }
+    // ID Selector: Modern + Legacy (getElementById is ES3-safe on TVs)
+    function getById(id) {
+        if (!id) { return null; }
+        try {
+            if (document.getElementById) {
+                return document.getElementById(id) || null;
+            }
+        } catch (eId) {}
+        return null;
+    }
+
+    // Class Selector: Modern + Legacy Browser Support
+    function getByClass(className, root) {
+        var ctx, elements, i, cls;
+    
+        if (!className) {
+            return null;
+        }
+    
+        /* Resolve root: ID or DOM Element */
+        ctx = document;
+    
+        if (root) {
+            if (typeof root === "string") {
+                ctx = getById(root);
+            } else if (root.nodeType === 1) {
+                ctx = root;
+            } else {
+                return null;
+            }
+    
+            if (!ctx) {
+                return null;
+            }
+        }
+    
+        /* Legacy: getElementsByClassName */
+        if (ctx.getElementsByClassName) {
+            try {
+                elements = ctx.getElementsByClassName(className);
+                if (elements && elements.length) {
+                    return elements[0];
+                }
+            } catch (eG) {}
+        }
+    
+        /* Fallback: getElementsByTagName */
+        try {
+            elements = ctx.getElementsByTagName("*");
+        } catch (eT) {
+            return null;
+        }
+    
+        for (i = 0; i < elements.length; i++) {
+            cls = elements[i].className;
+    
+            if (typeof cls === "string" &&
+                (" " + cls + " ").indexOf(" " + className + " ") !== -1) {
+                return elements[i];
+            }
+        }
+    
+        return null;
+    }
+
+    // Get All Elements By Class: Modern + Legacy Browser Support
+    function getAllByClass(className, root) {
+        var el, elements, i, cls;
+        var ctx = root || document;
+    
+        if (!className) return [];
+    
+        // Modern: querySelectorAll
+        if (ctx.querySelectorAll) {
+            try {
+                el = ctx.querySelectorAll("." + className);
+                if (el) return el;
+            } catch (e) {}
+        }
+    
+        // Legacy: getElementsByClassName
+        if (ctx.getElementsByClassName) {
+            try {
+                el = ctx.getElementsByClassName(className);
+                if (el) return el;
+            } catch (e) {}
+        }
+    
+        // Fallback: Manual class search
+        elements = ctx.getElementsByTagName("*");
+        el = [];
+    
+        for (i = 0; i < elements.length; i++) {
+            cls = elements[i].className;
+    
+            if (typeof cls === "string" &&
+                (" " + cls + " ").indexOf(" " + className + " ") !== -1) {
+                el.push(elements[i]);
+            }
+        }
+    
+        return el;
+    }
+
+    function getByTag(tagName, root) {
+        var ctx, elements;
+    
+        if (!tagName) {
+            return null;
+        }
+    
+        /* Resolve root: ID or DOM Element */
+        ctx = document;
+    
+        if (root) {
+            if (typeof root === "string") {
+                ctx = getById(root);
+            } else if (root.nodeType === 1 || root.nodeType === 9) {
+                ctx = root;
+            } else {
+                return null;
+            }
+    
+            if (!ctx) {
+                return null;
+            }
+        }
+    
+        /* Legacy: getElementsByTagName */
+        try {
+            elements = ctx.getElementsByTagName(tagName);
+            if (elements && elements.length) {
+                return elements[0];
+            }
+        } catch (e) {}
+    
+        return null;
+    }
+    
+    function getIcon(icon, name) {
+        return window.HA_SVG && typeof icon === "string" ? icon : '<img src="/assets/' + name + '.png">';
+    }
+
+    // Object Assign: Native + Legacy Fallback
+    var assignObject = Object.assign;
+    if (typeof assignObject !== "function") {
+        assignObject = function(target) {
+            if (target == null) {
+                throw new TypeError('Cannot convert undefined or null to object');
+            }
+
+            var to = Object(target);
+
+            for (var i = 1; i < arguments.length; i++) {
+                var source = arguments[i];
+                if (source == null) {continue;}
+
+                for (var key in Object(source)) {
+                    if (Object.prototype.hasOwnProperty.call(source, key)) {
+                        to[key] = source[key];
+                    }
+                }
+            }
+
+            return to;
+        };
+    }
+    
+    // Array Checker: Modern + Legacy Browser Support
+    var isArray = Array.isArray;
+    if (typeof isArray !== "function") {
+        isArray = function(value) {
+            return Object.prototype.toString.call(value) === "[object Array]";
+        };
+    }
+    if (typeof Array.prototype.findIndex !== "function") {
+        Array.prototype.findIndex = function (predicate) {
+            var i, len = this.length >>> 0;
+            for (i = 0; i < len; i++) {
+                if (predicate(this[i], i, this)) { return i; }
+            }
+            return -1;
+        };
+    }
+
+    /* Push array-like into target. Prefer push.apply for real arrays;
+       always loop for NodeList / host objects / failures (Maple-safe). */
+    function pushAll(target, source) {
+        var i, n;
+        if (!target || source == null) { return target; }
+        n = source.length;
+        if (typeof n !== "number") { return target; }
+
+        if (isArray(source) && typeof target.push === "function") {
+            try {
+                if (n > 0) {
+                    target.push.apply(target, source);
+                }
+                return target;
+            } catch (e) {}
+        }
+
+        for (i = 0; i < n; i++) {
+            target.push(source[i]);
+        }
+        return target;
+    }
+
+    // Back / Forward
+    var BTNback = getByClass("back");
+    var BTNforward = getByClass("forward");
+
+    if (BTNback) {
+        BTNback.addEventListener("click", function (ev) {
+            if (ev) {
+                if (ev.preventDefault) { ev.preventDefault(); }
+                if (ev.stopPropagation) { ev.stopPropagation(); }
+            }
+            /* In-app stack only — never window.history.back() (exits TV widget) */
+            var store = (typeof self !== "undefined" && self._next) ? self._next : (window._next || null);
+            if (store && typeof store.goBack === "function") {
+                store.goBack();
+            }
+            return false;
+        }, false);
+    }
+
+    /* No forward control on TV UI */
+    if (BTNforward) {
+        BTNforward.style.display = "none";
+    }
+</script>
+<script>
+// Main Application
 (function(root){
+
+    //var OA = (typeof assignObject === "function") ? assignObject : function (t) { return t; };
     
     root.HMAPI = root.HMAPI || {};
     var HMAPI = root.HMAPI;
@@ -3349,6 +4143,8 @@
     };
     
     HMAPI.SAPREADY = function(deviceInfo){
+        HM_APP_READY = true;
+        HM_RemoveSplash();
         buildAllTops();
         bindSearchTrigger();
         chp();
@@ -3396,6 +4192,7 @@
     }
 
 })(window); 
+
 /*
 function openSearchOverlay() {
     var overlay = document.getElementById('tv-search-overlay');
