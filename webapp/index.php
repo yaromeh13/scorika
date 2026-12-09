@@ -1,21 +1,12 @@
 <?php
 //   exit();
-    include_once 'head_inc.php';//session_destroy();
+    define('S_BOOT', 1); 
+    include_once __DIR__ . '/head_inc.php';//session_destroy();
 	require_once __DIR__ . '/db.php';
 	require_once __DIR__ . '/auth.php';
 	require_once __DIR__ . '/int/s_api.php';
-    $IDHM = 11210700;
-    $Page = '';$QJS = '';$Q1 = '';
-    // request
-    if(isset($_REQUEST['p'])&&$_REQUEST['p']){$Page = strtolower($_REQUEST['p']);} //echo '>Page:'.$Page;
-    if(isset($_REQUEST['_qjs'])&&$_REQUEST['_qjs']){$QJS = $_REQUEST['_qjs'];}   //echo '>QJS:'.$QJS;    
-    if(isset($_REQUEST['q'])&&$_REQUEST['q']){$Q = $_REQUEST['q'];}   //echo 'q'.$Q;
-    if(isset($_REQUEST['q1'])&&$_REQUEST['q1']){$Q1 = $_REQUEST['q1'];}   //echo '>Q1:'.$Q1;
-    if(isset($_REQUEST['q2'])&&$_REQUEST['q2']){$Q2 = $_REQUEST['q2'];}  // echo $Q2;
-    if(isset($_REQUEST['sq'])&&$_REQUEST['sq']){$SQ = $_REQUEST['sq'];}else{$SQ = 'result';} //  echo $SQ;
-    if(isset($_REQUEST['artist'])&&$_REQUEST['artist']){$ARTIST = strtolower($_REQUEST['artist']);}  // echo $ARTIST;
-    
-    
+	
+	
     function EXP_JS($OBJ){
         echo json_encode(($OBJ)?$OBJ:null);
         exit();
@@ -219,10 +210,7 @@
 
     }
     
-//    $TLGRM_Param = $_GET["tgWebAppStartParam"];//tgWebAppData
-//    echo  'startapp'.$_GET["startapp"].'<br><br>';
-//    echo 'st param '.$TLGRM_Param.'<br><br>';
-//    echo $_SERVER['REQUEST_URI'];
+
 
 ?>
 <html xmlns="http://www.w3.org/1999/xhtml" >
