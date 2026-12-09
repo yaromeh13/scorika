@@ -1,88 +1,91 @@
 # Scorika
 
-**Scorika** یک اپلیکیشن موسیقی برای نمایش نت، اجرای صوتی قطعات و کمک به یادگیری و تمرین موسیقی است. اسکوریکا تلاش می‌کند تجربه‌ای نزدیک به نرم‌افزارهای نت‌نویسی و پخش موسیقی مانند **Guitar Pro 5** ارائه دهد؛ با این تفاوت که در قالب یک محصول چندسکویی شامل نسخه وب‌اپ و نسخه اندروید توسعه داده می‌شود.
+**Scorika** is a music application for displaying musical scores, playing them back, and supporting music learning and practice. It brings score notation, audio playback, and independent control of musical parts together in a single environment, available as both a **Web App** and an **Android** application.
 
-اسکوریکا فقط یک نمایشگر نت نیست؛ نت موسیقی را می‌خواند، آن را به شکل استاندارد نمایش می‌دهد و امکان شنیدن اجرای آن را با سازهای مختلف و کنترل مستقل بخش‌های موسیقی فراهم می‌کند.
+Scorika is more than a score viewer: it reads music in a standard format, renders the notation, and lets users listen to the music using different instrument sounds while controlling individual parts of an arrangement.
 
-## معرفی کوتاه
+## Overview
 
-- نمایش نت‌های موسیقی بر اساس استاندارد **MusicXML**
-- اجرای صوتی نت‌ها با استفاده از **SoundFont**
-- نمایش بصری نت‌ها با کتابخانه **VexFlow**
-- پشتیبانی از ساختار چندبخشی قطعه؛ هر بخش موسیقی می‌تواند تنظیمات پخش مستقل داشته باشد.
-- کنترل اجرای قطعه با امکاناتی شبیه یک **DAW سبک** و محیط تمرین موسیقی
-- توسعه در دو نسخه **Web App** و **Android**
+- Displays musical notation using the **MusicXML** standard.
+- Plays musical scores using **SoundFont** instruments.
+- Renders notation with **VexFlow**.
+- Supports multi-part musical arrangements, with playback settings for individual parts.
+- Provides track-level controls in a lightweight, DAW-like music practice environment.
+- Developed for **Web** and **Android**.
 
-## امکانات اصلی
+## Core Features
 
-### نمایش و خواندن نت موسیقی
+### Music Notation and MusicXML
 
-اسکوریکا از MusicXML به‌عنوان قالب استاندارد تبادل اطلاعات نت موسیقی استفاده می‌کند. ساختار قطعه از روی داده MusicXML خوانده می‌شود و نت‌ها برای مشاهده در محیط برنامه نمایش داده می‌شوند.
+Scorika uses MusicXML as its standard format for exchanging and interpreting musical notation. It reads the musical structure from MusicXML and renders the score for on-screen viewing.
 
-- نمایش نت‌ها و بخش‌های مختلف یک قطعه
-- حفظ ساختار پارت‌ها و ردیف‌های موسیقی
-- استفاده از VexFlow برای ترسیم نت‌ها
-- هماهنگی اطلاعات نت با اجرای صوتی قطعه
+- Displays the notation and individual parts of a musical piece.
+- Preserves the structure of parts and tracks.
+- Uses VexFlow to render musical notation.
+- Keeps the displayed score connected to the audio playback structure.
 
-### پخش صوتی با SoundFont
+### SoundFont-Based Playback
 
-برای شنیدن قطعات، اسکوریکا از نمونه‌های صوتی سازها در قالب SoundFont استفاده می‌کند. به این ترتیب، رویدادهای موسیقایی استخراج‌شده از MusicXML به صدای ساز تبدیل می‌شوند.
+Scorika uses SoundFont instrument samples to turn musical events parsed from MusicXML into sound.
 
-- اجرای نت‌ها با صدای سازهای مختلف
-- امکان انتخاب ساز برای هر ردیف موسیقی به‌صورت مستقل
-- امکان شنیدن بخش‌های مختلف قطعه با ترکیب سازهای متفاوت
-- کنترل اجرای قطعه در کنار نمایش نت‌ها
+- Plays notes using different instrument sounds.
+- Allows each musical part to use its own selected instrument.
+- Supports arrangements in which different parts are played with different instruments.
+- Combines score viewing and audio playback in the same workspace.
 
-### کنترل مستقل ردیف‌ها و بخش‌های موسیقی
+### Independent Track Controls
 
-اسکوریکا در کنار نمایش و پخش نت، امکاناتی شبیه یک محیط ساده تنظیم و کنترل چندترکیبی در اختیار کاربر قرار می‌دهد. هر ردیف موسیقی می‌تواند جداگانه کنترل شود:
+Alongside score display and playback, Scorika provides controls commonly found in lightweight music production and practice tools. Each musical part can be managed independently:
 
-- **Instrument:** تغییر ساز مورد استفاده برای پخش هر ردیف
-- **Mute:** بی‌صدا کردن یک ردیف، بدون توقف اجرای سایر بخش‌ها
-- **Solo:** شنیدن یک ردیف به‌تنهایی و کنار گذاشتن موقت سایر ردیف‌ها
-- **Track control:** کنترل مستقل بخش‌های مختلف قطعه
+- **Instrument:** Change the playback instrument for an individual part.
+- **Mute:** Silence a part without stopping the other parts.
+- **Solo:** Listen to one part on its own while temporarily excluding the others.
+- **Track Control:** Manage the playback of individual parts within the arrangement.
 
-این قابلیت‌ها برای تمرین یک ساز، بررسی خط ملودی، شنیدن همراهی سایر سازها و درک نقش هر بخش از تنظیم موسیقی کاربرد دارند.
+These controls are useful for practicing a particular instrument, isolating a melody, listening to accompaniment, and understanding how the individual parts contribute to the full arrangement.
 
-### حرکت در قطعه و انتخاب میزان
+### Navigation and Measure Selection
 
-کاربر می‌تواند در ساختار قطعه حرکت کند و میزان موردنظر خود را برای تمرکز، تمرین یا شروع اجرا انتخاب کند. انتخاب میزان، در کنار کنترل پخش، امکان بررسی قسمت‌های مشخصی از یک قطعه را فراهم می‌کند.
+Users can navigate through a piece and select a specific measure to focus on, practice, or start playback from. Measure-based navigation makes it easier to work on particular sections of a composition.
 
-## اسکوریکا به‌عنوان یک ابزار تمرین موسیقی
+## A Tool for Music Learning and Practice
 
-ترکیب نمایش نت و اجرای هم‌زمان آن، اسکوریکا را به ابزاری برای یادگیری و تمرین تبدیل می‌کند. کاربر می‌تواند نت را دنبال کند، صدای اجرای آن را بشنود، ساز هر بخش را تغییر دهد و با Mute و Solo نقش هر ردیف را جداگانه بررسی کند.
+By combining score notation with synchronized playback, Scorika creates an interactive environment for learning and practicing music. Users can follow the notation, hear how it sounds, change the instrument assigned to a part, and use Mute and Solo to study individual musical lines.
 
-برای مثال، هنگام تمرین یک قطعه چندبخشی می‌توان:
-1. قطعه را باز کرد و نت‌های آن را مشاهده کرد.
-2. میزان موردنظر را انتخاب کرد.
-3. صدای ساز یک ردیف را تغییر داد.
-4. سایر ردیف‌ها را Mute کرد تا فقط بخش مورد تمرین شنیده شود.
-5. یک ردیف را Solo کرد تا خط موسیقایی آن به‌تنهایی بررسی شود.
-6. با ترکیب دوباره ردیف‌ها، اجرای کامل قطعه را شنید.
+For example, when practicing a multi-part piece, a user can:
 
-## فناوری‌ها
+1. Open a piece and view its musical score.
+2. Select the measure they want to practice.
+3. Change the instrument assigned to a particular part.
+4. Mute the other parts to focus on the part being practiced.
+5. Solo a part to hear and study its musical line independently.
+6. Bring the parts back together and listen to the complete arrangement.
 
-| فناوری | کاربرد |
+## Technologies
+
+| Technology | Purpose |
 |---|---|
-| **MusicXML** | قالب استاندارد داده‌های نت موسیقی |
-| **VexFlow** | نمایش و ترسیم نت‌های موسیقی |
-| **SoundFont** | تأمین نمونه‌های صوتی سازها |
-| **Web Audio API** | تولید و زمان‌بندی صدای پخش در نسخه وب |
-| **PHP / JavaScript** | زیرساخت و منطق نسخه وب‌اپ |
+| **MusicXML** | Standard format for musical notation data |
+| **VexFlow** | Rendering and displaying musical notation |
+| **SoundFont** | Instrument samples for audio playback |
+| **Web Audio API** | Audio generation and playback scheduling in the Web App |
+| **PHP / JavaScript** | Web application infrastructure and client-side logic |
 
-نسخه وب‌اپ در مخزن فعلی شامل کدهای رابط و پخش، کتابخانه VexFlow و فایل‌های SoundFont است. نسخه اندروید نیز به‌عنوان نسخه دیگر محصول توسعه داده می‌شود.
+The current web application source in this repository includes the interface and playback implementation, the VexFlow library, and SoundFont instrument files. The Android application is developed as the other Scorika client.
 
-## نسخه‌ها
+## Platforms
 
 ### Web App
-نسخه تحت وب اسکوریکا برای دسترسی از طریق مرورگر توسعه داده شده است. پیاده‌سازی فعلی وب از JavaScript و Web Audio API برای پردازش و اجرای صوتی استفاده می‌کند.
+
+The Scorika Web App is designed to run in a browser. Its current implementation uses JavaScript and the Web Audio API for audio processing and playback.
 
 ### Android
-نسخه اندروید اسکوریکا با هدف ارائه تجربه همین ابزار موسیقی در محیط اندروید توسعه داده می‌شود.
 
-> هدف محصول، ارائه تجربه‌ای هماهنگ در نسخه‌های وب و اندروید است؛ جزئیات قابلیت‌ها و وضعیت انتشار هر نسخه باید بر اساس پیاده‌سازی همان نسخه مشخص شود.
+Scorika is also being developed as an Android application, bringing the score viewing, playback, and music practice experience to Android devices.
 
-## ساختار مخزن
+The goal is to provide a consistent Scorika experience across the Web and Android platforms. Platform-specific feature availability depends on each client's implementation.
+
+## Repository Structure
 
 ```text
 scorika/
@@ -100,15 +103,15 @@ scorika/
 └── README.md
 ```
 
-این ساختار، بخش‌های مرتبطی را نشان می‌دهد که در حال حاضر در مخزن قابل مشاهده‌اند؛ ممکن است اجزای سمت سرور یا بخش‌های دیگر محصول در محیط‌های جداگانه نگهداری شوند.
+This tree highlights the relevant files currently visible in the repository. Some server-side components or other parts of the product may be maintained separately.
 
-## مستندات
+## Documentation
 
-- [Web App Policy](docs/WEB_APP_POLICY.md) — سیاست‌ها، رفتارها و ملاحظات نسخه وب‌اپ؛ این سند در حال تکمیل و بازبینی است.
+- [Web App Policy](docs/WEB_APP_POLICY.md) — Current behavioral notes, policies, and considerations for the Web App. This document is being refined.
 
-## چشم‌انداز
+## Vision
 
-اسکوریکا با هدف نزدیک کردن نمایش نت، شنیدن موسیقی و تمرین عملی به یک محیط واحد ساخته می‌شود؛ محیطی که در آن کاربر بتواند قطعه را ببیند، اجرا کند، سازها و بخش‌های مختلف آن را کنترل کند و موسیقی را فعالانه‌تر یاد بگیرد.
+Scorika aims to bring reading, hearing, and practicing music into one connected workspace. It enables users to view a score, play it, control the instruments and individual parts, and engage with music in a more interactive way.
 
 ---
 
