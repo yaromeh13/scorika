@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_tab_all">All</string>
+    <string name="search_tab_tracks">Tracks</string>
+    <string name="search_tab_artists">Artists</string>
+    <string name="search_tab_music_videos">Music videos</string>
+    <string name="search_tab_podcasts">Podcasts</string>
+    <string name="search_tab_videos">Videos</string>
+    <string name="search_tab_albums">Albums</string>
+    <string name="search_tab_tv">TV</string>
+    <string name="search_tab_radio">Radio</string>
+    <string name="search_history_title">Recent searches</string>
+    <string name="search_history_remove">Remove</string>
+    <string name="search_history_empty">Your recent searches appear here</string>
+    <string name="search_no_results">No results found</string>
+    <string name="search_failed">Search failed</string>
+    <string name="search_retry">Try again</string>
+    <string name="search_partial_failed">Some results could not be loaded. Try again.</string>
+    <string name="search_page_failed">Could not load more results. Select Retry to try again.</string>
+    <string name="search_loading_more">Loading more results…</string>
+</resources>

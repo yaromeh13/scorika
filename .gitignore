@@ -2,5 +2,7 @@
 *.log
 .DS_Store
 
-# Leftover build/IDE files in the old project folder (renamed to android/)
-android/
+# Android build files
+android/**/build/
+android/**/.gradle/
+android/local.properties

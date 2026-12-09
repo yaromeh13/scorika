@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_tab_all">همه</string>
+    <string name="search_tab_tracks">آهنگ‌ها</string>
+    <string name="search_tab_artists">هنرمندان</string>
+    <string name="search_tab_music_videos">موزیک‌ویدیوها</string>
+    <string name="search_tab_podcasts">پادکست‌ها</string>
+    <string name="search_tab_videos">ویدیوها</string>
+    <string name="search_tab_albums">آلبوم‌ها</string>
+    <string name="search_tab_tv">تلویزیون</string>
+    <string name="search_tab_radio">رادیو</string>
+    <string name="search_history_title">جستجوهای اخیر</string>
+    <string name="search_history_remove">حذف</string>
+    <string name="search_history_empty">جستجوهای اخیر شما اینجا نمایش داده می‌شود</string>
+    <string name="search_no_results">نتیجه‌ای پیدا نشد</string>
+    <string name="search_failed">جستجو ناموفق بود</string>
+    <string name="search_retry">تلاش مجدد</string>
+    <string name="search_partial_failed">دریافت بخشی از نتایج ناموفق بود. دوباره تلاش کنید.</string>
+    <string name="search_page_failed">دریافت نتایج بیشتر ناموفق بود. گزینه تلاش مجدد را انتخاب کنید.</string>
+    <string name="search_loading_more">در حال دریافت نتایج بیشتر…</string>
+</resources>
