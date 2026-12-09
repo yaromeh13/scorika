@@ -1,0 +1,7683 @@
+<?php
+//   exit();
+    include_once 'head_inc.php';//session_destroy();
+    include_once 'db.php';
+    $IDHM = 11210700;
+    $Page = '';$QJS = '';$Q1 = '';
+    // request
+    if(isset($_REQUEST['p'])&&$_REQUEST['p']){$Page = strtolower($_REQUEST['p']);} //echo '>Page:'.$Page;
+    if(isset($_REQUEST['_qjs'])&&$_REQUEST['_qjs']){$QJS = $_REQUEST['_qjs'];}   //echo '>QJS:'.$QJS;    
+    if(isset($_REQUEST['q'])&&$_REQUEST['q']){$Q = $_REQUEST['q'];}   //echo 'q'.$Q;
+    if(isset($_REQUEST['q1'])&&$_REQUEST['q1']){$Q1 = $_REQUEST['q1'];}   //echo '>Q1:'.$Q1;
+    if(isset($_REQUEST['q2'])&&$_REQUEST['q2']){$Q2 = $_REQUEST['q2'];}  // echo $Q2;
+    if(isset($_REQUEST['sq'])&&$_REQUEST['sq']){$SQ = $_REQUEST['sq'];}else{$SQ = 'result';} //  echo $SQ;
+    if(isset($_REQUEST['artist'])&&$_REQUEST['artist']){$ARTIST = strtolower($_REQUEST['artist']);}  // echo $ARTIST;
+    
+    
+    function EXP_JS($OBJ){
+        echo json_encode(($OBJ)?$OBJ:null);
+        exit();
+    }
+    
+    function BOK($Q1,$AA){
+        
+        global $conn,$IDHM;
+        $id_book = $Q1-$IDHM;
+        $books_obj = [];
+        $sql_book = "SELECT * FROM book WHERE id_book='$id_book' AND book_act != 0";
+            $result_book = $conn->query($sql_book);
+            if ($result_book->num_rows > 0) {
+                $row_book = $result_book->fetch_assoc();
+                $ARR_book = new stdclass();
+                $book_data = json_decode($row_book['book_data']);
+                
+                $ARR_book->id = $Q1;
+                $ARR_book->url = str_replace(' ','_',strtolower($row_book["book_en"]));
+                $ARR_book->name = ucwords($row_book["book_en"]);
+                $ARR_book->name_fa = $row_book["book_fa"];
+                $ARR_book->thumb = $book_data->tmb[0];
+                $ARR_book->pic = $book_data->tmb;
+                $ARR_book->song = [];
+                $books_obj[] = $ARR_book;
+                
+                $sql_song = "SELECT * FROM song WHERE id_book='$id_book' AND song_act !=0 ";
+                $result_song = $conn->query($sql_song);
+                if ($result_song->num_rows > 0) {
+                    while($row_song = $result_song->fetch_assoc()) {
+                        
+                        $ARR_song = new stdclass();
+                        $Album_url = str_replace(' ','_',strtolower($row_song["song_en"]));
+                        $ARR_song->id = $row_song["id_song"]+$IDHM;;
+                        $ARR_song->url = $Album_url;      
+                        $ARR_song->name = ucwords($row_song["song_en"]); 
+                        $ARR_song->name_fa = $row_song["song_fa"];
+
+                        $ARR_book->song[] = $ARR_song;
+                    }
+                }
+ 
+            }
+        return ($books_obj)?$books_obj:null;
+    }
+    
+    if ($Page && $Page=="book") {
+        
+        if(!is_numeric($Q1)){
+            $QACT = null;
+            switch ($Q1) {
+                case 'lib':
+                    $QACT = 'book.book_act = 2';
+                case 'resq':
+                    $QACT = 'book.book_act != 0';
+                    break;
+                    break;
+                default: $QACT = 'book.book_act != 0';
+                    break;
+            }
+          
+            $sql_book = "SELECT * FROM book WHERE $QACT ";
+            $result_book = $conn->query($sql_book);
+            if ($result_book->num_rows > 0) {
+                
+                while($row_book = $result_book->fetch_assoc()) {    // print_r($row_song);
+                    $ARR_book = new stdclass();
+                    $book_data = json_decode($row_book['book_data']);
+                    
+                    $ARR_book->id = $row_book["id_book"]+$IDHM;;
+                    $ARR_book->url = str_replace(' ','_',strtolower($row_book["book_en"]));
+                    $ARR_book->name = ucwords($row_book["book_en"]);
+                    $ARR_book->name_fa = $row_book["book_fa"];
+                    $ARR_book->thumb = $book_data->tmb[0];
+                    $ARR_book->pic = $book_data->tmb;
+                    if($row_book["book_act"] == 2){$ARR_book->top = true;}
+              //      $ARR_book->lyric = $book_data->lrc;
+                    
+                    // Book Thumb
+    
+                    $books_obj[] = $ARR_book;
+                }
+            } 
+        }else{
+            $books_obj = BOK($Q1,'');
+        }
+        if($QJS=='ep'){
+            EXP_JS($books_obj);
+        }    
+
+    }
+    
+    function SNG($Q1){
+        
+        global $conn,$IDHM;
+        $id_song = $Q1-$IDHM;
+        $song_obj = [];
+        $sql_song = "SELECT * FROM song WHERE id_song='$id_song' AND song_act != 0";
+            $result_song = $conn->query($sql_song);
+            if ($result_song->num_rows > 0) {
+                $row_song = $result_song->fetch_assoc();
+                $ARR_EX = new stdclass();
+                $song_data = json_decode($row_song['song_data']);
+                
+                $ARR_EX->id = $Q1;
+                $ARR_EX->url = str_replace(' ','_',strtolower($row_song["song_en"]));
+                $ARR_EX->name = ucwords($row_song["song_en"]);
+                $ARR_EX->name_fa = $row_song["song_fa"];
+                $ARR_EX->xml = $row_song["song_xml"];
+                if($song_data){
+                    $ARR_EX->thumb = $song_data->tmb[0];
+                    $ARR_EX->pic = $song_data->tmb;
+                }
+                
+                $song_obj[] = $ARR_EX;
+                
+                $id_book = $row_song["id_book"];
+                if($id_book){
+                    $books_obj = BOK($id_book+$IDHM,'');
+                    $ARR_EX->book = $books_obj;
+                }
+            }
+        return $song_obj;
+    }
+    
+    if ($Page && $Page=="song") {
+        
+        
+        if(!is_numeric($Q1)){
+            $QACT = null;
+            switch ($Q1) {
+                case 'lib':
+                    $QACT = 'song.song_act = 2';
+                case 'resq':
+                    $QACT = 'song.song_act != 0';
+                    break;
+                default: // LIB
+                    break;
+            }
+          
+            $sql_song = "SELECT * FROM song WHERE $QACT ";
+            $result_book = $conn->query($sql_song);
+            if ($result_book->num_rows > 0) {
+                
+                while($row_book = $result_book->fetch_assoc()) {    // print_r($row_song);
+                    $ARR_book = new stdclass();
+                    $book_data = json_decode($row_book['book_data']);
+                    
+                    $ARR_book->id = $row_book["id_book"]+$IDHM;;
+                    $ARR_book->url = str_replace(' ','_',strtolower($row_book["book_en"]));
+                    $ARR_book->name = ucwords($row_book["book_en"]);
+                    $ARR_book->name_fa = $row_book["book_fa"];
+                    $ARR_book->thumb = $book_data->tmb[0];
+                    $ARR_book->pic = $book_data->tmb;
+                    if($row_book["book_act"] == 2){$ARR_book->top = true;}
+              //      $ARR_book->lyric = $book_data->lrc;
+                    
+                    // Book Thumb
+    
+                    $books_obj[] = $ARR_book;
+                }
+            } 
+        }else{
+            $songs_obj = SNG($Q1);
+        }
+        if($QJS=='ep'){
+            EXP_JS($songs_obj);
+        }    
+
+    }
+    
+    if ($Page=="search") {
+
+        $sql_book = "SELECT * FROM book WHERE book_act != 0 ";
+        $result_book = $conn->query($sql_book);
+        if ($result_book->num_rows > 0) {
+            
+            while($row_book = $result_book->fetch_assoc()) {    // print_r($row_song);
+                $ARR_book = new stdclass();
+                $book_data = json_decode($row_book['book_data']);
+                
+                $ARR_book->id = $row_book["id_book"]+$IDHM;;
+                $ARR_book->url = str_replace(' ','_',strtolower($row_book["book_en"]));
+                $ARR_book->name = ucwords($row_book["book_en"]);
+                $ARR_book->name_fa = $row_book["book_fa"];
+                $ARR_book->thumb = $book_data->tmb[0];
+                $ARR_book->pic = $book_data->tmb;
+                if($row_book["book_act"] == 2){$ARR_book->top = true;}
+          //      $ARR_book->lyric = $book_data->lrc;
+                
+                // Book Thumb
+
+                $books_obj[] = $ARR_book;
+            }
+        } 
+
+        if($QJS=='ep'){
+            echo json_encode($books_obj);
+            exit();
+        }    
+
+    }
+    
+//    $TLGRM_Param = $_GET["tgWebAppStartParam"];//tgWebAppData
+//    echo  'startapp'.$_GET["startapp"].'<br><br>';
+//    echo 'st param '.$TLGRM_Param.'<br><br>';
+//    echo $_SERVER['REQUEST_URI'];
+
+?>
+<html xmlns="http://www.w3.org/1999/xhtml" >
+<head>
+	<meta http-equiv="content-type" content="text/html; charset=utf-8" />
+	<meta charset="utf-8">
+	<meta id="viewport" name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, minimum-scale=1, maximum-scale=1">
+    <meta name="theme-color" content="#070707"/>
+    <meta name="cleartype" content="on">
+    <meta property="og:title" content="Hamrah Music">
+    <meta name="cdn-site-verification" content="QPGJ6m9CCdnJiS"/>
+	<title>Hamrah Music</title>
+	<link href="/base.css" rel="stylesheet" type="text/css" />
+	<link href="/main.css" rel="stylesheet" type="text/css" />
+    <link href="/fonts.css" rel="stylesheet" type="text/css" />
+    <script src="/js/telegram-web-app.js?v=8.0"></script>
+	<!-- Telegram.js -->	
+	<script src="/js/Base64binary.js"></script>
+	<!-- midi.js css -->
+	
+	<!-- <script src="https://cdn.jsdelivr.net/npm/vexflow@5.0.0-beta.0/build/cjs/vexflow.js"></script> -->
+    <script src="/js/vexflow.js"></script>
+    
+	
+<style>	
+    .margin-top-15{
+        margin-top: 15px;
+        }
+    .friends-button {
+        bottom: 70px;
+        z-index: 20;
+    }
+
+    .friends-button-inner {
+        align-items: center;
+        display: flex;
+        margin: 0 auto;
+        max-width: 768px;
+    }
+    .pulse {
+        animation: pulse-animation 1s ease-in-out infinite !important;
+    }
+
+    .friends-button-inner .is-invite {
+        background: #fff;
+        color: #000;
+        flex: 1 1 auto;
+    }
+
+    .button-default {
+        border-radius: 8px;
+        font-size: 18px;
+        font-weight: 700;
+        min-height: 60px;
+        padding: 0 6px;
+    }
+
+    .button-primary {
+        background: #5550ff;
+        color: #fff;
+    }
+
+
+    .button {
+        border: none;
+        box-shadow: none;
+        cursor: pointer;
+        font-family: inherit;
+        outline: none;
+        transition: all .25s ease;
+        -webkit-transition: all .25s ease;
+        -webkit-tap-highlight-color: transparent;
+        align-items: center;
+        display: flex;
+        justify-content: center;
+        position: relative;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        user-select: none;
+        width: 100%;
+    }
+
+    .button-copy {
+        background: #fff;
+        color: #000;
+    }
+
+    .button-primary {
+        background: #5550ff;
+        color: #fff;
+    }
+
+    .friends-button-inner .is-copy {
+        flex: 0 0 60px;
+        margin-left: 6px;
+    }
+    .icon.is-32 {
+        height: 32px;
+        width: 32px;
+    }
+
+
+    .icon {
+        align-items: center;
+        display: flex;
+        justify-content: center;
+    }
+
+    .friends-button-inner .is-copy svg {
+        fill: black;
+        margin-left: 0;
+    }
+
+
+    .icon svg {
+        height: 100%;
+        width: 100%;
+    }
+
+
+
+    .rotate-warning {
+        position: fixed;
+        inset: 0;
+        background: #070707;
+        color: #fff;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        z-index: 9999;
+    }
+
+    #phone-menu{
+        display: flex;
+        width: 100%;
+        overflow: hidden;
+        padding: 4px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .icon-btn{
+        background: none;
+        border: none;
+        color: #fff;
+        cursor: pointer;
+
+        width: 56px;   /* قابل تنظیم */
+    }
+
+    .icon-btn-image{
+        font-size: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .icon-btn-image svg,
+    .icon-btn-image img{
+        width: 100%;
+        height: 100%;
+        fill: currentColor;
+    }
+
+    .icon-btn-label{
+        font-size: 10px;
+        line-height: 1;
+        white-space: nowrap;
+        opacity: .85;
+    }
+
+    .content-phone{
+        position: relative;
+        display: block;
+        min-height: 0;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        padding: 40px 6px 70px 6px;
+        display: flex;
+        overflow: auto;
+    }
+    .desk-home{
+        width: 100%;
+        height: 100%;
+        display: flex;
+    }
+    .phone-home{
+        display: none;
+        padding: 0;
+        width: 100%;
+    }
+
+    .phone-home h2{
+        width: 100%;
+        font-size: 16px;
+        text-align: center;
+        text-align: -webkit-center;
+    }
+
+    .top-box{
+        padding-top: 6px;
+    }
+
+    .thumb-box{
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .thumb-book, .info-book {
+        flex: 1;
+    }
+
+    .thumb-book {
+        border-radius: 10px;
+        position: relative;
+        background: #000;
+        overflow: hidden;
+        box-shadow: 0 6px 14px rgba #0000008c (0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    }
+    .info-book {
+        padding:0 5px;
+    }
+
+    .bot-box {
+        height: auto;
+        padding-bottom: 70px;
+    }
+
+    .content-phone .item-container {
+        position: relative;
+        height: auto;    
+        top: auto;
+        bottom: auto;
+        left: auto;
+        right: auto;
+    }
+
+    .content-phone .sreach-container {
+    position: sticky;
+    top: 0px;
+    padding-top: 5px;
+    z-index: 10;
+    background: #000; /* خیلی مهم که زیرش معلوم نشه */
+    }
+
+
+
+    #phone-menu .app-bar-item {
+        align-items: center;
+        color: #fff;
+        display: flex;
+        flex: 1 1;
+        flex-direction: column;
+        font-size: 16px;
+        height: auto;
+        justify-content: center;
+        padding: 0px;
+        position: relative;
+
+    }
+
+    #phone-menu .app-bar-item-image {
+        align-items: center;
+        display: flex;
+        height: 34px;
+        justify-content: center;
+        margin-bottom: 5px;
+        position: relative;
+        width: 34px;
+    }
+
+    #phone-nav-menu {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        align-content: center;
+    }
+
+    #phone-nav-menu .app-bar-item {
+        margin: 20px;
+    }
+
+    #phone-nav-menu .app-bar-item-image {
+        height: 40px;
+        width: 40px;
+        
+    }
+
+    /* =========================
+    SEARCH OVERLAY (APP MODE)
+    ========================= */
+
+    #search {
+        position: fixed;
+        inset: 0;
+        background: #000;
+        z-index: 9999;
+        display: none;
+        color: #fff;
+        font-family: inherit;
+    }
+
+    /* ---------- Header ---------- */
+
+    .search-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 18px;
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    /* Close button (left) */
+    .search-close {
+    }
+
+    .search-close:active {
+        transform: scale(0.95);
+    }
+
+    /* Input */
+    .search-input {
+        flex: 1;
+        height: 40px;
+        background: #111;
+        border: 1px solid rgba(255,255,255,0.15);
+        border-radius: 8px;
+        color: #fff;
+        padding: 0 12px;
+        font-size: 15px;
+        outline: none;
+    }
+
+    .search-input::placeholder {
+        color: rgba(255,255,255,0.4);
+    }
+
+    /* Button */
+    .search-btn {
+        height: 40px;
+        padding: 0 16px;
+        background: #fff;
+        color: #000;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        cursor: pointer;
+    }
+
+    .search-btn:active {
+        transform: scale(0.96);
+    }
+
+    /* ---------- Results ---------- */
+
+    .search-results {
+        padding: 16px 18px;
+        overflow-y: auto;
+        height: calc(100vh - 72px);
+    }
+
+    /* Empty / loading text */
+    .search-results p {
+        opacity: 0.6;
+        font-size: 14px;
+    }
+
+
+    .p-top-6{
+        padding-top: 6em;
+    }
+
+    .main-container {
+        padding: 0;
+        margin: 0;
+        box-sizing: border-box;
+    }
+
+    .content{
+        position: absolute;
+        position: fixed;
+        display: block;
+        box-sizing: border-box;
+        min-height: 0;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        padding: 5em 1em 0em 1em;
+        display: flex;
+    }
+
+    .left-box,
+    .right-box,.left-menu {
+        display: inline-block;
+        vertical-align: top;
+        height: 100%;
+    }
+    .left-menu {
+        text-align: center;
+        width: 7%;
+        min-width: 42px;
+    }
+
+    #MenuBtn, #fsBtn{
+        display: none;
+    }
+
+    /* css3 */
+    .left-menu {
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0;
+        text-align: center;
+        align-items: center;
+    }
+
+    .arrow-btn{
+        width: 38px;
+        height: 38px;
+        background: transparent;
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        border-radius: 25%;
+        color: #fff;
+        font-size: 18px;
+        line-height: 1;
+        margin-bottom: 5px;
+        cursor: pointer;
+    }
+
+    .btn-active {
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        border-radius: 25%;
+        border-color: darkred;
+    }
+
+    .left-box {
+        position: relative;
+        width: 60%;
+        vertical-align: top;
+        box-sizing: border-box;
+        padding-right:7px;
+
+    }
+    .sreach-container {
+        display: block;
+    }
+
+    .sreach-container .search-input{
+        display: inline-block;
+        width: 100%;
+        height: 60px;
+        margin-bottom: 10px;
+        background-color: hsla(0, 0%, 100%, .05);
+        background: #111;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 10px;
+        color: #fff;
+        padding: 0 12px;
+        font-size: 16px;
+        outline: 0;
+        outline: none;
+        transition: all .3s ease;
+    }
+    .item-container {
+        height: calc(100% - 70px); /* ارتفاع سرچ */
+        overflow-y: auto;
+        scroll-behavior: smooth;
+        scrollbar-width: none;
+    }
+
+    .item-container {
+        position: absolute;
+        top: 70px;      
+        bottom: 0;
+        left: 0;
+        right: 10px;
+        overflow-y: auto;
+    }
+    .list-item{
+        display: inline-block;
+        width: 100%;
+        height: 60px;
+        margin-bottom:10px;
+        background-color: hsla(0, 0%, 100%, .05);
+        border-radius: 10px;
+        outline: 0;
+        transition: all .3s ease;
+    }
+
+    .left-box .item-inner:last-child {
+        margin-bottom: 0;
+    }
+
+    .list-item .title{
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        
+    }
+    .item-inner {
+        padding: 8px 10px;
+    }
+
+    .item-inner .title1{
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 16px;
+        line-height: 22px;
+    }
+    .item-inner .title2{
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 13px;
+        line-height: 18px;
+        opacity: 0.75;
+        
+    }
+    .list-inner {
+        display: flex;
+        padding: 8px 10px;
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .book-item{
+        height: auto;
+        
+    }
+    .artwork{
+        display: inline-block;
+        width: 120px;
+        height: 170px;
+    }
+    .texts{
+        padding-left: 10px;
+    }
+
+    .right-box {
+        width: 40%;
+        position: relative;
+        text-align: center;
+        z-index: -1;
+    }
+
+
+    .right-inner {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+    }
+
+
+
+    .right-inner .thumb-book, .right-inner .thumb-author{
+        position: relative;
+        background: #000;
+        overflow: hidden;
+        box-shadow: 0 6px 14px rgba #0000008c (0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    }
+    .right-inner .thumb-book{
+        border-radius: 10px;
+    }
+    .right-inner .thumb-author{
+        border-radius: 50%;
+    }
+
+    .right-inner .thumb-book:before, .right-inner .thumb-author:before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 40%;
+        background: linear-gradient(to bottom, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0));
+        pointer-events: none;
+    }
+
+    .right-inner img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+    }
+
+    .right-inner .desc {
+        margin-top: 10px;
+        font-size: 14px;
+    }
+
+
+
+    .score-container{
+        display: block;
+    }
+    .score-container .title{
+        display: inline-block;
+        width: 100%;
+        height: 60px;
+    }
+    .score-container .title .text1{
+        margin-top: 7px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 30px;
+        line-height: 22px;
+    }
+    .score-container .title .text2{
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 16px;
+        line-height: 22px;
+    }
+
+    /* ======== استایل پایه ======== */
+
+    #progressContainer { width:100%; height:30px; background:#eee; position:relative; cursor:pointer; overflow:hidden; }
+    #progressPlayed { width:0%; height:100%; background:#76c7c0; }
+    #barMarkers { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; }
+    #progressTimer{
+        display: inline-block;
+        color: #000;
+        position: absolute;
+        top: 0;
+        right: 0;
+        padding-right: 10px;
+        align-items: center;
+        height: 100%;
+        align-content: center;
+        place-content: center;
+    }
+
+    #PrsloopBtn{
+        display: none;
+        height: 100%;
+        background: transparent;
+        border: none;
+        color: #fff;
+        font-size: 26px;
+        line-height: 1;
+        padding: 0;
+        margin: 0;
+        cursor: pointer;
+    }
+
+    @keyframes blinkLoop {
+        0%   { opacity: 1; }
+        50%  { opacity: 0.25; }
+        100% { opacity: 1; }
+    }
+
+    .loopBtn.blink-active span{
+        animation: blinkLoop 0.8s infinite;
+    }
+
+    .barToggleBtn.blink-active span{
+        animation: blinkLoop 0.8s infinite;
+    }
+
+
+    .instrumentBtn { margin:16px; }
+
+    .progress-info{
+        display: flex;           /* همه آیتم‌ها پشت سر هم */
+        align-items: center;     /* وسط چین عمودی */
+        gap: 16px;               /* فاصله بین آیتم‌ها */
+        font-family: Arial, sans-serif;
+        font-size: 14px;
+        padding: 10px 0px;
+    }
+
+    #progressLoop {
+        width: 0%;
+        height: 100%;
+        background: rgba(76, 175, 80, 0.5); /* سبز نیمه شفاف */
+        position: absolute;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+    }
+
+    .tempo-display span {
+    cursor: pointer;
+    font-weight: bold;
+    }
+    .tempo-input {
+    width: 60px;
+    font-size: 14px;
+    border: none;
+        outline: none;
+        box-shadow: none;
+        text-align: center;
+        border-radius: 4px;
+        width: 5ch;       
+        max-width: 5ch;
+
+    }
+    .tempo-input:focus {
+        outline: none;
+        box-shadow: none;
+    }
+    /* Chrome, Edge, Safari */
+    .tempo-input::-webkit-inner-spin-button,
+    .tempo-input::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    /* Firefox */
+    .tempo-input {
+        -moz-appearance: textfield;
+    }
+
+
+
+
+    /* ===== Track Row ===== */
+    .track-row{
+        display:flex;
+        height:28px;
+        border-bottom:1px solid #333;
+    }
+
+    /* ===== Left Info ===== */
+    .track-info{
+        display:flex;
+        align-items:center;
+        width:280px;
+        background:#1b1b1b;
+        border-right:1px solid #333;
+        padding:0 6px;
+    }
+
+    .track-num{color: #bbb;    width:20px;    text-align:center;    font-weight:bold;}
+    .track-name{color: #bbb;    width:60px;    font-size:13px;    padding-left:6px;}
+    .track-btns{    width:60px;    text-align:center;}
+    .btn{    width:26px;    height:22px;    margin:0 2px;    font-size:12px;    cursor:pointer;}
+    .track-inst{    flex:1;    font-size:12px;    color:#bbb;    padding-left:6px;}
+
+
+
+    /* ===== Beat Marker ===== */
+    .bar{
+        width:32px;            /* عرض هر بیت */
+        
+    }
+    .bar_row_1{background:yellow;}
+    .bar_row_2{background:blue;}
+    .bar_row_3{background:green;}
+    .bar_row_4{background:orange;}
+
+
+    .track-info:last-child{border:none}
+
+    .barActive{
+        background:red;
+    }
+
+
+
+    .track-bar {
+    display: flex;
+    width: 100%;
+    border: 1px solid #333;
+    background:#111;
+    color:#bbb;
+        margin-bottom: 10px;
+    }
+
+    /* ستون info سمت چپ */
+    .track-info-column {
+    display: flex;
+    flex-direction: column;
+    }
+
+    .track-info {
+    height:28px;
+    border-bottom:1px solid #333;
+    }
+
+    /* ===== Timeline ===== */
+    .track-timeline{
+        background:#151515;
+        display: inline-block;
+    }
+
+    .beats{    display:flex;    height:100%;}
+
+    /* ستون timeline سمت راست */
+    .track-timeline-column {
+        width: 100%;
+        white-space: nowrap;
+        overflow-x: auto;
+    }
+
+    .track-timeline-row {
+    text-align: left;
+    }
+
+    .bar {
+    width:26px;
+    height:26px;
+    margin: 1px;
+    }
+
+    .btn.solo-on {
+        background: #2d8cff;
+        color: #fff;
+    }
+
+    .btn.mute-on {
+        background: #e74c3c;
+        color: #fff;
+    }
+
+    .staff {
+        max-height: 400px;
+        overflow-x: auto;
+        overflow-y: auto;
+    }
+    .collapsible {
+        transition: height 0.3s ease;
+    }
+    .home-menu{
+        display: none;
+    }
+    .b-piano {
+        padding: 0 10px;
+        position: fixed;
+    }
+    .s-piano {
+        padding: 0 ;
+        position: fixed;
+    }
+    .rigth-content {
+        display: inline-block;
+        position: relative;
+        width: 100%;
+        height: 100%;
+        min-width: 100px;
+        display: flex;
+        flex: 1;
+        align-content: center;
+        align-items: flex-start;
+        flex-direction: row;
+        
+    }
+
+    .rigth-content .right-box:empty {
+        display: none;
+    }
+
+    .rigth-content .top-logo {
+        
+        display: none;
+        top: 0.5em;
+        left: 1em;
+        width: 120px;
+        text-align: center;
+        padding: 0px;
+        align-items: center;
+    }
+
+    /* ===== BASE TOAST LAYER ===== */
+    .toast-layer {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 0;
+        background-color: #070707;
+        overflow: hidden;
+        z-index: 100;
+        transition: height 0.3s ease;
+        display: flex;
+        justify-content: center;
+    }
+
+    .toast-content {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px;
+    }
+
+    .toast-layer.show {
+        height: 100%;
+    }
+
+    .toast-close {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 5;
+    }
+    .toast-layer h5{
+        text-align: center;
+        padding: 12px;
+        font-size: 1em;
+    }
+
+
+
+    #log-container {
+        position: fixed;
+        bottom: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        pointer-events: none;
+    }
+
+    .hmapi-log {
+        min-width: 220px;
+        max-width: 90vw;
+        background: rgba(30,30,30,0.95);
+        color: #fff;
+        padding: 10px 14px;
+        border-radius: 8px;
+        font-size: 13px;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+
+        opacity: 0;
+        transform: translateY(20px);
+        animation: hmapi-in 0.35s ease forwards,
+                hmapi-out 0.35s ease forwards 2.65s;
+    }
+
+    .hmapi-log.error { background: rgba(120,20,20,0.95); }
+    .hmapi-log.warn  { background: rgba(120,90,20,0.95); }
+    .hmapi-log.info  { background: rgba(20,120,20,0.95); }
+
+    @keyframes hmapi-in {
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes hmapi-out {
+        to {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+    }
+
+    #TrackBarShow{
+        display: none;
+    }
+    .score-layer {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+    }
+
+    .staff,
+    .track-bar {
+        position: relative;
+        flex: 1;
+    }
+    /* ===== SCORE (STAFF / TRACKS) ===== */
+    .score-layer {
+        position: relative;
+        flex: 1;
+    }
+
+    /* TRACKS جایگزین STAFF */
+    .track-bar {
+        background: rgba(20, 20, 20, 0.95);
+    }
+
+    .show-tracks .track-bar {
+        display: block;
+    }
+
+    .show-tracks .staff {
+        display: none;
+    }
+
+    /* ===== PIANO ===== */
+
+    .hide-piano #PianoLayer {
+        display: none;
+    }
+
+    .show-staff .staff { display: block; }
+    .hide-staff .staff { display: none; }
+
+    .show-piano #PianoLayer { display: block;flex: 1; }
+    .hide-piano #PianoLayer { display: none; }
+
+    .show-tracks .track-bar { display: flex; }
+    .hide-tracks .track-bar { display: none; }
+
+    .show-tracks .editor-content {
+        visibility: hidden;
+    }
+
+    .nav-top, .content-phone{display: none;}
+    #nav-menu {display: none;}
+
+    @media (max-width: 768px) {
+
+    }
+
+    /* ================== MOBILE LOGIC ================== */
+    @media (min-width: 768px) {
+        
+
+    }
+
+    /* موبایل عمودی */
+    @media screen
+    and (orientation: portrait)
+    and (max-width: 767px)
+    and (pointer: coarse) {
+        /*.content{display: none;}*/
+        .header-logo, .left-menu, .desk-home{display: none;}
+        .nav-top, .phone-home{display: block;}
+        .app-bar {
+            top: auto;
+            bottom: 0;
+            justify-content: center;
+            left: 0;
+            padding: 0;
+            margin: 0;
+            pointer-events: none;
+            position: fixed;
+            right: 0;
+            z-index: 20;
+        }
+
+        .app-bar .app-bar-nav {
+            border-width: 1px 0 0;
+            border-top: 1px solid #a73537;
+            box-shadow: 0 0 4px 4px #1c1f2433;
+            -webkit-box-shadow: 0 0 4px 4px rgba(0, 0, 0, .7);
+            box-shadow: 0 0 4px 4px rgba(0, 0, 0, .7);
+            justify-content: space-between;
+            padding: 4px;
+        }
+        
+        #FSBtn, #nav-account{
+            display: none;
+        }
+        #nav-menu{display: inline-block;}
+        
+        .nav-top-cnt .header-logo {
+            position: relative;
+            display: inline-block;
+            width: 90px;
+            max-height: 32px;
+            text-align: center;
+            padding: 0px;
+            top: auto;
+            left: auto;
+            right: auto;
+        }
+        
+        .instrumentBtn {
+            margin: 0px;
+        }
+        
+        .content{
+            overflow: auto;
+            padding: 40px 6px 70px 6px;
+        }
+        
+        .rigth-content{
+            overflow: auto;
+            flex-direction: column;
+        }
+        
+        .left-box{
+            order:2;
+            width: 100%;
+            height: fit-content;
+            margin: 0;
+        }
+            
+        .right-box{
+            display: flex;
+            order:1;
+            width: 100%;
+            flex-direction: row;
+            align-items: center;
+            align-content: center;
+            padding: 5px 0;
+        }
+        
+        .item-container {
+            position: relative;
+            height: auto;    
+            top: auto;
+            bottom: auto;
+            left: auto;
+            right: auto;
+        }
+        
+        .right-inner {
+            position: relative;
+            top: auto;
+            left: auto;
+            transform: none;
+            flex: 1;
+        }
+        
+        .left-inner {
+            text-align: left;
+            padding-left: 5px;
+            justify-content: flex-start;
+            flex: 1;
+        }
+        
+        
+        .sreach-container {
+            position: sticky;
+            top: 0px;
+            padding-top: 5px;
+            z-index: 10;
+            background: #000; /* خیلی مهم که زیرش معلوم نشه */
+        }
+
+        .rotate-warning {
+            display: flex;
+        }
+    }
+
+    /* موبایل افقی */
+    @media screen
+    and (orientation: landscape)
+    and (max-width: 900px)
+    and (pointer: coarse) {
+        .nav-top, .content-phone{display: none;}
+        
+        #TrackBarBtn{
+            display: none;
+        }
+        #TrackBarShow{
+            display: block;
+        }
+        .score-layer {
+            position: relative;
+            display: block;
+        }
+
+        .staff,
+        .track-bar {
+            position: absolute;
+        }
+
+        .track-bar {
+            background: rgba(20, 20, 20, 0.95);
+            display: none;
+        }
+
+        .show-tracks .track-bar {
+            display: flex;
+        }
+
+        .show-tracks .staff {
+            display: none;
+        }
+        
+        
+        .app-bar,.header-logo{
+            display: none;
+        }
+        
+        .rigth-content{
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            padding-left: 7px;
+            padding-top: 10px;
+            flex-direction: row;
+            align-items: flex-start;
+        }
+        
+        .rigth-content .left-box{
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+        
+        .track-bar{
+            display: none;
+        }
+        
+        .section-carousel-container{
+            margin:0;
+        }
+        .home-menu{
+            display: flex;
+        }
+        .left-menu {
+            justify-content: space-around;
+        }
+        .arrow-btn {
+            margin:0;
+        }
+        .content {
+            display: flex;
+            padding: 0;
+        }
+        
+        .left-top {
+            justify-content: flex-start;
+        }
+        .ls-container{
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            flex-wrap: nowrap;
+            gap: 10px;
+        }
+        .list-inner {
+            flex-direction: column;
+        }
+        .book-item{
+            max-width: 140px;
+        }  
+        .texts{
+            position: relative;
+            padding: 0;
+            width: 100%;
+            width: -webkit-fill-available;
+        }
+        #MenuBtn, #fsBtn {
+            display: block;
+        }
+        
+        .play-btn {
+            order: 999;
+            margin-top: auto;
+            margin-bottom: 0px;
+        }
+        
+        #StaffBtn, #loopBtn, #InstrumentBtn, #sustainBtn, #barToggleBtn{
+            display: none;
+        }
+        
+        /* ===== TITLE BAR ===== */
+        .score-container {
+            padding-bottom: 6px;
+        }
+        .score-container .title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0px 10px;
+            font-size: 12px;
+            flex-shrink: 0;
+            height: 24px;
+        }
+        
+        .score-container .title .text1 {
+            font-size: large;
+            direction: ltr;
+            text-align: left;
+        }
+        
+        .score-container .title .text2 {
+            position: absolute;
+            display: inline-block;
+            font-size: large;
+            direction: rtl;
+            text-align: right;
+            right: 0;
+        }
+        .progress-layer{    
+            display: flex;
+        }
+        
+        .progress-info{
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            white-space: nowrap;
+            flex-shrink: 0;
+            color: #fff;
+            padding: 0 0 0 8px;
+        }
+        
+        #PrsloopBtn {
+            display:block;
+        }
+        .tempo-display label{
+            display: none;
+        }
+        
+        .barbeat-display label{
+            display: none;
+        }
+        
+        #progressContainer{
+            flex: 1;
+        }
+        
+        .b-piano{
+            position: absolute;
+            bottom: 34px;
+            padding: 0;
+
+        }
+        
+        .s-piano{
+            position: absolute;
+            bottom: 34px;
+            padding: 0;
+
+        }
+        
+        #show_note{
+            display: none;
+        }
+        
+        .rotate-warning {
+            display: none;
+        }
+    }
+
+    .slider-oct {
+        margin-top: 20px;
+        align-items: center;
+        color: #fff;
+        width: 100%;
+    }
+
+    .slider-oct input[type=range] {
+        -webkit-appearance: none;
+        width: 100%;
+        height: 7px;
+        background: #003090;
+        border-radius: 2px;
+        outline: none;
+    }
+
+    .slider-oct input[type=range]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #ff9000;
+        cursor: pointer;
+    }
+
+</style>
+</head>
+<body>
+<main class="ln">
+    <div class="ln-app">
+            <nav class="nav-top">
+        <div class="nav-top-cnt">
+            <div class="header-logo"><span><img src="/image/hamrah_music_logo.svg" title="Hamrah Music" alt="همراه موزیک" height="32"></span></div>
+            <div class="lang-logo"><button style="border: none;background: none;"><span><img src="/image/flag-gb.svg" title="" alt="" class="lang-logo-icon"></span></button></div>
+        </div>
+    </nav>
+        
+        <div id="main" class="main-container">
+        </div>
+        <div class="header-logo">
+            <div><img class="logo" src="/image/hamrah_music_logo.svg"></img></div>
+        </div>        
+        <?php
+                $CSS_NAV = 'app-bar-item-active';
+                switch ($fisrt_url) {
+                    case 'instrument':
+                        $CSS_NAV_instrument = $CSS_NAV;
+                        break;
+                    case 'book':
+                        $CSS_NAV_book = $CSS_NAV;
+                        break;
+                    case 'song':
+                        $CSS_NAV_song = $CSS_NAV;
+                        break;
+                    case 'account':
+                        $CSS_NAV_account = $CSS_NAV;
+                        break;
+                    default:    
+                        $CSS_NAV_home = $CSS_NAV;
+                }// print css to nav
+            ?>
+        <div class="app-bar">
+            <div class="app-bar-nav">
+                <a href="/" class="<?php echo $CSS_NAV_home; ?> app-bar-item"><div class="app-bar-item-image"><svg height="200px" width="200px" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" xml:space="preserve" fill="currentColor"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <g> <polygon class="st0" points="434.162,293.382 434.162,493.862 308.321,493.862 308.321,368.583 203.682,368.583 203.682,493.862 77.841,493.862 77.841,293.382 256.002,153.862 "></polygon> <polygon class="st0" points="0,242.682 256,38.93 512,242.682 482.21,285.764 256,105.722 29.79,285.764 "></polygon> <polygon class="st0" points="439.853,18.138 439.853,148.538 376.573,98.138 376.573,18.138 "></polygon> </g> </g></svg></div><p>Home</p></a>
+                <div class="app-bar-item search" ><div class="app-bar-item-image"><svg fill="currentColor" width="800px" height="800px" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M9.33095244,9.33095244 C10.5370132,8.12489168 10.5370132,6.16948083 9.33095244,4.96342007 C8.12489168,3.75735931 6.16948083,3.75735931 4.96342007,4.96342007 C3.75735931,6.16948083 3.75735931,8.12489168 4.96342007,9.33095244 C6.16948083,10.5370132 8.12489168,10.5370132 9.33095244,9.33095244 Z M9.98606911,11.4419132 C7.98755133,12.7659816 5.26838878,12.5476094 3.50757595,10.7867966 C1.49747468,8.7766953 1.49747468,5.51767722 3.50757595,3.50757595 C5.51767722,1.49747468 8.7766953,1.49747468 10.7867966,3.50757595 C12.5476094,5.26838878 12.7659816,7.98755133 11.4419132,9.98606911 L13.6984848,12.2426407 C14.1005051,12.6446609 14.1005051,13.2964646 13.6984848,13.6984848 C13.2964646,14.1005051 12.6446609,14.1005051 12.2426407,13.6984848 L9.98606911,11.4419132 L9.98606911,11.4419132 Z"/></svg></div><p>Search</p></div>
+                <a href="/instrument" class="<?php echo $CSS_NAV_instrument; ?> app-bar-item" aria-current="page"><div class="app-bar-item-image"><svg fill="currentColor" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 511.996 511.996" xml:space="preserve"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <g> <g> <path d="M394.765,78.51H117.232C52.591,78.51,0,131.101,0,195.744v223.981c0,7.6,6.161,13.761,13.761,13.761H62.66h64.402h0.264 h64.138h0.264h64.138h0.264h64.138h0.264h64.138h0.264h64.402h48.9c7.599,0,13.761-6.161,13.761-13.761V195.744 C512,131.101,459.409,78.51,394.765,78.51z M113.301,405.963H76.42V301.091h36.88V405.963z M177.704,405.963h-36.616V301.091 h36.616V405.963z M242.106,405.963H205.49V301.091h36.616V405.963z M306.509,405.963h-36.616V301.091h36.616V405.963z M370.911,405.963h-36.616V301.091h36.616V405.963z M435.578,405.963h-36.88V301.091h36.88V405.963z M463.1,405.963V287.33 c0-7.6-6.162-13.761-13.761-13.761h-64.402h-0.264h-64.138h-0.264h-64.138h-0.264h-64.138h-0.264h-64.14h-0.264H62.66 c-7.6,0-13.761,6.161-13.761,13.761v118.633H27.522V195.744c0-49.467,40.245-89.711,89.711-89.711h277.533 c49.467,0,89.712,40.245,89.712,89.711v210.219H463.1z"></path> </g> </g> <g> <g> <path d="M274.141,153.85h-77.564c-7.6,0-13.761,6.161-13.761,13.761c0,7.6,6.161,13.761,13.761,13.761h77.564 c7.599,0,13.761-6.161,13.761-13.761C287.902,160.011,281.74,153.85,274.141,153.85z"></path> </g> </g> <g> <g> <path d="M328.905,164.929c-0.165-0.881-0.439-1.748-0.771-2.573c-0.344-0.839-0.772-1.638-1.266-2.381 c-0.509-0.757-1.087-1.459-1.72-2.092s-1.335-1.211-2.093-1.706c-0.743-0.495-1.541-0.922-2.367-1.266 c-0.839-0.344-1.706-0.619-2.573-0.784c-1.775-0.358-3.605-0.358-5.38,0c-0.881,0.165-1.748,0.44-2.573,0.784 c-0.838,0.344-1.636,0.771-2.379,1.266c-0.757,0.495-1.46,1.073-2.093,1.706s-1.211,1.335-1.705,2.092 c-0.495,0.743-0.922,1.541-1.266,2.381c-0.344,0.826-0.605,1.693-0.784,2.573c-0.179,0.881-0.275,1.789-0.275,2.683 c0,0.894,0.096,1.803,0.275,2.683c0.177,0.881,0.44,1.748,0.784,2.573c0.344,0.839,0.771,1.638,1.266,2.381 c0.494,0.757,1.072,1.459,1.705,2.092c0.633,0.633,1.336,1.211,2.093,1.706c0.743,0.495,1.541,0.922,2.379,1.266 c0.827,0.344,1.693,0.605,2.573,0.784c0.882,0.179,1.79,0.275,2.683,0.275c0.894,0,1.804-0.096,2.697-0.275 c0.867-0.179,1.734-0.44,2.573-0.784c0.826-0.344,1.624-0.771,2.367-1.266c0.758-0.495,1.46-1.073,2.093-1.706 c0.633-0.633,1.211-1.335,1.72-2.092c0.494-0.743,0.922-1.541,1.266-2.381c0.33-0.826,0.604-1.693,0.771-2.573 c0.179-0.881,0.275-1.789,0.275-2.683C329.18,166.718,329.083,165.81,328.905,164.929z"></path> </g> </g> <g> <g> <path d="M315.422,208.893h-77.564c-7.6,0-13.761,6.161-13.761,13.761c0,7.6,6.161,13.761,13.761,13.761h77.564 c7.599,0,13.761-6.161,13.761-13.761C329.183,215.054,323.022,208.893,315.422,208.893z"></path> </g> </g> <g> <g> <path d="M210.065,219.972c-0.179-0.881-0.44-1.748-0.784-2.587c-0.344-0.826-0.771-1.624-1.266-2.367 c-0.495-0.757-1.073-1.459-1.706-2.092s-1.335-1.211-2.092-1.706c-0.743-0.495-1.555-0.922-2.381-1.266 c-0.826-0.344-1.693-0.619-2.573-0.784c-1.775-0.358-3.605-0.358-5.38,0c-0.881,0.165-1.734,0.44-2.573,0.784 c-0.826,0.344-1.624,0.771-2.367,1.266c-0.757,0.495-1.459,1.073-2.092,1.706s-1.211,1.335-1.72,2.092 c-0.495,0.743-0.922,1.541-1.266,2.367c-0.344,0.839-0.605,1.706-0.784,2.587s-0.261,1.789-0.261,2.683 c0,0.894,0.083,1.803,0.261,2.683s0.44,1.748,0.784,2.573c0.344,0.839,0.771,1.638,1.266,2.381 c0.509,0.757,1.087,1.459,1.72,2.092c0.633,0.633,1.335,1.211,2.092,1.706c0.743,0.495,1.541,0.922,2.367,1.266 c0.839,0.344,1.706,0.605,2.573,0.784c0.894,0.179,1.803,0.275,2.697,0.275s1.803-0.096,2.683-0.275s1.748-0.44,2.573-0.784 c0.826-0.344,1.638-0.771,2.381-1.266c0.757-0.495,1.459-1.073,2.092-1.706c0.633-0.633,1.211-1.335,1.706-2.092 c0.495-0.743,0.922-1.541,1.266-2.381c0.344-0.826,0.605-1.693,0.784-2.573s0.275-1.789,0.275-2.683 C210.34,221.761,210.244,220.853,210.065,219.972z"></path> </g> </g> <g> <g> <path d="M111.512,133.421c-34.029,0-61.713,27.684-61.713,61.713c0,34.029,27.684,61.713,61.713,61.713 s61.713-27.684,61.713-61.713C173.225,161.105,145.539,133.421,111.512,133.421z M111.512,229.324 c-18.854,0-34.191-15.338-34.191-34.191s15.338-34.191,34.191-34.191s34.191,15.338,34.191,34.191 S130.364,229.324,111.512,229.324z"></path> </g> </g> <g> <g> <path d="M400.488,133.421c-34.029,0-61.713,27.684-61.713,61.713c0,34.029,27.684,61.713,61.713,61.713 c34.029,0,61.713-27.684,61.713-61.713C462.201,161.105,434.516,133.421,400.488,133.421z M400.488,229.324 c-18.852,0-34.191-15.338-34.191-34.191s15.338-34.191,34.191-34.191c18.854,0,34.191,15.338,34.191,34.191 S419.34,229.324,400.488,229.324z"></path> </g> </g> </g></svg></div><p>Instrument</p></a>
+                <a href="/book" class="<?php echo $CSS_NAV_book; ?> app-bar-item"><div class="app-bar-item-image"><svg fill="currentColor" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <title>books</title> <path d="M30.639 26.361l-6.211-23.183c-0.384-1.398-1.644-2.408-3.139-2.408-0.299 0-0.589 0.040-0.864 0.116l0.023-0.005-2.896 0.776c-0.23 0.065-0.429 0.145-0.618 0.243l0.018-0.008c-0.594-0.698-1.472-1.14-2.453-1.143h-2.999c-0.76 0.003-1.457 0.27-2.006 0.713l0.006-0.005c-0.543-0.438-1.24-0.705-1.999-0.708h-3.001c-1.794 0.002-3.248 1.456-3.25 3.25v24c0.002 1.794 1.456 3.248 3.25 3.25h3c0.76-0.003 1.457-0.269 2.006-0.712l-0.006 0.005c0.543 0.438 1.24 0.704 1.999 0.708h2.999c1.794-0.002 3.248-1.456 3.25-3.25v-13.053l3.717 13.873c0.382 1.398 1.641 2.408 3.136 2.408 0.3 0 0.59-0.041 0.866-0.117l-0.023 0.005 2.898-0.775c1.398-0.386 2.407-1.646 2.407-3.141 0-0.298-0.040-0.587-0.115-0.862l0.005 0.023zM19.026 10.061l4.346-1.165 3.494 13.042-4.345 1.164zM18.199 4.072l2.895-0.775c0.056-0.015 0.121-0.023 0.188-0.023 0.346 0 0.639 0.231 0.731 0.547l0.001 0.005 0.712 2.656-4.346 1.165-0.632-2.357v-0.848c0.094-0.179 0.254-0.312 0.446-0.37l0.005-0.001zM11.5 3.25h2.998c0.412 0.006 0.744 0.338 0.75 0.749v2.75l-4.498 0.001v-2.75c0.006-0.412 0.338-0.744 0.749-0.75h0.001zM8.25 22.75h-4.5v-13.5l4.5-0.001zM10.75 9.25l4.498-0.001v13.501h-4.498zM4.5 3.25h3c0.412 0.006 0.744 0.338 0.75 0.749v2.75l-4.5 0.001v-2.75c0.006-0.412 0.338-0.744 0.749-0.75h0.001zM7.5 28.75h-3c-0.412-0.006-0.744-0.338-0.75-0.749v-2.751h4.5v2.75c-0.006 0.412-0.338 0.744-0.749 0.75h-0.001zM14.498 28.75h-2.998c-0.412-0.006-0.744-0.338-0.75-0.749v-2.751h4.498v2.75c-0.006 0.412-0.338 0.744-0.749 0.75h-0.001zM27.693 27.928l-2.896 0.775c-0.057 0.015-0.122 0.024-0.189 0.024-0.139 0-0.269-0.037-0.381-0.102l0.004 0.002c-0.171-0.099-0.298-0.259-0.35-0.45l-0.001-0.005-0.711-2.655 4.345-1.164 0.712 2.657c0.015 0.056 0.023 0.12 0.023 0.186 0 0.347-0.232 0.639-0.549 0.73l-0.005 0.001z"></path> </g></svg></div><p>Books</p></a>
+                <a href="/song" class="<?php echo $CSS_NAV_song; ?> app-bar-item"><div class="app-bar-item-image"><svg fill="currentColor" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" xml:space="preserve" ><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <g> <path class="st0" d="M443.643,0v326.061c0,23.864-26.356-3.965-78.048,1.992c-66.323,8.226-113.17,60.232-112.999,109.071 c0.17,48.874,54.068,81.851,120.338,73.616c78.156-3.75,128.035-54.562,127.855-103.445V0H443.643z"></path> <rect x="11.211" y="6.109" class="st0" width="347.942" height="59.254"></rect> <rect x="11.211" y="132.826" class="st0" width="347.942" height="59.253"></rect> <path class="st0" d="M11.211,386.257v59.246h187.8c-0.342-3.32-0.566-6.684-0.574-10.101c-0.054-17.019,3.57-33.607,10.19-49.144 H11.211z"></path> <path class="st0" d="M342.809,290.698c5.589-0.637,10.998-0.951,16.345-1.05v-30.106H11.211v59.244h255.136 C288.381,304.234,314.505,294.205,342.809,290.698z"></path> </g> </g></svg></div><p>Songs</p></a>
+                <a id="nav-account" href="/account" class="<?php echo $CSS_NAV_account; ?> app-bar-item"><div class="app-bar-item-image"><svg fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"><title>Account Settings</title><path d="M9.6,3.32a3.86,3.86,0,1,0,3.86,3.85A3.85,3.85,0,0,0,9.6,3.32M16.35,11a.26.26,0,0,0-.25.21l-.18,1.27a4.63,4.63,0,0,0-.82.45l-1.2-.48a.3.3,0,0,0-.3.13l-1,1.66a.24.24,0,0,0,.06.31l1,.79a3.94,3.94,0,0,0,0,1l-1,.79a.23.23,0,0,0-.06.3l1,1.67c.06.13.19.13.3.13l1.2-.49a3.85,3.85,0,0,0,.82.46l.18,1.27a.24.24,0,0,0,.25.2h1.93a.24.24,0,0,0,.23-.2l.18-1.27a5,5,0,0,0,.81-.46l1.19.49c.12,0,.25,0,.32-.13l1-1.67a.23.23,0,0,0-.06-.3l-1-.79a4,4,0,0,0,0-.49,2.67,2.67,0,0,0,0-.48l1-.79a.25.25,0,0,0,.06-.31l-1-1.66c-.06-.13-.19-.13-.31-.13L19.5,13a4.07,4.07,0,0,0-.82-.45l-.18-1.27a.23.23,0,0,0-.22-.21H16.46M9.71,13C5.45,13,2,14.7,2,16.83v1.92h9.33a6.65,6.65,0,0,1,0-5.69A13.56,13.56,0,0,0,9.71,13m7.6,1.43a1.45,1.45,0,1,1,0,2.89,1.45,1.45,0,0,1,0-2.89Z"></path></g></svg></div><p>Account</p></a>
+                <div id="FSBtn" class="<?php echo $CSS_NAV_account; ?>app-bar-item" onclick="toggleFullScreen()"><div class="app-bar-item-image"><svg  fill="currentColor" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 1.5C2.61929 1.5 1.5 2.61929 1.5 4V8.5C1.5 9.05228 1.94772 9.5 2.5 9.5H3.5C4.05228 9.5 4.5 9.05228 4.5 8.5V4.5H8.5C9.05228 4.5 9.5 4.05228 9.5 3.5V2.5C9.5 1.94772 9.05228 1.5 8.5 1.5H4Z" /><path d="M20 1.5C21.3807 1.5 22.5 2.61929 22.5 4V8.5C22.5 9.05228 22.0523 9.5 21.5 9.5H20.5C19.9477 9.5 19.5 9.05228 19.5 8.5V4.5H15.5C14.9477 4.5 14.5 4.05228 14.5 3.5V2.5C14.5 1.94772 14.9477 1.5 15.5 1.5H20Z" /><path d="M20 22.5C21.3807 22.5 22.5 21.3807 22.5 20V15.5C22.5 14.9477 22.0523 14.5 21.5 14.5H20.5C19.9477 14.5 19.5 14.9477 19.5 15.5V19.5H15.5C14.9477 19.5 14.5 19.9477 14.5 20.5V21.5C14.5 22.0523 14.9477 22.5 15.5 22.5H20Z" /><path d="M1.5 20C1.5 21.3807 2.61929 22.5 4 22.5H8.5C9.05228 22.5 9.5 22.0523 9.5 21.5V20.5C9.5 19.9477 9.05228 19.5 8.5 19.5H4.5V15.5C4.5 14.9477 4.05228 14.5 3.5 14.5H2.5C1.94772 14.5 1.5 14.9477 1.5 15.5V20Z" /></svg></div><p>Full View</p></div>
+                <div id="nav-menu" data-target="toastNav" class="<?php echo $CSS_NAV_account; ?> app-bar-item"><div class="app-bar-item-image"><svg fill="currentColor" width="800px" height="800px" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" fill="none"><path fill-rule="evenodd" d="M19 4a1 1 0 01-1 1H2a1 1 0 010-2h16a1 1 0 011 1zm0 6a1 1 0 01-1 1H2a1 1 0 110-2h16a1 1 0 011 1zm-1 7a1 1 0 100-2H2a1 1 0 100 2h16z"/></svg></div><p>Menu</p></div>
+            </div>
+        </div>
+        
+        <div class="vis-none">
+            <div id="phone-menu">
+                <a href="/" class="<?php echo $CSS_NAV_home; ?> app-bar-item"><div class="app-bar-item-image"><svg height="200px" width="200px" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" xml:space="preserve" fill="currentColor"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <g> <polygon class="st0" points="434.162,293.382 434.162,493.862 308.321,493.862 308.321,368.583 203.682,368.583 203.682,493.862 77.841,493.862 77.841,293.382 256.002,153.862 "></polygon> <polygon class="st0" points="0,242.682 256,38.93 512,242.682 482.21,285.764 256,105.722 29.79,285.764 "></polygon> <polygon class="st0" points="439.853,18.138 439.853,148.538 376.573,98.138 376.573,18.138 "></polygon> </g> </g></svg></div><p>Home</p></a>
+                <div class="app-bar-item search" ><div class="app-bar-item-image"><svg fill="currentColor" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 511.996 511.996" xml:space="preserve"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <g> <g> <path d="M394.765,78.51H117.232C52.591,78.51,0,131.101,0,195.744v223.981c0,7.6,6.161,13.761,13.761,13.761H62.66h64.402h0.264 h64.138h0.264h64.138h0.264h64.138h0.264h64.138h0.264h64.402h48.9c7.599,0,13.761-6.161,13.761-13.761V195.744 C512,131.101,459.409,78.51,394.765,78.51z M113.301,405.963H76.42V301.091h36.88V405.963z M177.704,405.963h-36.616V301.091 h36.616V405.963z M242.106,405.963H205.49V301.091h36.616V405.963z M306.509,405.963h-36.616V301.091h36.616V405.963z M370.911,405.963h-36.616V301.091h36.616V405.963z M435.578,405.963h-36.88V301.091h36.88V405.963z M463.1,405.963V287.33 c0-7.6-6.162-13.761-13.761-13.761h-64.402h-0.264h-64.138h-0.264h-64.138h-0.264h-64.138h-0.264h-64.14h-0.264H62.66 c-7.6,0-13.761,6.161-13.761,13.761v118.633H27.522V195.744c0-49.467,40.245-89.711,89.711-89.711h277.533 c49.467,0,89.712,40.245,89.712,89.711v210.219H463.1z"></path> </g> </g> <g> <g> <path d="M274.141,153.85h-77.564c-7.6,0-13.761,6.161-13.761,13.761c0,7.6,6.161,13.761,13.761,13.761h77.564 c7.599,0,13.761-6.161,13.761-13.761C287.902,160.011,281.74,153.85,274.141,153.85z"></path> </g> </g> <g> <g> <path d="M328.905,164.929c-0.165-0.881-0.439-1.748-0.771-2.573c-0.344-0.839-0.772-1.638-1.266-2.381 c-0.509-0.757-1.087-1.459-1.72-2.092s-1.335-1.211-2.093-1.706c-0.743-0.495-1.541-0.922-2.367-1.266 c-0.839-0.344-1.706-0.619-2.573-0.784c-1.775-0.358-3.605-0.358-5.38,0c-0.881,0.165-1.748,0.44-2.573,0.784 c-0.838,0.344-1.636,0.771-2.379,1.266c-0.757,0.495-1.46,1.073-2.093,1.706s-1.211,1.335-1.705,2.092 c-0.495,0.743-0.922,1.541-1.266,2.381c-0.344,0.826-0.605,1.693-0.784,2.573c-0.179,0.881-0.275,1.789-0.275,2.683 c0,0.894,0.096,1.803,0.275,2.683c0.177,0.881,0.44,1.748,0.784,2.573c0.344,0.839,0.771,1.638,1.266,2.381 c0.494,0.757,1.072,1.459,1.705,2.092c0.633,0.633,1.336,1.211,2.093,1.706c0.743,0.495,1.541,0.922,2.379,1.266 c0.827,0.344,1.693,0.605,2.573,0.784c0.882,0.179,1.79,0.275,2.683,0.275c0.894,0,1.804-0.096,2.697-0.275 c0.867-0.179,1.734-0.44,2.573-0.784c0.826-0.344,1.624-0.771,2.367-1.266c0.758-0.495,1.46-1.073,2.093-1.706 c0.633-0.633,1.211-1.335,1.72-2.092c0.494-0.743,0.922-1.541,1.266-2.381c0.33-0.826,0.604-1.693,0.771-2.573 c0.179-0.881,0.275-1.789,0.275-2.683C329.18,166.718,329.083,165.81,328.905,164.929z"></path> </g> </g> <g> <g> <path d="M315.422,208.893h-77.564c-7.6,0-13.761,6.161-13.761,13.761c0,7.6,6.161,13.761,13.761,13.761h77.564 c7.599,0,13.761-6.161,13.761-13.761C329.183,215.054,323.022,208.893,315.422,208.893z"></path> </g> </g> <g> <g> <path d="M210.065,219.972c-0.179-0.881-0.44-1.748-0.784-2.587c-0.344-0.826-0.771-1.624-1.266-2.367 c-0.495-0.757-1.073-1.459-1.706-2.092s-1.335-1.211-2.092-1.706c-0.743-0.495-1.555-0.922-2.381-1.266 c-0.826-0.344-1.693-0.619-2.573-0.784c-1.775-0.358-3.605-0.358-5.38,0c-0.881,0.165-1.734,0.44-2.573,0.784 c-0.826,0.344-1.624,0.771-2.367,1.266c-0.757,0.495-1.459,1.073-2.092,1.706s-1.211,1.335-1.72,2.092 c-0.495,0.743-0.922,1.541-1.266,2.367c-0.344,0.839-0.605,1.706-0.784,2.587s-0.261,1.789-0.261,2.683 c0,0.894,0.083,1.803,0.261,2.683s0.44,1.748,0.784,2.573c0.344,0.839,0.771,1.638,1.266,2.381 c0.509,0.757,1.087,1.459,1.72,2.092c0.633,0.633,1.335,1.211,2.092,1.706c0.743,0.495,1.541,0.922,2.367,1.266 c0.839,0.344,1.706,0.605,2.573,0.784c0.894,0.179,1.803,0.275,2.697,0.275s1.803-0.096,2.683-0.275s1.748-0.44,2.573-0.784 c0.826-0.344,1.638-0.771,2.381-1.266c0.757-0.495,1.459-1.073,2.092-1.706c0.633-0.633,1.211-1.335,1.706-2.092 c0.495-0.743,0.922-1.541,1.266-2.381c0.344-0.826,0.605-1.693,0.784-2.573s0.275-1.789,0.275-2.683 C210.34,221.761,210.244,220.853,210.065,219.972z"></path> </g> </g> <g> <g> <path d="M111.512,133.421c-34.029,0-61.713,27.684-61.713,61.713c0,34.029,27.684,61.713,61.713,61.713 s61.713-27.684,61.713-61.713C173.225,161.105,145.539,133.421,111.512,133.421z M111.512,229.324 c-18.854,0-34.191-15.338-34.191-34.191s15.338-34.191,34.191-34.191s34.191,15.338,34.191,34.191 S130.364,229.324,111.512,229.324z"></path> </g> </g> <g> <g> <path d="M400.488,133.421c-34.029,0-61.713,27.684-61.713,61.713c0,34.029,27.684,61.713,61.713,61.713 c34.029,0,61.713-27.684,61.713-61.713C462.201,161.105,434.516,133.421,400.488,133.421z M400.488,229.324 c-18.852,0-34.191-15.338-34.191-34.191s15.338-34.191,34.191-34.191c18.854,0,34.191,15.338,34.191,34.191 S419.34,229.324,400.488,229.324z"></path> </g> </g> </g></svg></div><p>Search</p></div>
+                <a href="/instrument" class="<?php echo $CSS_NAV_instrument; ?> app-bar-item" aria-current="page"><div class="app-bar-item-image"><svg fill="currentColor" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 511.996 511.996" xml:space="preserve"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <g> <g> <path d="M394.765,78.51H117.232C52.591,78.51,0,131.101,0,195.744v223.981c0,7.6,6.161,13.761,13.761,13.761H62.66h64.402h0.264 h64.138h0.264h64.138h0.264h64.138h0.264h64.138h0.264h64.402h48.9c7.599,0,13.761-6.161,13.761-13.761V195.744 C512,131.101,459.409,78.51,394.765,78.51z M113.301,405.963H76.42V301.091h36.88V405.963z M177.704,405.963h-36.616V301.091 h36.616V405.963z M242.106,405.963H205.49V301.091h36.616V405.963z M306.509,405.963h-36.616V301.091h36.616V405.963z M370.911,405.963h-36.616V301.091h36.616V405.963z M435.578,405.963h-36.88V301.091h36.88V405.963z M463.1,405.963V287.33 c0-7.6-6.162-13.761-13.761-13.761h-64.402h-0.264h-64.138h-0.264h-64.138h-0.264h-64.138h-0.264h-64.14h-0.264H62.66 c-7.6,0-13.761,6.161-13.761,13.761v118.633H27.522V195.744c0-49.467,40.245-89.711,89.711-89.711h277.533 c49.467,0,89.712,40.245,89.712,89.711v210.219H463.1z"></path> </g> </g> <g> <g> <path d="M274.141,153.85h-77.564c-7.6,0-13.761,6.161-13.761,13.761c0,7.6,6.161,13.761,13.761,13.761h77.564 c7.599,0,13.761-6.161,13.761-13.761C287.902,160.011,281.74,153.85,274.141,153.85z"></path> </g> </g> <g> <g> <path d="M328.905,164.929c-0.165-0.881-0.439-1.748-0.771-2.573c-0.344-0.839-0.772-1.638-1.266-2.381 c-0.509-0.757-1.087-1.459-1.72-2.092s-1.335-1.211-2.093-1.706c-0.743-0.495-1.541-0.922-2.367-1.266 c-0.839-0.344-1.706-0.619-2.573-0.784c-1.775-0.358-3.605-0.358-5.38,0c-0.881,0.165-1.748,0.44-2.573,0.784 c-0.838,0.344-1.636,0.771-2.379,1.266c-0.757,0.495-1.46,1.073-2.093,1.706s-1.211,1.335-1.705,2.092 c-0.495,0.743-0.922,1.541-1.266,2.381c-0.344,0.826-0.605,1.693-0.784,2.573c-0.179,0.881-0.275,1.789-0.275,2.683 c0,0.894,0.096,1.803,0.275,2.683c0.177,0.881,0.44,1.748,0.784,2.573c0.344,0.839,0.771,1.638,1.266,2.381 c0.494,0.757,1.072,1.459,1.705,2.092c0.633,0.633,1.336,1.211,2.093,1.706c0.743,0.495,1.541,0.922,2.379,1.266 c0.827,0.344,1.693,0.605,2.573,0.784c0.882,0.179,1.79,0.275,2.683,0.275c0.894,0,1.804-0.096,2.697-0.275 c0.867-0.179,1.734-0.44,2.573-0.784c0.826-0.344,1.624-0.771,2.367-1.266c0.758-0.495,1.46-1.073,2.093-1.706 c0.633-0.633,1.211-1.335,1.72-2.092c0.494-0.743,0.922-1.541,1.266-2.381c0.33-0.826,0.604-1.693,0.771-2.573 c0.179-0.881,0.275-1.789,0.275-2.683C329.18,166.718,329.083,165.81,328.905,164.929z"></path> </g> </g> <g> <g> <path d="M315.422,208.893h-77.564c-7.6,0-13.761,6.161-13.761,13.761c0,7.6,6.161,13.761,13.761,13.761h77.564 c7.599,0,13.761-6.161,13.761-13.761C329.183,215.054,323.022,208.893,315.422,208.893z"></path> </g> </g> <g> <g> <path d="M210.065,219.972c-0.179-0.881-0.44-1.748-0.784-2.587c-0.344-0.826-0.771-1.624-1.266-2.367 c-0.495-0.757-1.073-1.459-1.706-2.092s-1.335-1.211-2.092-1.706c-0.743-0.495-1.555-0.922-2.381-1.266 c-0.826-0.344-1.693-0.619-2.573-0.784c-1.775-0.358-3.605-0.358-5.38,0c-0.881,0.165-1.734,0.44-2.573,0.784 c-0.826,0.344-1.624,0.771-2.367,1.266c-0.757,0.495-1.459,1.073-2.092,1.706s-1.211,1.335-1.72,2.092 c-0.495,0.743-0.922,1.541-1.266,2.367c-0.344,0.839-0.605,1.706-0.784,2.587s-0.261,1.789-0.261,2.683 c0,0.894,0.083,1.803,0.261,2.683s0.44,1.748,0.784,2.573c0.344,0.839,0.771,1.638,1.266,2.381 c0.509,0.757,1.087,1.459,1.72,2.092c0.633,0.633,1.335,1.211,2.092,1.706c0.743,0.495,1.541,0.922,2.367,1.266 c0.839,0.344,1.706,0.605,2.573,0.784c0.894,0.179,1.803,0.275,2.697,0.275s1.803-0.096,2.683-0.275s1.748-0.44,2.573-0.784 c0.826-0.344,1.638-0.771,2.381-1.266c0.757-0.495,1.459-1.073,2.092-1.706c0.633-0.633,1.211-1.335,1.706-2.092 c0.495-0.743,0.922-1.541,1.266-2.381c0.344-0.826,0.605-1.693,0.784-2.573s0.275-1.789,0.275-2.683 C210.34,221.761,210.244,220.853,210.065,219.972z"></path> </g> </g> <g> <g> <path d="M111.512,133.421c-34.029,0-61.713,27.684-61.713,61.713c0,34.029,27.684,61.713,61.713,61.713 s61.713-27.684,61.713-61.713C173.225,161.105,145.539,133.421,111.512,133.421z M111.512,229.324 c-18.854,0-34.191-15.338-34.191-34.191s15.338-34.191,34.191-34.191s34.191,15.338,34.191,34.191 S130.364,229.324,111.512,229.324z"></path> </g> </g> <g> <g> <path d="M400.488,133.421c-34.029,0-61.713,27.684-61.713,61.713c0,34.029,27.684,61.713,61.713,61.713 c34.029,0,61.713-27.684,61.713-61.713C462.201,161.105,434.516,133.421,400.488,133.421z M400.488,229.324 c-18.852,0-34.191-15.338-34.191-34.191s15.338-34.191,34.191-34.191c18.854,0,34.191,15.338,34.191,34.191 S419.34,229.324,400.488,229.324z"></path> </g> </g> </g></svg></div><p>Instrument</p></a>
+                <a href="/book" class="<?php echo $CSS_NAV_book; ?> app-bar-item"><div class="app-bar-item-image"><svg fill="currentColor" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <title>books</title> <path d="M30.639 26.361l-6.211-23.183c-0.384-1.398-1.644-2.408-3.139-2.408-0.299 0-0.589 0.040-0.864 0.116l0.023-0.005-2.896 0.776c-0.23 0.065-0.429 0.145-0.618 0.243l0.018-0.008c-0.594-0.698-1.472-1.14-2.453-1.143h-2.999c-0.76 0.003-1.457 0.27-2.006 0.713l0.006-0.005c-0.543-0.438-1.24-0.705-1.999-0.708h-3.001c-1.794 0.002-3.248 1.456-3.25 3.25v24c0.002 1.794 1.456 3.248 3.25 3.25h3c0.76-0.003 1.457-0.269 2.006-0.712l-0.006 0.005c0.543 0.438 1.24 0.704 1.999 0.708h2.999c1.794-0.002 3.248-1.456 3.25-3.25v-13.053l3.717 13.873c0.382 1.398 1.641 2.408 3.136 2.408 0.3 0 0.59-0.041 0.866-0.117l-0.023 0.005 2.898-0.775c1.398-0.386 2.407-1.646 2.407-3.141 0-0.298-0.040-0.587-0.115-0.862l0.005 0.023zM19.026 10.061l4.346-1.165 3.494 13.042-4.345 1.164zM18.199 4.072l2.895-0.775c0.056-0.015 0.121-0.023 0.188-0.023 0.346 0 0.639 0.231 0.731 0.547l0.001 0.005 0.712 2.656-4.346 1.165-0.632-2.357v-0.848c0.094-0.179 0.254-0.312 0.446-0.37l0.005-0.001zM11.5 3.25h2.998c0.412 0.006 0.744 0.338 0.75 0.749v2.75l-4.498 0.001v-2.75c0.006-0.412 0.338-0.744 0.749-0.75h0.001zM8.25 22.75h-4.5v-13.5l4.5-0.001zM10.75 9.25l4.498-0.001v13.501h-4.498zM4.5 3.25h3c0.412 0.006 0.744 0.338 0.75 0.749v2.75l-4.5 0.001v-2.75c0.006-0.412 0.338-0.744 0.749-0.75h0.001zM7.5 28.75h-3c-0.412-0.006-0.744-0.338-0.75-0.749v-2.751h4.5v2.75c-0.006 0.412-0.338 0.744-0.749 0.75h-0.001zM14.498 28.75h-2.998c-0.412-0.006-0.744-0.338-0.75-0.749v-2.751h4.498v2.75c-0.006 0.412-0.338 0.744-0.749 0.75h-0.001zM27.693 27.928l-2.896 0.775c-0.057 0.015-0.122 0.024-0.189 0.024-0.139 0-0.269-0.037-0.381-0.102l0.004 0.002c-0.171-0.099-0.298-0.259-0.35-0.45l-0.001-0.005-0.711-2.655 4.345-1.164 0.712 2.657c0.015 0.056 0.023 0.12 0.023 0.186 0 0.347-0.232 0.639-0.549 0.73l-0.005 0.001z"></path> </g></svg></div><p>Books</p></a>
+                <a href="/song" class="<?php echo $CSS_NAV_song; ?> app-bar-item"><div class="app-bar-item-image"><svg fill="currentColor" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" xml:space="preserve" ><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <g> <path class="st0" d="M443.643,0v326.061c0,23.864-26.356-3.965-78.048,1.992c-66.323,8.226-113.17,60.232-112.999,109.071 c0.17,48.874,54.068,81.851,120.338,73.616c78.156-3.75,128.035-54.562,127.855-103.445V0H443.643z"></path> <rect x="11.211" y="6.109" class="st0" width="347.942" height="59.254"></rect> <rect x="11.211" y="132.826" class="st0" width="347.942" height="59.253"></rect> <path class="st0" d="M11.211,386.257v59.246h187.8c-0.342-3.32-0.566-6.684-0.574-10.101c-0.054-17.019,3.57-33.607,10.19-49.144 H11.211z"></path> <path class="st0" d="M342.809,290.698c5.589-0.637,10.998-0.951,16.345-1.05v-30.106H11.211v59.244h255.136 C288.381,304.234,314.505,294.205,342.809,290.698z"></path> </g> </g></svg></div><p>Songs</p></a>
+                <a href="/account" class="<?php echo $CSS_NAV_account; ?> app-bar-item"><div class="app-bar-item-image"><svg fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"><title>Account Settings</title><path d="M9.6,3.32a3.86,3.86,0,1,0,3.86,3.85A3.85,3.85,0,0,0,9.6,3.32M16.35,11a.26.26,0,0,0-.25.21l-.18,1.27a4.63,4.63,0,0,0-.82.45l-1.2-.48a.3.3,0,0,0-.3.13l-1,1.66a.24.24,0,0,0,.06.31l1,.79a3.94,3.94,0,0,0,0,1l-1,.79a.23.23,0,0,0-.06.3l1,1.67c.06.13.19.13.3.13l1.2-.49a3.85,3.85,0,0,0,.82.46l.18,1.27a.24.24,0,0,0,.25.2h1.93a.24.24,0,0,0,.23-.2l.18-1.27a5,5,0,0,0,.81-.46l1.19.49c.12,0,.25,0,.32-.13l1-1.67a.23.23,0,0,0-.06-.3l-1-.79a4,4,0,0,0,0-.49,2.67,2.67,0,0,0,0-.48l1-.79a.25.25,0,0,0,.06-.31l-1-1.66c-.06-.13-.19-.13-.31-.13L19.5,13a4.07,4.07,0,0,0-.82-.45l-.18-1.27a.23.23,0,0,0-.22-.21H16.46M9.71,13C5.45,13,2,14.7,2,16.83v1.92h9.33a6.65,6.65,0,0,1,0-5.69A13.56,13.56,0,0,0,9.71,13m7.6,1.43a1.45,1.45,0,1,1,0,2.89,1.45,1.45,0,0,1,0-2.89Z"></path></g></svg></div><p>Account</p></a>
+            </div>
+            
+            <div id="phone-nav-menu">
+                <div id="FsBtn" class="<?php echo $CSS_NAV_account; ?>app-bar-item" onclick="toggleFullScreen()"><div class="app-bar-item-image"><svg  fill="currentColor" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 1.5C2.61929 1.5 1.5 2.61929 1.5 4V8.5C1.5 9.05228 1.94772 9.5 2.5 9.5H3.5C4.05228 9.5 4.5 9.05228 4.5 8.5V4.5H8.5C9.05228 4.5 9.5 4.05228 9.5 3.5V2.5C9.5 1.94772 9.05228 1.5 8.5 1.5H4Z" /><path d="M20 1.5C21.3807 1.5 22.5 2.61929 22.5 4V8.5C22.5 9.05228 22.0523 9.5 21.5 9.5H20.5C19.9477 9.5 19.5 9.05228 19.5 8.5V4.5H15.5C14.9477 4.5 14.5 4.05228 14.5 3.5V2.5C14.5 1.94772 14.9477 1.5 15.5 1.5H20Z" /><path d="M20 22.5C21.3807 22.5 22.5 21.3807 22.5 20V15.5C22.5 14.9477 22.0523 14.5 21.5 14.5H20.5C19.9477 14.5 19.5 14.9477 19.5 15.5V19.5H15.5C14.9477 19.5 14.5 19.9477 14.5 20.5V21.5C14.5 22.0523 14.9477 22.5 15.5 22.5H20Z" /><path d="M1.5 20C1.5 21.3807 2.61929 22.5 4 22.5H8.5C9.05228 22.5 9.5 22.0523 9.5 21.5V20.5C9.5 19.9477 9.05228 19.5 8.5 19.5H4.5V15.5C4.5 14.9477 4.05228 14.5 3.5 14.5H2.5C1.94772 14.5 1.5 14.9477 1.5 15.5V20Z" /></svg></div><p>Full View</p></div>
+                <a href="/account" class="<?php echo $CSS_NAV_account; ?> app-bar-item"><div class="app-bar-item-image"><svg fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"><title>Account Settings</title><path d="M9.6,3.32a3.86,3.86,0,1,0,3.86,3.85A3.85,3.85,0,0,0,9.6,3.32M16.35,11a.26.26,0,0,0-.25.21l-.18,1.27a4.63,4.63,0,0,0-.82.45l-1.2-.48a.3.3,0,0,0-.3.13l-1,1.66a.24.24,0,0,0,.06.31l1,.79a3.94,3.94,0,0,0,0,1l-1,.79a.23.23,0,0,0-.06.3l1,1.67c.06.13.19.13.3.13l1.2-.49a3.85,3.85,0,0,0,.82.46l.18,1.27a.24.24,0,0,0,.25.2h1.93a.24.24,0,0,0,.23-.2l.18-1.27a5,5,0,0,0,.81-.46l1.19.49c.12,0,.25,0,.32-.13l1-1.67a.23.23,0,0,0-.06-.3l-1-.79a4,4,0,0,0,0-.49,2.67,2.67,0,0,0,0-.48l1-.79a.25.25,0,0,0,.06-.31l-1-1.66c-.06-.13-.19-.13-.31-.13L19.5,13a4.07,4.07,0,0,0-.82-.45l-.18-1.27a.23.23,0,0,0-.22-.21H16.46M9.71,13C5.45,13,2,14.7,2,16.83v1.92h9.33a6.65,6.65,0,0,1,0-5.69A13.56,13.56,0,0,0,9.71,13m7.6,1.43a1.45,1.45,0,1,1,0,2.89,1.45,1.45,0,0,1,0-2.89Z"></path></g></svg></div><p>Account</p></a>
+            </div>
+
+            <div id="TSetting">
+                <button class="toast-close arrow-btn" aria-label="Close">✕</button>
+                <h5>Setting</h5>
+                <button class="instrument-btn icon-btn" data-target="toastInstrument"><div class="icon-btn-image">🎷</div><span class="icon-btn-label">Instruments</span></button>
+                <button class="instrument-btn icon-btn loopBtn" ><div class="icon-btn-image"><span>🔁</span></div><span class="icon-btn-label">Loop</span></button>
+                <button class="instrument-btn icon-btn barToggleBtn" ><div class="icon-btn-image"><span>📊</span></div><span class="icon-btn-label">Bar Marker</span></button>
+                <button class="instrument-btn icon-btn" ><div class="icon-btn-image">🎶</div><span class="icon-btn-label">Sustain On</span></button>
+                <button class="instrument-btn icon-btn" id="refreshBtn"><div class="icon-btn-image">↻</div><span class="icon-btn-label">Reload</span></button>
+                <input id="loopCount" type="number" value="0" style="display: none;">
+                <div>
+                    <h5>masterVolume</h5>
+                    <div>
+                        <input id="loopstart-control" type="range" min="0" max="40" step="1" value="0">
+                        <span id="loopstart-value">0</span>
+                    </div>
+
+                    <h5>Tempo</h5>
+                    <div>
+                        <input id="Tempo-control" type="range" min="1" max="320" step="1" value="0">
+                        <span id="Tempo-value">0</span>
+                    </div>
+                </div>
+            </div>
+
+
+            <div id="ins-list" >
+                <button class="toast-close arrow-btn" aria-label="Close">✕</button>
+                <h5> change instrument</h5>
+                <div>
+                <button class="instrumentBtn icon-btn" data-sf="acoustic_grand_piano" data-mn="1"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/grand-piano-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Grand Piano</span></button>
+                <button class="instrumentBtn icon-btn" data-sf="violin" data-mn="41"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/violin-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Violin</span></button>
+                <button class="instrumentBtn icon-btn" data-sf="viola" data-mn="42"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/violin-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Viola</span></button>
+                <button class="instrumentBtn icon-btn" data-sf="piccolo" data-mn="71"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/recorder-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Recorder</span></button>
+                <button class="instrumentBtn icon-btn" data-sf="flute" data-mn="72"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/recorder-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Flute</span></button>
+                <button class="instrumentBtn icon-btn" data-sf="pan_flute" data-mn="75"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/recorder-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Pan Flute</span></button>
+                <button class="instrumentBtn icon-btn" data-sf="vibraphone" data-mn="12"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/marimba-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Vibraphone</span></button>
+                <button class="instrumentBtn icon-btn" data-sf="marimba" data-mn="13"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/marimba-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Marimba</span></button>
+                <button class="instrumentBtn icon-btn" data-sf="xylophone" data-mn="14"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/xylophone-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Xylophone</span></button>
+                </div>
+            </div>
+            
+        </div>
+        <div id="log-container"></div>
+        <div class="vis-none">
+            <div id="Piano">
+                <div class="piano-key">
+                    <div class="piano-key__white x-note--m0 x-note--C" data-color-label="Red" data-key="26" data-note="C1"></div>
+                    <div class="piano-key__black" data-key="27" data-note="Db1"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="28" data-note="D1"></div>
+                    <div class="piano-key__black" data-key="29" data-note="Eb1"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="30" data-note="E1"></div>
+                </div>
+    
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="31" data-note="F1"></div>
+                    <div class="piano-key__black" data-key="32" data-note="Gb1"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="33" data-note="G1"></div>
+                    <div class="piano-key__black" data-key="34" data-note="Ab1"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="57" data-note="A1"></div>
+                    <div class="piano-key__black" data-key="35" data-note="Bb1"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="36" data-note="B1"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white x-note--m0 x-note--C" data-color-label="Red" data-key="37" data-note="C2"></div>
+                    <div class="piano-key__black" data-key="38" data-note="Db2"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="39" data-note="D2"></div>
+                    <div class="piano-key__black" data-key="40" data-note="Eb2"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="41" data-note="E2"></div>
+                </div>
+    
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="42" data-note="F2"></div>
+                    <div class="piano-key__black" data-key="43" data-note="Gb2"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="44" data-note="G2"></div>
+                    <div class="piano-key__black" data-key="45" data-note="Ab2"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="46" data-note="A2"></div>
+                    <div class="piano-key__black" data-key="47" data-note="Bb2"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="48" data-note="B2"></div>
+                </div>    
+                <div class="piano-key">
+                    <div class="piano-key__white x-note--m0 x-note--C" data-color-label="Red" data-key="48" data-note="C3"></div>
+                    <div class="piano-key__black" data-key="49" data-note="Db3"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="50" data-note="D3"></div>
+                    <div class="piano-key__black" data-key="51" data-note="Eb3"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="52" data-note="E3"></div>
+                </div>
+    
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="53" data-note="F3"></div>
+                    <div class="piano-key__black" data-key="54" data-note="Gb3"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="55" data-note="G3"></div>
+                    <div class="piano-key__black" data-key="56" data-note="Ab3"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="57" data-note="A3"></div>
+                    <div class="piano-key__black" data-key="58" data-note="Bb3"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="59" data-note="B3"></div>
+                </div>
+    
+                <div class="piano-key">
+                    <div class="piano-key__white x-note--m0 x-note--C" data-color-label="Red" data-key="60" data-note="C4"></div>
+                    <div class="piano-key__black" data-key="61" data-note="Db4"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="62" data-note="D4"></div>
+                    <div class="piano-key__black" data-key="63" data-note="Eb4"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="64" data-note="E4"></div>
+                </div>
+    
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="65" data-note="F4"></div>
+                    <div class="piano-key__black" data-key="66" data-note="Gb4"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="67" data-note="G4"></div>
+                    <div class="piano-key__black" data-key="68" data-note="Ab4"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="69" data-note="A4"></div>
+                    <div class="piano-key__black" data-key="70" data-note="Bb4"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="71" data-note="B4"></div>
+                </div>
+    
+                <div class="piano-key">
+                    <div class="piano-key__white x-note--m0 x-note--C" data-color-label="Red" data-key="72" data-note="C5"></div>
+                    <div class="piano-key__black" data-key="72" data-note="Db5"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="74" data-note="D5"></div>
+                    <div class="piano-key__black" data-key="75" data-note="Eb5"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="76" data-note="E5"></div>
+                </div>
+    
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="77" data-note="F5"></div>
+                    <div class="piano-key__black" data-key="78" data-note="Gb5"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="79" data-note="G5"></div>
+                    <div class="piano-key__black" data-key="80" data-note="Ab5"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="81" data-note="A5"></div>
+                    <div class="piano-key__black" data-key="82" data-note="Bb5"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="83" data-note="B5"></div>
+                </div>
+                    <div class="piano-key">
+                    <div class="piano-key__white x-note--m0 x-note--C" data-color-label="Red" data-key="84" data-note="C6"></div>
+                    <div class="piano-key__black" data-key="85" data-note="Db6"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="86" data-note="D6"></div>
+                    <div class="piano-key__black" data-key="87" data-note="Eb6"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="88" data-note="E6"></div>
+                </div>
+    
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="89" data-note="F6"></div>
+                    <div class="piano-key__black" data-key="90" data-note="Gb6"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="91" data-note="G6"></div>
+                    <div class="piano-key__black" data-key="92" data-note="Ab6"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="93" data-note="A6"></div>
+                    <div class="piano-key__black" data-key="94" data-note="Bb6"></div>
+                </div>
+                <div class="piano-key">
+                    <div class="piano-key__white" data-key="95" data-note="B6"></div>
+                </div>
+    
+            </div>
+            <div id="Cpiano" class="relative flex items-center flex-col justify-center flex justify-center" style="flex:1 1 420px;" >
+            <svg id="CPiano" class="w-song w-full min-w-full" version="1.1" baseProfile="full" viewBox="-50 -50 1100 1100" xmlns="http://www.w3.org/2000/svg" text-anchor="middle" dominant-baseline="middle" >
+                <defs >
+                    <filter id="shadow" >
+                        <feDropShadow dx="0" dy="0" stdDeviation="8" flood-opacity="0.2" ></feDropShadow>
+                    </filter>
+                    <filter id="blur" x="-1" y="-1" width="300" height="300" >
+                        <feGaussianBlur i="" n="SourceGraphic" stdDeviation="20" ></feGaussianBlur>
+                    </filter>
+                    <filter id="blur-less" x="-1" y="-1" width="300" height="300" >
+                        <feGaussianBlur i="" n="SourceGraphic" stdDeviation="15" ></feGaussianBlur>
+                    </filter>
+                </defs>
+                <g transform="translate(500, 500) " >
+                    <!--[-->
+                    <g class="keys" data-key="60" data-note="C4" >
+                        <g class="key cursor-pointer" >
+                            <g class="petal" transform="rotate(0) translate(2,-120) " fill="#fff" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
+                                <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
+                            </g>
+                            <g class="note select-none" transform="translate(2.5717582782094416e-14, -420)" >
+                                <circle class="transition" style="transition:all 100ms ease-out;" fill="hsla(0,100%,45%,1)" r="85" ></circle>
+                                <text class="transition" font-size="50" font-weight="bold" fill="white" >
+                                    <tspan id="t0" dy="5" text-anchor="middle" dominant-baseline="middle" >C</tspan>
+                                </text>
+                            </g>
+                        </g>
+                    </g>
+                    <g class="keys" data-key="61" data-note="Db4" >
+                        <g class="key cursor-pointer" >
+                            <g class="petal" transform="rotate(30) translate(2,-120) " fill="#333" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
+                                <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
+                            </g>
+                            <g class="note select-none" transform="translate(210.00000000000006, -363.7306695894642)" >
+                                <circle class="transition" style="transition:all 100ms ease-out;" fill="hsla(20,100%,40%,1)" r="85" ></circle>
+                                <text class="transition" font-size="50" font-weight="bold" fill="white" >
+                                    <tspan dy="5" text-anchor="middle" dominant-baseline="middle" >C#/Db</tspan>
+                                </text>
+                            </g>
+                        </g>
+                    </g>
+                    <g class="keys" data-key="62" data-note="D4" >
+                        <g class="key cursor-pointer" >
+                            <g class="petal" transform="rotate(60) translate(2,-120) " fill="#fff" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
+                                <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
+                            </g>
+                            <g class="note select-none" transform="translate(363.73066958946424, -209.99999999999997)" >
+                                <circle class="transition" style="transition:all 100ms ease-out;" fill="hsla(20,100%,50%,1)" r="85" ></circle>
+                                <text class="transition" font-size="50" font-weight="bold" fill="white" >
+                                    <tspan dy="5" text-anchor="middle" dominant-baseline="middle" >D</tspan>
+                                </text>
+                            </g>
+                        </g>
+                    </g>
+                    <g class="keys" data-key="63" data-note="Eb4" >
+                        <g class="key cursor-pointer" >
+                            <g class="petal" transform="rotate(90) translate(2,-120) " fill="#333" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
+                                <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
+                            </g>
+                            <g class="note select-none" transform="translate(420, 0)" >
+                                <circle class="transition" style="transition:all 100ms ease-out;" fill="hsla(50,100%,40%,1)" r="85" ></circle>
+                                <text class="transition" font-size="50" font-weight="bold" fill="white" >
+                                    <tspan dy="5" text-anchor="middle" dominant-baseline="middle" >D#/Eb</tspan>
+                                </text>
+                            </g>
+                        </g>
+                    </g>
+                    <g class="keys" data-key="64" data-note="E4">
+                        <g class="key cursor-pointer" >
+                            <g class="petal" transform="rotate(120) translate(2,-120) " fill="#fff" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
+                                <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
+                            </g>
+                            <g class="note select-none" transform="translate(363.73066958946424, 209.99999999999997)" >
+                                <circle class="transition" style="transition:all 100ms ease-out;" fill="hsla(50,100%,50%,1)" r="85" ></circle>
+                                <text class="transition" font-size="50" font-weight="bold" fill="white" >
+                                    <tspan dy="5" text-anchor="middle" dominant-baseline="middle" >E</tspan>
+                                </text>
+                            </g>
+                        </g>
+                    </g>
+                    <g class="keys" data-key="65" data-note="F4" >
+                        <g class="key cursor-pointer" >
+                            <g class="petal" transform="rotate(150) translate(2,-120) " fill="#fff" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
+                                <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
+                            </g>
+                            <g class="note select-none" transform="translate(210.00000000000006, 363.7306695894642)" >
+                                <circle class="transition" style="transition:all 100ms ease-out;" fill="hsla(90,100%,40%,1)" r="85" ></circle>
+                                <text class="transition" font-size="50" font-weight="bold" fill="white" >
+                                    <tspan dy="5" text-anchor="middle" dominant-baseline="middle" >F</tspan>
+                                </text>
+                            </g>
+                        </g>
+                    </g>
+                    <g class="keys" data-key="66" data-note="Gb4" >
+                        <g class="key cursor-pointer" >
+                            <g class="petal" transform="rotate(180) translate(2,-120) " fill="#333" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
+                                <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
+                            </g>
+                            <g class="note select-none" transform="translate(2.5717582782094416e-14, 420)" >
+                                <circle class="transition" style="transition:all 100ms ease-out;" fill="hsla(145,100%,30%,1)" r="85" ></circle>
+                                <text class="transition" font-size="50" font-weight="bold" fill="white" >
+                                    <tspan dy="5" text-anchor="middle" dominant-baseline="middle" >F#/Gb</tspan>
+                                </text>
+                            </g>
+                        </g>
+                    </g>
+                    <g class="keys" data-key="67" data-note="G4" >
+                        <g class="key cursor-pointer" >
+                            <g class="petal" transform="rotate(210) translate(2,-120) " fill="#fff" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
+                                <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
+                            </g>
+                            <g class="note select-none" transform="translate(-209.99999999999991, 363.73066958946424)" >
+                                <circle class="transition" style="transition:all 100ms ease-out;" fill="hsla(180,100%,40%,1)" r="85" ></circle>
+                                <text class="transition" font-size="50" font-weight="bold" fill="white" >
+                                    <tspan dy="5" text-anchor="middle" dominant-baseline="middle" >G</tspan>
+                                </text>
+                            </g>
+                        </g>
+                    </g>
+                    <g class="keys" data-key="68" data-note="Ab4" >
+                        <g class="key cursor-pointer" >
+                            <g class="petal" transform="rotate(240) translate(2,-120) " fill="#333" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
+                                <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
+                            </g>
+                            <g class="note select-none" transform="translate(-363.73066958946424, 209.99999999999997)" >
+                                <circle class="transition" style="transition:all 100ms ease-out;" fill="hsla(210,100%,40%,1)" r="85" ></circle>
+                                <text class="transition" font-size="50" font-weight="bold" fill="white" >
+                                    <tspan dy="5" text-anchor="middle" dominant-baseline="middle" >G#/Ab</tspan>
+                                </text>
+                            </g>
+                        </g>
+                    </g>
+                    <g class="keys" data-key="69" data-note="A4" >
+                        <g class="key cursor-pointer" >
+                            <g class="petal" transform="rotate(270) translate(2,-120) " fill="#fff" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
+                                <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
+                            </g>
+                            <g class="note select-none" transform="translate(-420, 5.143516556418883e-14)" >
+                                <circle class="transition" style="transition:all 100ms ease-out;" fill="hsla(240,100%,40%,1)" r="85" ></circle>
+                                <text class="transition" font-size="50" font-weight="bold" fill="white" >
+                                    <tspan dy="5" text-anchor="middle" dominant-baseline="middle" >A</tspan>
+                                </text>
+                            </g>
+                        </g>
+                    </g>
+                    <g class="keys" data-key="70" data-note="Bb4" >
+                        <g class="key cursor-pointer" >
+                            <g class="petal" transform="rotate(300) translate(2,-120) " fill="#333" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
+                                <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
+                            </g>
+                            <g class="note select-none" transform="translate(-363.7306695894642, -210.00000000000006)" >
+                                <circle class="transition" style="transition:all 100ms ease-out;" fill="hsla(270,100%,40%,1)" r="85" ></circle>
+                                <text class="transition" font-size="50" font-weight="bold" fill="white" >
+                                    <tspan dy="5" text-anchor="middle" dominant-baseline="middle" >A#/Bb</tspan>
+                                </text>
+                            </g>
+                        </g>
+                    </g>
+                    <g class="keys" data-key="71" data-note="B4" >
+                        <g class="key cursor-pointer" >
+                            <g class="petal" transform="rotate(330) translate(2,-120) " fill="#fff" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
+                                <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
+                            </g>
+                            <g class="note select-none" transform="translate(-210.0000000000002, -363.7306695894642)" >
+                                <circle class="transition" style="transition:all 100ms ease-out;" fill="hsla(300,100%,40%,1)" r="85" ></circle>
+                                <text class="transition" font-size="50" font-weight="bold" fill="white" >
+                                    <tspan dy="5" text-anchor="middle" dominant-baseline="middle" >B</tspan>
+                                </text>
+                            </g>
+                        </g>
+                    </g>
+
+                    <g class="spiral pointer-events-none" >
+
+                    </g>
+                    <g class="controls" >
+
+                        <g  class="tuner transition" aria-label="Calculated fundamental frequency">
+                            <circle  class="transition" filter="url(#blur)" r="32" cy="0" fill="hsla(0,100%,48%,1)" style="transition: 500ms;"></circle>
+                            <text id="OctNum" class="opacity-50 select-none" y="-67" font-size="28" fill="currentColor">OCT 4</text>
+                        </g>
+                        <g class="customize opacity-20 hover-opacity-100 transition cursor-pointer v-popper--has-tooltip" aria-label="Customize colors sitewide" >
+                            <circle r="32" cy="70" fill="#3333" ></circle>
+                            <svg style="vertical-align:middle;" viewBox="0 0 32 32" width="1.2em" height="1.2em" font-size="42" x="-25" y="44" class="" >
+                                <path fill="currentColor" d="m13.188 3l-.157.813l-.594 2.968a10 10 0 0 0-2.593 1.532l-2.906-1l-.782-.25l-.406.718l-2 3.438l-.406.719l.594.53l2.25 1.97C6.104 14.948 6 15.46 6 16s.105 1.05.188 1.563l-2.25 1.968l-.594.532l.406.718l2 3.438l.406.718l.782-.25l2.906-1a10 10 0 0 0 2.594 1.532l.593 2.968l.156.813h5.626l.156-.813l.593-2.968a10 10 0 0 0 2.594-1.532l2.907 1l.78.25l.407-.718l2-3.438l.406-.718l-.593-.532l-2.25-1.968C25.895 17.05 26 16.538 26 16c0-.54-.105-1.05-.188-1.563l2.25-1.968l.594-.531l-.406-.72l-2-3.437l-.406-.718l-.782.25l-2.906 1a10 10 0 0 0-2.593-1.532l-.594-2.968L18.812 3zm1.624 2h2.376l.5 2.594l.125.593l.562.188a8 8 0 0 1 3.031 1.75l.438.406l.562-.187l2.532-.875l1.187 2.031l-2 1.781l-.469.375l.157.594c.128.57.187 1.152.187 1.75s-.059 1.18-.188 1.75l-.125.594l.438.375l2 1.781l-1.188 2.031l-2.53-.875l-.563-.187l-.438.406a8 8 0 0 1-3.031 1.75l-.563.188l-.125.593l-.5 2.594h-2.375l-.5-2.594l-.124-.593l-.563-.188a8 8 0 0 1-3.031-1.75l-.438-.406l-.562.187l-2.531.875L5.875 20.5l2-1.781l.469-.375l-.156-.594A8 8 0 0 1 8 16c0-.598.059-1.18.188-1.75l.156-.594l-.469-.375l-2-1.781l1.188-2.031l2.53.875l.563.187l.438-.406a8 8 0 0 1 3.031-1.75l.563-.188l.124-.593zM16 11c-2.75 0-5 2.25-5 5s2.25 5 5 5s5-2.25 5-5s-2.25-5-5-5m0 2c1.668 0 3 1.332 3 3s-1.332 3-3 3s-3-1.332-3-3s1.332-3 3-3"></path>
+                            </svg>
+                        </g>
+                    </g>
+                    <g class="center" >
+                        <circle r="3" fill="currentColor" ></circle>
+                    </g>
+                </g>
+            </svg></div>      
+        <div id="ins-bar-nav" class="ins-bar-nav">
+                <button class="instrumentBtn icon-btn" data-sf="violin" data-mn="41"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/violin-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Violin</span></button>
+                <button class="instrumentBtn icon-btn" data-sf="flute" data-mn="72"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/recorder-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Flute</span></button>
+                <button class="instrumentBtn icon-btn" data-sf="acoustic_grand_piano" data-mn="1"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/grand-piano-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Grand Piano</span></button>
+                <button class="instrumentBtn icon-btn" data-sf="marimba" data-mn="13"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/marimba-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Marimba</span></button>
+                <button class="instrumentBtn icon-btn" data-sf="vibraphone" data-mn="12"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/xylophone-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Vibraphone</span></button>
+        </div>
+        <div id="slider-oct" class="slider-oct">
+            <input type="range" id="OctSlider" min="1" max="7" step="1" value="4">
+        </div>
+ 
+        </div>
+</main>
+<script>
+(function(root){
+    
+    root.HMAPI = root.HMAPI || {};
+    var HMAPI = root.HMAPI;
+    
+    self._next = Array.isArray(self._next) ? self._next : [];
+    var SN=self._next;
+    HMAPI.SN = SN;
+    
+    function $(selector) {
+        if (!selector) return null;
+        var firstChar = selector.charAt(0);
+
+        if (firstChar === "#") return document.getElementById(selector.slice(1));
+        if (firstChar === ".") {
+            var elems = document.getElementsByClassName(selector.slice(1));
+            return elems.length ? elems[0] : null;
+        }
+        return (document.querySelector) ? document.querySelector(selector) : null;
+    }
+    
+    function OA(target) {
+        if (target == null) {
+            return target;
+        }
+    
+        var to = Object(target);
+        var i, nextSource, key;
+    
+        for (i = 1; i < arguments.length; i++) {
+            nextSource = arguments[i];
+            if (nextSource != null) {
+                for (key in nextSource) {
+                    if (Object.prototype.hasOwnProperty.call(nextSource, key)) {
+                        to[key] = nextSource[key];
+                    }
+                }
+            }
+        }
+        return to;
+    }
+    
+    function AC(parent) {
+        if (!parent) return;
+        for (var i = 1; i < arguments.length; i++) {
+            var child = arguments[i];
+            if (child) {
+                parent.appendChild(child);
+            }
+        }
+    }
+
+    function buildDerived(srcKey, targetKey, filterFn) {
+        var src = SN[srcKey];
+        var out = [];
+        var i;
+    
+        if (!src || !src.length) {
+            SN[targetKey] = [];
+            return;
+        }
+    
+        for (i = 0; i < src.length; i++) {
+            if (!src[i]) continue;
+            if (!filterFn || filterFn(src[i]) === true) {
+                out.push(src[i]);
+            }
+        }
+    
+        SN[targetKey] = out;
+    }
+    
+
+    function sortSongsByName(arr) {
+        if (!arr || !arr.length) return arr;
+    
+        arr.sort(function (a, b) {
+    
+            // تشخیص تمرین
+            var aIsExercise = a.name && a.name.indexOf('Exercise') === 0;
+            var bIsExercise = b.name && b.name.indexOf('Exercise') === 0;
+    
+            if (aIsExercise && !bIsExercise) return 1;
+            if (!aIsExercise && bIsExercise) return -1;
+    
+            // نام قابل مقایسه
+            var aName = (a.name && a.name.trim()) || (a.name_fa && a.name_fa.trim()) || '';
+            var bName = (b.name && b.name.trim()) || (b.name_fa && b.name_fa.trim()) || '';
+    
+            aName = aName.toLowerCase();
+            bName = bName.toLowerCase();
+    
+            if (aName < bName) return -1;
+            if (aName > bName) return 1;
+            return 0;
+        });
+    
+        return arr;
+    }
+    
+    function lazyLoad(){
+        var imgs = document.getElementsByClassName('lazy');
+        var i, ds;
+    
+        for (i = 0; i < imgs.length; i++) {
+            ds = imgs[i].getAttribute('data-src');
+    
+            if (ds && !imgs[i].getAttribute('src')) {
+                imgs[i].setAttribute('src', ds);
+            }
+        }
+    }
+    
+    var CRPS = (function () {
+
+        var root = null;
+        var input = null;
+        var results = null;
+        var active = false;
+        var lastSQ = null;
+
+        function init() {
+            if (root) return;
+
+            root = document.createElement('div');
+            root.id = 'search';
+            root.style.display = 'none';
+
+            root.innerHTML =
+                '<div class="search-header">' +
+                    '<button class="search-close arrow-btn">✕</button>' +
+                    '<input type="text" class="search-input" placeholder="Search..." />' +
+                    '<button class="search-btn">Search</button>' +
+                '</div>' +
+                '<div class="search-results"></div>';
+
+            document.body.appendChild(root);
+
+            input = root.querySelector('.search-input');
+            results = root.querySelector('.search-results');
+
+            bind();
+        }
+
+        function bind() {
+            root.querySelector('.search-close')
+                .addEventListener('click', close);
+        
+            root.querySelector('.search-btn')
+                .addEventListener('click', submit);
+        
+            /*input.addEventListener('keydown', function (e) {
+                if (e.keyCode === 13) {
+                    this.focus();
+                }
+            });*/
+            input.addEventListener('keydown', function (e) {
+                if (e.keyCode === 13) submit();
+                if (e.keyCode === 27) close();
+            });
+        }
+
+        function open() {
+            init();
+            active = true;
+            root.style.display = 'block';
+            if (lastSQ) {
+            input.value = lastSQ;
+                if (SN.search) {
+                    renderResults(SN.search);
+                }
+            } else {
+                input.value = '';
+                results.innerHTML = '';
+            }
+            input.focus();
+            
+        }
+
+        function close() {
+            active = false;
+            root.style.display = 'none';
+        }
+
+        function submit() {
+            var q = input.value.trim();
+            if (!q) return;
+            lastSQ = q;
+            results.innerHTML = '<p>Loading...</p>';
+        
+            gjs(['search', q], function (err, res) {
+                if (err) {
+                    results.innerHTML = '<p>Search error</p>';
+                    return;
+                }
+        
+                renderResults(SN.search);
+            });
+        }
+
+        function renderResults(data) {
+            results.innerHTML = '';
+
+            if (!data || !data.length) {
+                results.innerHTML = '<p>No results found</p>';
+                return;
+            }
+
+            for (var i = 0; i < data.length; i++) {
+                var e = data[i];
+
+                var a = document.createElement('a');
+                a.href = '/book/' + e.id + '/' + e.url;
+                a.className = 'search-item';
+                a.innerHTML = e.name_fa || e.name;
+
+                (function(el){
+                    el.addEventListener('click', function(ev){
+                        if (ev.preventDefault) ev.preventDefault();
+                        chp(el.href);
+                        CRPS.close();
+                        return false;
+                    });
+                })(a);
+
+                results.appendChild(a);
+            }
+        }
+
+        function search(q) {
+            results.innerHTML = '<p>Searching for: ' + q + '</p>';
+        }
+
+        function onType() {
+            var q = input.value.trim();
+            if (q.length < 2) return;
+            search(q);
+        }
+
+        function debounce(fn, t) {
+            var timer;
+            return function () {
+                clearTimeout(timer);
+                timer = setTimeout(fn, t);
+            };
+        }
+
+        return {
+            open: open,
+            close: close,
+            submit: submit,
+            isActive: function () { return active; }
+        };
+
+    })();
+
+    function getJSON(url, callback) {
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", url, true);
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState === 4) {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    try {
+                        var data = JSON.parse(xhr.responseText);
+                        callback(null, data);
+                    } catch (e) {
+                        callback(e, null);
+                    }
+                } else {
+                    callback(new Error("Response status: " + xhr.status), null);
+                }
+            }
+        };
+        xhr.send();
+    }
+
+    
+    var e,a={},l={};
+    var MCLN = $(".ln");
+    var MCTR = $(".main-container");
+    var MCNT;
+    var PIANO = $("#Piano");
+    var CPIANO = $("#Cpiano")
+    var PMenu = $("#phone-menu");
+    var PNMenu = $("#phone-nav-menu");
+    var TSetting = $("#TSetting");
+    var InsList = $("#ins-list");
+    var InsNav = $("#ins-bar-nav");
+    var SlidOct = $("#slider-oct");
+    var HP = "https://scorika.ir/";
+    var CDN = "https://cdn.hamrahang.ir";
+    var CDNMP3 = "https://cdn.hamrahang.ir/mp3/"; 
+    var HB = "/book/";
+    var HS = "/song/";
+    var HA = "/author/";
+    var HT = "/image/";
+    var HSU = "https://hamrahang.ir/song/";
+    var HPL = "/playlist/";
+    var HPLU = "https://hamrahang.ir/playlist/";
+    var aaa = ["New Tracks"];
+    var Logo = '/image/hamrah_music_logo.svg';
+    var svg_bok = '<svg fill="currentColor" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <title>books</title> <path d="M30.639 26.361l-6.211-23.183c-0.384-1.398-1.644-2.408-3.139-2.408-0.299 0-0.589 0.040-0.864 0.116l0.023-0.005-2.896 0.776c-0.23 0.065-0.429 0.145-0.618 0.243l0.018-0.008c-0.594-0.698-1.472-1.14-2.453-1.143h-2.999c-0.76 0.003-1.457 0.27-2.006 0.713l0.006-0.005c-0.543-0.438-1.24-0.705-1.999-0.708h-3.001c-1.794 0.002-3.248 1.456-3.25 3.25v24c0.002 1.794 1.456 3.248 3.25 3.25h3c0.76-0.003 1.457-0.269 2.006-0.712l-0.006 0.005c0.543 0.438 1.24 0.704 1.999 0.708h2.999c1.794-0.002 3.248-1.456 3.25-3.25v-13.053l3.717 13.873c0.382 1.398 1.641 2.408 3.136 2.408 0.3 0 0.59-0.041 0.866-0.117l-0.023 0.005 2.898-0.775c1.398-0.386 2.407-1.646 2.407-3.141 0-0.298-0.040-0.587-0.115-0.862l0.005 0.023zM19.026 10.061l4.346-1.165 3.494 13.042-4.345 1.164zM18.199 4.072l2.895-0.775c0.056-0.015 0.121-0.023 0.188-0.023 0.346 0 0.639 0.231 0.731 0.547l0.001 0.005 0.712 2.656-4.346 1.165-0.632-2.357v-0.848c0.094-0.179 0.254-0.312 0.446-0.37l0.005-0.001zM11.5 3.25h2.998c0.412 0.006 0.744 0.338 0.75 0.749v2.75l-4.498 0.001v-2.75c0.006-0.412 0.338-0.744 0.749-0.75h0.001zM8.25 22.75h-4.5v-13.5l4.5-0.001zM10.75 9.25l4.498-0.001v13.501h-4.498zM4.5 3.25h3c0.412 0.006 0.744 0.338 0.75 0.749v2.75l-4.5 0.001v-2.75c0.006-0.412 0.338-0.744 0.749-0.75h0.001zM7.5 28.75h-3c-0.412-0.006-0.744-0.338-0.75-0.749v-2.751h4.5v2.75c-0.006 0.412-0.338 0.744-0.749 0.75h-0.001zM14.498 28.75h-2.998c-0.412-0.006-0.744-0.338-0.75-0.749v-2.751h4.498v2.75c-0.006 0.412-0.338 0.744-0.749 0.75h-0.001zM27.693 27.928l-2.896 0.775c-0.057 0.015-0.122 0.024-0.189 0.024-0.139 0-0.269-0.037-0.381-0.102l0.004 0.002c-0.171-0.099-0.298-0.259-0.35-0.45l-0.001-0.005-0.711-2.655 4.345-1.164 0.712 2.657c0.015 0.056 0.023 0.12 0.023 0.186 0 0.347-0.232 0.639-0.549 0.73l-0.005 0.001z"></path> </g></svg>';
+    var svg_sng = '<svg fill="currentColor" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" xml:space="preserve"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <g> <path class="st0" d="M443.643,0v326.061c0,23.864-26.356-3.965-78.048,1.992c-66.323,8.226-113.17,60.232-112.999,109.071 c0.17,48.874,54.068,81.851,120.338,73.616c78.156-3.75,128.035-54.562,127.855-103.445V0H443.643z"></path> <rect x="11.211" y="6.109" class="st0" width="347.942" height="59.254"></rect> <rect x="11.211" y="132.826" class="st0" width="347.942" height="59.253"></rect> <path class="st0" d="M11.211,386.257v59.246h187.8c-0.342-3.32-0.566-6.684-0.574-10.101c-0.054-17.019,3.57-33.607,10.19-49.144 H11.211z"></path> <path class="st0" d="M342.809,290.698c5.589-0.637,10.998-0.951,16.345-1.05v-30.106H11.211v59.244h255.136 C288.381,304.234,314.505,294.205,342.809,290.698z"></path> </g> </g></svg>';
+    var svg_aru = '<svg width="800px" height="800px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 8L12 16" stroke="#323232" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 11L12.087 8.08704V8.08704C12.039 8.03897 11.961 8.03897 11.913 8.08704V8.08704L9 11" stroke="#323232" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var svg_ard = '<svg width="800px" height="800px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 16L12 8" stroke="#323232" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 13L11.913 15.913V15.913C11.961 15.961 12.039 15.961 12.087 15.913V15.913L15 13" stroke="#323232" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var svg_arl = '<svg width="800px" height="800px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 12L16 12" stroke="#323232" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 9L8.08704 11.913V11.913C8.03897 11.961 8.03897 12.039 8.08704 12.087V12.087L11 15" stroke="#323232" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var svg_arr = '<svg width="800px" height="800px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16 12L8 12" stroke="#323232" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 15L15.913 12.087V12.087C15.961 12.039 15.961 11.961 15.913 11.913V11.913L13 9" stroke="#323232" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var svg_src = '<svg width="800px" height="800px" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill="#fff" fill-rule="evenodd" d="M9.33095244,9.33095244 C10.5370132,8.12489168 10.5370132,6.16948083 9.33095244,4.96342007 C8.12489168,3.75735931 6.16948083,3.75735931 4.96342007,4.96342007 C3.75735931,6.16948083 3.75735931,8.12489168 4.96342007,9.33095244 C6.16948083,10.5370132 8.12489168,10.5370132 9.33095244,9.33095244 Z M9.98606911,11.4419132 C7.98755133,12.7659816 5.26838878,12.5476094 3.50757595,10.7867966 C1.49747468,8.7766953 1.49747468,5.51767722 3.50757595,3.50757595 C5.51767722,1.49747468 8.7766953,1.49747468 10.7867966,3.50757595 C12.5476094,5.26838878 12.7659816,7.98755133 11.4419132,9.98606911 L13.6984848,12.2426407 C14.1005051,12.6446609 14.1005051,13.2964646 13.6984848,13.6984848 C13.2964646,14.1005051 12.6446609,14.1005051 12.2426407,13.6984848 L9.98606911,11.4419132 L9.98606911,11.4419132 Z"/></svg>';
+    
+    function gjs(U, done) {
+        if (!U || !U.length) {
+            if (done) done(new Error("Invalid gjs args"));
+            return;
+        }
+    
+        var type = U[0];   // book | song | author | search
+        var key  = U[1];   // id | lib | query
+        var url;
+    
+        url = '/' + type + '/' + encodeURIComponent(key) + '?_qjs=ep';
+       // url = '/' + '?p='+type+'&q1='+encodeURIComponent(key)+'&_qjs=ep';
+    
+        getJSON(url, function (err, jd) {
+            if (err) {
+                  if (done) done(err);
+                return;
+            }
+   
+            if (!jd) {
+                SN[type] = null;
+                if (done) done(new Error('NOT_FOUND'));
+                return;
+            }
+    
+            // ===== SEARCH RESULT =====
+            if (type === 'search') {
+                SN.search = Array.isArray(jd) ? jd : [];
+                if (done) done(null, SN.search);
+                return;
+            }
+    
+            // ===== ENTITY BY ID =====
+            if (/^\d+$/.test(key)) {
+    
+                if (Array.isArray(jd)) {
+                    SN[type] = jd.length ? jd[0] : null;
+                } else {
+                    SN[type] = jd;
+                }
+                done && done(null, SN[type]);
+                return;
+            // ===== LIBRARY =====
+            }
+                
+            SN[key + '_' + type] = Array.isArray(jd) ? jd : [];
+            if (done) done(null, SN[type] || SN[key + '_' + type]);
+        });
+    }
+
+
+    function findById(arr, id) {
+        if (!arr || !arr.length) return null;
+    
+        var i;
+        for (i = 0; i < arr.length; i++) {
+            if (String(arr[i].id) === String(id)) {
+                return arr[i];
+            }
+        }
+        return null;
+    }
+  
+    function isFullEntity(obj, type) {
+        if (!obj) return false;
+    
+        switch (type) {
+            case 'book':
+                return obj.hasOwnProperty('song'); 
+            case 'song':
+                return obj.hasOwnProperty('book');
+            case 'author':
+                return obj.hasOwnProperty('book');
+            default:
+                return false;
+        }
+    }
+    
+    function mergeEntity(oldObj, newObj) {
+        if (!oldObj) return newObj;
+        if (!newObj) return oldObj;
+    
+        var out = {};
+        var k;
+    
+        for (k in oldObj) {
+            if (oldObj.hasOwnProperty(k)) {
+                out[k] = oldObj[k];
+            }
+        }
+    
+
+        for (k in newObj) {
+            if (newObj.hasOwnProperty(k)) {
+    
+    
+                if (Array.isArray(newObj[k])) {
+                    out[k] = newObj[k];
+    
+   
+                } else if (typeof newObj[k] === 'object' && newObj[k] !== null) {
+                    out[k] = newObj[k];
+    
+
+                } else {
+                    out[k] = newObj[k];
+                }
+            }
+        }
+    
+        return out;
+    }
+    
+    function upsertLib(libName, entity) {console.log("upsertLib run",libName, entity);
+        if (!SN[libName]) SN[libName] = [];
+    
+        var lib = SN[libName];
+        var i;
+    
+        for (i = 0; i < lib.length; i++) {
+            if (String(lib[i].id) === String(entity.id)) {
+                lib[i] = mergeEntity(lib[i], entity);
+                return;
+            }
+        }
+    
+        lib.push(entity);
+    }
+
+    function getRouteContext(LPS){
+        switch (LPS[1]) {
+            case 'book':
+                return { type: 'book', lib: 'lib_book' };
+            case 'song':
+                return { type: 'song', lib: 'lib_song' };
+            case 'author':
+                return { type: 'author', lib: 'lib_author' };
+            case 'instrument':
+                return { type: 'instrument' };
+            case 'account':
+                return { type: 'account' };
+            case 'info':
+                return { type: 'info' };
+            default:
+                return null;
+        }
+    }
+    
+    function getFromCache(id, ctx) {
+        if (!ctx || !SN[ctx.lib]) return null;
+        return findById(SN[ctx.lib], id);
+    }
+    
+    function renderByRoute(type, ID) {
+        switch (type) {
+            case 'book':CRBP(ID);break;
+            case 'song':CRSP(ID);break;
+            case 'author':CRAP(ID);break;
+            case 'account':CRAC();break;
+            default:CRNF();
+        }
+        ADE();
+        lazyLoad();
+    }
+    
+    function isValidNumericId(id){
+        return id !== undefined &&
+               id !== null &&
+               id !== '' &&
+               !isNaN(Number(id));
+    }
+    
+    function chp(u) {console.log(SN)
+        
+        SN.Portrait = false;
+        
+        if (HMAPI.deviceInfo &&
+            HMAPI.deviceInfo.type === 'mobile' &&
+            HMAPI.deviceInfo.orientation === 'portrait') {
+            SN.Portrait = true;
+        }
+        
+        if (u) {
+            history.pushState({ url: u }, '', u);
+        }
+    
+        var LP  = window.location.pathname;
+        var LPS = LP.split('/');
+
+        var ID  = LPS[2] || '';
+        var ctx = getRouteContext(LPS);
+
+        MCTR.innerHTML = '';
+        
+        if (!LPS[1]) { 
+            CRHP();
+            ADE();
+            lazyLoad();
+            return false;
+        }
+
+        if (!ctx) {
+            CRNF();
+            ADE();
+            lazyLoad();
+            return false;
+        }
+        
+        if (!ID) {
+            renderByRoute(ctx.type);
+            return false;
+        }
+        
+        /*
+        var hasValidId = isValidNumericId(ID);
+        if (!hasValidId) {
+            renderByRoute(ctx.type);
+            return false;
+        }*/
+
+        var cached = getFromCache(ID, ctx);
+ 
+        if (cached && isFullEntity(cached, ctx.type)) {     console.log("ctx.type",ctx) 
+            SN[ctx.type] = JSON.parse(JSON.stringify(cached));
+            renderByRoute(ctx.type, ID);
+            return false;
+        }
+
+        gjs([ctx.type, ID], function (err,data) {
+ 
+            if (err || data === null) {
+                MCTR.innerHTML = '';
+                CRNF();
+                ADE();
+                return;
+            }
+
+            upsertLib(ctx.lib, JSON.parse(JSON.stringify(SN[ctx.type])));
+            renderByRoute(ctx.type, ID);
+
+        });
+    
+        return false;
+    }
+
+        /* 
+        function CHHD(q){
+            var thumb;
+            if(q=='a'){
+                document.title = SN.artist.name+(SN.artist.name_fa?' | '+SN.artist.name_fa:'');
+                thumb = SN.artist.thumb
+            } else if(q=='s'){
+                document.title = SN.song.name+' By '+SN.song.artist+(SN.song.name_fa?' | '+'آهنگ '+SN.song.name_fa+' '+SN.song.artist_fa:'');
+                thumb = SN.song.thumb
+            }
+    
+            var oldLink = document.querySelector('link[as="image"]');
+            var newLink = document.createElement('link');
+            oldLink.href = UT+thumb+'.jpg';
+            oldLink.as = 'image';
+            // oldLink.parentNode.replaceChild(newLink, oldLink);
+            }
+        }
+    */     
+    window.addEventListener('popstate', function () {
+        chp();
+    });
+ 
+    function CRHP(){
+        // home page
+        MCNT = OA(document.createElement("div"), {className: "content"});
+        AC(MCTR,MCNT);
+        var dsk = OA(document.createElement("div"), {className: "desk-home", id:"desk-home"});
+        AC(MCNT,dsk);
+        
+        var lmn = OA(document.createElement("div"), {className: "left-menu home-menu"});
+        var mnu = OA(document.createElement("button"), {className: "arrow-btn open-toast", id: "MenuBtn", innerHTML: "☰"});
+        mnu.setAttribute("data-target","toastMenu");
+        var src = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: "🔍"});
+        var bok = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: "📚"});
+        var sng = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: "🎵"});
+        var fsc = OA(document.createElement("button"), {className: "arrow-btn", id: "fsBtn",innerHTML: "⛶"});
+        AC(lmn,mnu,src,bok,sng,fsc);
+        AC(dsk, lmn); 
+
+        var cnt = OA(document.createElement("div"), {className: "rigth-content"});
+        AC(dsk, cnt);
+        
+        var dlg = OA(document.createElement("div"), {className: "top-logo"});
+        var lgo = OA(document.createElement("img"), {className: "logo", src:Logo});
+        AC(dlg, lgo);
+        AC(cnt, dlg);
+        CRCS(SN.top_book,null,HB,cnt);
+
+        var xpn = OA(document.createElement("div"), {className: "b-piano x-piano-vis", id:"PianoLayer"});
+        AC(xpn,PIANO);
+        AC(cnt,xpn);
+        
+        var tsm = OA(document.createElement("div"), {className: "toast-layer", id:"toastMenu"});
+        AC(tsm,PMenu);
+        AC(cnt,tsm);
+        
+        
+        src.onclick = function (e) {
+            e.preventDefault();
+            CRPS.open();
+        };
+        
+        fsc.onclick = function () {
+            if (isFullscreen()) {
+                exitFullscreen();
+            } else {
+                enterFullscreen();
+            }
+        };
+        
+        // ------- content phone ------------
+        var MHP = OA(document.createElement("div"), {className: "phone-home", id:"phone-home"});
+        var ch2 = OA(document.createElement("h2"), {innerHTML:"Enjoy The Music"});
+        AC(MCNT,MHP);
+        AC(MHP,ch2,CPIANO,InsNav,SlidOct);
+        
+        var tpm = OA(document.createElement("div"), {className: "toast-layer", id:"toastNav"});
+        AC(tpm,PNMenu);
+        AC(MCNT,tpm);
+        
+        
+        ToastManager();
+    }
+
+    function activateSongSearch(src) {
+        src.focus();
+        src.select && src.select();
+    }
+    
+    function normalizeText(str) {
+        if (!str) return '';
+    
+        return String(str)
+            .toLowerCase()
+            .replace(/[ي]/g, 'ی')
+            .replace(/[ك]/g, 'ک')
+            .replace(/\u200c/g, ' ')
+            .replace(/[^\w\u0600-\u06FF ]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+    
+    function matchQuery(text, q) {
+        if (!text) return false;
+    
+        var normText = normalizeText(text);
+        var normQ = normalizeText(q);
+    
+        if (normText.indexOf(normQ) === 0) return true;
+    
+        var parts = normText.split(' ');
+        var i;
+        for (i = 0; i < parts.length; i++) {
+            if (parts[i].indexOf(normQ) === 0) {
+                return true;
+            }
+        }
+    
+        if (normText.indexOf(normQ) !== -1) return true;
+    
+        return false;
+    }
+
+    function filterSongsByQuery(songs, q) {
+        if (!q) return songs;
+    
+        var result = [];
+        var i, s;
+    
+        for (i = 0; i < songs.length; i++) {
+            s = songs[i];
+    
+            if (
+                matchQuery(s.name, q) ||
+                matchQuery(s.name_fa, q)
+            ) {
+                result.push(s);
+            }
+        }
+    
+        return result;
+    }
+
+    function bindSongSearch(src, arr, listContainer) {
+    
+        src.addEventListener('input', function () {
+            var q = src.value.trim();
+    
+            var filtered = q
+                ? filterSongsByQuery(arr, q)
+                : arr;
+    
+            renderSongList(filtered, listContainer);
+        });
+    }
+
+    function renderSongList(song_list,dir){
+        dir.innerHTML = '';
+        var i;
+        for (i = 0; i < song_list.length; i++) {
+            var es = song_list[i];
+            es.song_url = es.song_url ;
+            var els = OA(document.createElement("a"), {className: "list-item",href: HS+es.id+'/'+es.url});
+            var ela = OA(document.createElement("div"), {className: "item-inner"});
+            var et1 = OA(document.createElement("div"), {className: "title1",innerHTML: es.name});
+            var et2 = OA(document.createElement("div"), {className: "title2",innerHTML: es.name_fa});
+            AC(ela,et1,et2);
+            AC(els,ela);
+            AC(dir,els);
+    
+        }
+        ADE();
+    }
+
+    function scrollSongList(container, dir) {
+        var step = 70; 
+        container.scrollTop += dir * step;
+    }
+    
+    function renderBookList(Arr_list,dir){
+        dir.innerHTML = '';
+        var i;
+        for (i = 0; i < Arr_list.length; i++) {
+            var e = Arr_list[i];
+            e.song_url = e.song_url ;
+            var els = OA(document.createElement("a"), {className: "list-item book-item",href: HB+e.id+'/'+e.url});
+            var ela = OA(document.createElement("div"), {className: "item-inner list-inner"});
+            var art = OA(document.createElement("div"), {className: "artwork"});
+            
+            var dth = OA(document.createElement("div"), {className: "thumb-book"});
+            var epc = OA(document.createElement("img"), {className: "lazy"});
+            epc.setAttribute("data-src", HT + e.thumb);
+            AC(dth, epc);
+            AC(art, dth);
+            AC(ela,art);
+            var tex = OA(document.createElement("div"), {className: "texts"});
+            var et1 = OA(document.createElement("div"), {className: "title1",innerHTML: e.name});
+            var et2 = OA(document.createElement("div"), {className: "title2",innerHTML: e.name_fa});
+            AC(tex,et1,et2);
+            AC(ela,tex);
+            AC(els,ela);
+            AC(dir,els);
+    
+        }
+        ADE();
+    }
+    
+    // ========================
+    // fullscreen
+    // ========================
+
+    function isFullscreen() {
+        return document.fullscreenElement ||
+               document.webkitFullscreenElement ||
+               document.mozFullScreenElement ||
+               document.msFullscreenElement;
+    }
+
+    function enterFullscreen() {
+        var el = document.documentElement;
+
+        if (el.requestFullscreen) el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        else if (el.mozRequestFullScreen) el.mozRequestFullScreen();
+        else if (el.msRequestFullscreen) el.msRequestFullscreen();
+    }
+
+    function exitFullscreen() {
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        else if (document.mozCancelFullScreen) document.mozCancelFullScreen();
+        else if (document.msExitFullscreen) document.msExitFullscreen();
+    }
+    
+    // ========================
+    // smartBack
+    // ========================    
+    
+    function smartBack(fallbackUrl = '/') {
+        // 1️⃣ اگه toast بازه، فقط اونو ببند
+        var openToasts = document.querySelectorAll('.toast-layer.show');
+        if (openToasts.length) {
+            openToasts.forEach(t => t.classList.remove('show'));
+            return;
+        }
+    
+        // 2️⃣ اگه history داریم، back مرورگر
+        if (window.history.length > 1) {
+            window.history.back();
+            return;
+        }
+    
+        // 3️⃣ fallback (مثلاً صفحه اصلی)
+        window.location.href = fallbackUrl;
+    }
+    
+    // ===== TOAST MANAGER =====
+    function ToastManager(){
+        var toastLayers = document.querySelectorAll('.toast-layer');
+        function closeOtherToasts(exceptToast){ toastLayers.forEach(t=>{ if(t!==exceptToast) t.classList.remove('show'); }); }
+        var openButtons = document.querySelectorAll('[data-target]');
+        openButtons.forEach(btn=>{
+            btn.onclick=function(){
+                var targetId = btn.getAttribute('data-target');
+                var targetToast = document.getElementById(targetId);
+                targetToast.classList.toggle('show');
+                closeOtherToasts(targetToast);
+            }
+        });
+        
+        document.querySelectorAll('.toast-close').forEach(btn=>{
+            btn.onclick = function(){
+                var toast = btn.closest('.toast-layer');
+                if(toast) toast.classList.remove('show');
+            };
+        });
+        
+        var ref = document.getElementById('refreshBtn');
+            if(ref){ref.onclick = function(){
+                location.reload(true);
+            };
+        }
+    }
+    
+    // ===== TOGGLE UI (STAFF / PIANO / TRACKS) =====
+    function CHVW(){
+        
+        var uiState = { piano:true, tracks:false,tracksDesk:true, staff:true };
+        function applyEditorUI() {
+            var cnt = document.querySelector('.content');
+            
+            cnt.classList.toggle('show-tracks', uiState.tracks);
+            cnt.classList.toggle('hide-piano', !uiState.piano);
+            cnt.classList.toggle('hide-staff', !uiState.staff);
+            cnt.classList.toggle('hide-tracks',!uiState.tracksDesk);
+        }
+        document.querySelector('#StaffBtn').onclick = function() { uiState.staff=!uiState.staff; applyEditorUI(); };
+        document.querySelector('#PianoBtn').onclick = function() { uiState.piano=!uiState.piano; applyEditorUI(); };
+        document.querySelector('#TrackBarBtn').onclick = function() { uiState.tracksDesk=!uiState.tracksDesk;applyEditorUI();  };
+        document.querySelector('#TrackBarShow').onclick = function() { uiState.tracks=!uiState.tracks; applyEditorUI(); };
+    }
+
+    
+    function CRPage(e, config){
+
+        MCNT = OA(document.createElement("div"), {className: "content"});
+        AC(MCTR, MCNT);
+
+        var cnt = OA(document.createElement("div"), {className: "content m-top-6"});
+       
+        AC(MCNT, cnt);
+    
+        if (config.image && e.thumb) {
+            AC(cnt, OA(document.createElement("img"), {
+                src: HT + e.thumb,
+                className: "main-thumb"
+            }));
+        }
+    
+        if (config.title && e.name) {
+            AC(cnt, OA(document.createElement("h1"), {
+                innerHTML: e.name
+            }));
+        }
+        
+    
+    }
+    
+    function CRBP(ID){
+        // book page
+        var MCNT = OA(document.createElement("div"), {className: "content"});
+        AC(MCTR, MCNT);
+        var lmn = OA(document.createElement("div"), {className: "left-menu"});
+        var arl = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: svg_arl});
+        var mnu = OA(document.createElement("button"), {className: "arrow-btn", id: "MenuBtn", innerHTML: "☰"});
+        mnu.setAttribute("data-target","toastMenu");
+        var aru = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: svg_aru});
+        var ard = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: svg_ard});
+        var fsc = OA(document.createElement("button"), {className: "arrow-btn", id: "fsBtn",innerHTML: "⛶"});
+
+        AC(lmn,arl,mnu,aru,ard,fsc);
+        AC(MCNT, lmn);
+        
+        var rct = OA(document.createElement("div"), {className: "rigth-content"});
+        AC(MCNT, rct);
+            
+        if (ID){   
+            var e = SN.book;
+
+            var lef = OA(document.createElement("div"), {className: "left-box"});
+            if (SN.book.song && SN.book.song.length){
+                var song_list = sortSongsByName(SN.book.song);
+                
+                var sct = OA(document.createElement("div"), {className: "sreach-container"});
+                var src = OA(document.createElement("input"), {className: "search-input",type: "text",placeholder: "Search"});
+
+                AC(sct,src);
+                AC(lef,sct);
+                
+                var ict = OA(document.createElement("div"), {className: "item-container"});
+                AC(lef,ict);
+
+                renderSongList(song_list,ict);
+                bindSongSearch(src,song_list, ict);
+                aru.onclick = function(){ scrollSongList(ict, -1); };
+                ard.onclick = function(){ scrollSongList(ict,  1); };
+
+                src.addEventListener('focus', function () {
+                    activateSongSearch(src);
+                });
+            }
+
+            AC(rct, lef);
+            
+            var rgt = OA(document.createElement("div"), {className: "right-box"});
+            AC(rct, rgt);
+            
+            var rii = OA(document.createElement("div"), {className: "right-inner"});
+            var lei = OA(document.createElement("div"), {className: "left-inner"});
+            AC(rgt, rii,lei);
+            
+            var dth = OA(document.createElement("div"), {className: "thumb-book"});
+            var epc = OA(document.createElement("img"), {className: "lazy"});
+            epc.setAttribute("data-src", HT + e.thumb);
+            AC(dth, epc);
+            AC(rii,dth);
+
+            var dti = OA(document.createElement("div"), {className: "desc",innerHTML: e.name});
+            AC(lei,dti);
+
+            
+        }else{
+            var lef = OA(document.createElement("div"), {className: "left-box"});
+            AC(rct, lef);
+            var ict = OA(document.createElement("div"), {className: "item-container ls-container"});
+            AC(lef,ict);
+            
+            renderBookList(SN.lib_book,ict);
+        }
+        
+        var tsm = OA(document.createElement("div"), {className: "toast-layer", id:"toastMenu"});
+        AC(tsm,PMenu);
+        AC(rct,tsm);
+        
+        arl.onclick = function () {smartBack('/');};
+        fsc.onclick = function () {
+            if (isFullscreen()) {
+                exitFullscreen();
+            } else {
+                enterFullscreen();
+            }
+        };
+        
+        var tpm = OA(document.createElement("div"), {className: "toast-layer", id:"toastNav"});
+        AC(tpm,PNMenu);
+        AC(MCNT,tpm);
+                    
+        ToastManager(); 
+
+    }
+    
+    function CRMB(ars){
+            
+            var arl = OA(document.createElement("button"), {className: "arrow-btn", innerHTML: svg_arl});
+            var mnu = OA(document.createElement("button"), {className: "arrow-btn", id: "MenuBtn", innerHTML: "☰"});
+            mnu.setAttribute("data-target","toastMenu");
+            var ply = OA(document.createElement("button"), {className: "arrow-btn", id: "playBtn", innerHTML: "▶"});
+            var lop = OA(document.createElement("button"), {className: "arrow-btn loopBtn", id: "loopBtn", innerHTML: "<span>🔁</span>"});
+            var stf = OA(document.createElement("button"), {className: "arrow-btn", id: "StaffBtn",innerHTML: "🎼"});
+            var trb = OA(document.createElement("button"), {className: "arrow-btn", id: "TrackBarBtn",innerHTML: "🎛"});
+            var trs = OA(document.createElement("button"), {className: "arrow-btn", id: "TrackBarShow",innerHTML: "🎛"});
+            var bar = OA(document.createElement("button"), {className: "arrow-btn barToggleBtn", id: "barToggleBtn",innerHTML: "<span>📊</span>"});
+            var sus = OA(document.createElement("button"), {className: "arrow-btn", id: "sustainBtn",innerHTML: "🎶 OFF"});
+            var ins = OA(document.createElement("button"), {className: "aopen-btn arrow-btn", id: "InstrumentBtn",innerHTML: "🎷"});
+            ins.setAttribute("data-target","toastInstrument");
+            var pno = OA(document.createElement("button"), {className: "arrow-btn", id: "PianoBtn",innerHTML: "🎹"});
+            var stg = OA(document.createElement("button"), {className: "arrow-btn", id: "SettingBtn",innerHTML: "⚙️"});
+            stg.setAttribute("data-target","toastSettings");
+            var fsc = OA(document.createElement("button"), {className: "arrow-btn", id: "fsBtn",innerHTML: "⛶"});
+
+            AC(ars,arl,mnu,ply,lop,stf,trb,trs,bar,sus,ins,pno,stg,fsc);
+            
+            arl.onclick = function () {smartBack('/');};
+            fsc.onclick = function () {if (isFullscreen()) {exitFullscreen();} else {enterFullscreen();}};
+    }
+    
+    function CRSP(ID){
+        
+        if (ID){
+            var e = SN.song;
+            var rtw = OA(document.createElement("div"), {className: "rotate-warning", innerHTML: '<div><div style="font-size:32px">🔄</div><div>لطفاً گوشی را افقی کنید</div></div>'});
+            AC(MCTR, rtw);   
+            
+            MCNT = OA(document.createElement("div"), {className: "content"});
+            AC(MCTR, MCNT);
+            
+            var ars = OA(document.createElement("div"), {className: "left-menu"});
+            CRMB(ars);
+            AC(MCNT, ars);
+
+            var rct = OA(document.createElement("div"), {className: "rigth-content"});
+            AC(MCNT, rct);
+            
+            var lef = OA(document.createElement("div"), {className: "left-box"});
+            var ict = OA(document.createElement("div"), {className: "score-container"});
+            var dtt = OA(document.createElement("div"), {className: "title"});
+            var dt1 = OA(document.createElement("div"), {className: "text1",innerHTML: e.name});
+            var dt2 = OA(document.createElement("div"), {className: "text2",innerHTML: e.name_fa});
+            AC(dtt,dt1,dt2);
+            AC(ict,dtt);
+            AC(lef,ict);
+            
+            var dst = OA(document.createElement("div"), {className: "score-layer"});
+            
+            var stf = OA(document.createElement("div"), {className: "staff collapsible", id:"staff-bar"});
+            var stc = OA(document.createElement("div"), {className: "v-staff", id:"staff-"+e.id});
+            AC(stf,stc);            
+            
+            var trb = OA(document.createElement("div"), {className: "track-bar collapsible", id:"track-bar"});
+            AC(dst,stf,trb);            
+            
+            
+            var dpl = OA(document.createElement("div"), {className: "progress-layer"});
+            var prb = OA(document.createElement("div"), {className: "progress-info"});
+            var bpm = OA(document.createElement("div"), {className: "tempo-display", innerHTML: '<label for="tempo">Tempo: </label><span id="tempoValue">60</span> BPM'});
+            var psp = OA(document.createElement("span"), {innerHTML:"|"});
+            var bar = OA(document.createElement("div"), {className: "barbeat-display", innerHTML: '<label for="barbeat">Bar : Beat → </label><span id="barBeatUI">1 : 1</span>'});
+            var lop = OA(document.createElement("button"), {className: "loopBtn", id: "PrsloopBtn", innerHTML: "<span>🔁</span>"});
+            
+            AC(prb,bpm,psp,bar,lop);
+
+            var prc = OA(document.createElement("div"), {id: "progressContainer"});
+            var prp = OA(document.createElement("div"), {id: "progressPlayed"});
+            var prl = OA(document.createElement("div"), {id: "progressLoop"});
+            var prm = OA(document.createElement("div"), {id: "barMarkers"});
+            var prt = OA(document.createElement("div"), {id:"progressTimer", innerHTML: '<span id="cur">00:00</span> / <span id="tot">00:00</span>'});
+            AC(prc,prp,prl,prm,prt);
+            AC(dpl,prc,prb);
+            
+            var nsh = OA(document.createElement("div"), {id: "show_note"});
+            
+            AC(lef,dst,dpl,nsh);
+
+            AC(rct, lef);  
+            
+            var rgt = OA(document.createElement("div"), {className: "right-box"});
+            AC(rct, rgt);            
+            
+            
+            var xpn = OA(document.createElement("div"), {className: "b-piano x-piano-vis", id:"PianoLayer"});
+            AC(xpn,PIANO);
+            AC(lef, xpn);
+            //AC(MCNT,xpn);
+            
+            var tsm = OA(document.createElement("div"), {className: "toast-layer", id:"toastMenu"});
+            AC(tsm,PMenu);
+            AC(rct,tsm);
+            
+            var tsi = OA(document.createElement("div"), {className: "toast-layer", id:"toastInstrument"});
+            AC(tsi,InsList);
+            AC(rct,tsi);
+            
+            var tss = OA(document.createElement("div"), {className: "toast-layer", id:"toastSettings"});
+            AC(tss,TSetting);
+            AC(rct,tss);
+            
+            HMAPI.MusicXML();
+            CHVW();
+        }else{
+            var MCNT = OA(document.createElement("div"), {className: "content"});
+            AC(MCTR, MCNT);
+            var lmn = OA(document.createElement("div"), {className: "left-menu"});
+            var arl = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: svg_arl});
+            var mnu = OA(document.createElement("button"), {className: "arrow-btn", id: "MenuBtn", innerHTML: "☰"});
+            mnu.setAttribute("data-target","toastMenu");
+            var aru = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: svg_aru});
+            var ard = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: svg_ard});
+            var fsc = OA(document.createElement("button"), {className: "arrow-btn", id: "fsBtn",innerHTML: "⛶"});
+    
+            AC(lmn,arl,mnu,aru,ard,fsc);
+            AC(MCNT, lmn);
+            
+            var rct = OA(document.createElement("div"), {className: "rigth-content"});
+            AC(MCNT, rct);
+            
+            var lef = OA(document.createElement("div"), {className: "left-box"});
+            AC(rct, lef);
+            var ict = OA(document.createElement("div"), {className: "item-container ls-container"});
+            AC(lef,ict);
+            
+            if (SN.lib_song && SN.lib_song.length){
+                var song_list = sortSongsByName(SN.lib_song);
+                
+                var sct = OA(document.createElement("div"), {className: "sreach-container"});
+                var src = OA(document.createElement("input"), {className: "search-input",type: "text",placeholder: "Search"});
+
+                AC(sct,src);
+                AC(lef,sct);
+                
+                var ict = OA(document.createElement("div"), {className: "item-container"});
+                AC(lef,ict);
+
+                renderSongList(song_list,ict);
+                bindSongSearch(src,song_list, ict);
+                aru.onclick = function(){ scrollSongList(ict, -1); };
+                ard.onclick = function(){ scrollSongList(ict,  1); };
+
+                src.addEventListener('focus', function () {
+                    activateSongSearch(src);
+                });
+            }else{
+                ict.innerHTML = "Song Library Is Empty";
+            }
+            
+            var tsm = OA(document.createElement("div"), {className: "toast-layer", id:"toastMenu"});
+            AC(tsm,PMenu);
+            AC(rct,tsm);
+            
+            arl.onclick = function () {smartBack('/');};
+            fsc.onclick = function () {
+                if (isFullscreen()) {
+                    exitFullscreen();
+                } else {
+                    enterFullscreen();
+                }
+            };
+
+        }
+        
+        var tpm = OA(document.createElement("div"), {className: "toast-layer", id:"toastNav"});
+        AC(tpm,PNMenu);
+        AC(MCNT,tpm);
+        ToastManager();
+    }
+    
+    function CRAP(ID){
+        var e = SN.author;
+        if (!e) return CRNF();
+        
+        CRPage(e, { image:true, title:true });
+    }
+    
+    function CRAC(){
+        var e = SN.author;
+        if (!e) return CRNF();
+        
+        CRPage(e, { image:true, title:true });
+    }    
+    function CRNF(){
+        // not found page
+
+        MCNT = OA(document.createElement("div"), {className: "content"});
+        AC(MCTR,MCNT);
+        
+        var dtx = OA(document.createElement("div"), {className: "error-message-container"});
+        var tx1 = OA(document.createElement("div"), {className: "text1 m-top-1-5", innerHTML: "Page not found!"});
+        var tx2 = OA(document.createElement("div"), {className: "text2", innerHTML: "The requested page was not found"});
+        var btn = OA(document.createElement("a"), {className: "btn btn-sm btn-model-4 m-top-1-5", type:"button", innerHTML: "Back to home",href: HP});
+        AC(dtx,tx1,tx2,btn);
+        
+        var tpm = OA(document.createElement("div"), {className: "toast-layer", id:"toastNav"});
+        AC(tpm,PNMenu);
+        AC(MCNT,tpm);
+        
+        AC(MCNT,dtx);
+        btn.addEventListener("click", ()=>{
+            chp(HP);
+        });
+            
+        ToastManager();
+    }
+    
+    function CRCS(ar,au,ul,ly){
+
+        var sec = OA(document.createElement("div"), {className: "section-carousel-container m-top-6"});
+        var cnt = OA(document.createElement("div"), {className: "container"});
+        
+        var i;
+        for (i = 0; i < ar.length; i++) {
+            var e = ar[i];
+            e.book_url = e.book_url || au;
+            var el = OA(document.createElement("div"), {className: "book-box"});
+            var ela = OA(document.createElement("a"), {href: ul+e.id+'/'+e.url});
+            var elb = OA(document.createElement("div"), {className: "box ratio ratio-3x4"});
+            var sep = OA(document.createElement("span"), {className: "placeholder"});
+            var epc = OA(document.createElement("img"), {className: "lazy"});
+            epc.setAttribute("data-src", HT + e.thumb);
+            AC(elb,sep,epc);
+            AC(ela,elb);
+            var et1 = OA(document.createElement("div"), {className: "text1"});
+            et1.innerHTML = e.name;
+            
+            AC(el,ela,et1);
+            AC(cnt,el);
+            
+        }
+  
+        AC(sec,cnt);
+        AC(ly,sec);
+
+    }
+
+    function CRLS(ar,au,ul){
+
+        var sec = OA(document.createElement("div"), {className: "section-carousel-container m-top-6"});
+        var cnt = OA(document.createElement("div"), {className: "container"});
+        
+        var i;
+        for (i = 0; i < ar.length; i++) {
+            var e = ar[i];
+            e.book_url = e.book_url || au;
+            var el = OA(document.createElement("div"), {className: "book-box"});
+            var ela = OA(document.createElement("a"), {href: ul+e.id+'/'+e.url});
+            var elb = OA(document.createElement("div"), {className: "box ratio ratio-3x4"});
+            var sep = OA(document.createElement("span"), {className: "placeholder"});
+            var epc = OA(document.createElement("img"), {className: "lazy"});
+            epc.setAttribute("data-src", HT + e.thumb);
+            AC(elb,sep,epc);
+            AC(ela,elb);
+            var et1 = OA(document.createElement("div"), {className: "text1"});
+            et1.innerHTML = e.name;
+            
+            AC(el,ela,et1);
+            AC(cnt,el);
+            
+        }
+  
+        AC(sec,cnt);
+        AC(MCNT,sec);
+
+    }
+
+
+
+    
+    function buildAllTops() {
+        var k;
+    
+        for (k in SN) {    console.log('gjs :', k);
+            if (SN.hasOwnProperty(k) && k.indexOf('lib_') === 0) {
+                buildDerived(
+                    k,
+                    k.replace('lib_', 'top_'),
+                    function (o) {
+                        return o.top === true;
+                    }
+                );
+            }
+        }
+    }
+    
+    HMAPI.SAP = function (arr, index, done) {
+        index = index || 0;
+    
+        if (!arr || !arr.length) {
+            done && done();
+            return;
+        }
+    
+        if (index >= arr.length) {
+            done && done();
+            return;
+        }
+
+        gjs(arr[index], function (err) {
+
+            if (err) {
+            //    console.error('SAP stopped at:', arr[index], err);
+            //    done && done(err);
+            //    return;
+            }
+    
+            HMAPI.SAP(arr, index + 1, done);
+        });
+    };
+    
+    HMAPI.SAPREADY = function(deviceInfo){
+        buildAllTops();
+        bindSearchTrigger();
+        chp();
+        console.log("🌐 READ - with device info:", deviceInfo);
+    }
+    
+    function bindSearchTrigger() {
+        var btn = document.querySelector('.app-bar-item.search');
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            CRPS.open();
+        });
+    }
+    
+    function ADE(){
+            var AA = [];
+            
+            var MENA = document.querySelectorAll(".app-bar-nav a");
+            var BBox = document.querySelectorAll(".book-box a");
+            var CItm = document.querySelectorAll(".content a");
+            AA.push.apply(AA, MENA);
+            AA.push.apply(AA, BBox);
+            AA.push.apply(AA, CItm);
+
+        //console.log(AA);
+            
+            for (var i = 0; i < AA.length; i++) {
+                var e = AA[i];
+                if (e.getAttribute('listener') !== 'true') {
+                    e.setAttribute('listener','true');
+
+                    (function(el){
+                        el.addEventListener('click', function(h){
+                            h = h || window.event;
+                            if (h.preventDefault) h.preventDefault();
+                            h.returnValue = false;
+                            chp(el.href);
+                            return false;
+                        }, false);
+                    })(e);
+                }
+            }
+            
+            AA = [];
+    }
+
+})(window); 
+/*
+function openSearchOverlay() {
+    var overlay = document.getElementById('tv-search-overlay');
+    if(!overlay) return;
+    overlay.className = overlay.className.replace('tv-hidden', '');
+    document.getElementById('tv-search-input').focus();
+}
+
+document.getElementById('tv-close-btn').onclick = function () {
+    document.getElementById('tv-search-overlay').className = 'tv-hidden';
+};
+
+document.getElementById('tv-search-btn').onclick = function () {
+    performTvSearch(document.getElementById('tv-search-input').value);
+};
+
+function performTvSearch(query) {
+    var results = document.getElementById('tv-search-results');
+    results.innerHTML = '';
+
+    if (!query) return;
+
+    var data = [
+        'Music Player',
+        'Settings',
+        'Video Library',
+        'Account',
+        'About App'
+    ];
+
+    for (var i = 0; i < data.length; i++) {
+        if (data[i].toLowerCase().indexOf(query.toLowerCase()) !== -1) {
+            var div = document.createElement('div');
+            div.tabIndex = 0;
+            div.innerHTML = data[i];
+            results.appendChild(div);
+        }
+    }
+
+    if (results.innerHTML === '') {
+        results.innerHTML = '<div>No results</div>';
+    }
+}
+        
+*/
+        function cancelFullScreen() {
+            var el = document;
+            var fn = el.exitFullscreen || el.webkitExitFullscreen || el.mozCancelFullScreen || el.cancelFullScreen;
+            if (fn) { // cancel full screen.
+                fn.call(el);
+            } else if (typeof window.ActiveXObject !== "undefined") { // Older IE.
+                var wscript = new ActiveXObject("WScript.Shell");
+                if (wscript) wscript.SendKeys("{F11}");
+            }
+        }
+
+        function requestFullScreen(el) {
+            if (!el) return false;
+            var fn = el.requestFullscreen || el.webkitRequestFullScreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+            if (fn) {
+                fn.call(el);
+            } else if (typeof window.ActiveXObject !== "undefined") { // Older IE.
+                var wscript = new ActiveXObject("WScript.Shell");
+                if (wscript) wscript.SendKeys("{F11}");
+            }
+            return false
+        }
+
+        function toggleFullScreen(el) {
+            var target = null;
+            var icon   = null;
+            var fsEl   = document.body || document.getElementsByTagName('body')[0];
+
+            if (!el || typeof el === 'number') {
+                target = window.event && window.event.srcElement ? window.event.srcElement : null;
+                if (!target || target.nodeType !== 1) return false;
+                icon = target.getElementsByTagName('div')[0];
+                if (!icon) return false;
+                
+                el = document.body || document.getElementsByTagName("body")[0];
+            }else {
+                fsEl = el ;
+            }    
+    
+            var svg_fulsc = '<svg  fill="currentColor" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 1.5C2.61929 1.5 1.5 2.61929 1.5 4V8.5C1.5 9.05228 1.94772 9.5 2.5 9.5H3.5C4.05228 9.5 4.5 9.05228 4.5 8.5V4.5H8.5C9.05228 4.5 9.5 4.05228 9.5 3.5V2.5C9.5 1.94772 9.05228 1.5 8.5 1.5H4Z" /><path d="M20 1.5C21.3807 1.5 22.5 2.61929 22.5 4V8.5C22.5 9.05228 22.0523 9.5 21.5 9.5H20.5C19.9477 9.5 19.5 9.05228 19.5 8.5V4.5H15.5C14.9477 4.5 14.5 4.05228 14.5 3.5V2.5C14.5 1.94772 14.9477 1.5 15.5 1.5H20Z" /><path d="M20 22.5C21.3807 22.5 22.5 21.3807 22.5 20V15.5C22.5 14.9477 22.0523 14.5 21.5 14.5H20.5C19.9477 14.5 19.5 14.9477 19.5 15.5V19.5H15.5C14.9477 19.5 14.5 19.9477 14.5 20.5V21.5C14.5 22.0523 14.9477 22.5 15.5 22.5H20Z" /><path d="M1.5 20C1.5 21.3807 2.61929 22.5 4 22.5H8.5C9.05228 22.5 9.5 22.0523 9.5 21.5V20.5C9.5 19.9477 9.05228 19.5 8.5 19.5H4.5V15.5C4.5 14.9477 4.05228 14.5 3.5 14.5H2.5C1.94772 14.5 1.5 14.9477 1.5 15.5V20Z" /></svg>';
+            var svg_fulex = '<svg fill="currentColor" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 9.5C8.38071 9.5 9.5 8.38071 9.5 7V2.5C9.5 1.94772 9.05228 1.5 8.5 1.5H7.5C6.94772 1.5 6.5 1.94772 6.5 2.5V6.5H2.5C1.94772 6.5 1.5 6.94772 1.5 7.5V8.5C1.5 9.05228 1.94772 9.5 2.5 9.5H7Z" /><path d="M17 9.5C15.6193 9.5 14.5 8.38071 14.5 7V2.5C14.5 1.94772 14.9477 1.5 15.5 1.5H16.5C17.0523 1.5 17.5 1.94772 17.5 2.5V6.5H21.5C22.0523 6.5 22.5 6.94772 22.5 7.5V8.5C22.5 9.05228 22.0523 9.5 21.5 9.5H17Z" /><path d="M17 14.5C15.6193 14.5 14.5 15.6193 14.5 17V21.5C14.5 22.0523 14.9477 22.5 15.5 22.5H16.5C17.0523 22.5 17.5 22.0523 17.5 21.5V17.5H21.5C22.0523 17.5 22.5 17.0523 22.5 16.5V15.5C22.5 14.9477 22.0523 14.5 21.5 14.5H17Z" /><path d="M9.5 17C9.5 15.6193 8.38071 14.5 7 14.5H2.5C1.94772 14.5 1.5 14.9477 1.5 15.5V16.5C1.5 17.0523 1.94772 17.5 2.5 17.5H6.5V21.5C6.5 22.0523 6.94772 22.5 7.5 22.5H8.5C9.05228 22.5 9.5 22.0523 9.5 21.5V17Z" /></svg>';
+
+            var isFull = document.fullscreenElement || document.webkitIsFullScreen || document.mozFullScreen;
+            if (isFull) {
+                icon.innerHTML = svg_fulsc;
+                cancelFullScreen();
+                fsEl.className = fsEl.className.replace(/\bfullscreen\b/, '');
+            } else {
+                icon.innerHTML = svg_fulex;
+                requestFullScreen(fsEl);
+                fsEl.className += ' fullscreen';
+            }
+            return false;
+        }
+
+</script>
+<script>
+<!-- ====== HELPER ====== -->
+var MIDIInstruments = ["Acoustic Grand Piano","Bright Acoustic Piano","Electric Grand Piano","Honky-tonk Piano","Electric Piano 1","Electric Piano 2","Harpsichord","Clavinet","Celesta","Glockenspiel","Music Box","Vibraphone","Marimba","Xylophone","Tubular Bells","Dulcimer","Drawbar Organ","Percussive Organ","Rock Organ","Church Organ","Reed Organ","Accordion","Harmonica","Tango Accordion","Acoustic Guitar (nylon)","Acoustic Guitar (steel)","Electric Guitar (jazz)","Electric Guitar (clean)","Electric Guitar (muted)","Overdriven Guitar","Distortion Guitar","Guitar Harmonics","Acoustic Bass","Electric Bass (finger)","Electric Bass (pick)","Fretless Bass","Slap Bass 1","Slap Bass 2","Synth Bass 1","Synth Bass 2","Violin","Viola","Cello","Contrabass","Tremolo Strings","Pizzicato Strings","Orchestral Harp","Timpani","String Ensemble 1","String Ensemble 2","SynthStrings 1","SynthStrings 2","Choir Aahs","Voice Oohs","Synth Voice","Orchestra Hit","Trumpet","Trombone","Tuba","Muted Trumpet","French Horn","Brass Section","SynthBrass 1","SynthBrass 2","Soprano Sax","Alto Sax","Tenor Sax","Baritone Sax","Oboe","English Horn","Bassoon","Clarinet","Piccolo","Flute","Recorder","Pan Flute","Blown Bottle","Shakuhachi","Whistle","Ocarina","Lead 1 (square)","Lead 2 (sawtooth)","Lead 3 (calliope)","Lead 4 (chiff)","Lead 5 (charang)","Lead 6 (voice)","Lead 7 (fifths)","Lead 8 (bass + lead)","Pad 1 (new age)","Pad 2 (warm)","Pad 3 (polysynth)","Pad 4 (choir)","Pad 5 (bowed)","Pad 6 (metallic)","Pad 7 (halo)","Pad 8 (sweep)","FX 1 (rain)","FX 2 (soundtrack)","FX 3 (crystal)","FX 4 (atmosphere)","FX 5 (brightness)","FX 6 (goblins)","FX 7 (echoes)","FX 8 (sci-fi)","Sitar","Banjo","Shamisen","Koto","Kalimba","Bag Pipe","Fiddle","Shanai","Tinkle Bell","Agogo","Steel Drums","Woodblock","Taiko Drum","Melodic Tom","Synth Drum","Reverse Cymbal","Guitar Fret Noise","Breath Noise","Seashore","Bird Tweet","Telephone Ring","Helicopter","Applause","Gunshot"];
+
+// تابع برای گرفتن نام ساز از شماره MIDI برنامه (1–128)
+function getInstrumentByProgram(midiProgram) {
+    if (midiProgram < 1 || midiProgram > 128) {
+        return null;
+    }
+    
+    function normalizeInstrumentName(name) {
+        if (!name || typeof name !== "string") return null;
+        return name.toLowerCase().replace(/\s+/g, "_");
+    }
+    var name = MIDIInstruments[midiProgram - 1];
+
+    return {
+        name: name,
+        normalized: normalizeInstrumentName(name)
+    };
+}
+<!-- ====== بارگذاری HMAPI ====== -->
+
+(function(HMAPI){
+
+    var HMAPI = HMAPI || {};
+    var tmp = HMAPI.tmp = {};
+    
+    // =============================
+    // AudioContext Helper
+    // =============================
+    var ctx = null;
+    var Samplerate = 44100;
+    function getCtx(){
+        if(!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint: "interactive", sampleRate:Samplerate});
+        return ctx;
+    }
+    
+    HMAPI.getAudioCtx = getCtx;
+    
+    HMAPI.resumeAudio = function(){
+        var c = getCtx();
+        if(c.state === "suspended") c.resume();
+    };
+
+    HMAPI._activeNotes = {};
+    HMAPI.sustain = false;
+    
+    var masterGain = null;
+
+    function getMasterGain(){
+        if(!masterGain){
+            masterGain = getCtx().createGain();
+            masterGain.gain.value = 1;
+            masterGain.connect(getCtx().destination);
+        }
+        return masterGain;
+    }
+    
+    HMAPI.getMasterGain = getMasterGain;
+
+    // =============================
+    // Event system
+    // =============================
+    HMAPI._events = {};
+    HMAPI.on = function(ev, fn){
+        if(!HMAPI._events[ev]) HMAPI._events[ev] = [];
+        HMAPI._events[ev].push(fn);
+    };
+    HMAPI.emit = function(ev, arg){
+        if(HMAPI._events[ev]) HMAPI._events[ev].forEach(f => f(arg));
+    };
+    
+    // =============================
+    // SoundFont Loader
+    // =============================
+    HMAPI.Soundfont = {};
+    HMAPI.defaultInstrument = 'acoustic_grand_piano';
+    HMAPI.midiProgram = '1';
+    HMAPI.defaultFormat = 'ogg';
+    HMAPI.defaultUrl = '/soundfont/';
+
+    var buffersByInstrument = {};
+    var loading = {};
+
+    HMAPI.loadInstrument = function(opts,cb){
+        opts = opts||{};
+        var name = opts.Instrument || HMAPI.defaultInstrument;
+        var fmt = opts.audioFormat || HMAPI.defaultFormat;
+        var url = opts.soundfontUrl || HMAPI.defaultUrl;
+
+        if(buffersByInstrument[name]){ if(cb) cb(); return; }
+        if(loading[name]){ loading[name].push(cb); return; }
+        loading[name]=[cb];
+
+        var script = document.createElement('script');
+        script.src = url + name + '-' + fmt + '.js';
+        script.onload = function(){
+            buildBuffers(name,function(){
+                loading[name].forEach(f=>f&&f());
+                delete loading[name];
+            });
+        };
+        document.head.appendChild(script);
+    };
+
+    function buildBuffers(name, cb){
+        buffersByInstrument[name]={};
+        var sf = HMAPI.Soundfont[name];
+        if(!sf){ if(cb) cb(); return; }
+        var notes = Object.keys(sf), done=0;
+        notes.forEach(function(n){
+            try{
+                var b64 = sf[n].replace(/^data:audio\/ogg;base64,/,'');
+                var ab = Base64Binary.decodeArrayBuffer(b64);
+                getCtx().decodeAudioData(ab,function(buffer){
+                    buffersByInstrument[name][n]=buffer;
+                    done++; if(done===notes.length) cb();
+                },function(){ done++; if(done===notes.length) cb(); });
+            }catch(e){ done++; if(done===notes.length) cb(); }
+        });
+    }
+
+    function base64ToArrayBuffer(b64){
+        var binary = atob(b64), len = binary.length;
+        var buf = new ArrayBuffer(len), view = new Uint8Array(buf);
+        for(var i=0;i<len;i++) view[i]=binary.charCodeAt(i);
+        return buf;
+    }
+    
+    // =============================
+    // Change Track Instrument
+    // =============================
+
+    HMAPI.onInstrumentSelect = function(inst){
+
+        var trackId = HMAPI.activeTrackId || 1;
+        var t = HMAPI.Tracks[trackId];
+        if(!t) return;
+    
+        t.instrument = inst;
+        t.sound = inst;
+
+    };
+    
+    HMAPI.activeTrackId = null;
+
+    HMAPI.setActiveTrack = function(trackId){
+        if(!HMAPI.Tracks || !HMAPI.Tracks[trackId]) return;
+    
+        HMAPI.activeTrackId = trackId;
+        updateActiveTrackUI(trackId);
+
+    };
+
+    // =============================
+    // Multi-track
+    // =============================
+    HMAPI.Tracks = {};
+    HMAPI.TrackIdCounter = 1;
+    HMAPI.masterVolume = 85;
+
+    HMAPI.createTrack = function(opts){
+        opts = opts || {};
+        var id = HMAPI.TrackIdCounter++;
+        var ctx = HMAPI.getAudioCtx();
+
+        var masterVolume = opts.volume || HMAPI.masterVolume;
+        var Gain = (masterVolume / 127) * 4 - 1;
+
+        var gainNode = ctx.createGain();
+        //gainNode.gain.value = 3;
+        gainNode.connect(HMAPI.getMasterGain());
+            console.log(opts);
+        var track = {
+            id: id,
+
+            // Musical
+            instrument: opts.instrument || HMAPI.defaultInstrument,
+            program: opts.program || HMAPI.defaultProgram || 0,
+            sound: opts.sound || opts.instrument || HMAPI.defaultInstrument,
+            transpose: opts.transpose || 0,
+    
+            // Data
+            notes: opts.notes || [],
+            events: opts.events || [],
+            duration: opts.duration || 0,
+            tempo: opts.tempo || 120,
+    
+            // Audio
+            gainNode: gainNode,
+    
+            // State (برای دیباگ)
+            _createdAt: Date.now()
+        };
+
+        HMAPI.Tracks[id] = track;
+
+        return track;
+    };
+
+    // =============================
+    // Play Note
+    // =============================
+    HMAPI.noteOn = function(note,trackId){
+
+        var key = trackId + ":" + note;
+        if(HMAPI._activeNotes[key]) return;
+     
+        // 🎯 Piano Roll fallback
+        if(trackId == null){
+            trackId = HMAPI.activeTrackId;
+        }
+
+        var track = HMAPI.Tracks[trackId] || {};
+
+        var sound = track.sound || HMAPI.defaultInstrument;
+        var buf = buffersByInstrument[sound];
+        if(!buf || !buf[note]) return;
+
+        var source = getCtx().createBufferSource();
+        source.buffer = buf[note];
+        source.connect(track.gainNode);
+        source.start();
+    
+        HMAPI._activeNotes[key] = source;
+    
+        console.log("🎹 NOTE ON", "track:", trackId, "sound:", sound, "note:", note , "gainNode exists:", !!track.gainNode);
+        HMAPI.emit('noteOn', note);
+    };
+    
+    HMAPI.noteOff = function(note,trackId){
+        var key = trackId + ":" + note;
+        var src = HMAPI._activeNotes[key];
+    
+        if(!src) return;
+    
+        if(!HMAPI.sustain){
+            try{ src.stop(); }catch(e){}
+            delete HMAPI._activeNotes[key];
+            HMAPI.emit('noteOff', note);
+        }
+    };
+    
+    HMAPI.setTrackMute = function(mute,trackId){
+        var t = HMAPI.Tracks[trackId];
+        if(!t || !t.gainNode) return;
+    
+        var g = t.gainNode.gain;
+        var now = getCtx().currentTime;
+        g.cancelScheduledValues(now);
+        g.setTargetAtTime(mute ? 0 : 1, now, 0.01);
+    
+        console.log("🎚 Track", trackId, mute ? "MUTED" : "UNMUTED");
+    };
+    
+    HMAPI.setGlobalMute = function(mute){
+        var g = getMasterGain().gain;
+        var now = getCtx().currentTime;
+        g.cancelScheduledValues(now);
+        g.setTargetAtTime(mute ? 0 : 1, now, 0.02);
+    };
+
+})(HMAPI);
+
+
+// =============================
+// Transport (Standalone, ES5)
+// =============================
+(function(root){
+
+    // -------------------------
+    // ایجاد آبجکت Transport
+    // -------------------------
+    var T = root.Transport = {
+
+        // -------------------------
+        // State
+        // -------------------------
+        tempo: 120,          // سرعت آهنگ (BPM)
+        state: "stop",       // stop | play | pause
+
+        startTime: 0,        // زمان شروع AudioContext
+        pauseBeat: 0,        // موقعیت فعلی (به بیت)
+
+        songDuration: 0,     // طول کل آهنگ به بیت
+        beatsPerBar: 4,      // تعداد بیت در هر Bar
+        beatType: 4,         // نوع نت (برای آینده)
+
+        // -------------------------
+        // Loop
+        // -------------------------
+        loop: {
+            enabled: false,
+            startBar: 0,
+            endBar: 0
+        },
+
+        // -------------------------
+        // Internal
+        // -------------------------
+        _lastBeat: 0,
+        _tickInterval: null,
+        _tickRate: 20, // ms
+
+        // -------------------------
+        // Time & Position
+        // -------------------------
+        getBeat: function(){
+
+            // وقتی پلی نیست
+            if(this.state !== "play") return this.pauseBeat;
+        
+            // beat واقعی بر اساس AudioContext
+            var rawBeat = (HMAPI.getAudioCtx().currentTime - this.startTime) * (this.tempo / 60);
+    
+            return rawBeat;
+        },
+
+        getBar: function(){
+            return Math.floor(this.getBeat() / this.beatsPerBar);
+        },
+
+        // -------------------------
+        // Controls
+        // -------------------------
+        setTempo: function(t){
+            this.tempo = t;
+        },
+
+        play: function(){
+            if(this.state === "play") return;
+
+            HMAPI.resumeAudio();
+
+            this.startTime = HMAPI.getAudioCtx().currentTime - (this.pauseBeat * 60 / this.tempo);
+
+            this.state = "play";
+            this._startTick();
+            
+            console.log("🚦 Transport.play", {
+              pauseBeat: this.pauseBeat,
+              startTime: this.startTime
+            });
+            HMAPI.log('🚦 Song Play');
+        },
+
+        pause: function(){
+            if(this.state !== "play") return;
+            this.pauseBeat = this.getBeat();
+            this.state = "pause";
+            
+            console.log("🚦 Transport.pause", {
+              pauseBeat: this.pauseBeat,
+              startTime: this.startTime
+            });
+            HMAPI.log('🚦 Song Pause');
+        },
+
+        stop: function(){
+            this.state = "stop";
+            this.pauseBeat = 0;
+            this._lastBeat = 0;
+        },
+
+        // -------------------------
+        // Seek
+        // -------------------------
+        seekBeat: function(beat){
+
+            if(beat < 0) beat = 0;
+            if(this.songDuration && beat > this.songDuration){
+                beat = this.songDuration;
+            }
+            
+
+            
+            // ⭐⭐⭐ این خط حیاتی بود
+            this.pauseBeat = beat;
+        
+            // اگر در حال پخش است → مرجع زمان Audio را هم اصلاح کن
+            if(this.state === "play"){
+                this.startTime = HMAPI.getAudioCtx().currentTime - (beat * 60 / this.tempo);
+            }
+        
+            // ریست داخلی (Scheduler-safe)
+            this.resetAfterSeek(beat);
+            
+           /* if(HMAPI.Scheduler){
+                HMAPI.Scheduler.lastBeat = beat;
+            
+                for(var i=0;i<HMAPI.Scheduler.events.length;i++){
+                    if(HMAPI.Scheduler.events[i].startTime >= beat){
+                        HMAPI.Scheduler.events[i].played = false;
+                    }
+                }
+            }
+        */    
+            if(HMAPI.Scheduler){
+                HMAPI.Scheduler.lastBeat = beat;
+            
+                HMAPI.Scheduler.events.forEach(function(ev){
+                    if(ev.startTime >= beat){
+                        ev.played = false;  // نت‌های بعد از بیت آماده اجرا
+                    } else {
+                        ev.played = true;   // نت‌های قبل از بیت skip شوند
+                    }
+                });
+            }
+            
+            console.log("✅ seekBeat", {
+              seekBeat: beat,
+              startTime: this.startTime
+            });
+        
+            // اطلاع به UI
+            HMAPI.emit && HMAPI.emit("seek", beat);
+        },
+        
+        seekBar: function(barIndex){
+            if(!this.barMap || !this.barMap.length) return;
+        
+            // محافظت در برابر barIndex نامعتبر
+            if(barIndex < 0) barIndex = 0;
+            if(barIndex >= this.barMap.length + 1) barIndex = this.barMap.length;
+            barIndex = barIndex-1;
+        
+            // پیدا کردن startBeat واقعی از barMap
+            var barInfo = this.barMap[barIndex];
+            var beat = (barInfo && typeof barInfo.startBeat === "number") ? barInfo.startBeat : 0;
+        
+            // به‌روزرسانی pauseBeat
+            this.pauseBeat = beat;
+        
+            // اگر در حال پخش است → مرجع زمان Audio را هم اصلاح کن
+            if(this.state === "play"){
+                this.startTime = HMAPI.getAudioCtx().currentTime - (beat * 60 / this.tempo);
+            }
+        
+            // ریست داخلی (Scheduler-safe)
+            this.resetAfterSeek(beat);
+            
+            // ریست Scheduler مشابه seekBeat
+            if(HMAPI.Scheduler){
+                HMAPI.Scheduler.lastBeat = beat;
+            
+                HMAPI.Scheduler.events.forEach(function(ev){
+                    if(ev.startTime >= beat){
+                        ev.played = false;
+                    } else {
+                        ev.played = true;
+                    }
+                });
+            }
+        
+            console.log("✅ seekBar executed → bar", barIndex + 1, "beat", beat);
+        
+            // اطلاع‌رسانی به UI
+            HMAPI.emit && HMAPI.emit("seek", {bar: barIndex, beat: beat});
+        },
+        
+        // -------------------------
+        // Loop API
+        // -------------------------
+        
+        // ============================
+        // Loop API (BarMap-aware)
+        // ============================
+        setLoopBars: function(startBar, endBar){
+        
+            var map = this.barMap;
+            if(!map || !map.length) return;
+        
+            // محافظ
+            if(startBar < 0) startBar = 0;
+            if(endBar > map.length) endBar = map.length;
+        
+            var startInfo = map[startBar];
+            var endInfo   = map[endBar];
+        
+            if(!startInfo) return;
+        
+            this.loop.enabled   = true;
+            this.loop.startBar  = startBar;
+            this.loop.endBar    = endBar;
+        
+            this.loop.startBeat = startInfo.startBeat;
+            this.loop.endBeat   = endInfo
+                ? endInfo.startBeat
+                : this.songDuration;
+        },
+
+        clearLoop: function(){
+            this.loop.enabled   = false;
+            this.loop.startBar  = 0;
+            this.loop.endBar    = 0;
+
+            if(HMAPI.Scheduler){
+                HMAPI.Scheduler.reset();
+                HMAPI.Scheduler.events.forEach(function(ev){
+                    ev.played = false; // همه نت‌ها دوباره قابل پخش
+                });
+            }
+        },
+
+        isLooping: function(){
+            return this.loop.enabled;
+        },
+        
+        // ============================
+        // Reset Timeline After Seek
+        // ============================
+        resetAfterSeek: function(beat){
+        
+            // مرجع زمان
+            this.currentBeat = beat;
+        
+            // جلوگیری از پرش Scheduler
+            this._lastBeat   = beat;
+            this._lastTime   = performance.now();
+        
+            // پاک کردن صف نُت‌های آینده
+            if(this._scheduler){
+                this._scheduler.clear && this._scheduler.clear();
+            }
+        },
+
+        // -------------------------
+        // Tick
+        // -------------------------
+        _startTick: function(){
+            if(this._tickInterval) return;
+
+            var self = this;
+            this._tickInterval = setInterval(function(){
+                self._tick();
+            }, this._tickRate);
+        },
+        
+        _tick: function(){
+            if(this.state !== "play") return;
+        
+            var beat = this.getBeat();
+            var bar  = this.getBar();
+        
+
+        // -------- LOOP --------
+        // -------- (BarMap-based) --------
+        if(this.loop.enabled && beat >= this.loop.endBeat){
+
+            var targetBeat = this.loop.startBeat;
+        
+            // --- 1. reset زمان AudioContext ---
+            this.startTime =
+                HMAPI.getAudioCtx().currentTime - (targetBeat * 60 / this.tempo);
+        
+            // --- 2. reset وضعیت داخلی Transport ---
+            this.pauseBeat = targetBeat;
+            this._lastBeat = targetBeat;
+        
+            // --- 3. reset Scheduler (مثل seek دستی) ---
+            if(HMAPI.Scheduler){
+                HMAPI.Scheduler.reset();
+        
+                HMAPI.Scheduler.events.forEach(function(ev){
+                    // نت‌هایی که قبل از لوپ بودن → اجرا نشدن
+                    if(ev.startTime < targetBeat){
+                        ev.played = true;
+                    }else{
+                        ev.played = false;
+                    }
+                });
+            }
+        
+            HMAPI.emit && HMAPI.emit("loop", {
+                fromBar: this.loop.endBar,
+                toBar:   this.loop.startBar
+            });
+        
+            return;
+        }
+                
+    /*        // --- LOOP JUMP ---
+            var targetBeat = this.loop.startBeat;
+            
+            // 1. ریست مرجع زمان Audio
+            this.startTime = HMAPI.getAudioCtx().currentTime - (targetBeat * 60 / this.tempo);
+            
+            // 2. ریست وضعیت داخلی
+            this.pauseBeat = targetBeat;
+            this._lastBeat = targetBeat;
+            
+            // 3. ریست Scheduler (حیاتی)
+            if(HMAPI.Scheduler){
+                // ریست Scheduler
+                HMAPI.Scheduler.reset();
+            
+                HMAPI.Scheduler.events.forEach(function(ev){
+            
+                    // اگر نت قبل از ابتدای لوپه → نخور
+                    if(ev.startTime < T.loop.startBeat){
+                        ev.played = true;
+                        return;
+                    }
+            
+                    // اگر داخل بازه لوپه → اجازه اجرا در هر دور
+                    if(ev.startTime >= T.loop.startBeat &&
+                       ev.startTime <  T.loop.endBeat){
+                        ev.played = false;
+                        return;
+                    }
+            
+                    // اگر بعد از لوپه → فعلاً بلاک
+                    ev.played = true;
+                });
+            }
+
+            HMAPI.emit && HMAPI.emit("loop", {
+                fromBar: this.loop.endBar,
+                toBar:   this.loop.startBar
+            });
+    
+            return;
+        }
+    */    
+            // -------- END SONG --------
+            if(this.songDuration && beat >= this.songDuration){
+                this.stop();
+                HMAPI.emit && HMAPI.emit("ended");
+                return;
+            }
+        
+            this._lastBeat = beat;
+        }
+
+
+    };
+
+})(HMAPI);
+
+// =============================
+// TrackBar Click / Seek 
+// =============================
+(function(HMAPI){
+
+    // =============================
+    // playFromBar
+    // =============================
+    HMAPI.playFromBar = function(barIndex){
+
+        var T = HMAPI.Transport;
+        var song = HMAPI.currentSong;
+
+        if(!T || !song ){
+            console.warn("⚠ Transport or Song not ready");
+            return;
+        }
+
+        var barInfo = song.flatBarMap[barIndex];
+        if(typeof T.seekBeat === "function"){
+            T.seekBeat(barInfo.startBeat);
+        } 
+    };
+
+})(HMAPI);
+
+// ============================
+// Load MusicXML from URL
+// ============================
+var VF = (typeof VexFlow !== 'undefined')? VexFlow:'';
+(function(HMAPI){
+    
+    var tmp = HMAPI.tmp;
+
+    HMAPI.loadMusicXML = function(Sid,url, callback){
+        var x = new XMLHttpRequest();
+        x.open("GET", url);
+
+        x.onreadystatechange = function(){
+            if(x.readyState !== 4) return;
+
+            if(x.status !== 200){
+                console.error("MusicXML load failed:", url);
+                if(callback) callback(null);
+                return;
+            }
+			
+            var xml = x.responseXML;
+			
+            if(!xml){
+                console.error("MusicXML parse failed:", url);
+                if(callback) callback(null);
+                return;
+            }
+            
+            tmp[Sid].xml = xml;
+
+            // ============================
+            // Play the XML
+            // ============================
+            HMAPI.parseMusicXML(Sid,function(song){
+                if(callback) callback(song);
+            });
+            
+            // ============================
+            // Print VexFlow
+            // ============================
+            HMAPI.VexFlow(Sid,function(svg){
+                if(callback) callback(svg);
+            });
+        };
+		
+        x.send();
+    };
+
+})(HMAPI);
+</script>
+
+<script>
+// =============================
+// MusicXML Loader Fixed (Multi-Track, Independent Staffs, ES5)
+// + Measure Model
+// + Repeat Support
+// =============================
+
+(function(HMAPI){
+
+    HMAPI.parseMusicXML = function(Sid,callback){
+        
+        var tmp = HMAPI.tmp;
+		var xml = tmp[Sid].xml;
+        var MXLJSON = {
+            part: [],
+        };
+
+        var song = {
+            tempo: 120,
+            duration: 0,
+            barMap: [],
+            parts: [],
+            tracks: [],
+            beatsPerBar: 4,
+            beatType: 4,
+            instruments: []
+        };
+
+        // ============================
+        // Time signature
+        // ============================
+        var timeSig = xml.querySelector("time");
+        if(timeSig){
+            song.beatsPerBar = parseInt(timeSig.querySelector("beats")?.textContent || 4);
+            song.beatType    = parseInt(timeSig.querySelector("beat-type")?.textContent || 4);
+        }
+
+        var divisions = parseInt(xml.querySelector("divisions")?.textContent || 1);
+        var partsXml = xml.querySelectorAll("part");
+
+		// =====================================================
+		// 🔹 Measure Collector (Safe / VexFlow-ready / Voice-based)
+		// =====================================================
+		function clctMeasures(partXml){
+		
+			var staffMap = {};
+			var staffArr = [];
+		
+			function getStaff(sid){
+				if (!staffMap[sid]) {
+					staffMap[sid] = {
+						id: sid,
+						measure: []
+					};
+					staffArr.push(staffMap[sid]);
+				}
+				return staffMap[sid];
+			}
+		
+			var measuresXml = partXml.querySelectorAll("measure");
+			var tupletState = null;
+			
+			for (var i = 0; i < measuresXml.length; i++) {
+		
+				var mXml = measuresXml[i];
+		
+				// ---------- ATTRIBUTES ----------
+				var attr = mXml.querySelector("attributes");
+		
+				var timeObj = null;
+				var keyObj  = null;
+				var clefMap = {};
+		
+				if (attr) {
+		
+					var timeNode = attr.querySelector("time");
+					if (timeNode) {
+						var beats = timeNode.querySelector("beats")?.textContent;
+						var type  = timeNode.querySelector("beat-type")?.textContent;
+						timeObj = {
+							beats: beats,
+							type: type,
+							time: TimeSignature(beats, type)
+						};
+					}
+		
+					var fifths = attr.querySelector("key > fifths")?.textContent;
+					if (fifths !== null) {
+						keyObj = {
+							key: KeySignature(fifths),
+							fifths: fifths
+						};
+					}
+		
+					var clefs = attr.querySelectorAll("clef");
+					for (var c = 0; c < clefs.length; c++) {
+						var csid = parseInt(clefs[c].getAttribute("number") || 1, 10);
+						var signNode = clefs[c].querySelector("sign");
+						var lineNode = clefs[c].querySelector("line");
+		
+						clefMap[csid] = {
+							sign: signNode ? signNode.textContent : null,
+							line: lineNode ? lineNode.textContent : null
+						};
+					}
+				}
+		
+				// ---------- BARLINE ----------
+				var barlines = mXml.querySelectorAll("barline");
+				if (barlines.length) {
+					var barlineArr = [];
+					for (var b = 0; b < barlines.length; b++) {
+						var bl = barlines[b];
+						var loc = bl.getAttribute("location") || "right";
+						var styleText = bl.querySelector("bar-style")?.textContent || "";
+						var rep = bl.querySelector("repeat")?.getAttribute("direction") || null;
+		
+						barlineArr.push({
+							location: loc,
+							style: styleText,
+							bartype: BarLine(
+									styleText ? styleText : "",
+									rep ? rep : ""
+								)
+						});
+					}
+					mXml._barlineData = barlineArr;
+				}
+		
+				// ---------- TIME CURSOR ----------
+				var timeCursor = {}; // { staffId : { voiceId : time } }
+		
+				function getTime(sid, vid){
+					if (!timeCursor[sid]) timeCursor[sid] = {};
+					if (!timeCursor[sid][vid]) timeCursor[sid][vid] = 0;
+					return timeCursor[sid][vid];
+				}
+		
+				function setTime(sid, vid, val){
+					if (!timeCursor[sid]) timeCursor[sid] = {};
+					timeCursor[sid][vid] = val;
+				}
+		
+				// ---------- NODES ----------
+				var nodes = mXml.childNodes;
+			    //    var voiceMap = {};
+				for (var n = 0; n < nodes.length; n++) {
+		
+					var node = nodes[n];
+					if (node.nodeType !== 1) continue;
+		
+					// ===== BACKUP =====
+					if (node.tagName.toLowerCase() === "backup") {
+						var dur = parseInt(node.querySelector("duration")?.textContent || 0, 10);
+						for (var sid in timeCursor) {
+							for (var vid in timeCursor[sid]) {
+								timeCursor[sid][vid] -= dur / divisions;
+							}
+						}
+						continue;
+					}
+		
+					if (node.tagName.toLowerCase() !== "note") continue;
+					
+					// ---------- TUPLET : time-modification ----------
+					var tupletNode = node.querySelector("notations > tuplet");
+					if(tupletNode){
+						if (!tupletState) {
+							tupletState = {};
+						}
+					}
+					var tmNode = node.querySelector("time-modification");
+					if (tmNode) {
+						var actual = parseInt(
+							tmNode.querySelector("actual-notes")?.textContent || 0,
+							10
+						);
+						var normal = parseInt(
+							tmNode.querySelector("normal-notes")?.textContent || 0,
+							10
+						);
+					
+						if (!tupletState) {
+							tupletState = {
+								actual: actual,
+								normal: normal,
+								open: false
+							};
+						}
+					}
+					
+					// ---------- TUPLET : notation ----------
+					var tupletNode = node.querySelector("notations > tuplet");
+					var tupletData = null;
+					
+					if (tupletNode) {
+						var tType = tupletNode.getAttribute("type"); // start | stop
+						var bracket = tupletNode.getAttribute("bracket") === "yes";
+					
+						if (tType === "start") {
+							tupletState.open = true;
+					
+							tupletData = {
+								type: "start",
+								actual: tupletState.actual,
+								normal: tupletState.normal,
+								bracket: bracket
+							};
+					
+						} else if (tType === "stop") {
+							tupletData = {
+								type: "stop"
+							};
+					
+							tupletState = null;
+						}
+					}
+					
+					if (!tupletData && tupletState && tupletState.open) {
+						tupletData = {
+							type: "continue",
+							actual: tupletState.actual,
+							normal: tupletState.normal
+						};
+					}
+					
+					// ---------- STAFF / VOICE ----------
+					var staffNode = node.querySelector("staff");
+					var voiceNode = node.querySelector("voice");
+					
+					var sid = staffNode ? parseInt(staffNode.textContent, 10) : 1;
+					var voice = voiceNode ? parseInt(voiceNode.textContent, 10) : 1;
+					var staff = getStaff(sid);
+					
+					lastSid = sid;
+					lastVid = voice;
+		
+					// ---------- ENSURE MEASURE ----------
+					if (!staff.measure[i]) {
+						staff.measure[i] = {
+							index: i,
+							voice: [],
+							_voiceMap: {} 
+						};
+						
+						if (timeObj) staff.measure[i].time = timeObj;
+						if (keyObj)  staff.measure[i].key  = keyObj;
+		
+						if (clefMap[sid]) {
+							staff.measure[i].clef = {
+								sign: clefMap[sid].sign,
+								line: clefMap[sid].line,
+								clef: ClefExp(clefMap[sid].sign, clefMap[sid].line)
+							};
+						}
+		
+						if (mXml._barlineData) {
+							staff.measure[i].barline = mXml._barlineData;
+						}
+					}
+		
+					var meas = staff.measure[i];
+					var voiceMap = meas._voiceMap;
+					var vIndex;
+		
+					// ---------- ENSURE VOICE ----------
+
+					if (voiceMap[voice] === undefined) {
+						vIndex = meas.voice.length;
+						voiceMap[voice] = vIndex;
+						meas.voice.push({ id: voice, note: [] });
+					} else {
+						vIndex = voiceMap[voice];
+					}
+					
+					var durNode2 = node.querySelector("duration");
+					var durXml = durNode2 ? parseInt(durNode2.textContent, 10) : 1;
+					var d = durXml / divisions;
+					
+					var typeNode2 = node.querySelector("type");
+					var type = typeNode2 ? typeNode2.textContent : "";
+
+					var isChord = !!node.querySelector("chord");
+					var t = getTime(sid, voice);
+					
+					// ---------- DOT ----------
+					var dotsCount = node.querySelectorAll("dot").length;
+
+					// ---------- REST ----------
+					if (node.querySelector("rest")) {
+
+						meas.voice[vIndex].note.push({
+							type: "rest",
+							duration: d,
+							len: type,
+							voice: voice,
+							time: t,
+							dots: dotsCount,
+							tuplet: tupletData
+						});
+		
+					}
+					// ---------- NOTE ----------
+					else {
+		
+						var pitch = node.querySelector("pitch");
+						var pitch = node.querySelector("pitch");
+						var stepNode = pitch ? pitch.querySelector("step") : null;
+						var octNode  = pitch ? pitch.querySelector("octave") : null;
+						var altNode  = pitch ? pitch.querySelector("alter") : null;
+						
+						var step  = stepNode ? stepNode.textContent : "";
+						var oct   = octNode  ? octNode.textContent  : "";
+						var alter = altNode  ? altNode.textContent  : "";
+						
+						var stemNode = node.querySelector("stem");
+						var stem = stemNode ? stemNode.textContent : "";
+		
+						var beamNodes = node.querySelectorAll("beam");
+						var beams = [];
+						for (var bi = 0; bi < beamNodes.length; bi++) {
+							beams.push({
+								number: parseInt(beamNodes[bi].getAttribute("number") || 1, 10),
+								type: beamNodes[bi].textContent
+							});
+						}
+						
+						var accidNodes = node.querySelectorAll("accidental");
+						var accidentals = [];
+						for (var ai = 0; ai < accidNodes.length; ai++) {
+							accidentals.push(accidNodes[ai].textContent);
+						}
+						
+						// -------- ARTICULATIONS --------
+						var articulations = [];
+						var artNodes = node.querySelectorAll("articulations > *");
+						if (artNodes.length) {
+							for (var ai = 0; ai < artNodes.length; ai++) {
+								articulations.push({art:artNodes[ai].tagName}); // یا mapping به VF modifier
+							}
+						}
+						
+						var artNodes2 = node.querySelectorAll("fermata, down-bow, up-bow");
+						for (var bi = 0; bi < artNodes2.length; bi++) {
+							var bow = { art: artNodes2[bi].tagName };
+							if (artNodes2[bi].getAttribute("type")) {
+								bow.type = artNodes2[bi].getAttribute("type");
+							}
+							articulations.push(bow);
+						}
+						
+						var noteObj = {
+							type: "note",
+							note: step + NoteAlter(alter) + oct,
+							name: step,
+							key:oct,
+							duration: d,
+							len: type,
+							voice: voice,
+							alter: NoteAlter(alter),
+							accidental: accidentals,
+							stem: stem,
+							time: t,
+							chord: isChord,
+							beam: beams.length ? beams : null,
+							dots: dotsCount,
+							tuplet: tupletData
+						};
+						
+						// -------- ARTICULATIONS --------
+						if (articulations.length) {
+							noteObj.articulations = articulations;
+						}
+						
+						// -------- TIE --------
+						var tieNodes = node.querySelectorAll("tie");
+						var tieObj = null;
+						
+						for (var ti = 0; ti < tieNodes.length; ti++) {
+							var ttype = tieNodes[ti].getAttribute("type");
+							if (!tieObj) {tieObj = {};}
+							if (ttype === "start") {tieObj.s = true;}
+							if (ttype === "stop") {tieObj.e = true;}
+						}
+						
+						if (tieObj) {
+							noteObj.tie = tieObj; // {s:true} یا {e:true} یا {s:true,e:true}
+						}
+						
+						meas.voice[vIndex].note.push(noteObj);
+					}
+		
+					// ---------- ADVANCE TIME ----------
+					if (!isChord) {
+						setTime(sid, voice, t + d);
+					}
+				}
+			}
+            
+			staffArr.sort(function(a,b){ return a.id - b.id; });
+			return staffArr;
+
+        }
+        // =====================================================
+        // 🔹 Measure Collector (NO timing, just structure)
+        // =====================================================
+        function collectMeasures(partXml){
+
+            var measures = [];
+            var measuresXml = partXml.querySelectorAll("measure");
+
+            for(var i=0;i<measuresXml.length;i++){
+                var mXml = measuresXml[i];
+
+                var measure = {
+                    index: i,
+                    notesByStaff: {},
+                    repeat: { forward:false, backward:false, times:2 }
+                };
+
+                // ---- repeat detection ----
+                var barlines = mXml.querySelectorAll("barline");
+                for(var b=0;b<barlines.length;b++){
+                    var rep = barlines[b].querySelector("repeat");
+                    if(rep){
+                        var dir = rep.getAttribute("direction");
+                        if(dir === "forward") measure.repeat.forward = true;
+                        if(dir === "backward"){
+                            measure.repeat.backward = true;
+                            measure.repeat.times =
+                                parseInt(rep.getAttribute("times") || 2,10);
+                        }
+                    }
+                }
+
+                // ---- notes ----
+                var notes = mXml.querySelectorAll("note");
+                for(var n=0;n<notes.length;n++){
+                    var noteXml = notes[n];
+                    var dur = parseInt(noteXml.querySelector("duration")?.textContent || 1);
+                    var d = dur / divisions;
+
+                    var staffNode = noteXml.querySelector("staff");
+                    var staff = staffNode ? parseInt(staffNode.textContent,10) : 1;
+
+                    if(!measure.notesByStaff[staff]){
+                        measure.notesByStaff[staff] = [];
+                    }
+
+                    if(noteXml.querySelector("rest")){
+                        measure.notesByStaff[staff].push({
+                            type:"rest",
+                            duration:d
+                        });
+                    }else{
+                        var pitch = noteXml.querySelector("pitch");
+                        var step = pitch?.querySelector("step")?.textContent || "";
+                        var oct  = pitch?.querySelector("octave")?.textContent || "";
+                        measure.notesByStaff[staff].push({
+                            type:"note",
+                            note: step + oct,
+                            duration:d
+                        });
+                    }
+                }
+
+                measures.push(measure);
+            }
+
+            return measures;
+        }
+
+        // =====================================================
+        // 🔹 Resolve Repeat → PlayOrder
+        // =====================================================
+        function resolveRepeatOrder(measures){
+            var order = [];
+            var lastForward = 0;
+
+            for(var i=0;i<measures.length;i++){
+                order.push(i);
+
+                if(measures[i].repeat.forward){
+                    lastForward = i;
+                }
+
+                if(measures[i].repeat.backward){
+                    var times = measures[i].repeat.times || 2;
+                    for(var t=1;t<times;t++){
+                        for(var j=lastForward;j<=i;j++){
+                            order.push(j);
+                        }
+                    }
+                }
+            }
+            return order;
+        }
+
+        // =====================================================
+        // MAIN PART LOOP
+        // =====================================================
+        for(var p=0; p<partsXml.length; p++){
+            
+            var partXml = partsXml[p];
+            var partId = p+1;
+            var part = {id: partId , events: [], staff: [] };
+            // ============================
+            // Instrument detection (unchanged)
+            // ============================
+            var instrument = {};
+            var scoreParts = xml.querySelectorAll("score-part");
+            for(var s=0; s<scoreParts.length; s++){
+                if(scoreParts[s].getAttribute("id") === partXml.getAttribute("id")){
+                    var sp = scoreParts[s];
+                    var si = sp.querySelector("score-instrument");
+                    if(si){
+                        instrument.name  = si.querySelector("instrument-name")?.textContent;
+                        instrument.sound = si.querySelector("instrument-sound")?.textContent;
+                    }
+                    var mi = sp.querySelector("midi-instrument");
+                    if(mi){
+                        instrument.midiProgram = parseInt(mi.querySelector("midi-program")?.textContent||0,10);
+                        instrument.midiChannel = parseInt(mi.querySelector("midi-channel")?.textContent||1,10);
+                    }
+                    part.name = sp.querySelector("part-name")?.textContent;
+                    part.abbreviation = sp.querySelector("part-abbreviation")?.textContent;
+                }
+            }
+            
+            var pn = sp.querySelector("part-name");
+            if (pn) part.name = pn.textContent;
+            var pa = sp.querySelector("part-abbreviation");
+            if (pa) part.abbreviation = pa.textContent;
+
+            part.instrument = instrument ;
+            song.parts.push(part);
+            song.instruments.push(instrument);
+
+            part.staff = clctMeasures(partXml);
+
+            // ============================
+            // Track init
+            // ============================
+            var stavesCount = 1;
+            var stNode = partXml.querySelector("measure attributes staves");
+            if(stNode) stavesCount = parseInt(stNode.textContent,10) || 1;
+
+            var trackStartIndex = song.tracks.length;
+            for(var t=0;t<stavesCount;t++){
+                song.tracks.push({
+                    id: trackStartIndex+t+1,
+                    events: [],
+                    instrument: instrument,
+                    tempo: song.tempo,
+                    duration: 0
+                });
+            }
+
+            // ============================
+            // Measure pipeline
+            // ============================
+
+            var measures = collectMeasures(partXml);
+            var playOrder = resolveRepeatOrder(measures);
+
+            var currentBeat = [];
+            for(var c=0;c<stavesCount;c++) currentBeat[c]=0;
+
+            // ============================
+            // Build events from playOrder
+            // ============================
+            for(var o=0;o<playOrder.length;o++){
+                var mIndex = playOrder[o];
+                var m = measures[mIndex];
+
+                // barMap فقط برای part اول
+                if(p===0){
+                    song.barMap.push({
+                        bar: mIndex+1,
+                        startBeat: Math.max.apply(null,currentBeat)
+                    });
+                }
+
+                for(var staff in m.notesByStaff){
+                    var staffIdx = parseInt(staff,10)-1;
+                    var trackIdx = trackStartIndex + staffIdx;
+                    var notes = m.notesByStaff[staff];
+
+                    for(var n=0;n<notes.length;n++){
+                        var note = notes[n];
+                        var beat = currentBeat[staffIdx];
+
+                        if(note.type === "rest"){
+                            var restEvent = {
+                                type:"rest",
+                                startTime: beat,
+                                duration: note.duration
+                            };
+                            part.events.push(restEvent);
+                            song.tracks[trackIdx].events.push(restEvent);
+                            currentBeat[staffIdx] += note.duration;
+                        }else{
+                            var onEvent = {
+                                type:"on",
+                                note: note.note,
+                                startTime: beat,
+                                duration: note.duration
+                            };
+                            var offEvent = {
+                                type:"off",
+                                note: note.note,
+                                startTime: beat + note.duration
+                            };
+                            part.events.push(onEvent,offEvent);
+                            song.tracks[trackIdx].events.push(onEvent,offEvent);
+                            currentBeat[staffIdx] += note.duration;
+                        }
+                    }
+                }
+            }
+
+            // update track durations
+            for(var d=0;d<stavesCount;d++){
+                song.tracks[trackStartIndex+d].duration = currentBeat[d];
+            }
+            
+            MXLJSON.part.push(part);
+            tmp[Sid].MXLJSON = MXLJSON;
+        }
+       
+        // ============================
+        // Flat Bar Map (Sheet-accurate, Measure-based)
+        // ============================
+        
+        song.flatBarMap = [];
+        
+        var flatBeatCursor = 0;
+        var loopForwardBeat = null; // نگهدارنده start لوپ forward
+        
+        if (partsXml.length > 0) {
+        
+            var refMeasures = partsXml[0].querySelectorAll("measure"); // 🔑 مبنا: خط صوتی اول
+        
+            for (var bm = 0; bm < refMeasures.length; bm++) {
+        
+                var measure = refMeasures[bm];
+                var measureDurationDiv = 0;
+        
+                // جمع duration واقعی این میزان فقط staff 1
+                var notes = measure.querySelectorAll("note");
+                for (var n = 0; n < notes.length; n++) {
+                    var staffNode = notes[n].querySelector("staff");
+                    var staffNum = staffNode ? parseInt(staffNode.textContent,10) : 1;
+                    if(staffNum !== 1) continue;
+                    
+                    var d = parseInt(notes[n].querySelector("duration")?.textContent || 0, 10);
+                    measureDurationDiv += d;
+                }
+        
+                var measureBeats = measureDurationDiv / divisions;
+        
+                // بررسی بارلاین
+                var barlineCode = 0; // پیشفرض بدون بارلاین
+                var barlineNode = measure.querySelector("barline");
+                var isRepeatBackward = false;
+                if(barlineNode){
+                    var styleNode = barlineNode.querySelector("bar-style");
+                    var repeatNode = barlineNode.querySelector("repeat");
+                    
+                    if(repeatNode){
+                        var dir = repeatNode.getAttribute("direction");
+                        if(dir === "forward"){
+                            barlineCode = 3;
+                            loopForwardBeat = flatBeatCursor; // نگه داشتن استارت لوپ
+                        }
+                        else if(dir === "backward"){
+                            barlineCode = 4;
+                            isRepeatBackward = true; // علامت برای اصلاح بعد از push
+                        }
+                    }
+                    else if(styleNode){
+                        var style = styleNode.textContent;
+                        if(style === "light-heavy" || style === "heavy-light") barlineCode = 2;
+                        else barlineCode = 1;
+                    }
+                }
+        
+                // push میزان فعلی
+                song.flatBarMap.push({
+                    bar: bm + 1,
+                    measureIndex: bm,
+                    startBeat: flatBeatCursor,
+                    barline: barlineCode
+                });
+        
+                // بروزرسانی flatBeatCursor
+                flatBeatCursor += measureBeats;
+        
+                // اگر repeat backward، flatBeatCursor بعد از میزان فعلی اصلاح شود
+                if(isRepeatBackward && loopForwardBeat != null){
+                    flatBeatCursor += (flatBeatCursor - loopForwardBeat) - measureBeats;
+                    loopForwardBeat = null;
+                }
+            }
+        }
+        
+        // ============================
+        // Song duration
+        // ============================
+        var max = 0;
+        for(var i=0;i<song.tracks.length;i++){
+            if(song.tracks[i].duration > max) max = song.tracks[i].duration;
+        }
+        song.duration = max;
+
+        if(callback) callback(song);
+    };
+    
+    // ===========
+    // Helper
+    // ===========    
+    
+    function TimeSignature(b,sb) {
+         return b+'/'+sb;
+    } 
+    
+    function ClefExp(sign,line) {
+        switch (sign+line) {
+            case 'G2':return 'treble';break;
+            case 'C3':return 'alto';break;
+            case 'G4':return 'tenor';break;
+            case 'F4':return 'bass';break;
+            case 'percussion': return 'percussion';break;
+        };
+    }      
+    
+    function KeySignature(fifths) {
+        switch (fifths) {
+            case '1':return 'G';
+            case '2':return 'D';
+            case '3':return 'A';
+            case '4':return 'E';
+            case '5':return 'B';
+            case '6':return 'F#';
+            case '7':return 'C#';
+            case '-1':return 'F';
+            case '-2':return 'Bb';
+            case '-3':return 'Eb';
+            case '-4':return 'Ab';
+            case '-5':return 'Db';
+            case '-6':return 'Gb';
+            case '-7':return 'Cb';
+            default :return 'C';
+        }
+    }
+    
+    function BarLine(barstyle,repeat) {
+        switch (barstyle+'|'+repeat) {
+            case 'light-light|':return 2;break;
+            case 'light-heavy|':return 3;break;
+            case 'heavy-light|forward':return 4;break;
+            case 'light-heavy|backward':return 5;break;
+            case 'none|':return 7;break;
+            default :return '1';break;
+        };
+    }
+    
+    function ExtMsuTime(Notes) {
+
+        let NoteTime = 0,NoteT;
+        for (const [i,not] of Notes.entries()){
+
+            NoteT = Notes[i].querySelector("type").textContent;
+            
+            switch (NoteT) {
+            case 'whole':NoteTime += 4;break;
+            case 'half':NoteTime += 2;break;
+            case 'quarter':NoteTime += 1;break;
+            case 'eighth':NoteTime += 0.5;break;
+            case '16th':NoteTime += 0.25;break;
+            
+            };
+            
+        }
+        return NoteTime+'/4';
+         
+    }
+    
+
+    
+    function NoteClass(n) {
+        switch (n) {
+            case 'A':return 'A-note';
+            case 'B':return 'B-note';
+            case 'C':return 'C-note';
+            case 'D':return 'D-note';
+            case 'E':return 'E-note';
+            case 'F':return 'F-note';
+            case 'G':return 'G-note';
+            default :return 'R-note';
+        };
+    }
+    
+    function NoteAlter(alter) {
+        if(alter){
+            switch (alter) {
+                case '1': return '#' ;break;
+                case '-1':return 'b' ;break;
+            }
+        }return '';
+    }
+       
+
+       
+       
+    function Checkkey(k,i) {
+        let a=[];
+        switch (k) {
+            case 'C':return a;
+            case 'G':return a=['F'];
+            case 'D':return a=['F','C'];
+            case 'A':return a=['F','C','G'];
+            case 'E':return a=['F','C','G','D'];
+            case 'B':return a=['F','C','G','D','A'];
+            case 'F#':return a=['F','C','G','D','A','E'];
+            case 'C#':return a=['F','C','G','D','A','E','B'];
+            case 'F':return a=['B'];
+            case 'Bb':return a=['B','E'];
+            case 'Eb':return a=['B','E','A'];
+            case 'Ab':return a=['B','E','A','D'];
+            case 'Db':return a=['B','E','A','D','G'];
+            case 'Gb':return a=['B','E','A','D','G','C'];
+            case 'Fb':return a=['B','E','A','D','G','C','F'];
+        };
+    }
+     
+    
+    function NoteAlterPlayer(note,alter) { // For player
+        switch (note+'|'+alter) {
+            case 'C|1':case 'D|-1': return 'Db';
+            case 'D|1':case 'E|-1':return 'Eb';
+            case 'E|1':return 'F';
+            case 'F|-1':return 'E';
+            case 'F|1':case 'G|-1':return 'Gb';
+            case 'G|1':case 'A|-1':return 'Ab';
+            case 'A|1':case 'B|-1':return 'Bb';
+            case 'B|1':return 'C';
+            case 'C|-1':return 'B';
+        };
+    }
+    
+    function RestTypePlayer(type) {
+        switch (type) {
+            case 'whole':return 'r4/1';
+            case 'half':return 'r4/2';
+            case 'quarter':return 'r4/4';
+            case 'eighth':return 'r4/8';
+            case '16th':return 'r4/16';
+        };
+    }
+    
+
+    
+    
+    function ChngScale(xS,n) {
+        if(n){
+             vf.context.svg.style.width=1600;
+             vf.context.svg.style.height=300;
+        }
+    }
+
+})(HMAPI);
+
+
+if (typeof HMAPI.MusicXml === 'undefined') HMAPI.MusicXml = {};
+
+(function(HMAPI){
+    
+        var tmp = HMAPI.tmp;
+        var MusicXml = HMAPI.MusicXml;
+        var MXTTMP = {};
+        const XWidth = 1.1;
+        var vf,RS;
+        
+        
+        var song = {
+            tempo: 120,
+            duration: 0,
+            barMap: [],
+            parts: [],
+            tracks: [],
+            beatsPerBar: 4,
+            beatType: 4,
+            instruments: []
+        };
+        
+        
+    //    var registry = new VF.Registry();
+	//    VF.Registry.enableDefaultRegistry(registry);
+
+        	function Vid(id) {console.log('dddddddddddd',RS);
+                var el = RS.getElementById(id);
+                if (!el) {
+                    console.warn('registry id not found:', id);
+                    return null;
+                }
+                return el;
+            }
+            
+        // ============================
+        
+        function ExpXml(xmlDoc) {
+            if(xmlDoc.documentElement.nodeName == 'score-partwise'){
+                const Score = xmlDoc.getElementsByTagName('score-partwise')[0];
+                XmlVer = Score.getAttribute("version");
+                Part = Score.querySelectorAll("part");
+            }
+        }
+
+        function TimeSignature(b,sb) {
+             return b+'/'+sb;
+        } 
+        
+        
+        // ============================
+        // Export Part
+        // ============================
+
+        var MXLJSON = HMAPI.MXLJSON = {};
+ 
+        HMAPI.StaffPrint = function(Sid,vF,rs,Sc){
+            
+            vf = vF;
+            RS = rs; 
+            var MXL   = tmp[Sid].MXLJSON;
+            var parts = MXL.part;
+            var xW =1;
+            var xMargin = 30; // فاصله از سمت چپ
+            var xS = xMargin;
+            var SBF = 9;
+            var Sc = Sc || 1;
+            var lastClef = []; 
+
+            // 1️⃣ پیدا کردن تعداد حداکثر Measures بین پارت‌ها
+            var maxMeasures = 0;
+            for (var p = 0; p < parts.length; p++) {
+                if (!parts[p].staff) continue;
+                for (var s = 0; s < parts[p].staff.length; s++) {
+                    var mlen = parts[p].staff[s].measure.length;
+                    if (mlen > maxMeasures) maxMeasures = mlen;
+                }
+            }
+            console.log('maxMeasures',parts);
+
+            // 2️⃣ حلقه روی Measures → ساخت System
+            for (var Mi = 0; Mi < maxMeasures; Mi++) {
+                
+                var width = 100;
+                var vWidth = null;
+                var staveModels = [];
+                var voicesForWidth = [];
+        
+                for (var Pi = 0; Pi < parts.length; Pi++) {
+                    var P = parts[Pi];
+                    if (!P.staff) continue;
+                    if (!lastClef[Pi]) lastClef[Pi] = [];
+                    var PN = '';
+                    if(P.name){PN=P.name;}
+        
+                    for (var Si = 0; Si < P.staff.length; Si++) {
+                        var S = P.staff[Si];
+                        var M = S.measure[Mi];
+                        if (!M || !M.voice) continue;
+                        
+                        // lastClef update
+                        if (M.clef && M.clef.clef) {
+                            lastClef[Pi][Si] = M.clef.clef;
+                        }
+                        
+                        var vfVoices = [];
+                        
+                        
+                        for (var vi = 0; vi < M.voice.length; vi++) {
+                            
+                            var V = M.voice[vi];
+                            var voiceNotes = V.note;
+                    
+                            var Nid = {p: P.id,s: S.id ,m:Mi+1, v:V.id};
+                            
+                            var PVS = ExtNote(voiceNotes, lastClef[Pi][Si],Nid);
+                            vfVoices.push(PVS.v);
+                            voicesForWidth.push(PVS.w);
+                        }
+
+                        staveModels.push({
+                            part: Pi,
+                            partName: PN,
+                            staff: Si,
+                            measure: M,
+                            voices: vfVoices
+                        });
+                    }
+                }
+        
+                if (!staveModels.length) continue;
+
+                // 3️⃣ محاسبه عرض داینامیک سیستم
+                
+                var minW = Math.max(Math.max.apply(null, voicesForWidth));
+                var sysWidth = width + (minW*xW);
+                var system = null ;
+                
+                function CrtSys() {
+                    
+
+                    system = vf.System({
+                        x: xS,
+                        y:6,
+                   //     autoWidth: true,
+                        width: sysWidth,
+                        spaceBetweenStaves: SBF
+                    });
+                    return system;
+                }
+                
+                
+                // 4️⃣ ساخت Staves و اضافه کردن Attributes
+                
+                
+                var Scnt=null;
+                for (var i = 0; i < staveModels.length; i++) {
+
+                    var SM = staveModels[i];
+                    var M  = SM.measure;
+                    if (M.clef){
+                        var ts = new VF.TimeSignature(M.time.time)
+                        sysWidth += ts.getWidth();
+                    }
+                     
+                    if(i===0){CrtSys();} 
+
+                    var stave = system.addStave({
+
+                         voices: SM.voices
+                    });
+       
+                    // Attributes
+                    if (M.clef) stave.setClef(M.clef.clef);
+                //    if (M.clef) score.set({ clef: M.clef.clef });
+                    if (M.key)  stave.setKeySignature(M.key.key);
+                    if (M.time){
+                        stave.addTimeSignature(M.time.time);   // passing the custom padding in pixels ('4/4', 25)
+                    }
+                    var modifiers = stave.getModifiers();
+
+                    if (Mi > 0) stave.setMeasure(Mi + 1);
+                //    const text = new VF.StaveText('Foo bar', VF.Modifier.Position.ABOVE, { shift_x: 0, shift_y: 0 });
+                //    if (Mi === 0) stave.addModifier(text)
+                //    stave.setText("Violin", VF.Modifier.Position.LEFT);
+                    
+                    //
+                //    stave.setWidth(300);   
+                //    system.factory.stave.setWidth(100);
+                //    if (M.clef) system.factory.stave.setClef(M.clef.clef);
+
+                    var BarLeft = null;
+                    var BarRight = null;
+                    if (M.barline){
+                            for (var b = 0; b < M.barline.length; b++) {
+                                var bl = M.barline[b];
+                                if (bl.location === 'left'){ 
+                                    BarLeft = bl.bartype;
+                                    stave.setBegBarType(bl.bartype);
+                                }
+                                if (bl.location === 'right'){
+                                    BarRight = bl.bartype;
+                                    stave.setEndBarType(bl.bartype);
+                                }
+                            }
+                        }else if (Mi === 0){
+                            stave.setBegBarType(1);
+                        }
+                        
+                    var staffCount = parts[SM.part].staff.length;
+                    
+                   
+                    
+                    if (staffCount === 2){ if(!Scnt){Scnt = i+1;}}
+                    
+                    if (staffCount === 2 &&  i >= Scnt ) {
+                            
+                            stave.setMeasure('');
+    //console.log(SysConnect)
+                            if (Mi === 0) {
+                                SysConnect(3,i-1,i,SM.partName);
+                                if(BarLeft){
+                                    SysConnect(ConnectorType(BarLeft),i-1,i);
+                                }else{
+                                     SysConnect(1,i-1,i);
+                                }
+                                if(BarRight){
+                                    SysConnect(ConnectorType(BarRight),i-1,i);
+                                }
+                            }else{
+                                if(BarRight){
+                                     SysConnect(ConnectorType(BarRight),i-1,i);
+                                }
+                                if(BarLeft){
+                                     SysConnect(ConnectorType(BarLeft),i-1,i);
+                                }else{
+                                     SysConnect(1,i-1,i);
+                                }
+                            }
+                            
+                            
+                    } else if (staffCount > 2 && Scnt+staffCount-1 == i ) {
+                            if (Mi === 0) {
+                                system.addConnector('bracket');if(BarLeft){ 
+                                    system.addConnector(ConnectorType(BarLeft));
+                                }else{
+                                    system.addConnector(1);
+                                }
+                            }
+                            if(BarRight){ 
+                                system.addConnector(ConnectorType(BarRight));
+                            }else{
+                                system.addConnector(0);
+                            }
+                    }
+                    
+                }
+                
+
+                // 6️⃣ Click → PlayFromBar
+                (function(barIndex, sys){
+                    if(sys.partStaves && sys.partStaves.length){
+                        sys.partStaves.forEach(function(st){
+                            if(st.el){
+                                st.el.setAttribute('data-bar', barIndex + 1);
+                                st.el.addEventListener('click', function(){
+                                    if(HMAPI.playFromBar) HMAPI.playFromBar(barIndex + 1);
+                                });
+                            }
+                        });
+                    }
+                })(Mi, system);
+                
+              //  vf.getContext().scale(0,0,24,24);
+                 vf.draw();
+           console.log(vf)
+      
+                // 7️⃣ بروزرسانی Cursor X و Resize Context
+                xS = system.partStaves[0].endX;
+                
+                var LY = system.lastY;
+                vf.context.resize(   (xS + 30) * Sc,   system.lastY);
+            
+                /// score Size
+                var STF = document.querySelector('#staff-' + Sid);
+                STF.style.width = (xS * Sc) + 'px';
+
+            //    if(Mi==2)break;
+            }
+
+            
+            //////  connector
+            function SysConnect(type,top,bot,text){
+                var Connector = system.factory.StaveConnector({
+                        topStave: system.partStaves[top],
+                        bottomStave: system.partStaves[bot]
+                    });
+                Connector.setText(text);
+                Connector.setType(type);
+            }
+
+            //////  tie
+            if (pendingTie && pendingTie.length) {
+                for (var ti = 0; ti < pendingTie.length; ti++) {
+                    var T = pendingTie[ti];console.log("tttsss",Vid(T.s),"ttteeeee",vf.StaveTie);
+                    if (T.s && T.e) {
+                        vf.StaveTie({
+                            from: Vid(T.s),
+                            to: Vid(T.e),
+                            first_indices: [0, 1],
+                            last_indices: [0, 1],
+                        });
+                    }
+                }
+            }
+        };
+
+        function ClefExp(sign,line) {
+            switch (sign.textContent+line.textContent) {
+                case 'G2':return 'treble';break;
+                case 'C3':return 'alto';break;
+                case 'G4':return 'tenor';break;
+                case 'F4':return 'bass';break;
+                case 'percussion': return 'percussion';break;
+            };
+        }
+
+        var pendingTie = null;
+        var openTie = null;
+        var chordTie = null;
+        
+        function ExtNote(Notes,Clef,Nid) {
+            
+            var NId = 'p'+Nid.p+'s'+Nid.s+'m'+Nid.m+'v'+Nid.v;
+            var NID;
+            var output = [];
+            var beamGroup = null;
+            var chordBuf = null;
+            var tupletBuf = null;
+            var tupletBuf = null;
+            
+            
+            
+            
+            function CheckArt(sn,art,ind) {
+                for (var ai = 0; ai < art.length; ai++) {
+                    var ArtPos = 'above' ;
+                    if(art[ai].pos){ArtPos = CheckArtPos(art[ai].pos)}
+                    sn[0].addModifier(new VF.Articulation(CheckArtNote(art[ai].art)).setPosition(ArtPos), 0);
+                //  sn[0].addModifier(vf.Articulation({ type: CheckArtNote(art[ai].art) , position: ArtPos }) ,ind);
+                }
+            }
+            
+            function CheckAcc(sn,acc,ind) {
+                for (var ai = 0; ai < acc.length; ai++) {
+                //  sn[0].addModifier(new vf.Accidental(CheckAccNote(acc[ai])),ind);
+                    sn[0].addModifier(vf.Accidental({ type: CheckAccNote(acc[ai]) }),ind);
+                }
+            }    
+
+            function flushChord() {
+                if (!chordBuf) return;
+
+                var CNkeys = '';
+                var dur  = chordBuf.dur;
+                var CNotes = chordBuf.cn;
+                var stem = CNotes[0].stem || undefined;
+                NID = NId+'n'+chordBuf.in;
+                
+                for (var Ci = 0; Ci < CNotes.length; Ci++) {
+                    
+                    
+                if (CNotes[Ci].tie) {
+                    
+                    if (CNotes[Ci].tie.e) {
+                        if (chordTie) {
+                            chordTie.e = [NID];
+                            chordTie.ei = 0;
+                            pendingTie.push(chordTie);
+                            chordTie = null;
+                        }
+                    }
+
+                    if (CNotes[Ci].tie.s) { console.log("No88888888888888888888888888te",CNotes[Ci]); 
+                        if(!pendingTie){
+                            pendingTie = [];
+                        }
+                        if (chordTie) {
+                            pendingTie.push(chordTie);
+                        }
+                        chordTie = { s: [NID], si:0 };
+                    }
+                }
+                    
+                    CNkeys += CNotes[Ci].name + CNotes[Ci].key + ' ';
+                }
+                
+                
+                // ---------- Chord Option ----------
+                var NotOPT = 'id="'+NID+'",';
+                var sn = score.notes('(' + CNkeys + ')/' + dur+' ['+NotOPT+']', { clef: chordBuf.clef , stem: stem });
+
+                // ------------- articulations ---------------
+                for (var Ci = 0; Ci < CNotes.length; Ci++) {
+                    var acc = CNotes[Ci].articulations;
+                    if (acc && acc.length) {
+                        CheckArt(sn,acc,Ci);
+                    }
+                }
+                
+                // ------------- accidental ---------------
+                for (var Ci = 0; Ci < CNotes.length; Ci++) {
+                    var acc = CNotes[Ci].accidental;
+                    if (acc && acc.length) {
+                        CheckAcc(sn,acc,Ci);
+                    }
+                }
+                
+                // ------------- beam ---------------
+                var beamInfo = chordBuf.beam || null;
+                var tupletInfo = chordBuf.tuplet || null;
+
+                chordBuf = null;
+                return { sn: sn, beam: beamInfo,tuplet:tupletInfo };
+                
+            }
+            
+            function flushTuplet() {
+                if (!tupletBuf || !tupletBuf.notes.length) {
+                    tupletBuf = null;
+                    return;
+                }
+
+                var TG = null;
+                for (var Ti = 0; Ti < tupletBuf.notes.length; Ti++) {
+                    if(TG !=null){ TG = TG.concat(tupletBuf.notes[Ti]);
+                    }else{
+                        TG = tupletBuf.notes[Ti];
+                    }
+                }
+
+                var t = score.tuplet(TG, {
+                    num_notes: tupletBuf.actual || 3,
+                    notes_occupied: tupletBuf.normal || 2,
+                    bracket: tupletBuf.bracket !== false
+                });
+
+                if (tupletBuf.beam) {
+                    output.push(score.beam(t));
+
+                } else {
+                    output.push(t);
+
+                }
+                
+               // tupletBuf.active = false;
+                tupletBuf = null;
+                return;
+            }
+            
+            function ChekBeam(sn,beam,isRest) {
+                
+                if (isRest && beamGroup) {
+                    beamGroup.push(sn);
+                    return;
+                }
+    
+                if (!beam || !beam.length) {
+                    output.push(sn);
+                    return;
+                }
+                
+                var type = beam[0].type;
+                
+                if (type === "begin") {
+                    beamGroup = [sn];
+                }else if (type === "continue") {
+                    if (!beamGroup) beamGroup = [];
+                    beamGroup.push(sn);
+                }else if (type === "end") {
+                    if (!beamGroup) beamGroup = [];
+                    beamGroup.push(sn);
+        
+                    var BG = null;
+                    for (var Bi = 0; Bi < beamGroup.length; Bi++) {
+                        if(BG !=null){ BG = BG.concat(beamGroup[Bi]);
+                        }else{
+                            BG = beamGroup[Bi];
+                        }
+                    }
+                    
+                    var beamedNotes = score.beam(BG);
+
+                    output.push(beamedNotes);
+                    beamGroup = null;
+                }
+            }
+            
+            function pushNote(sn, beam, tuplet,type) {
+                if (N.tie) {
+                    
+                    if (N.tie.e) {
+                        if (openTie) {
+                            openTie.e = [NID];
+                            openTie.ei = 0;
+                            pendingTie.push(openTie);
+                            openTie = null;
+                        }
+                    }
+
+                    if (N.tie.s) {
+                        if(!pendingTie){
+                            pendingTie = [];
+                        }
+                        if (openTie) {
+                            pendingTie.push(openTie);
+                        }
+                        openTie = { s: [NID], si:0 };
+                    }
+                }
+
+                // ---- TUPLET ----
+                if (tupletBuf && tupletBuf.active) {
+                    tupletBuf.notes.push(sn);
+                    if(beam){tupletBuf.beam = true;}
+                        chordBuf = null;
+                    if (tuplet && tuplet.type === 'stop') {
+                        flushTuplet();
+                        tupletBuf = null;
+                    }
+                    return;
+                }
+                
+                
+                if (beamGroup && beamGroup.length && type === "rest") {
+                    ChekBeam(sn, [{type: 'continue'}], true);
+                    return;
+                }else if ( type === "rest") {
+                    output.push(sn);
+                    return;
+                } else {
+                    ChekBeam(sn, beam, '');
+                    return;
+                }
+            }
+            
+            for (var i = 0; i < Notes.length; i++) {
+                var N = Notes[i];
+                NID = NId+'n'+i;
+                
+                // ============ TUPLET START ============
+                if (N.tuplet && N.tuplet.type === "start") {
+                    if (!tupletBuf) {
+                        tupletBuf = {
+                            notes: [],
+                            actual: N.tuplet.actual,
+                            normal: N.tuplet.normal,
+                            bracket: N.tuplet.bracket,
+                            active : true
+                        };
+                    }
+                }
+                
+                // ================= REST =================
+                if (N.type === "rest") {
+                    
+                    // ---------- Note Option ----------
+                    var restId = ' [id="'+NID+'"]';
+
+                    var sn = score.notes("B4/"+NoteType(N.len)+"/r"+restId);
+                    if(N.dots){ApplyDotRest(sn,N.dots);}
+                    
+                    pushNote(sn, null, N.tuplet,"rest");
+                    
+                    continue;
+                }
+        
+                // ================= NOTE =================
+                var key = N.key;
+                var name = N.name;
+                var dur = ApplyDot(NoteType(N.len), N.dots);
+                //var accidental = '';
+                //if (N.note.indexOf("#") !== -1) accidental = new VF.Accidental("#");
+                //else if (N.note.indexOf("b") !== -1) accidental = new VF.Accidental("b"); 
+        
+                // ---------- CHORD CONTINUE ----------
+                if (N.chord) {
+                    if (chordBuf) {
+                        chordBuf.cn.push(N);
+                    }
+                    
+                    var next = Notes[i + 1];
+                    if (!next || !next.chord) {
+                        // ---------- Create Chord ----------
+                        chordBuf.in=i;
+                        var closedChord = flushChord();
+                        if (closedChord) {
+                            pushNote(
+                                closedChord.sn,
+                                closedChord.beam,
+                                closedChord.tuplet,
+                                "chord"
+                            );
+                        }
+                    }
+                    continue;
+                }
+            
+                // ---------- NEW chord BASE NOTE ----------
+                var next = Notes[i + 1];
+                if (next && next.chord) {
+                    var NCtuplet = null;
+                    if (N.tuplet && N.tuplet.type){NCtuplet = N.tuplet;}
+                    chordBuf = {
+                        cn: [N],
+                        dur: dur,
+                        clef: Clef,
+                        beam: N.beam || null,
+                        tuplet: NCtuplet
+                    };
+                    continue;
+                }
+
+                // ---------- Single note ----------
+                var Note = name + N.key + "/" +dur;
+
+                // ---------- Note Option ----------
+                var NotOPT = 'id="'+NID+'",';
+                if(N.stem) NotOPT += 'stem = "'+N.stem+'"';
+                Note +=' ['+NotOPT+']';
+
+                var sn = score.notes(Note,{clef: Clef});
+    //console.log(Note); 
+                
+                // ------------- articulations ---------------
+                if(N.articulations && N.articulations.length){
+                    CheckArt(sn,N.articulations,0);
+                }
+                
+                // ---------- accidentals
+                if(N.accidental && N.accidental.length){
+                    CheckAcc(sn,N.accidental,0);
+                }
+                pushNote(sn, N.beam, N.tuplet,"note");
+            }
+            
+            // ---------- FINAL FLUSH ----------
+            flushTuplet();
+
+            var QV = null;
+            for (var si = 0; si < output.length; si++) {
+                if(QV !=null){ QV = QV.concat(output[si]);
+                }else{
+                    QV = output[si];
+                }
+            }
+            
+            var v = voice(QV).setStrict(false); //,{time: ExtMsuTime(Notes)};
+                                        
+            formatter = vf.Formatter();
+            var VWidth =  formatter.preCalculateMinTotalWidth([v]);
+
+            return {v:v,tie:pendingTie,w:VWidth};
+
+        }         
+
+    function ApplyDotRest(sn, dots) {
+        if (!dots) return ;
+        for (var i = 0; i < dots; i++){
+            sn[0].addModifier(new VF.Dot(), 0);
+        }
+    }
+    
+    function ApplyDot(dur, dots) {
+        if (!dots) return dur;
+        var s = dur;
+        for (var i = 0; i < dots; i++) s += '.';
+        return s;
+    }
+        
+    function RestType(type) {
+        switch (type) {
+            case 'whole':return 'B4/1/r';
+            case 'half':return 'B4/2/r';
+            case 'quarter':return 'B4/4/r';
+            case 'eighth':return 'B4/8/r';
+            case '16th':return 'B4/16/r';
+        };
+    }    
+
+    function NoteType(type) {
+        switch (type) {
+            case 'whole':   return 'w';
+            case 'half':    return 'h';
+            case 'quarter': return 'q';
+            case 'eighth':  return '8';
+            case '16th':    return '16';
+            default:        return 'q';
+        };
+    }
+    
+    function CheckArtNote(art) {                 
+
+        switch (art) {
+            case 'staccato':        return 'a.';
+            case 'accent':          return 'a>';
+            case 'strong-accent':   return 'a>';
+            case 'tenuto':          return 'a-';
+            case 'staccatissimo':   return 'a|';
+            case 'spiccato':        return 'av';
+            case 'marcato':         return 'a^';
+            case 'up-bow':          return 'a|';
+            case 'down-bow':        return 'am';
+            case 'fermata':         return 'a@a';
+            case 'inverted-fermata':return 'a@u';
+            default:                return 'a.';
+        };
+    }
+    
+    function CheckArtPos(artpos) {          
+
+        switch (artpos) {
+            case 'upright':   return 'above';
+            case 'inverted':   return 'below';
+            default:           return 'above';
+        };
+    }
+    
+    function CheckAccNote(accidental) {                 
+
+        switch (accidental) {
+            case 'natural':         return 'n';
+            case 'sharp':           return '#';
+            case 'sharp-sharp':     return '##';
+            case 'double-sharp':    return '##';
+            case 'flat':            return 'b';
+            case 'flat-flat':       return 'bb';
+            case 'sori':            return 'o';
+            case 'koron':           return 'k';
+            default:                return 'n';
+        };
+    }
+    
+    function NoteFer(fer) {   const Notations = fer.querySelector("notations");
+        if(fer.querySelector("fermata")){
+            return 'stem="'+stm.querySelector("stem").textContent+'",';
+        }
+    }  
+ 
+    function NoteFinger(n) {
+        if(n.querySelector("fingering")){
+            const placement = n.querySelector("fingering").getAttribute("placement");let pos='';
+            if(placement){
+                switch (placement) {
+                    case 'above': pos = '.above';break;
+                    case 'below': pos = '.below';break;
+                }
+            }else{
+                pos = '';     
+            }console.log(placement, pos);
+            return 'fingerings="'+n.querySelector("fingering").textContent+pos+'",'; // option .above
+        }
+    }
+    
+    function CheckFinger(system,Notes){
+       
+        for (const [i,not] of Notes.entries()){
+         
+            if(Notes[i].querySelector("fingering")){
+
+                const finger = Notes[i].querySelector("fingering").textContent;
+                if(finger != null){
+                     system.partVoices[0].tickables[i].addModifier(vf.Annotation({text: finger, vJustify: 'top'}).setFont('time',11, 'bold'));  // above or top //.setStyle({ fillStyle: '#0F0' })
+                }
+            }
+       } 
+    }
+    
+    function ConnectorType(t) {
+        switch (t) {
+         //   case 1:return 1;
+        //    case '2':return '2';
+            case 3:return 6;
+            case 4:return 5;
+            case 5:return 6;
+        };
+    }
+    
+        
+    function ConnectorType1(style,loc) {
+        switch (barstyle+'|'+repeat) {
+                case 'light-light|':return 'thinDouble';break;
+                case 'light-heavy|':return 'boldDoubleRight';break;
+                case 'heavy-light|forward':return 'boldDoubleLeft';break;
+                case 'light-heavy|backward':return 'boldDoubleRight';break;
+                case 'none|':return 'none';break;
+                default :return '1';break;
+        };
+    }
+            
+        function BarLineCon(barstyle,repeat) {
+            switch (barstyle+'|'+repeat) {
+                case 'light-light|':return 2;break;
+                case 'light-heavy|':return 3;break;
+                case 'heavy-light|forward':return 4;break;
+                case 'light-heavy|backward':return 5;break;
+                case 'none|':return 7;break;
+                default :return '1';break;
+            };
+        }
+        
+    function ListenElm(elm) {
+    }
+    
+})(HMAPI);
+
+// =============================
+//   VexFlow
+// + Measure Model
+// + Repeat Support
+// =============================
+
+(function(HMAPI){
+    
+
+    HMAPI.VexFlow = function(Sid, callback){
+
+        var tmp = HMAPI.tmp;
+        var STF = tmp[Sid].Staff;    
+        var scale = 0.85;
+
+        /* global VexFlow */
+        //VF.loadFonts('Bravura', 'Academico').then(() => {
+            //VF.setFonts('Bravura', 'Academico');
+            var { Factory,Registry,StaveNote } = VF;  
+            vf = new Factory({
+                renderer: { elementId: STF, backend: 2, width: 350 * scale, height: 250 * scale}, // backend [svg,canvas]
+            });
+
+            score = vf.EasyScore();
+            voice = score.voice.bind(score);
+            notes = score.notes.bind(score);
+            beam = score.beam.bind(score);
+
+            Song = []; // Clear Last Song
+            tmp[Sid].Not_len = 0;  // Clear Note lean
+            
+            var RS = new Registry();
+            Registry.enableDefaultRegistry(RS);
+            
+            HMAPI.StaffPrint(Sid,vf,RS,scale);
+            
+            vf.getContext().scale(scale, scale);
+
+        //});
+        
+        HMAPI.Editor.bindWhenReady(Sid);
+            
+    };
+    
+    function applyScale(vf, w, h, sc){
+      vf.context.resize(w, h);
+      vf.context.scale(sc, sc);
+    }
+
+})(HMAPI);
+
+
+/////////////////////////
+//    Editor For Stave
+/////////////////////////
+
+if (typeof HMAPI === 'undefined') HMAPI = {};
+if (typeof HMAPI.Editor === 'undefined') HMAPI.Editor = {};
+
+(function(HMAPI){
+    
+    var Editor = HMAPI.Editor;
+
+    Editor.loadStave = function (Sid) {
+
+        const STF = document.querySelector('#staff-' + Sid);
+        if (!STF) return;
+        
+        Editor._cleanupSVG(STF);
+        
+        const svg = STF.querySelector('svg');
+        if (!svg) return;
+    
+        // فعال‌سازی interaction
+        svg.style.pointerEvents = 'all';
+    
+        // ❗ جلوگیری از دوباره bind شدن
+        if (svg.dataset.editorBound === "1") return;
+        svg.dataset.editorBound = "1";
+    
+        const Stavs = STF.querySelectorAll(".vf-stave");
+        const Notes = STF.querySelectorAll(".vf-stavenote");
+    
+        Stavs.forEach(stave => {
+    
+            stave.addEventListener('pointerenter', function(){
+                colorize(this, 'red');
+            });
+    
+            stave.addEventListener('pointerleave', function(){
+                colorize(this, '#000');
+            });
+    
+            stave.addEventListener('click', function(){
+                colorize(this, 'green');
+            });
+        });
+    
+        Notes.forEach(note => {
+    
+            note.addEventListener('pointerenter', function(){
+                colorize(this, 'red');
+            });
+    
+            note.addEventListener('pointerleave', function(){
+                colorize(this, '#000');
+            });
+    
+            note.addEventListener('click', function(){
+    
+                colorize(this, 'green');
+    
+                const id = this.getAttribute('id');
+                if (!id) return;
+    
+                const NowNote = id.split('-n')[1];
+                HMAPI.Player.Pause(Sid);
+    
+                for (let i = 0; i < HMAPI.tmp[Sid].Song.length; i++) {
+                    if (HMAPI.tmp[Sid].Song[i][0] == NowNote) {
+                        HMAPI.tmp[Sid].NowNote = i;
+                        break;
+                    }
+                }
+    
+                HMAPI.Player.resume(Sid);
+            });
+        });
+    };
+
+    Editor._cleanupSVG = function (STF) {
+    
+        const svg = STF.querySelector('svg');
+        if (!svg) return;
+    
+        svg.querySelectorAll('rect').forEach(r => {
+            if (r.getAttribute('opacity') === '0') {
+                r.style.pointerEvents = 'none';
+            }
+        });
+    };
+
+    function colorize(group, color){
+        group.querySelectorAll('path, line, rect, text').forEach(el => {
+            if (el.style) {
+                el.style.fill = color;
+                el.style.stroke = color;
+            }
+        });
+    }
+
+    /*
+ 
+    
+    Editor.loadStave = function(Sid) {
+    
+
+
+         
+
+    /*
+        STF.addEventListener('mousemove', (ev) => {
+        //
+        });
+        
+    */
+
+    /*
+       
+              
+            stave.addEventListener("click", function (e) {
+                this.setAttribute("fill", "green");
+                this.setAttribute("stroke", "green");
+                
+              console.log(this.className); // logs the className of my_element
+              console.log(e.currentTarget === this); // logs `true`
+            });
+        
+        
+    }
+        
+    for (const [i,note] of Notes.entries()){
+        
+        console.log('ffffffffff');
+         
+            note.addEventListener('mouseover', function (e){
+                this.setAttribute("fill", "red");
+                this.setAttribute("stroke", "red");
+      
+            });
+            
+            note.addEventListener('mouseout', function (e){
+                this.setAttribute("fill", "#000");
+                this.setAttribute("stroke", "#000");
+      
+            });
+            
+            note.addEventListener('mouseleave', function (e){
+                this.setAttribute("fill", "#000");
+                this.setAttribute("stroke", "#000");
+      
+            });
+             
+            note.addEventListener("click", function (e) {
+                this.setAttribute("fill", "green");
+                this.setAttribute("stroke", "green");
+                
+                const NowNote = this.getAttribute("id").split('-n')[1];
+                Player.Pause(Sid);
+                for(var i = 0 ; i <  tmp[Sid].Song.length; i ++) {
+                   
+                    if(tmp[Sid].Song[i][0] == NowNote){ tmp[Sid].NowNote = i;break;}
+                }
+                Player.resume(Sid);
+                
+        //      console.log(this.className); // logs the className of my_element
+        //      console.log(e.currentTarget === this); // logs `true`
+            });
+    }    
+    
+        
+
+
+
+
+    /*
+        const xmlhttp = new XMLHttpRequest();
+    //    tmp[Sid].STV = 
+    //  xmlhttp.onload = render;
+        xmlhttp.onreadystatechange = render;
+        xmlhttp.open('GET', file, true);
+        xmlhttp.send();
+        STF_id = tmp[Sid].staff;
+       */
+
+
+
+})(HMAPI);
+
+HMAPI.Editor._observers = HMAPI.Editor._observers || {};
+
+HMAPI.Editor.bindWhenReady = function(Sid,SxW){
+
+    const STF = document.querySelector('#staff-' + Sid);
+    if (!STF) return;
+
+    // اگر قبلاً observer داشت → پاکش کن
+    if (HMAPI.Editor._observers[Sid]) {
+        HMAPI.Editor._observers[Sid].disconnect();
+        delete HMAPI.Editor._observers[Sid];
+    }
+
+    // اگر همین الان SVG حاضر است
+    if (STF.querySelector('svg .vf-stavenote, svg .vf-stave')) {
+        HMAPI.Editor.loadStave(Sid);
+        return;
+    }
+
+    // Observer جدید
+    const observer = new MutationObserver(function () {
+
+        if (STF.querySelector('svg .vf-stavenote, svg .vf-stave')) {
+            observer.disconnect();
+            delete HMAPI.Editor._observers[Sid];
+            HMAPI.Editor.loadStave(Sid);
+        }
+    });
+
+    observer.observe(STF, {
+        childList: true,
+        subtree: true
+    });
+
+    HMAPI.Editor._observers[Sid] = observer;
+};
+
+/*
+(function(HMAPI){
+
+    HMAPI.parseMusicXML = function(xml, callback){
+
+    
+        // ============================
+        // Time signature
+        // ============================
+        for(var p=0; p<partsXml.length; p++){
+            var partXml = partsXml[p];
+            var partId = p+1;
+    
+            // ============================
+            // Instrument detection
+            // ============================
+            var instrument = {};
+            var scorePart = null;
+            var scoreParts = xml.querySelectorAll("score-part");
+            for (var s = 0; s < scoreParts.length; s++) {
+                if (scoreParts[s].getAttribute("id") === partXml.getAttribute("id")) {
+                    scorePart = scoreParts[s];
+                    break;
+                }
+            }
+            if (scorePart) {
+                var scoreInstr = scorePart.querySelector("score-instrument");
+                if (scoreInstr) {
+                    var nameNode  = scoreInstr.querySelector("instrument-name");
+                    var soundNode = scoreInstr.querySelector("instrument-sound");
+                    if (nameNode)  instrument.name  = nameNode.textContent;
+                    if (soundNode) instrument.sound = soundNode.textContent;
+                }
+                var midiInstr = scorePart.querySelector("midi-instrument");
+                if (midiInstr) {
+                    var progNode = midiInstr.querySelector("midi-program");
+                    var chanNode = midiInstr.querySelector("midi-channel");
+                    if (progNode) instrument.midiProgram = parseInt(progNode.textContent, 10);
+                    if (chanNode) instrument.midiChannel = parseInt(chanNode.textContent, 10);
+                }
+            }
+    
+            // ============================
+            // Part initialization
+            // ============================
+            var part = { partId: partId, events: [], instrument: instrument };
+            song.parts.push(part);
+            song.instruments.push(instrument);
+    
+            // ============================
+            // Multi-staff Track initialization
+            // ============================
+            var stavesCount = 1;
+            var firstAttr = partXml.querySelector("measure attributes staves");
+            if(firstAttr){
+                stavesCount = parseInt(firstAttr.textContent,10) || 1;
+            }
+    
+            var trackStartIndex = song.tracks.length;
+            for(var s=0; s<stavesCount; s++){
+                song.tracks.push({ id: trackStartIndex+s+1, events: [], instrument: part.instrument, tempo: song.tempo, duration: 0 });
+            }
+    
+            // ============================
+            // Track cumulative beats
+            // ============================
+            var currentBeat = [];
+            for(var t=0; t<stavesCount; t++) currentBeat.push(0);
+    
+            var measures = partXml.querySelectorAll("measure");
+            for(var i=0; i<measures.length; i++){
+                var m = measures[i];
+                if(p===0){
+                    song.barMap.push({ bar: i+1, startBeat: Math.max.apply(null, currentBeat) });
+                }
+    
+                var notes = m.querySelectorAll("note");
+                for(var j=0; j<notes.length; j++){
+                    var n = notes[j];
+                    var dur = parseInt(n.querySelector("duration")?.textContent || 1);
+    
+                    // ============================
+                    // Note pitch
+                    // ============================
+                    var noteName = "";
+                    var pitch = n.querySelector("pitch");
+                    if(pitch){
+                        var step = pitch.querySelector("step")?.textContent;
+                        var oct  = pitch.querySelector("octave")?.textContent;
+                        noteName = step + oct;
+                    }
+    
+                    // ============================
+                    // Determine track by staff
+                    // ============================
+                    var staffNumNode = n.querySelector("staff");
+                    var staffNum = staffNumNode ? parseInt(staffNumNode.textContent,10) : 1;
+                    var trackIndex = trackStartIndex + (staffNum-1); 
+    
+                    // ============================
+                    // Use currentBeat[staff] for timing
+                    // ============================
+                    var beat = currentBeat[staffNum-1];
+    
+                    // ============================
+                    // Rest event
+                    // ============================
+                    if(n.querySelector("rest")){
+                        var restEvent = { type: "rest", startTime: beat, duration: dur/divisions };
+                        part.events.push(restEvent);
+                        song.tracks[trackIndex].events.push(restEvent);
+                        song.tracks[trackIndex].duration += dur/divisions;
+    
+                        currentBeat[staffNum-1] += dur/divisions;
+                        continue;
+                    }
+    
+                    // ============================
+                    // Note events
+                    // ============================
+                    var onEvent = { type:"on", note:noteName, startTime: beat, duration: dur/divisions };
+                    var offEvent = { type:"off", note:noteName, startTime: beat + dur/divisions };
+    
+                    part.events.push(onEvent);
+                    part.events.push(offEvent);
+    
+                    song.tracks[trackIndex].events.push(onEvent);
+                    song.tracks[trackIndex].events.push(offEvent);
+                    song.tracks[trackIndex].duration += dur/divisions;
+    
+                    currentBeat[staffNum-1] += dur/divisions;
+                }
+            }
+        }
+    
+        // ============================
+        // Song duration = max of all tracks
+        // ============================
+        var maxDuration = 0;
+        for(var i=0;i<song.tracks.length;i++){
+            if(song.tracks[i].duration > maxDuration) maxDuration = song.tracks[i].duration;
+        }
+        song.duration = maxDuration;
+    
+        // ============================
+        // Callback
+        // ============================
+        if(callback) callback(song);
+    };
+    
+})(HMAPI);
+
+*/
+</script>
+
+
+
+<!-- ===============================
+ Scheduler (Transport-aware)
+================================ -->
+<script>
+(function(root){
+
+    var S = root.Scheduler = {
+        events: [],      // لیست تمام نت‌ها
+        lastBeat: 0,     // آخرین بیت پردازش شده
+
+        // -------------------------
+        // بارگذاری ترک‌ها
+        // -------------------------
+        loadTracks: function(tracks){
+            S.events = [];
+
+            for(var t=0; t<tracks.length; t++){
+                var track = tracks[t];
+                if(!track || !track.events) continue;
+
+                for(var i=0; i<track.events.length; i++){
+                    var e = track.events[i];
+
+                    // الصاق trackId به event
+                    e.trackId = track.id;
+                    e.played = false;
+
+                    S.events.push(e);
+                }
+            }
+
+            // مرتب سازی بر اساس زمان شروع (startTime)
+            S.events.sort(function(a,b){
+                return a.startTime - b.startTime;
+            });
+
+            S.lastBeat = 0;
+        },
+
+        // -------------------------
+        // ریست کردن Scheduler
+        // -------------------------
+        reset: function(){
+            for(var i=0; i<S.events.length; i++){
+                S.events[i].played = false;
+            }
+            S.lastBeat = 0;
+        }
+    };
+
+    // -------------------------
+    // Tick Scheduler هر 20ms
+    // -------------------------
+    setInterval(function(){
+        if(root.Transport.state !== "play") return;
+
+        var beat = root.Transport.getBeat();
+
+        // محافظت در مقابل عقب رفتن (rewind یا Loop)
+        if(beat < S.lastBeat){
+            S.lastBeat = beat;
+            // ریست نت‌هایی که باید دوباره پخش شوند
+            for(var i=0;i<S.events.length;i++){
+                if(S.events[i].startTime >= beat){
+                    S.events[i].played = false;
+                }
+            }
+            return;
+        }
+
+        for(var i=0;i<S.events.length;i++){
+            var e = S.events[i];
+            if(e.played) continue;
+            if(e.startTime > beat) break;
+
+            var trackId = e.trackId || e._trackId;
+
+            if(e.type === "on")  root.noteOn(e.note,trackId);
+            if(e.type === "off") root.noteOff(e.note,trackId);
+
+            e.played = true;
+        }
+
+        S.lastBeat = beat;
+
+    }, 20);
+
+})(HMAPI);
+</script>
+<script>
+// ========================
+// Helper
+// ========================
+function fmt(sec){
+    var m = Math.floor(sec/60);
+    var s = Math.floor(sec%60);
+    return (m<10?'0':'')+m+":"+(s<10?'0':'')+s;
+}
+
+// -------------------------
+// 🔹 تشخیص نوع نمایش
+// -------------------------
+function detectDeviceAdvanced() {
+    var ua = navigator.userAgent || navigator.vendor || window.opera;
+    var width = window.innerWidth || document.documentElement.clientWidth || screen.width;
+    var height = window.innerHeight || document.documentElement.clientHeight || screen.height;
+    var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints && navigator.maxTouchPoints > 0);
+    var orientation = (width <= height) ? 'portrait' : 'landscape';
+    var type = 'desktop';
+    var os = 'unknown';
+    var browser = 'unknown';
+    var browserVersion = 'unknown';
+    var browserMatch;
+
+    // -------- OS Detection --------
+    if (/windows phone/i.test(ua)) os = 'Windows Phone';
+    else if (/win/i.test(ua)) os = 'Windows';
+    else if (/android/i.test(ua)) os = 'Android';
+    else if (/ipad|tablet/i.test(ua)) os = 'iPad';
+    else if (/iphone/i.test(ua)) os = 'iOS';
+    else if (/mac/i.test(ua)) os = 'MacOS';
+    else if (/linux/i.test(ua)) os = 'Linux';
+    else if (/cros/i.test(ua)) os = 'ChromeOS';
+
+    // -------- Browser Detection --------
+    if (/msie\s(\d+)/i.test(ua)) { browser = 'IE'; browserMatch = ua.match(/msie\s(\d+)/i); browserVersion = browserMatch ? browserMatch[1] : 'unknown'; }
+    else if (/trident.*rv:(\d+)/i.test(ua)) { browser = 'IE'; browserMatch = ua.match(/trident.*rv:(\d+)/i); browserVersion = browserMatch ? browserMatch[1] : 'unknown'; }
+    else if (/edge\/(\d+)/i.test(ua)) { browser = 'Edge'; browserMatch = ua.match(/edge\/(\d+)/i); browserVersion = browserMatch ? browserMatch[1] : 'unknown'; }
+    else if (/chrome\/(\d+)/i.test(ua)) { browser = 'Chrome'; browserMatch = ua.match(/chrome\/(\d+)/i); browserVersion = browserMatch ? browserMatch[1] : 'unknown'; }
+    else if (/safari\/(\d+)/i.test(ua)) { browser = 'Safari'; browserMatch = ua.match(/version\/(\d+)/i); browserVersion = browserMatch ? browserMatch[1] : 'unknown'; }
+    else if (/firefox\/(\d+)/i.test(ua)) { browser = 'Firefox'; browserMatch = ua.match(/firefox\/(\d+)/i); browserVersion = browserMatch ? browserMatch[1] : 'unknown'; }
+    else if (/opera|opr/i.test(ua)) { browser = 'Opera'; browserMatch = ua.match(/(opera|opr)\/(\d+)/i); browserVersion = browserMatch ? browserMatch[2] : 'unknown'; }
+
+    // -------- Device Type Detection --------
+    if (/smarttv|appletv|googletv|hbbtv|netcast|viera|roku/i.test(ua)) type = 'tv';
+    else if (isTouch) {
+        if (width < 768) type = 'mobile';
+        else if (width >= 768 && width <= 1024) type = 'tablet';
+        else type = 'desktop';
+    } else type = 'desktop';
+
+    if (type === 'desktop' && isTouch && width <= 1280 && height <= 1280) type = 'tablet';
+
+    return {
+        type: type,
+        orientation: orientation,
+        os: os,
+        browser: browser,
+        browserVersion: browserVersion,
+        touch: isTouch,
+        width: width,
+        height: height,
+        ua: ua
+    };
+}
+
+// -------------------------
+// 🔹 send To SAP
+// ------------------------- 
+function sendToSAP(deviceInfo) {
+    var Arr_st = [['book','lib'],];
+    HMAPI.SAP(Arr_st, 0, function(err) {
+        if (err) { console.error('SAP send failed', err); return; }
+        
+        HMAPI.SAPREADY(deviceInfo);
+
+        // --------------------------- Load Default Instrument ---------------------------
+        HMAPI.loadInstrument({
+            Instrument: "acoustic_grand_piano",
+            audioFormat: "ogg",
+            soundfontUrl: "/soundfont/"
+        }, function(){
+            console.log("🎹 Default instrument loaded");
+            // ---------- Create Default Track -----------
+            var t = HMAPI.createTrack({
+            instrument: HMAPI.defaultInstrument
+            });
+     
+            HMAPI.activeTrackId = t.id;
+            
+            // ---------- Piano Roll ------------
+            var Piano = document.getElementById("Piano");
+            var keys = Piano.querySelectorAll('[data-note]');
+            for (var i=0;i<keys.length;i++){
+                (function(key){
+                    var note = key.getAttribute('data-note');
+                    key.addEventListener('mousedown', function(e){ e.preventDefault(); HMAPI.noteOn(note,null);});
+                    key.addEventListener('mouseup', function(e){ e.preventDefault(); HMAPI.noteOff(note,null); });
+                    key.addEventListener('mouseleave', function(){ HMAPI.noteOff(note,null); });
+                    key.addEventListener('touchstart', function(e){ e.preventDefault(); HMAPI.noteOn(note,null); });
+                    key.addEventListener('touchend', function(e){ e.preventDefault(); HMAPI.noteOff(note,null); });
+                })(keys[i]);
+            }
+
+            // ---------- CPiano ------------
+            var CPiano = document.getElementById("CPiano");
+            var CPkeys = CPiano.querySelectorAll('[data-note]');
+        	
+        	function GetKeyT(t){
+        		switch (t) {
+                case "A":case "B":case "C":case "D":case "E":case "F":case "G":
+        			return "#FFF";
+                    break;
+        		default:
+        			return "#333";
+        		}
+        	}
+        	
+            for (var i = 0; i < CPkeys.length; i++) {
+                (function(key){
+            
+                    function noteOn(e){
+                        e.preventDefault();
+                        var note = key.getAttribute('data-note');
+                        HMAPI.noteOn(note, null);
+                        key.childNodes[1].childNodes[1].setAttribute("fill",key.getElementsByTagName("circle")[0].getAttribute("fill"));
+
+                    }
+                    function noteOff(e){
+                        e.preventDefault();
+                        var note = key.getAttribute('data-note');
+                        HMAPI.noteOff(note, null);
+                        var t = key.getElementsByTagName("tspan")[0].innerHTML;
+                        if(t) key.getElementsByClassName("petal")[0].setAttribute("fill",GetKeyT(t));
+                    }
+            
+                    key.addEventListener('mousedown', noteOn);
+                    key.addEventListener('mouseup', noteOff);
+                    key.addEventListener('mouseleave', noteOff);
+            
+                    key.addEventListener('touchstart', noteOn);
+                    key.addEventListener('touchend', noteOff);
+            
+                })(CPkeys[i]);
+            }
+     
+        });
+    });
+}
+// ========================
+// Main Window Load
+// ========================
+window.onload = function(){
+    if(!window.HMAPI){ console.error("HMAPI not loaded!"); return; }
+
+    // -------- مقدار اولیه --------
+        var lastDeviceInfo = detectDeviceAdvanced();
+        sendToSAP(lastDeviceInfo);
+        
+    // -------- Event برای تغییر orientation موبایل --------
+    var resizeTimer = null;
+    window.addEventListener('resize', function() {
+        if (resizeTimer) clearTimeout(resizeTimer);
+    
+        resizeTimer = setTimeout(function () {
+            var currentInfo = detectDeviceAdvanced();
+    
+            if (
+                (currentInfo.type === 'mobile' || currentInfo.type === 'tablet') &&
+                currentInfo.orientation !== lastDeviceInfo.orientation
+            ) {
+                console.log("🔄 orientation changed:", currentInfo.orientation);
+    
+                HMAPI.deviceInfo = currentInfo;
+                lastDeviceInfo = currentInfo;
+            }
+        }, 200);
+
+    });
+
+    HMAPI.MusicXML = function(){
+    
+        var HSA = '/audio/';
+        var tmp = HMAPI.tmp;
+        var TMPS = HMAPI.SN.song;
+        var LIBS = HMAPI.SN.lib_song;
+        
+        if(HMAPI.SN.song && TMPS.id){
+            
+            var Sid = TMPS.id;
+            tmp[Sid] = {};
+            tmp[Sid].Staff = "staff-"+Sid;
+            tmp[Sid].Xml = HSA+TMPS.xml;
+            
+            HMAPI.loadMusicXML(Sid,tmp[Sid].Xml, function(song){
+        
+                if(!song || !song.tracks) return;
+                // 🔄 Reset previous tracks
+                HMAPI.Tracks = {};
+                HMAPI.TrackIdCounter = 1;
+                HMAPI.currentSong = song;
+
+                for (var i = 0; i < song.tracks.length; i++) {
+                    var sTrack = song.tracks[i];
+            
+                    // Prepare instrument info
+                    var instName = HMAPI.defaultInstrument;
+                    var program = HMAPI.defaultProgram || 0;
+            
+                    if (sTrack.instrument) {
+                        if (sTrack.instrument.midiProgram !== undefined) {
+                            program = sTrack.instrument.midiProgram;
+                            var inst = getInstrumentByProgram(program);
+                            if (inst) instName = inst.normalized || inst.name;
+                            
+                            HMAPI.loadInstrument({Instrument:instName, audioFormat:"ogg"}, function(){
+                                if(i==1){HMAPI.onInstrumentSelect(instName);HMAPI.midiProgram=program;}
+                                console.log("🎷 "+inst.name+" loaded!"); 
+                                HMAPI.info("🎷 "+inst.name+" loaded!");
+                            });
+                        } else {
+                             instName = HMAPI.defaultInstrument;
+                            //instName = sTrack.instrument || HMAPI.defaultInstrument;
+                        }
+                    }
+
+            
+                    // Create HMAPI Track
+                    var t = HMAPI.createTrack({
+                        instrument: instName,
+                        notes: sTrack.notes || [],
+                        transpose: sTrack.transpose || 0
+                    });
+            
+                    t.program = program;
+                    t.sound = instName;
+                    t.events = sTrack.events || [];
+                    t.duration = sTrack.duration || 0;
+                    t.tempo = sTrack.tempo || song.tempo || 120;
+                    t.beatsPerBar = song.beatsPerBar || 4;
+                    t.beatType = song.beatType || 4;
+
+                }
+        
+                HMAPI.Transport.barMap = song.barMap;
+                HMAPI.Transport.setTempo(song.tempo);
+                HMAPI.Transport.songDuration = song.duration;
+                HMAPI.Transport.beatsPerBar = song.beatsPerBar;
+                HMAPI.Transport.beatType = song.beatType;
+        
+                document.getElementById("tempoValue").textContent = song.tempo;
+                document.getElementById("Tempo-control").value = song.tempo;
+                document.getElementById("Tempo-value").textContent = song.tempo;
+                document.getElementById("tot").innerHTML = fmt(song.duration * 60 / song.tempo);
+                HMAPI.Scheduler.loadTracks(song.tracks);
+                HMAPI.Transport.pauseBeat = 0;
+                HMAPI.Transport.startTime = 0;
+                
+                renderControls();
+                renderTrackBar();
+
+                console.log("🎵 MusicXML initialized");
+                console.log("🎛️ Tracks:", HMAPI.Tracks);
+
+            });
+            
+        }
+    }
+
+    function renderControls() {
+        
+        var song = HMAPI.currentSong;
+        
+        // --------------------------- Tempo Input UI ---------------------------
+        var tempoValue = document.getElementById('tempoValue');
+        var TempocontrolValue = document.getElementById('Tempo-control');
+        var Tempo_value = document.getElementById("Tempo-value")
+        var new_tempo = song.tempo;
+        
+        function spanClickHandler() {
+
+
+            // ساخت input number
+            var input = document.createElement('input');
+            input.type = 'number';
+            input.value = new_tempo;
+            input.className = 'tempo-input';
+            input.min = 10;
+            input.max = 320;
+        
+            // جایگزین کردن span با input
+            tempoValue.parentNode.replaceChild(input, tempoValue);
+            input.focus();
+            input.select();
+            
+            input.addEventListener('input', function () {
+                var val = input.value;
+                if (val.length > 3) {
+                    val = val.slice(0, 3);
+                }
+                val = parseInt(val, 10);
+                if (!isNaN(val)) {
+                    if (val > 320) val = 320;
+                    input.value = val;
+                }
+            });
+        
+            // فانکشن ذخیره مقدار و برگشت span
+            var save = function() {
+                new_tempo = parseInt(input.value, 10) || new_tempo;
+        
+                var span = document.createElement('span');
+                span.id = 'tempoValue';
+                span.textContent = new_tempo;
+                span.style.cursor = 'pointer';
+                input.parentNode.replaceChild(span, input);
+        
+                // دوباره listener اضافه شود
+                span.addEventListener('click', spanClickHandler);
+                
+                 // دوباره listener attach شود
+                tempoValue = span; // بروز رسانی reference
+                span.addEventListener('click', spanClickHandler);
+                // آپدیت تمپو واقعی
+                TempocontrolValue.value = new_tempo ;
+                Tempo_value.textContent = new_tempo;
+                updateTempo(new_tempo);
+            };
+        
+            input.addEventListener('blur', save);
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' || e.keyCode === 13) {
+                    input.blur();
+                }
+            });
+        };
+        
+        tempoValue.addEventListener('click', spanClickHandler);
+        
+        // --------------------------- Tempo Input Setting ---------------------------
+
+        
+        function spanUpdateTempo() {
+            var rng_tempo = TempocontrolValue.value;
+            new_tempo = rng_tempo;
+            Tempo_value.textContent = rng_tempo;
+            tempoValue.textContent = rng_tempo;
+            updateTempo(rng_tempo);
+
+        }
+
+        TempocontrolValue.addEventListener('input', spanUpdateTempo);
+    
+
+    function updateTempo(new_tempo) {
+        if(!HMAPI.currentSong) return;
+        var currentBeat = HMAPI.Transport.getBeat();
+        HMAPI.Transport.setTempo(new_tempo);
+        HMAPI.Transport.startTime = HMAPI.getAudioCtx().currentTime - (currentBeat * 60 / new_tempo);
+        document.getElementById("tot").innerHTML = fmt(HMAPI.currentSong.duration * 60 / new_tempo);
+    }
+
+    // --------------------------- Play / Pause ---------------------------
+    var playBtn = document.getElementById("playBtn");
+    playBtn.onclick = function(){
+        HMAPI.resumeAudio();
+        switch(HMAPI.Transport.state){
+            case "stop":
+                HMAPI.Scheduler.reset();
+                HMAPI.Transport.play();
+                playBtn.innerHTML = "⏸";
+            break;
+            case "play":
+                HMAPI.Transport.pause();
+                playBtn.innerHTML = "▶";
+            break;
+            case "pause":
+                HMAPI.Transport.play();
+                playBtn.innerHTML = "⏸";
+            break;
+        }
+    };
+
+    // ============================
+    // Loop Button & Logic
+    // ============================
+    
+    // تابع کمکی: تبدیل Bar به Beat
+    function barToBeat(bar){
+        return bar * HMAPI.Transport.beatsPerBar;
+    }
+    
+    var Transport = HMAPI.Transport;
+    
+    // ============================
+    // رویداد کلیک روی دکمه Loop
+    // ============================
+    
+    var loopBtns = document.querySelectorAll(".loopBtn");
+    
+    function setLoop(active){
+        isLoop = active;
+        loopBtns.forEach(function(btn){
+            btn.classList.toggle('blink-active', active);
+            if(btn.id == "loopBtn")btn.classList.toggle('btn-active', active);
+        });
+    }
+    
+    loopBtns.forEach(function(loopBtn){
+        loopBtn.onclick = function(){
+            
+            // ----------- Toggle OFF -----------
+            if(Transport.loop.enabled){
+                Transport.clearLoop();           // خاموش کردن لوپ در Transport
+                setLoop(false);
+                console.log("🔁 LOOP CLEARED");
+                HMAPI.info("🔁 Loop Cleared");
+                
+                // ریست پروسس بار روی صفر
+                loopProgress.style.width = "0%";
+                loopProgress.style.left  = "0%";
+    
+                return;
+            }
+        
+            // ----------- Toggle ON ------------
+            var count = parseInt(document.getElementById("loopCount").value, 10);
+            // getBar صفرمبناست → برای UI یک واحد جلو می‌بریم
+            var currentBar = Transport.getBar() + 1;
+            
+            var totalBars = Transport.songDuration
+                ? Math.floor(Transport.songDuration / Transport.beatsPerBar)
+                : Infinity;
+                
+            var startBar, endBar;
+        
+            // Rule: count === 0 → لوپ کل آهنگ
+            if(count === 0){
+                startBar = 0;
+                endBar   = totalBars;
+            }else{
+                if(!count || count < 0) return;
+        
+                startBar = currentBar;
+                endBar   = Math.min(currentBar + count, totalBars);
+            }
+        
+            // ----------- ست کردن Loop در Transport -----------
+            // اینجا ما فقط محدوده‌ی لوپ را تنظیم می‌کنیم
+            Transport.setLoopBars(startBar, endBar);
+            var map = Transport.barMap;
+    
+            var startBeat = map[startBar]
+                ? map[startBar].startBeat
+                : 0;
+            
+            var endBeat = map[endBar]
+                ? map[endBar].startBeat
+                : Transport.songDuration;
+            
+            setLoop(true);
+            
+            console.log(
+                "🔁 LOOP Set",
+                "bars:", startBar, "→", endBar,
+                "beats:", startBeat , "→", endBeat
+            );
+            HMAPI.info("🔁 Loop Set");
+        };
+    });
+    
+    setInterval(function(){
+        if(HMAPI.Transport.state==="stop"){ playBtn.innerHTML="▶"; }
+    },100);
+
+    // ============================
+    // Loop Progress Overlay
+    // ============================
+    
+    // لایه‌ی مخصوص پروسس بار لوپ
+    var loopProgress = document.createElement("div");
+    loopProgress.id = "loopProgress";
+    loopProgress.style.position = "absolute";
+    loopProgress.style.top = "0";
+    loopProgress.style.left = "0";
+    loopProgress.style.height = "100%";
+    loopProgress.style.width = "0%";      // شروع از 0
+    loopProgress.style.background = "#4caf50";  // رنگ لوپ (سبز)
+    loopProgress.style.opacity = "0.5";   // کمی شفاف
+    loopProgress.style.pointerEvents = "none"; // جلوگیری از تداخل با کلیک
+    loopProgress.style.transition = "width 0.05s linear"; // حرکت نرم
+    
+    // اضافه کردن به کانتینر اصلی پروسس بار
+    var progressContainer = document.getElementById("progressContainer");
+    if(progressContainer) progressContainer.appendChild(loopProgress);
+    
+    // ============================
+    // Update Loop Progress Overlay
+    // ============================
+    function updateLoopProgress(){
+    
+        var T = HMAPI.Transport;
+        if(!loopProgress) return;
+    
+        // اگر لوپ خاموش است → مخفی و ریست موقعیت
+        if(!T.loop.enabled){
+            loopProgress.style.width = "0%";
+            loopProgress.style.left  = "0%"; 
+            return;
+        }
+    
+        var beat = T.getBeat();
+        var duration = T.songDuration || 1;
+    
+        // ============================
+        // BarMap-based Loop Boundaries
+        // ============================
+        var map = T.barMap;
+        if(!map || !map.length) return;
+    
+        var startBar = T.loop.startBar;
+        var endBar   = T.loop.endBar;
+    
+        var loopStartBeat = map[startBar]
+            ? map[startBar].startBeat
+            : 0;
+    
+        var loopEndBeat = map[endBar]
+            ? map[endBar].startBeat
+            : duration;
+    
+        // اگر پلی‌هد خارج از محدوده لوپ است
+        if(beat < loopStartBeat || beat > loopEndBeat){
+            loopProgress.style.width = "0%";
+            loopProgress.style.left  = (loopStartBeat / duration * 100) + "%"; // ← همزمان با لوپ
+            return;
+        }
+        
+        // ============================
+        // محاسبه‌ی درصدها
+        // ============================
+    
+        // درصد شروع لوپ نسبت به کل آهنگ
+        var loopStartPct = (loopStartBeat / duration) * 100;
+    
+        // طول لوپ (درصدی از کل آهنگ)
+        var loopLengthPct = ((loopEndBeat - loopStartBeat) / duration) * 100;
+    
+        // موقعیت فعلی داخل لوپ
+        var loopPos = (beat - loopStartBeat) / (loopEndBeat - loopStartBeat);
+    //    loopPos = Math.max(0, Math.min(1, loopPos));
+    
+        // ============================
+        // اعمال روی UI
+        // ============================
+        loopProgress.style.left  = loopStartPct + "%";
+        loopProgress.style.width = (loopLengthPct * loopPos) + "%";
+        
+    }
+
+    
+    // --------------------------- Sustain ---------------------------
+    var sustainBtn = document.getElementById("sustainBtn");
+    sustainBtn.onclick = function(){
+        HMAPI.sustain = !HMAPI.sustain;
+        this.innerHTML = '🎶 '+(HMAPI.sustain?'ON':'OFF');
+        if(!HMAPI.sustain){
+            for(var n in HMAPI._activeNotes) HMAPI.noteOff(n);
+        }
+    };
+    
+        
+    // --------------------------- Progress Bar ---------------------------
+    var progressContainer = document.getElementById("progressContainer");
+    progressContainer.onclick = function(e){
+        if(!HMAPI.currentSong) return;
+        var rect = this.getBoundingClientRect();
+        var pct = Math.max(0, Math.min(1, (e.clientX - rect.left)/rect.width));
+        var newBeat = HMAPI.Transport.songDuration * pct;
+        HMAPI.Transport.pauseBeat = newBeat;
+        HMAPI.Transport.startTime = HMAPI.getAudioCtx().currentTime - (newBeat * 60 / HMAPI.Transport.tempo);
+        HMAPI.Scheduler.reset();
+        HMAPI.Scheduler.events.forEach(function(ev){ ev.played = ev.time < newBeat; });
+        if(HMAPI.Transport.state==="stop"){ HMAPI.Transport.play(); playBtn.innerHTML="⏸"; }
+    };
+    setInterval(function(){
+        updateProgress();       // پروسس اصلی
+        updateLoopProgress();   // پروسس لوپ
+    }, 50);
+
+    // --------------------------- Bar Toggle ---------------------------
+
+    var barBtns = document.querySelectorAll(".barToggleBtn");
+    barBtns.forEach(function(barBtn){
+        barBtn.onclick = function(){
+            showBars=!showBars;
+            barBtns.forEach(function(btn){
+                btn.classList.toggle('blink-active', showBars);
+                if(btn.id == "barToggleBtn"){btn.classList.toggle('btn-active', showBars);}
+            });
+            buildBarMarkers();
+        };
+    });
+    
+    };
+   
+}
+    
+        
+    // --------------------------- Instrument Buttons ---------------------------
+    var buttons = document.querySelectorAll('.instrumentBtn');
+    buttons.forEach(function(btn){
+        btn.addEventListener('click', function(){
+            var ins = btn.getAttribute('data-sf');
+            var insMIDI = btn.getAttribute('data-mn');
+            HMAPI.loadInstrument({Instrument:ins, audioFormat:"ogg"}, function(){
+                HMAPI.onInstrumentSelect(ins);
+                HMAPI.midiProgram = insMIDI;
+                updateTrackInstrumentUI(insMIDI);
+                console.log("🎷 "+getInstrumentByProgram(insMIDI).name+" loaded!"); 
+                HMAPI.info("🎷 "+getInstrumentByProgram(insMIDI).name+" loaded!");
+            });
+        });
+    });
+
+
+    // --------------------------- Piano Note Visuals ---------------------------
+    HMAPI.on('noteOn', function(note){
+        var Piano = document.getElementById("Piano");
+        var el = Piano.querySelector('[data-note="'+note+'"]'); 
+        if(el) el.classList.add('active');
+        //document.getElementById("show_note").innerHTML = note;
+    });
+    HMAPI.on('noteOff', function(note){
+        var Piano = document.getElementById("Piano");
+        var el = Piano.querySelector('[data-note="'+note+'"]'); 
+        if(el) el.classList.remove('active');
+        //document.getElementById("show_note").innerHTML = '';
+    });
+    
+    
+    // --------------------------- CPiano Note Visuals ---------------------------
+    
+		function playSound(k,i){
+	    PlaySamlpe(audioBuffers[i],0);
+		k.childNodes[1].childNodes[1].setAttribute("fill",k.getElementsByTagName("circle")[0].getAttribute("fill"));
+
+	}
+	function StopSound(k,i){
+		let t = k.getElementsByTagName("tspan")[0].innerHTML;
+		k.getElementsByClassName("petal")[0].setAttribute("fill",GetKeyT(t));	
+	}
+	
+	function GetKeyT(t){
+		switch (t) {
+        case "A":case "B":case "C":case "D":case "E":case "F":case "G":
+			return "#FFF";
+            break;
+		default:
+			return "#333";
+		}
+	}
+		
+    HMAPI.on('noteOn', function(note){
+        var CPiano = document.getElementById("CPiano");
+        var el = CPiano.querySelector('[data-note="'+note+'"]'); 
+        if(el) var t = el.getElementsByTagName("tspan")[0].innerHTML;
+        if(t) el.getElementsByClassName("petal")[0].setAttribute("fill",GetKeyT(t));
+        //document.getElementById("show_note").innerHTML = note;
+    });
+    
+    HMAPI.on('noteOff', function(note){
+        var CPiano = document.getElementById("CPiano");
+        var el = CPiano.querySelector('[data-note="'+note+'"]'); 
+        if(el) el.classList.remove('active');
+        //document.getElementById("show_note").innerHTML = '';
+    });
+    
+    // --------------------------- Loop Event ---------------------------
+    HMAPI.on("loop", function(e){
+        // e.toBar = Bar شروع لوپ
+        // e.fromBar = Bar انتهای لوپ
+        // این Event می‌تواند توسط Note Scheduler یا UI گوش داده شود
+        console.log("LOOP EVENT:", e.fromBar, "→", e.toBar);
+        // اگر Scheduler داخلی داری، اینجا می‌توانی نت‌ها را Reset کنی
+        HMAPI.emit && HMAPI.emit("seek", {bar: e.toBar});
+    });
+
+
+
+
+    function toggleCollapse(el,btn) {
+        if (!el) return;
+        
+        var isOpen = el._isOpen !== false;
+        
+        if (isOpen) {
+            btn.classList.remove('btn-active');
+            el._fullHeight = el.scrollHeight;
+            el.style.height = el._fullHeight + 'px';
+    
+            // force reflow
+            el.offsetHeight;
+    
+            el.style.height = '0px';
+            el._isOpen = false;
+        
+          //  el.classList.remove('vis-none');
+        } else {
+            btn.classList.add('btn-active');
+            var h = el._fullHeight || el.scrollHeight;
+            el.style.height = h + 'px';
+    
+            el.addEventListener('transitionend', function handler() {
+                el.style.height = 'auto';
+                el.removeEventListener('transitionend', handler);
+            });
+
+        el._isOpen = true;
+          //  el.classList.add('vis-none');
+        }
+    }
+
+// ========================
+// Progress & Bar Markers
+// ========================
+var showBars = false;
+function updateProgress(){
+    if(!HMAPI.currentSong) return;
+    var beat = HMAPI.Transport.getBeat();
+    var duration = HMAPI.Transport.songDuration || 1;
+    var pct = Math.min(100, (beat/duration)*100);
+    var bar = document.getElementById("progressPlayed"); if(bar) bar.style.width=pct+"%";
+    var sec = beat * 60 / HMAPI.Transport.tempo;
+    var curElem = document.getElementById("cur"); if(curElem) curElem.innerHTML=fmt(sec);
+
+    // Update Bar:Beat
+    var map = HMAPI.Transport.barMap;
+    if(!map||!map.length){
+        var bpb = HMAPI.Transport.beatsPerBar||4;
+        var b=Math.floor(beat/bpb)+1, bt=Math.floor(beat%bpb)+1;
+        setBarBeatUI(b,bt);
+        return;
+    }
+    for(var i=map.length-1;i>=0;i--){
+        var barInfo=map[i];
+        if(beat>=barInfo.startBeat){
+            var beatInBar=Math.floor(beat-barInfo.startBeat)+1;
+            setBarBeatUI(barInfo.bar,beatInBar);
+            return;
+        }
+    }
+}
+
+function setBarBeatUI(bar,beat){
+    var bb=document.getElementById("barBeatUI");
+    if(bb) bb.innerHTML=bar+" : "+beat; 
+    
+    // ------ track bar --------
+    var ba=document.getElementsByClassName("barActive");
+    for(var j = ba.length - 1; j >= 0; j--){
+    ba[j].classList.remove("barActive");
+}
+/*    for(var j=0; j<ba.length; j++){
+        ba[j].classList.remove("barActive");
+    }*/
+    var tb=document.getElementsByClassName("bar_"+bar);
+    for(var k=0; k<tb.length; k++){
+        tb[k].classList.add("barActive");
+    }
+}
+
+function buildBarMarkers(){
+    var container=document.getElementById("barMarkers"); if(!container) return; container.innerHTML="";
+    if(!showBars){
+        HMAPI.info("Bar Markers Off"); return;
+    }else{
+        var duration=HMAPI.Transport.songDuration||0, map=HMAPI.Transport.barMap; if(!map||!map.length) return;
+        for(var i=0;i<map.length;i++){
+            var barBeat=map[i].startBeat, pct=(barBeat/duration)*100;
+            var line=document.createElement("div"); line.style.position="absolute"; line.style.left=pct+"%"; line.style.top="0"; line.style.height="100%"; line.style.width="1px"; line.style.background="red";
+            var label=document.createElement("div"); label.innerHTML=i+1; label.style.position="absolute"; label.style.left="50%"; label.style.top="-14px"; label.style.transform="translateX(-50%)"; label.style.fontSize="10px"; label.style.color="#900";
+            line.appendChild(label); container.appendChild(line);
+        }
+        HMAPI.info("Bar Markers On");
+    }
+}
+
+function updateLoopProgress(){
+    var loopDiv = document.getElementById("loopProgressPlayed");
+    if(!loopDiv) return;
+
+    var Transport = HMAPI.Transport;
+
+    // اگر لوپ فعال نیست، لایه رو صفر کن
+    if(!Transport.loop.enabled){
+        loopDiv.style.width = "0%";
+        return;
+    }
+
+    var beat = Transport.getBeat();
+    var start = Transport.loop.startBeat;
+    var end   = Transport.loop.endBeat;
+
+    // محاسبه درصد طی شده در محدوده لوپ
+    var pct = ((beat - start) / (end - start)) * 100;
+
+    // جلوگیری از منفی شدن یا بیشتر از 100٪
+    pct = Math.max(0, Math.min(100, pct));
+
+    loopDiv.style.width = pct + "%";
+}
+
+// ========================
+// Log
+// ========================
+
+(function (HMAPI) {
+
+    if (typeof HMAPI === 'undefined') HMAPI = {};
+
+    var container = document.getElementById('log-container');
+
+    // اگر کانتینر نبود، بساز
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'log-container';
+        document.body.appendChild(container);
+    }
+
+    function log(message, type = 'info', duration = 3000) {
+
+        var el = document.createElement('div');
+        el.className = 'hmapi-log ' + type;
+        el.textContent = message;
+
+        container.appendChild(el);
+
+        setTimeout(function () {
+            el.remove();
+        }, duration);
+    }
+
+    // اتصال به HMAPI
+    HMAPI.log   = log;
+    HMAPI.info  = msg => log(msg, 'info');
+    HMAPI.warn  = msg => log(msg, 'warn');
+    HMAPI.error = msg => log(msg, 'error');
+
+})(HMAPI); 
+// ========================
+// Unlock Audio on first click/touch/keydown
+// ========================
+(function(){ var unlocked=false; function unlock(){ if(unlocked) return; unlocked=true; HMAPI.resumeAudio(); document.removeEventListener('click',unlock); document.removeEventListener('touchstart',unlock); document.removeEventListener('keydown',unlock); } document.addEventListener('click',unlock); document.addEventListener('touchstart',unlock); document.addEventListener('keydown',unlock); })();
+</script>
+
+
+
+<script>
+// ===============================
+// Track Bar Renderer (DEBUG VIEW)
+// ===============================
+
+function renderTrackBar(){
+
+    // =============================
+    // renderTrackBar(song)
+    // =============================
+
+        var song = HMAPI.currentSong;
+        var container = document.querySelector(".track-bar");
+        if(!container || !song) return;
+        
+        // پاک‌سازی قبلی (برای reload)
+        container.innerHTML = "";
+        
+        var tinfo = document.createElement("div");
+        tinfo.className = "track-info-column";
+        container.appendChild(tinfo);
+        
+        var tline = document.createElement("div");
+        tline.className = "track-timeline-column";
+        container.appendChild(tline); 
+
+        var tracks = song.tracks;
+        var bars   = Math.ceil(song.duration || 0);
+        var beatsPerBar = song.barMap;
+
+        // =============================
+        // Loop Tracks
+        // =============================
+        for(var i=0; i<tracks.length; i++){
+
+            var track = tracks[i];
+            if(!track) continue;
+
+            // =============================
+            // Track Info (Left)
+            // =============================
+            var info = document.createElement("div");
+            info.id = "track-" + (i+1);
+            info.className = "track-info";
+
+            var num = document.createElement("div");
+            num.className = "track-num";
+            num.innerHTML = (i+1);
+
+            var name = document.createElement("div");
+            name.className = "track-name";
+            name.innerHTML = track.name || ("Track " + (i+1));
+            
+            // =============================
+            // Track Active Styling
+            // =============================
+            if(HMAPI.activeTrackId && HMAPI.activeTrackId === i+1){
+                name.style.color = "red";
+                name.style.fontWeight = "bold";
+            } else {
+                // حالت غیر اکتیو
+                name.style.color = "";
+                name.style.fontWeight = "";
+            }
+
+            var btns = document.createElement("div");
+            btns.className = "track-btns";
+
+            var solo = document.createElement("button");
+            solo.className = "btn solo";
+            solo.innerHTML = "S";
+
+            var mute = document.createElement("button");
+            mute.className = "btn mute";
+            mute.innerHTML = "M";
+
+            btns.appendChild(solo);
+            btns.appendChild(mute);
+
+            var inst = document.createElement("div");
+            inst.className = "track-inst";
+            var Ginst = getInstrumentByProgram(track.instrument.midiProgram);
+            inst.innerHTML = Ginst.name || getInstrumentByProgram(HMAPI.midiProgram).name ;
+            inst.addEventListener("click", function () {
+                var btn = document.getElementById("InstrumentBtn");
+                if (btn) btn.click();
+            });
+
+            info.appendChild(num);
+            info.appendChild(name);
+            info.appendChild(btns);
+            info.appendChild(inst);
+
+            // =============================
+            // Timeline
+            // =============================
+        
+            // =============================
+            // Track Row
+            // =============================
+
+            var row = document.createElement("div");
+            row.className = "track-timeline-row";
+            var timeline = document.createElement("div");
+            timeline.className = "track-timeline";
+
+            var beatsWrap = document.createElement("div");
+            beatsWrap.className = "beats";
+
+            for(var b=0; b<song.flatBarMap.length; b++){
+                var Bar = document.createElement("div");
+                Bar.className = "bar "+"bar_row_"+(1+i)+" bar_"+(b+1);
+                beatsWrap.appendChild(Bar);
+                
+                // =============================
+                // Attach click directly
+                // =============================
+                (function(bar, barIndex){
+                    bar.addEventListener("click", function(e){
+                        e.preventDefault();
+                        if(HMAPI.playFromBar) HMAPI.playFromBar(barIndex);
+                    });
+                })(Bar, b);
+    
+                beatsWrap.appendChild(Bar);
+            }
+
+            timeline.appendChild(beatsWrap);
+            
+            var loopBtn = document.getElementById("loopBtn");
+    
+            // =============================
+            // Assemble
+            // =============================
+            tinfo.appendChild(info);
+            row.appendChild(timeline);
+            tline.appendChild(row);
+
+        }
+        TrackBarBTN(); // وصل کردن دکمه‌های Solo / Mute / Track Select
+    };
+ 
+
+    var TrackUIState = {
+        solo: {},   // {0:true, 2:true}
+        mute: {}    
+    };
+    
+    function applyTrackStateToHMAPI(){
+
+        var hasSolo = Object.keys(TrackUIState.solo).length > 0;
+        var now = HMAPI.getAudioCtx().currentTime;
+    
+        for(var id in HMAPI.Tracks){
+            if(!HMAPI.Tracks.hasOwnProperty(id)) continue;
+    
+            var trackId = parseInt(id);
+            var t = HMAPI.Tracks[trackId];
+
+            if(!t || !t.gainNode || !t.gainNode.gain){
+                console.log("⏸ APPLY skipped (no gain yet) track", trackId);
+                continue;
+            }
+    
+            var audible = true;
+    
+            if(TrackUIState.mute[trackId]){
+                audible = false;
+            }else if(hasSolo && !TrackUIState.solo[trackId]){
+                audible = false;
+            }
+    
+            var target = audible ? 1 : 0;
+    
+            t.gainNode.gain.setTargetAtTime(target, now, 0.01);
+    
+            console.log(
+                "🎚 APPLY track", trackId,
+                "gain =", target,
+                "solo =", !!TrackUIState.solo[trackId],
+                "mute =", !!TrackUIState.mute[trackId]
+            );
+        }
+    }
+    
+
+    function updateTrackButtonsUI(){
+    
+        var tracks = document.getElementsByClassName("track-info");
+        var total = tracks.length;
+    
+        var soloIndexes = Object.keys(TrackUIState.solo);
+        var muteIndexes = Object.keys(TrackUIState.mute);
+    
+        // 🔁 Global Reset هوشمند
+        if(soloIndexes.length === total && muteIndexes.length === 0){
+            TrackUIState.solo = {};
+            TrackUIState.mute = {};
+            soloIndexes = [];
+            muteIndexes = [];
+        }
+
+        var hasAnyRule = soloIndexes.length > 0 || muteIndexes.length > 0;
+    
+        for(var i = 0; i < total; i++){
+    
+            var trackId = i + 1;
+            var soloBtn = tracks[i].getElementsByClassName("solo")[0];
+            var muteBtn = tracks[i].getElementsByClassName("mute")[0];
+    
+            // اول همه پاک
+            soloBtn.classList.remove("solo-on");
+            muteBtn.classList.remove("mute-on");
+    
+            if(!hasAnyRule) continue;
+    
+            // 1️⃣ Mute صریح (اولویت بالاتر)
+            if(TrackUIState.mute[trackId]){
+                muteBtn.classList.add("mute-on");
+                continue;
+            }
+    
+            // 2️⃣ Solo صریح
+            if(TrackUIState.solo[trackId]){
+                soloBtn.classList.add("solo-on");
+                continue;
+            }
+    
+            // 3️⃣ اتوماتیک‌ها
+            if(soloIndexes.length > 0){
+                muteBtn.classList.add("mute-on");
+            }
+            else if(muteIndexes.length > 0){
+                soloBtn.classList.add("solo-on");
+            }
+        }
+    
+        applyTrackStateToHMAPI();
+    }
+    
+    // =============================
+    // Highlight Active Track
+    // =============================
+    function updateActiveTrackUI(activeTrackId){
+        var tracks = document.getElementsByClassName("track-info");
+        for(var i=0; i<tracks.length; i++){
+            var info = tracks[i];
+            var name = info.getElementsByClassName("track-name")[0];
+            var trackId = i + 1;
+    
+            if(trackId === activeTrackId){
+                // -------------------------
+                // ترک فعال → فونت بولد و قرمز
+                // -------------------------
+                name.style.color = "red";
+                name.style.fontWeight = "bold";
+            } else {
+                // -------------------------
+                // ترک غیر فعال → برگشت به حالت عادی
+                // -------------------------
+                name.style.color = "";
+                name.style.fontWeight = "";
+            }
+        }
+    }
+    
+    // =============================
+    // Update Track Instrument Name
+    // =============================
+    function updateTrackInstrumentUI(newInstrument){
+        var tracks = document.getElementsByClassName("track-info");
+        var trackId = HMAPI.activeTrackId;
+        if(trackId < 1 || trackId > tracks.length) return;
+    
+        var info = tracks[trackId - 1];
+        var instDiv = info.getElementsByClassName("track-inst")[0];
+        if(!instDiv) return;
+
+        // گرفتن نام ساز جدید
+        var Ginst = getInstrumentByProgram(newInstrument);
+        instDiv.innerHTML = Ginst.name || "Unknown Instrument";
+    
+    }
+
+    function onSoloClick(trackId){
+     
+        if(TrackUIState.mute[trackId]){
+            delete TrackUIState.mute[trackId];
+            TrackUIState.solo[trackId] = true;
+        }
+        else if(TrackUIState.solo[trackId]){
+            delete TrackUIState.solo[trackId];
+        }
+        else{
+            TrackUIState.solo[trackId] = true;
+        }
+
+        updateTrackButtonsUI();
+    }
+     
+    function onMuteClick(trackId){
+    
+        if(TrackUIState.mute[trackId]){
+            delete TrackUIState.mute[trackId];
+        }
+        else{
+            TrackUIState.mute[trackId] = true;
+        }
+
+        updateTrackButtonsUI();
+    }
+    
+    function TrackBarBTN(){
+    
+        var tr = document.getElementsByClassName("track-info");
+    
+        for(var i = 0; i < tr.length; i++){
+    
+            var info = tr[i];
+            var solo = tr[i].getElementsByClassName("solo")[0];
+            var mute = tr[i].getElementsByClassName("mute")[0];
+            var trackId = i + 1;
+    
+            info.onclick = (function(id){
+                return function(){
+                    HMAPI.setActiveTrack(id);
+                };
+            })(trackId);
+            
+            solo.onclick = (function(id){
+                return function(){
+                    onSoloClick(id);
+                };
+            })(trackId);
+    
+            mute.onclick = (function(id){
+                return function(){
+                    onMuteClick(id);
+                };
+            })(trackId);
+        }
+    }
+    
+    var BASE_OCTAVE = 4;
+    var BASE_C_KEY  = 60;
+
+    var NOTE_ORDER = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+    
+    function updatePianoOctave(octave){
+        var delta = octave - BASE_OCTAVE;
+        var keys = document.querySelectorAll('#CPiano .keys');
+    
+        for(var i = 0; i < keys.length; i++){
+            var el = keys[i];
+    
+            var oldKey  = parseInt(el.getAttribute('data-key'), 10);
+            var newKey  = oldKey + (delta * 12);
+    
+            var noteIndex = (newKey - BASE_C_KEY) % 12;
+            if(noteIndex < 0) noteIndex += 12;
+    
+            var noteName = NOTE_ORDER[noteIndex] + octave;
+    
+            el.setAttribute('data-key', newKey);
+            el.setAttribute('data-note', noteName);
+    
+        }
+    }
+    
+    var OctSlider = document.getElementById('OctSlider');
+    var OctNum  = document.getElementById('OctNum');
+    
+    OctSlider.addEventListener('input', function(){
+        var octave = parseInt(this.value, 10);
+        OctNum.textContent = "OCT "+octave;
+        updatePianoOctave(octave);
+    });
+    
+    
+    
+</script>
+
+
+</body>
+</html>
