@@ -1,7 +1,9 @@
 <?php
 //   exit();
     include_once 'head_inc.php';//session_destroy();
-    include_once 'db.php';
+	require_once __DIR__ . '/db.php';
+	require_once __DIR__ . '/auth.php';
+	require_once __DIR__ . '/int/s_api.php';
     $IDHM = 11210700;
     $Page = '';$QJS = '';$Q1 = '';
     // request
