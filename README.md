@@ -105,6 +105,15 @@ scorika/
 
 This tree highlights the relevant files currently visible in the repository. Some server-side components or other parts of the product may be maintained separately.
 
+## Third-Party Libraries
+
+- **[VexFlow](https://github.com/vexflow/vexflow)** — Used to render musical notation in the Web App. The repository currently includes the VexFlow **5.11.0** distribution in `webapp/js/vexflow.js`.
+  - Copyright and license notices belong to the VexFlow contributors.
+  - VexFlow is distributed under the [MIT License](https://github.com/vexflow/vexflow/blob/main/LICENSE).
+  - Scorika links to the official VexFlow repository rather than a direct file or third-party download mirror.
+
+When redistributing or updating the bundled library, retain the upstream license and copyright notices.
+
 ## Documentation
 
 - [Web App Policy](docs/WEB_APP_POLICY.md) — Current behavioral notes, policies, and considerations for the Web App. This document is being refined.
