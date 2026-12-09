@@ -50,7 +50,7 @@ import ir.hamrahang.app.ui.home.DetailPlaybackQueueStore
 import ir.hamrahang.app.ui.artist.ArtistFragment
 import ir.hamrahang.app.ui.artist.ArtistSongsFragment
 import ir.hamrahang.app.ui.collection.CollectionDetailFragment
-import ir.hamrahang.app.ui.live.LiveFragment
+import ir.hamrahang.app.ui.instruments.InstrumentsFragment
 import ir.hamrahang.tv.data.live.LiveItem
 import ir.hamrahang.app.ui.live.LiveDetailFragment
 import ir.hamrahang.app.ui.player.ArtworkAtmosphere
@@ -303,7 +303,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun createTab(itemId: Int): Fragment = when (itemId) {
         R.id.nav_device -> DeviceLibraryFragment()
-        R.id.nav_live -> LiveFragment()
+        R.id.nav_live -> InstrumentsFragment()
         R.id.nav_search -> PlaceholderFragments.SearchFragment()
         R.id.nav_library -> LibraryFragment()
         R.id.nav_settings -> SettingsFragment()
