@@ -35,7 +35,7 @@ class InstrumentsFragment : Fragment() {
               #CPiano g.keys { cursor:pointer; touch-action:none; }
               #CPiano g.keys[data-pressed="true"] .petal { opacity:.72 !important; filter:drop-shadow(0 0 18px rgba(255,255,255,.9)) !important; }
               #CPiano g.keys[data-pressed="true"] .note circle { stroke:#fff; stroke-width:12; filter:drop-shadow(0 0 12px rgba(255,255,255,.9)); }
-            </style></head><body><main id="stage">\${svg}</main>
+            </style></head><body><main id="stage">${svg}</main>
             <script>(function(){var keys=document.querySelectorAll("#CPiano g.keys[data-note]");for(var i=0;i<keys.length;i++){(function(key){function release(){key.removeAttribute("data-pressed");}key.addEventListener("pointerdown",function(event){event.preventDefault();key.setAttribute("data-pressed","true");if(key.setPointerCapture){try{key.setPointerCapture(event.pointerId);}catch(ignore){}}});key.addEventListener("pointerup",release);key.addEventListener("pointercancel",release);key.addEventListener("lostpointercapture",release);})(keys[i]);}})();</script>
             </body></html>
         """.trimIndent()
