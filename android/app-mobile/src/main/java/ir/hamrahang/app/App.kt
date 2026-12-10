@@ -2,6 +2,7 @@ package ir.hamrahang.app
 
 import android.app.Application
 import android.widget.Toast
+import ir.hamrahang.app.audio.AudioBootstrap
 import ir.hamrahang.tv.data.local.DatabaseProvider
 import ir.hamrahang.tv.network.NetworkMonitor
 import ir.hamrahang.tv.playback.PlaybackManager
@@ -22,6 +23,8 @@ class App : Application() {
         DatabaseProvider.init(applicationContext)
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             runCatching { TaxonomyRepository.refreshIfExpired() }
+            // SoundFont load + native synth init off the main thread
+            runCatching { AudioBootstrap.init(applicationContext) }
         }
         NetworkMonitor.init(this)
         SettingsManager.init(this)

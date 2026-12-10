@@ -34,6 +34,7 @@ leanback = "1.0.0"
 tvprovider = "1.1.0"
 sdp = "1.1.1"
 ssp = "1.1.1"
+fluidsynthKmp = "1.1.1"
 
 
 [libraries]
@@ -74,6 +75,7 @@ leanback = { module = "androidx.leanback:leanback", version.ref = "leanback" }
 androidx-tvprovider = { module = "androidx.tvprovider:tvprovider", version.ref = "tvprovider" }
 sdp = { module = "com.intuit.sdp:sdp-android", version.ref = "sdp" }
 ssp = { module = "com.intuit.ssp:ssp-android", version.ref = "ssp" }
+fluidsynth-kmp = { module = "dev.kotlinds:fluidsynth-kmp", version.ref = "fluidsynthKmp" }
 
 [plugins]
 android-library = { id = "com.android.library", version.ref = "agp" }

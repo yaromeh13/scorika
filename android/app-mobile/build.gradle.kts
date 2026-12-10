@@ -9,7 +9,7 @@ android {
 
     defaultConfig {
         applicationId = "ir.hamrahang.app"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
@@ -40,6 +40,13 @@ android {
     buildFeatures {
         viewBinding = true
     }
+
+    packaging {
+        jniLibs {
+            // FluidSynth ships multiple .so; keep the first if duplicates appear.
+            pickFirsts += listOf("**/libc++_shared.so", "**/liboboe.so")
+        }
+    }
 }
 
 dependencies {
@@ -64,4 +71,7 @@ dependencies {
     // Google Cast sender (phone acts as remote; receiver streams the URL itself).
     implementation(libs.androidx.mediarouter)
     implementation(libs.play.services.cast.framework)
+
+    // Real SF2 synthesis for instruments (CPiano, future multi-channel scores)
+    implementation(libs.fluidsynth.kmp)
 }
