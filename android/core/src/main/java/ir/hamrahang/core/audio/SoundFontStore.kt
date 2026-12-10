@@ -4,17 +4,17 @@ import android.content.Context
 import java.io.File
 
 /**
- * SoundFonts live on disk / assets — not in the database.
+ * SoundFonts live on disk / assets, not in the database.
  *
- * Bundled defaults:  assets/soundfont/*.sf2
- * User downloads:    filesDir/soundfonts/*.sf2
+ * Bundled defaults: assets/soundfont/*.sf2
+ * User downloads: filesDir/soundfonts/*.sf2
  *
  * Display name = the file name as stored (e.g. "YAMAHA DX7Piano.sf2").
  */
 data class SoundFontEntry(
     /** Name shown in UI (exact file name). */
     val displayName: String,
-    /** Absolute path usable by FluidSynth after [SoundFontStore.resolveToFilePath]. */
+    /** Absolute path usable by FluidSynth after [SoundFontStore.resolveAssetToCache]. */
     val absolutePath: String,
     val isBundled: Boolean,
 )
