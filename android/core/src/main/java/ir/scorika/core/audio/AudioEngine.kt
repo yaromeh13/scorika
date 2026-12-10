@@ -1,0 +1,50 @@
+package ir.scorika.core.audio
+
+/**
+ * Platform-agnostic synthesizer API for instruments and score playback.
+ *
+ * Android implementation will typically wrap FluidSynth + Oboe.
+ * Other targets (desktop, etc.) can provide their own engine behind the same interface.
+ *
+ * Channels are MIDI channels 0..15. Multiple layers / parts map to different channels
+ * with independent programs (instruments inside a SoundFont).
+ */
+interface AudioEngine {
+
+    /** Load a SoundFont (.sf2). May be called more than once; last successful load wins. */
+    fun loadSoundFont(path: String): Boolean
+
+    /** Select GM/program instrument on [channel] (0..15). */
+    fun setProgram(channel: Int, program: Int)
+
+    /** Start a note. [midiNote] is 0..127, [velocity] is 0f..1f. */
+    fun noteOn(channel: Int, midiNote: Int, velocity: Float = 1f)
+
+    /** Stop a note on [channel]. */
+    fun noteOff(channel: Int, midiNote: Int)
+
+    /** Stop every sounding note on all channels. */
+    fun allNotesOff()
+
+    /** Release native resources. */
+    fun release()
+}
+
+/**
+ * Process-wide holder so UI widgets (CPiano, future instruments) share one engine.
+ * The app installs a real implementation at startup; until then [NoOpAudioEngine] is used.
+ */
+object AudioEngineHolder {
+    @Volatile
+    var engine: AudioEngine = NoOpAudioEngine
+}
+
+/** Safe default before FluidSynth (or another backend) is wired. */
+object NoOpAudioEngine : AudioEngine {
+    override fun loadSoundFont(path: String): Boolean = false
+    override fun setProgram(channel: Int, program: Int) {}
+    override fun noteOn(channel: Int, midiNote: Int, velocity: Float) {}
+    override fun noteOff(channel: Int, midiNote: Int) {}
+    override fun allNotesOff() {}
+    override fun release() {}
+}
