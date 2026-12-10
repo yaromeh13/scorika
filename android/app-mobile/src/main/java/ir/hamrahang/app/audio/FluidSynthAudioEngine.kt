@@ -1,12 +1,13 @@
 package ir.hamrahang.app.audio
 
 import android.util.Log
-import dev.kotlinds.fluidsynth.FluidSynthPlayer
 import dev.kotlinds.fluidsynthkmp.FluidSynthPlayer
 import ir.hamrahang.core.audio.AudioEngine
 
 /**
  * Android AudioEngine backed by fluidsynth-kmp (real SF2 playback).
+ *
+ * Package is [dev.kotlinds.fluidsynthkmp], not fluidsynth.
  */
 class FluidSynthAudioEngine : AudioEngine {
 
@@ -42,7 +43,10 @@ class FluidSynthAudioEngine : AudioEngine {
 
     override fun setProgram(channel: Int, program: Int) {
         runCatching {
-            player.programChange(channel = channel.coerceIn(0, 15), program = program.coerceIn(0, 127))
+            player.programChange(
+                channel = channel.coerceIn(0, 15),
+                program = program.coerceIn(0, 127),
+            )
         }.onFailure {
             Log.w(TAG, "setProgram failed: ${it.message}")
         }
@@ -73,17 +77,10 @@ class FluidSynthAudioEngine : AudioEngine {
     }
 
     override fun allNotesOff() {
-        runCatching {
-            for (ch in 0..15) {
-                // CC 123 All Notes Off
-                player.controlChange(channel = ch, controller = 123, value = 0)
-            }
-        }.onFailure {
-            // Fallback: silence by releasing common range
-            for (ch in 0..15) {
-                for (n in 0..127) {
-                    runCatching { player.noteOff(ch, n) }
-                }
+        // fluidsynth-kmp has no controlChange API; release active range on all channels.
+        for (ch in 0..15) {
+            for (n in 21..108) {
+                runCatching { player.noteOff(ch, n) }
             }
         }
     }
