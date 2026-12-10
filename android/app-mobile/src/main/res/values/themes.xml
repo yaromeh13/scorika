@@ -1,46 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.HamrahangMobile.Base" parent="Theme.Material3.Dark.NoActionBar">
+    <style name="Theme.ScorikaMobile.Base" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">#FFFFFF</item>
         <item name="colorOnSurface">#FFFFFF</item>
         <item name="colorOnSurfaceVariant">#FFFFFF</item>
         <item name="android:colorBackground">#1E1E1E</item>
         <item name="android:indeterminateTint">#FFFFFF</item>
-        <item name="bottomNavigationStyle">@style/Widget.Hamrahang.BottomNav</item>
-        <item name="mediaRouteTheme">@style/Theme.Hamrahang.MediaRouter</item>
+        <item name="bottomNavigationStyle">@style/Widget.Scorika.BottomNav</item>
+        <item name="mediaRouteTheme">@style/Theme.Scorika.MediaRouter</item>
     </style>
 
     <!-- Cast dialogs reuse the app's custom AlertDialog colors and typography. -->
-    <style name="Theme.Hamrahang.MediaRouter" parent="Theme.MediaRouter">
+    <style name="Theme.Scorika.MediaRouter" parent="Theme.MediaRouter">
         <item name="isLightTheme">false</item>
         <item name="colorPrimary">#202027</item>
         <item name="colorAccent">#BB231A</item>
         <item name="android:colorAccent">#BB231A</item>
         <item name="android:colorBackground">#202027</item>
-        <item name="mediaRouteHeaderTextAppearance">@style/TextAppearance.Hamrahang.MediaRouter.Header</item>
-        <item name="mediaRouteBodyTextAppearance">@style/TextAppearance.Hamrahang.MediaRouter.Body</item>
+        <item name="mediaRouteHeaderTextAppearance">@style/TextAppearance.Scorika.MediaRouter.Header</item>
+        <item name="mediaRouteBodyTextAppearance">@style/TextAppearance.Scorika.MediaRouter.Body</item>
     </style>
 
-    <style name="TextAppearance.Hamrahang.MediaRouter.Header" parent="TextAppearance.MediaRouter.Dynamic.Header">
+    <style name="TextAppearance.Scorika.MediaRouter.Header" parent="TextAppearance.MediaRouter.Dynamic.Header">
         <item name="android:textColor">#FFFFFF</item>
     </style>
 
-    <style name="TextAppearance.Hamrahang.MediaRouter.Body" parent="TextAppearance.MediaRouter.Dynamic.Body">
+    <style name="TextAppearance.Scorika.MediaRouter.Body" parent="TextAppearance.MediaRouter.Dynamic.Body">
         <item name="android:textColor">#D0D0D6</item>
     </style>
 
     <!-- Default (non-Persian) keeps the system font. -->
-    <style name="Theme.HamrahangMobile" parent="Theme.HamrahangMobile.Base" />
+    <style name="Theme.ScorikaMobile" parent="Theme.ScorikaMobile.Base" />
 
-    <style name="Widget.Hamrahang.BottomNav" parent="Widget.Material3.BottomNavigationView">
+    <style name="Widget.Scorika.BottomNav" parent="Widget.Material3.BottomNavigationView">
         <item name="android:background">@android:color/transparent</item>
         <item name="backgroundTint">?attr/colorSurface</item>
         <item name="elevation">0dp</item>
-        <item name="itemActiveIndicatorStyle">@style/Widget.Hamrahang.BottomNavIndicator</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.Scorika.BottomNavIndicator</item>
         <item name="itemRippleColor">@android:color/transparent</item>
     </style>
 
-    <style name="Widget.Hamrahang.BottomNavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+    <style name="Widget.Scorika.BottomNavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
         <item name="android:color">@android:color/transparent</item>
     </style>
 
