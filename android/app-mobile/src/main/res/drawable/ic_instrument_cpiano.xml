@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Soft plate -->
+    <path
+        android:fillColor="#1E1E1E"
+        android:pathData="M54,8c25.4,0 46,20.6 46,46s-20.6,46 -46,46 -46,-20.6 -46,-46 20.6,-46 46,-46z" />
+
+    <!-- 12 simplified petals (rotated wedges as arcs approx via paths) -->
+    <path android:fillColor="#FFFFFF" android:pathData="M54,54 L54,18 A36,36 0 0,1 72,22.8 Z" />
+    <path android:fillColor="#333333" android:pathData="M54,54 L72,22.8 A36,36 0 0,1 85.2,36 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M54,54 L85.2,36 A36,36 0 0,1 90,54 Z" />
+    <path android:fillColor="#333333" android:pathData="M54,54 L90,54 A36,36 0 0,1 85.2,72 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M54,54 L85.2,72 A36,36 0 0,1 72,85.2 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M54,54 L72,85.2 A36,36 0 0,1 54,90 Z" />
+    <path android:fillColor="#333333" android:pathData="M54,54 L54,90 A36,36 0 0,1 36,85.2 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M54,54 L36,85.2 A36,36 0 0,1 22.8,72 Z" />
+    <path android:fillColor="#333333" android:pathData="M54,54 L22.8,72 A36,36 0 0,1 18,54 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M54,54 L18,54 A36,36 0 0,1 22.8,36 Z" />
+    <path android:fillColor="#333333" android:pathData="M54,54 L22.8,36 A36,36 0 0,1 36,22.8 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M54,54 L36,22.8 A36,36 0 0,1 54,18 Z" />
+
+    <!-- Center hub -->
+    <path
+        android:fillColor="#2196F3"
+        android:pathData="M54,46c4.4,0 8,3.6 8,8s-3.6,8 -8,8 -8,-3.6 -8,-8 3.6,-8 8,-8z" />
+</vector>
