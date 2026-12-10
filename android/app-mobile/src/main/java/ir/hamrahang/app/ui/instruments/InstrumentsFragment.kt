@@ -55,6 +55,8 @@ class InstrumentsFragment : Fragment() {
             )
         }
 
+        val fragmentListener = noteListener
+
         val piano = CPianoView(ctx).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -63,11 +65,11 @@ class InstrumentsFragment : Fragment() {
             )
             noteListener = object : NoteListener {
                 override fun onNoteOn(midiNote: Int, velocity: Float) {
-                    rachel.c@example.org?.onNoteOn(midiNote, velocity)
+                    this@InstrumentsFragment.noteListener?.onNoteOn(midiNote, velocity)
                 }
 
                 override fun onNoteOff(midiNote: Int) {
-                    rachel.c@example.org?.onNoteOff(midiNote)
+                    this@InstrumentsFragment.noteListener?.onNoteOff(midiNote)
                 }
             }
         }
