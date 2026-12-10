@@ -7,7 +7,6 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
-import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
 import androidx.core.graphics.PathParser
@@ -30,7 +29,7 @@ class InstrumentsFragment : Fragment() {
     override fun onCreateView(
         inflater: android.view.LayoutInflater,
         container: android.view.ViewGroup?,
-        savedInstanceState: Bundle?
+        savedInstanceState: android.os.Bundle?
     ): View {
         val view = CPianoView(requireContext())
         view.noteListener = object : NoteListener {
@@ -49,11 +48,10 @@ class InstrumentsFragment : Fragment() {
 /**
  * Native Canvas circular piano (CPiano).
  *
- * - Draws 12 rotated copies of the real SVG petal path
- * - Full multi-touch (chords)
- * - Each pointerId tracks its own note
- * - noteOn on press, noteOff on release / leave / cancel
- * - SVG is design source only; nothing is re-parsed every frame
+ * Pressed state matches the web version:
+ * - whole petal fill becomes the note circle color
+ * - petal outline uses the same color
+ * - no white ring around the note-name circles
  */
 class CPianoView(context: Context) : View(context) {
 
@@ -79,16 +77,27 @@ class CPianoView(context: Context) : View(context) {
             "F#/Gb", "G", "G#/Ab", "A", "A#/Bb", "B"
         )
 
+        // Default (unpressed) petal colors: white / dark like the SVG
         private val PETAL_COLORS = intArrayOf(
             Color.WHITE, 0xFF333333.toInt(), Color.WHITE, 0xFF333333.toInt(),
             Color.WHITE, Color.WHITE, 0xFF333333.toInt(), Color.WHITE,
             0xFF333333.toInt(), Color.WHITE, 0xFF333333.toInt(), Color.WHITE
         )
 
+        // Note circle colors — also used for pressed petal fill + stroke
         private val NOTE_CIRCLE_COLORS = intArrayOf(
-            0xFFCC0000.toInt(), 0xFFCC5500.toInt(), 0xFFFF8800.toInt(), 0xFFCCAA00.toInt(),
-            0xFFFFCC00.toInt(), 0xFF66CC00.toInt(), 0xFF009966.toInt(), 0xFF00AAAA.toInt(),
-            0xFF0066CC.toInt(), 0xFF3333CC.toInt(), 0xFF9933CC.toInt(), 0xFFCC33AA.toInt()
+            0xFFCC0000.toInt(), // C
+            0xFFCC5500.toInt(), // C#/Db
+            0xFFFF8800.toInt(), // D
+            0xFFCCAA00.toInt(), // D#/Eb
+            0xFFFFCC00.toInt(), // E
+            0xFF66CC00.toInt(), // F
+            0xFF009966.toInt(), // F#/Gb
+            0xFF00AAAA.toInt(), // G
+            0xFF0066CC.toInt(), // G#/Ab
+            0xFF3333CC.toInt(), // A
+            0xFF9933CC.toInt(), // A#/Bb
+            0xFFCC33AA.toInt()  // B
         )
     }
 
@@ -110,33 +119,18 @@ class CPianoView(context: Context) : View(context) {
         style = Paint.Style.FILL
     }
 
+    private val petalStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 5f
+    }
+
     private val petalShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
         color = 0x33000000
     }
 
-    private val highlightFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        alpha = 90
-        style = Paint.Style.FILL
-    }
-
-    private val highlightStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        alpha = 230
-        strokeWidth = 6f
-        style = Paint.Style.STROKE
-    }
-
     private val noteCirclePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
-    }
-
-    private val noteRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        alpha = 230
-        strokeWidth = 7f
-        style = Paint.Style.STROKE
     }
 
     private val noteTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -185,9 +179,11 @@ class CPianoView(context: Context) : View(context) {
         canvas.translate(-VIEW_BOX_MIN, -VIEW_BOX_MIN)
         canvas.translate(CENTER, CENTER)
 
+        // Petals
         for (i in 0 until NOTE_COUNT) {
             val angle = i * NOTE_STEP_DEGREES
             val pressed = notePressCount[i] > 0
+            val noteColor = NOTE_CIRCLE_COLORS[i]
 
             matrix.reset()
             matrix.postTranslate(PETAL_TRANSLATE_X, PETAL_TRANSLATE_Y)
@@ -196,33 +192,37 @@ class CPianoView(context: Context) : View(context) {
             drawPath.reset()
             basePetalPath.transform(matrix, drawPath)
 
+            // Soft shadow
             canvas.save()
             canvas.translate(3f, 5f)
             canvas.drawPath(drawPath, petalShadowPaint)
             canvas.restore()
 
-            petalPaint.color = PETAL_COLORS[i]
-            canvas.drawPath(drawPath, petalPaint)
-
             if (pressed) {
-                canvas.drawPath(drawPath, highlightFill)
-                canvas.drawPath(drawPath, highlightStroke)
+                // Whole petal becomes the note color (like web)
+                petalPaint.color = noteColor
+                petalPaint.alpha = 255
+                canvas.drawPath(drawPath, petalPaint)
+
+                petalStrokePaint.color = noteColor
+                petalStrokePaint.alpha = 255
+                canvas.drawPath(drawPath, petalStrokePaint)
+            } else {
+                petalPaint.color = PETAL_COLORS[i]
+                petalPaint.alpha = 255
+                canvas.drawPath(drawPath, petalPaint)
             }
         }
 
+        // Note circles + labels (no white border ring)
         for (i in 0 until NOTE_COUNT) {
             val angleRad = Math.toRadians((i * NOTE_STEP_DEGREES).toDouble())
             val cx = (Math.sin(angleRad) * NOTE_DISTANCE).toFloat()
             val cy = (-Math.cos(angleRad) * NOTE_DISTANCE).toFloat()
-            val pressed = notePressCount[i] > 0
 
             noteCirclePaint.color = NOTE_CIRCLE_COLORS[i]
-            noteCirclePaint.alpha = if (pressed) 255 else 230
+            noteCirclePaint.alpha = 255
             canvas.drawCircle(cx, cy, NOTE_RADIUS, noteCirclePaint)
-
-            if (pressed) {
-                canvas.drawCircle(cx, cy, NOTE_RADIUS, noteRingPaint)
-            }
 
             val label = NOTE_LABELS[i]
             val textY = cy - (noteTextPaint.descent() + noteTextPaint.ascent()) / 2f
