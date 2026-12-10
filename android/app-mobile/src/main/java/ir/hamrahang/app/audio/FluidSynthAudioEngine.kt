@@ -2,6 +2,7 @@ package ir.hamrahang.app.audio
 
 import android.util.Log
 import dev.kotlinds.fluidsynth.FluidSynthPlayer
+import dev.kotlinds.fluidsynthkmp.FluidSynthPlayer
 import ir.hamrahang.core.audio.AudioEngine
 
 /**
