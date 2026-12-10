@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "ir.hamrahang.core"
+    namespace = "ir.scorika.core"
     compileSdk = 34
 
     defaultConfig {

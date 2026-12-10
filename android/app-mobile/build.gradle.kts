@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "ir.hamrahang.app"
+    namespace = "ir.scorika.app"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "ir.hamrahang.app"
+        applicationId = "ir.scorika.app"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
