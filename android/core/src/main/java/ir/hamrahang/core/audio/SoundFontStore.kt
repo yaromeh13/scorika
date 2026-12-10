@@ -6,8 +6,8 @@ import java.io.File
 /**
  * SoundFonts live on disk / assets, not in the database.
  *
- * Bundled defaults: assets/soundfont/*.sf2
- * User downloads: filesDir/soundfonts/*.sf2
+ * Bundled defaults: assets/soundfont/ (all .sf2 files)
+ * User downloads: filesDir/soundfonts/ (all .sf2 files)
  *
  * Display name = the file name as stored (e.g. "YAMAHA DX7Piano.sf2").
  */
