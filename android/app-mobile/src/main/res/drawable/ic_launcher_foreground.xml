@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!--
+      CPiano petals scaled into adaptive-icon viewport (108).
+      Source design was centered in 1200×1200; scale = 108/1200 = 0.09.
+    -->
+    <group
+        android:translateX="54"
+        android:translateY="54"
+        android:scaleX="0.09"
+        android:scaleY="0.09">
+
+        <group android:rotation="0" android:translateX="2" android:translateY="-120">
+            <path android:fillColor="#CC0000" android:pathData="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" />
+        </group>
+        <group android:rotation="30" android:translateX="2" android:translateY="-120">
+            <path android:fillColor="#CC5500" android:pathData="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" />
+        </group>
+        <group android:rotation="60" android:translateX="2" android:translateY="-120">
+            <path android:fillColor="#FF8800" android:pathData="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" />
+        </group>
+        <group android:rotation="90" android:translateX="2" android:translateY="-120">
+            <path android:fillColor="#CCAA00" android:pathData="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" />
+        </group>
+        <group android:rotation="120" android:translateX="2" android:translateY="-120">
+            <path android:fillColor="#FFCC00" android:pathData="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" />
+        </group>
+        <group android:rotation="150" android:translateX="2" android:translateY="-120">
+            <path android:fillColor="#66CC00" android:pathData="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" />
+        </group>
+        <group android:rotation="180" android:translateX="2" android:translateY="-120">
+            <path android:fillColor="#009966" android:pathData="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" />
+        </group>
+        <group android:rotation="210" android:translateX="2" android:translateY="-120">
+            <path android:fillColor="#00AAAA" android:pathData="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" />
+        </group>
+        <group android:rotation="240" android:translateX="2" android:translateY="-120">
+            <path android:fillColor="#0066CC" android:pathData="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" />
+        </group>
+        <group android:rotation="270" android:translateX="2" android:translateY="-120">
+            <path android:fillColor="#3333CC" android:pathData="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" />
+        </group>
+        <group android:rotation="300" android:translateX="2" android:translateY="-120">
+            <path android:fillColor="#9933CC" android:pathData="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" />
+        </group>
+        <group android:rotation="330" android:translateX="2" android:translateY="-120">
+            <path android:fillColor="#CC33AA" android:pathData="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" />
+        </group>
+    </group>
+</vector>
