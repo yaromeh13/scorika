@@ -1,14 +1,20 @@
 package ir.hamrahang.app.ui.instruments
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.widget.LinearLayout
+import android.widget.SeekBar
+import android.widget.TextView
 import androidx.core.graphics.PathParser
 import androidx.fragment.app.Fragment
 
@@ -21,27 +27,115 @@ interface NoteListener {
     fun onNoteOff(midiNote: Int)
 }
 
-/** Hosts the native CPiano view. */
+/** Hosts the native CPiano view + octave slider (1..8, default 4). */
 class InstrumentsFragment : Fragment() {
 
     var noteListener: NoteListener? = null
+
+    private var pianoView: CPianoView? = null
+
+    /** Current octave (1..8). Default 4. */
+    val currentOctave: Int
+        get() = pianoView?.octave ?: 4
 
     override fun onCreateView(
         inflater: android.view.LayoutInflater,
         container: android.view.ViewGroup?,
         savedInstanceState: android.os.Bundle?
     ): View {
-        val view = CPianoView(requireContext())
-        view.noteListener = object : NoteListener {
-            override fun onNoteOn(midiNote: Int, velocity: Float) {
-                noteListener?.onNoteOn(midiNote, velocity)
-            }
+        val ctx = requireContext()
+        val density = resources.displayMetrics.density
 
-            override fun onNoteOff(midiNote: Int) {
-                noteListener?.onNoteOff(midiNote)
+        val root = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.TRANSPARENT)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+
+        val piano = CPianoView(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+            noteListener = object : NoteListener {
+                override fun onNoteOn(midiNote: Int, velocity: Float) {
+                    rachel.c@example.org?.onNoteOn(midiNote, velocity)
+                }
+
+                override fun onNoteOff(midiNote: Int) {
+                    rachel.c@example.org?.onNoteOff(midiNote)
+                }
             }
         }
-        return view
+        pianoView = piano
+        root.addView(piano)
+
+        // Octave row: label + slider + value
+        val sliderRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            val padH = (16 * density).toInt()
+            val padV = (8 * density).toInt()
+            setPadding(padH, padV, padH, padV)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        val labelStart = TextView(ctx).apply {
+            text = "1"
+            setTextColor(0xFF888888.toInt())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        val blue = 0xFF2196F3.toInt()
+        val seekBar = SeekBar(ctx).apply {
+            max = 7 // 0..7 maps to octave 1..8
+            progress = 3 // default octave 4
+            thumbTintList = ColorStateList.valueOf(blue)
+            progressTintList = ColorStateList.valueOf(blue)
+            progressBackgroundTintList = ColorStateList.valueOf(0xFFBBDEFB.toInt())
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = (8 * density).toInt()
+                marginEnd = (8 * density).toInt()
+            }
+        }
+
+        val labelEnd = TextView(ctx).apply {
+            text = "8"
+            setTextColor(0xFF888888.toInt())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val octave = progress + 1 // 1..8
+                piano.octave = octave
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+
+        sliderRow.addView(labelStart)
+        sliderRow.addView(seekBar)
+        sliderRow.addView(labelEnd)
+        root.addView(sliderRow)
+
+        return root
     }
 }
 
@@ -52,6 +146,8 @@ class InstrumentsFragment : Fragment() {
  * - whole petal fill becomes the note circle color
  * - petal outline uses the same color
  * - no white ring around the note-name circles
+ *
+ * [octave] (1..8, default 4) drives the center "OCT n" label and MIDI base.
  */
 class CPianoView(context: Context) : View(context) {
 
@@ -65,7 +161,6 @@ class CPianoView(context: Context) : View(context) {
         private const val NOTE_DISTANCE = 420f
         private const val NOTE_COUNT = 12
         private const val NOTE_STEP_DEGREES = 30f
-        private const val BASE_MIDI = 60 // C4
 
         // Exact path `d` from cpiano.svg petal
         private const val PETAL_PATH_DATA =
@@ -77,14 +172,12 @@ class CPianoView(context: Context) : View(context) {
             "F#/Gb", "G", "G#/Ab", "A", "A#/Bb", "B"
         )
 
-        // Default (unpressed) petal colors: white / dark like the SVG
         private val PETAL_COLORS = intArrayOf(
             Color.WHITE, 0xFF333333.toInt(), Color.WHITE, 0xFF333333.toInt(),
             Color.WHITE, Color.WHITE, 0xFF333333.toInt(), Color.WHITE,
             0xFF333333.toInt(), Color.WHITE, 0xFF333333.toInt(), Color.WHITE
         )
 
-        // Note circle colors — also used for pressed petal fill + stroke
         private val NOTE_CIRCLE_COLORS = intArrayOf(
             0xFFCC0000.toInt(), // C
             0xFFCC5500.toInt(), // C#/Db
@@ -99,9 +192,27 @@ class CPianoView(context: Context) : View(context) {
             0xFF9933CC.toInt(), // A#/Bb
             0xFFCC33AA.toInt()  // B
         )
+
+        /** MIDI note number for C of the given octave (scientific pitch). C4 = 60. */
+        fun midiBaseForOctave(octave: Int): Int = 12 * (octave + 1)
     }
 
     var noteListener: NoteListener? = null
+
+    /** Current octave 1..8. Changing it updates the center label and MIDI mapping. */
+    var octave: Int = 4
+        set(value) {
+            val clamped = value.coerceIn(1, 8)
+            if (field != clamped) {
+                // Release any held notes at old MIDI numbers before switching
+                releaseAllNotes()
+                field = clamped
+                invalidate()
+            }
+        }
+
+    private val baseMidi: Int
+        get() = midiBaseForOctave(octave)
 
     /** pointerId → note index (0..11) */
     private val activePointers = mutableMapOf<Int, Int>()
@@ -179,7 +290,6 @@ class CPianoView(context: Context) : View(context) {
         canvas.translate(-VIEW_BOX_MIN, -VIEW_BOX_MIN)
         canvas.translate(CENTER, CENTER)
 
-        // Petals
         for (i in 0 until NOTE_COUNT) {
             val angle = i * NOTE_STEP_DEGREES
             val pressed = notePressCount[i] > 0
@@ -192,14 +302,12 @@ class CPianoView(context: Context) : View(context) {
             drawPath.reset()
             basePetalPath.transform(matrix, drawPath)
 
-            // Soft shadow
             canvas.save()
             canvas.translate(3f, 5f)
             canvas.drawPath(drawPath, petalShadowPaint)
             canvas.restore()
 
             if (pressed) {
-                // Whole petal becomes the note color (like web)
                 petalPaint.color = noteColor
                 petalPaint.alpha = 255
                 canvas.drawPath(drawPath, petalPaint)
@@ -214,7 +322,6 @@ class CPianoView(context: Context) : View(context) {
             }
         }
 
-        // Note circles + labels (no white border ring)
         for (i in 0 until NOTE_COUNT) {
             val angleRad = Math.toRadians((i * NOTE_STEP_DEGREES).toDouble())
             val cx = (Math.sin(angleRad) * NOTE_DISTANCE).toFloat()
@@ -230,7 +337,7 @@ class CPianoView(context: Context) : View(context) {
         }
 
         canvas.drawCircle(0f, 0f, 4f, centerPaint)
-        canvas.drawText("OCT 4", 0f, -70f, octaveTextPaint)
+        canvas.drawText("OCT $octave", 0f, -70f, octaveTextPaint)
 
         canvas.restore()
     }
@@ -291,8 +398,7 @@ class CPianoView(context: Context) : View(context) {
             }
 
             MotionEvent.ACTION_CANCEL -> {
-                val ids = activePointers.keys.toList()
-                for (id in ids) releaseNote(id)
+                releaseAllNotes()
                 parent?.requestDisallowInterceptTouchEvent(false)
                 return true
             }
@@ -312,7 +418,7 @@ class CPianoView(context: Context) : View(context) {
         activePointers[pointerId]?.let { old ->
             notePressCount[old] = (notePressCount[old] - 1).coerceAtLeast(0)
             if (notePressCount[old] == 0) {
-                noteListener?.onNoteOff(BASE_MIDI + old)
+                noteListener?.onNoteOff(baseMidi + old)
             }
         }
 
@@ -321,7 +427,7 @@ class CPianoView(context: Context) : View(context) {
         notePressCount[note]++
 
         if (wasZero) {
-            noteListener?.onNoteOn(BASE_MIDI + note)
+            noteListener?.onNoteOn(baseMidi + note)
         }
         invalidate()
     }
@@ -330,8 +436,16 @@ class CPianoView(context: Context) : View(context) {
         val note = activePointers.remove(pointerId) ?: return
         notePressCount[note] = (notePressCount[note] - 1).coerceAtLeast(0)
         if (notePressCount[note] == 0) {
-            noteListener?.onNoteOff(BASE_MIDI + note)
+            noteListener?.onNoteOff(baseMidi + note)
         }
+        invalidate()
+    }
+
+    private fun releaseAllNotes() {
+        val ids = activePointers.keys.toList()
+        for (id in ids) releaseNote(id)
+        activePointers.clear()
+        for (i in 0 until NOTE_COUNT) notePressCount[i] = 0
         invalidate()
     }
 
