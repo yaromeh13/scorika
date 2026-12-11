@@ -321,6 +321,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                     dev.kotlinds.fluidsynthkmp.Interpolation.FAST -> "FAST"
                     dev.kotlinds.fluidsynthkmp.Interpolation.NORMAL -> "NORMAL"
                     dev.kotlinds.fluidsynthkmp.Interpolation.HIGH -> "HIGH"
+                    else -> mode.toString()
                 }
             },
             onSelect = { mode, setSelected, setEnabled ->
