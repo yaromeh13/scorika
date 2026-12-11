@@ -111,7 +111,7 @@ class MusicXmlPlayerFragment : Fragment() {
             addView(scoreView, android.view.ViewGroup.LayoutParams(-2, -2))
         }
         val vertical = ScrollView(context).apply {
-            fillViewport = true
+            isFillViewport = true
             addView(horizontal, android.view.ViewGroup.LayoutParams(-2, -2))
         }
         root.addView(vertical, LinearLayout.LayoutParams(-1, 0, 1f))
