@@ -49,4 +49,7 @@
     <string name="soundfont_empty">هیچ فایل SF2 پیدا نشد.</string>
     <string name="soundfont_bundled">همراه این برنامه</string>
     <string name="soundfont_user">ذخیره‌شده روی این دستگاه</string>
+    <string name="instruments_title">سازها</string>
+    <string name="instrument_cpiano_name_en">Circular Piano</string>
+    <string name="instrument_cpiano_name">پیانو دایره‌ای</string>
 </resources>
