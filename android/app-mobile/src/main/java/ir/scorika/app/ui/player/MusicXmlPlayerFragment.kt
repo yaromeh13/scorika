@@ -21,6 +21,7 @@ import ir.scorika.core.audio.AudioEngineHolder
 import ir.scorika.core.audio.NoOpAudioEngine
 import ir.scorika.core.music.parser.MusicXmlImporter
 import ir.scorika.core.music.playback.PlaybackPlanBuilder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -165,13 +166,12 @@ class MusicXmlPlayerFragment : Fragment() {
         val asset = requireArguments().getString(ARG_ASSET).orEmpty()
         val appContext = requireContext().applicationContext
         loadJob = viewLifecycleOwner.lifecycleScope.launch {
-            runCatching {
-                withContext(Dispatchers.IO) {
+            try {
+                val score = withContext(Dispatchers.IO) {
                     appContext.assets.open(asset).use { input ->
                         MusicXmlImporter().import(input, asset.substringAfterLast('/'))
                     }
                 }
-            }.onSuccess { score ->
                 val plan = PlaybackPlanBuilder.build(score)
                 scoreView.score = score
                 progress.visibility = View.GONE
@@ -188,7 +188,7 @@ class MusicXmlPlayerFragment : Fragment() {
                         ScorePlaybackController.DEFAULT_TEMPO_BPM
                     )
                 } else {
-                    statusText.text = getString(R.string.musicxml_loaded)
+                    statusText.setText(R.string.musicxml_loaded)
                 }
                 if (score.repeats.isNotEmpty()) {
                     detailText.append("\n")
@@ -219,10 +219,12 @@ class MusicXmlPlayerFragment : Fragment() {
                         }
                     }
                 }
-            }.onFailure {
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Throwable) {
                 progress.visibility = View.GONE
                 statusText.setText(R.string.musicxml_load_failed)
-                detailText.text = it.message.orEmpty()
+                detailText.text = failure.message.orEmpty()
             }
         }
     }
