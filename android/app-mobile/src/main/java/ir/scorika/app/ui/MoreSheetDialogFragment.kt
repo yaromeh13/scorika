@@ -238,7 +238,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         root.findViewById<ImageView>(R.id.moreSheetArtwork).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetSubtitle).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetTitle).apply {
-            text = getString(R.string.more_title)
+            text = getString(R.string.instrument_synth_settings_title)
+            gravity = android.view.Gravity.CENTER
             (parent as? View)?.let { header ->
                 (header.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
                     it.marginStart = 0

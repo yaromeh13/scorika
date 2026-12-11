@@ -292,6 +292,7 @@
     <string name="instrument_cpiano">CPiano instrument</string>
     <string name="instrument_select">Select instrument</string>
     <string name="more_title">More</string>
+    <string name="instrument_synth_settings_title">Synthesizer Settings</string>
     <string name="more_change_instrument">Change Instrument</string>
     <string name="soundfont_selected">SoundFont loaded: %1$s</string>
     <string name="soundfont_load_failed">Could not load SoundFont: %1$s</string>
