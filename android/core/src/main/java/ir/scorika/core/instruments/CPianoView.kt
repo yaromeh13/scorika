@@ -99,8 +99,13 @@ class CPianoView @JvmOverloads constructor(
         typeface = Typeface.DEFAULT_BOLD
         textSize = 48f
     }
-    private val centerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.DKGRAY
+    // The central tuner indicator is part of CPiano's original circular design.
+    private val tunerGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0x33F51414
+        style = Paint.Style.FILL
+    }
+    private val tunerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFF51414.toInt()
         style = Paint.Style.FILL
     }
     private val octaveTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -171,7 +176,8 @@ class CPianoView @JvmOverloads constructor(
             canvas.drawText(NOTE_LABELS[i], cx, textY, noteTextPaint)
         }
 
-        canvas.drawCircle(0f, 0f, 4f, centerPaint)
+        canvas.drawCircle(0f, 0f, 52f, tunerGlowPaint)
+        canvas.drawCircle(0f, 0f, 32f, tunerPaint)
         canvas.drawText("OCT $octave", 0f, -70f, octaveTextPaint)
         canvas.restore()
     }
