@@ -2464,7 +2464,7 @@ window.HM_RemoveSplash = function () {
          * Local / external host:
          * Keep the existing local API behavior.
          */
-        if (!/(^|\.)hamrahang\.ir$/i.test(location.hostname)) {
+        if (!/(^|\.)scorika\.ir$/i.test(location.hostname)) {
             SN.apiBase = "/api/";
             SN.apiMode = "local";
             SN.loginEnabled = true;

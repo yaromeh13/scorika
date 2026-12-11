@@ -28,7 +28,7 @@
     <string name="back">Back</string>
     <string name="collection_more_options">More options</string>
     <string name="live_title">Live</string>
-    <string name="live_hamrahang">Hamrahang</string>
+    <string name="live_scorika">Scorika</string>
     <string name="live_creator">Creator</string>
     <string name="live_audio">Live audio</string>
     <string name="live_video">Live video</string>
@@ -193,7 +193,7 @@
     <string name="device_no_bookmark">Not available for files on this device</string>
 
     <string name="settings_login">Login</string>
-    <string name="settings_account">Hamrahang account</string>
+    <string name="settings_account">Scorika account</string>
     <string name="auth_username_value">Username: %1$s</string>
     <string name="auth_user_id_value">User ID: %1$s</string>
     <string name="auth_user_avatar">Account profile photo</string>
@@ -217,7 +217,7 @@
     <string name="settings_logout_confirm">Are you sure you want to log out of your account on this device?</string>
     <string name="settings_logout_done_title">You are logged out</string>
     <string name="settings_logout_done_message">Your favorites, likes, follows, bookmarks, playback history and recent activity are still saved on this device. Logging out does not delete them. To remove local items, open Data &amp; local storage and use Clear.</string>
-    <string name="auth_login_title">Sign in to Hamrahang</string>
+    <string name="auth_login_title">Sign in to Scorika</string>
     <string name="auth_username_email">Username or email</string>
     <string name="auth_password">Password</string>
     <string name="auth_create_account">Create account</string>
@@ -262,10 +262,10 @@
     <string name="remote_connected_header">Connected</string>
     <string name="remote_playing_on">Playing on %1$s</string>
     <string name="remote_disconnect">Tap to disconnect</string>
-    <string name="remote_section_tv">Hamrahang TV</string>
+    <string name="remote_section_tv">Scorika TV</string>
     <string name="remote_section_cast">Cast devices</string>
     <string name="remote_searching">Looking for TVs on this network…</string>
-    <string name="remote_tv_open_hint">No Hamrahang TV found. Open the Hamrahang app on your TV (same Wi‑Fi) and keep it running, then try again.</string>
+    <string name="remote_tv_open_hint">No Scorika TV found. Open the Scorika app on your TV (same Wi‑Fi) and keep it running, then try again.</string>
     <string name="remote_no_cast">No Cast devices found</string>
     <string name="remote_volume">TV volume</string>
     <string name="remote_mute">Mute</string>
@@ -277,7 +277,7 @@
     <string name="remote_paired">Paired</string>
     <string name="remote_needs_pairing">Needs pairing</string>
     <string name="remote_connecting">Connecting to %1$s…</string>
-    <string name="remote_connect_failed">Could not connect to the TV. Open the Hamrahang app on it and try again.</string>
+    <string name="remote_connect_failed">Could not connect to the TV. Open the Scorika app on it and try again.</string>
     <string name="remote_pair_failed">Pairing failed or the code expired</string>
     <string name="remote_pair_title">Pair with %1$s</string>
     <string name="remote_pair_message">Enter the code shown on the TV.</string>
