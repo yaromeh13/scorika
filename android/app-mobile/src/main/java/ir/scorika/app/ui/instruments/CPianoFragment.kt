@@ -24,6 +24,18 @@ import ir.scorika.app.ui.MoreSheetDialogFragment
 class CPianoFragment : Fragment() {
 
     private var pianoView: CPianoView? = null
+    private var selectedOctave: Int = 4
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        selectedOctave = savedInstanceState?.getInt(KEY_OCTAVE, DEFAULT_OCTAVE)
+            ?: DEFAULT_OCTAVE
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt(KEY_OCTAVE, pianoView?.octave ?: selectedOctave)
+        super.onSaveInstanceState(outState)
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -92,6 +104,7 @@ class CPianoFragment : Fragment() {
         root.addView(toolbar)
 
         val piano = CPianoView(ctx).apply {
+            octave = selectedOctave
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 0,
@@ -127,7 +140,7 @@ class CPianoFragment : Fragment() {
         val blue = 0xFF2196F3.toInt()
         val seekBar = SeekBar(ctx).apply {
             max = 7
-            progress = 3
+            progress = selectedOctave - 1
             thumbTintList = ColorStateList.valueOf(blue)
             progressTintList = ColorStateList.valueOf(blue)
             progressBackgroundTintList = ColorStateList.valueOf(0xFFBBDEFB.toInt())
@@ -137,7 +150,8 @@ class CPianoFragment : Fragment() {
             }
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    piano.octave = progress + 1
+                    selectedOctave = progress + 1
+                    piano.octave = selectedOctave
                 }
 
                 override fun onStartTrackingTouch(seekBar: SeekBar?) {}
@@ -164,5 +178,10 @@ class CPianoFragment : Fragment() {
         // allNotesOff here: that would also stop score playback on other channels.
         pianoView = null
         super.onDestroyView()
+    }
+
+    private companion object {
+        const val KEY_OCTAVE = "cpiano_selected_octave"
+        const val DEFAULT_OCTAVE = 4
     }
 }
