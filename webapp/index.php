@@ -2996,53 +2996,62 @@ window.HM_RemoveSplash = function () {
     PMenu = buildPhoneMenu();
     
     function gjs(U, done) {
-        if (!U || !U.length) {
-            if (done) done(new Error("Invalid gjs args"));
+        var promise = new Promise(function(resolve, reject) {
+            if (!U || !U.length) {
+                reject(new Error("Invalid gjs args"));
+                return;
+            }
+
+            var type = U[0];   // book | song | author | search
+            var key  = U[1];   // id | lib | query
+            var url = '/' + type + '/' + encodeURIComponent(key) + '?_qjs=ep';
+
+            getJSON(url, function(err, jd) {
+                if (err) {
+                    reject(err);
+                    return;
+                }
+
+                if (!jd) {
+                    SN[type] = null;
+                    reject(new Error('NOT_FOUND'));
+                    return;
+                }
+
+                // ===== SEARCH RESULT =====
+                if (type === 'search') {
+                    SN.search = Array.isArray(jd) ? jd : [];
+                    resolve(SN.search);
+                    return;
+                }
+
+                // ===== ENTITY BY ID =====
+                if (/^\\d+$/.test(key)) {
+                    if (Array.isArray(jd)) {
+                        SN[type] = jd.length ? jd[0] : null;
+                    } else {
+                        SN[type] = jd;
+                    }
+                    resolve(SN[type]);
+                    return;
+                }
+
+                // ===== LIBRARY =====
+                SN[key + '_' + type] = Array.isArray(jd) ? jd : [];
+                resolve(SN[type] || SN[key + '_' + type]);
+            });
+        });
+
+        // Keep the callback form working for existing search and route callers.
+        if (typeof done === 'function') {
+            promise.then(
+                function(data) { done(null, data); },
+                function(err) { done(err); }
+            );
             return;
         }
-    
-        var type = U[0];   // book | song | author | search
-        var key  = U[1];   // id | lib | query
-        var url;
-    
-        url = '/' + type + '/' + encodeURIComponent(key) + '?_qjs=ep';
-       // url = '/' + '?p='+type+'&q1='+encodeURIComponent(key)+'&_qjs=ep';
-    
-        getJSON(url, function (err, jd) {
-            if (err) {
-                  if (done) done(err);
-                return;
-            }
-   
-            if (!jd) {
-                SN[type] = null;
-                if (done) done(new Error('NOT_FOUND'));
-                return;
-            }
-    
-            // ===== SEARCH RESULT =====
-            if (type === 'search') {
-                SN.search = Array.isArray(jd) ? jd : [];
-                if (done) done(null, SN.search);
-                return;
-            }
-    
-            // ===== ENTITY BY ID =====
-            if (/^\d+$/.test(key)) {
-    
-                if (Array.isArray(jd)) {
-                    SN[type] = jd.length ? jd[0] : null;
-                } else {
-                    SN[type] = jd;
-                }
-                done && done(null, SN[type]);
-                return;
-            // ===== LIBRARY =====
-            }
-                
-            SN[key + '_' + type] = Array.isArray(jd) ? jd : [];
-            if (done) done(null, SN[type] || SN[key + '_' + type]);
-        });
+
+        return promise;
     }
 
 
@@ -3953,29 +3962,29 @@ window.HM_RemoveSplash = function () {
     
     HMAPI.SAP = function (arr, index, done) {
         index = index || 0;
-    
-        if (!arr || !arr.length) {
-            done && done();
-            return;
-        }
-    
-        if (index >= arr.length) {
-            done && done();
-            return;
-        }
 
-        gjs(arr[index], function (err) {
+        var promise = (async function() {
+            if (!arr || !arr.length) return;
 
-            if (err) {
-            //    console.error('SAP stopped at:', arr[index], err);
-            //    done && done(err);
-            //    return;
+            for (var i = index; i < arr.length; i++) {
+                try {
+                    await gjs(arr[i]);
+                } catch (err) {
+                    // Preserve the previous behavior: continue loading after an item error.
+                }
             }
-    
-            HMAPI.SAP(arr, index + 1, done);
-        });
+        })();
+
+        if (typeof done === 'function') {
+            return promise.then(
+                function() { done(); },
+                function(err) { done(err); }
+            );
+        }
+
+        return promise;
     };
-    
+
     HMAPI.SAPREADY = function(deviceInfo){
         HM_APP_READY = true;
         HM_RemoveSplash();
@@ -7279,14 +7288,14 @@ function detectDeviceAdvanced() {
 // -------------------------
 // 🔹 send To SAP
 // ------------------------- 
-function sendToSAP(deviceInfo) {
+async function sendToSAP(deviceInfo) {
     var Arr_st = [['book','lib'],];
-    HMAPI.SAP(Arr_st, 0, function(err) {
-        if (err) { console.error('SAP send failed', err); return; }
-        
-        HMAPI.SAPREADY(deviceInfo);
+    await HMAPI.SAP(Arr_st);
 
-        // --------------------------- Load Default Instrument ---------------------------
+    HMAPI.SAPREADY(deviceInfo);
+
+    // --------------------------- Load Default Instrument ---------------------------
+    await new Promise(function(resolve) {
         HMAPI.loadInstrument({
             Instrument: "acoustic_grand_piano",
             audioFormat: "ogg",
@@ -7356,18 +7365,21 @@ function sendToSAP(deviceInfo) {
                 })(CPkeys[i]);
             }
      
+            resolve();
         });
     });
 }
 // ========================
 // Main Window Load
 // ========================
-function startApp() {
+async function startApp() {
     if(!window.HMAPI){ console.error("HMAPI not loaded!"); return; }
 
     // -------- مقدار اولیه --------
         var lastDeviceInfo = detectDeviceAdvanced();
-        sendToSAP(lastDeviceInfo);
+        var startupPromise = sendToSAP(lastDeviceInfo).catch(function(err) {
+            console.error("Application startup failed", err);
+        });
         
     // -------- Event برای تغییر orientation موبایل --------
     var resizeTimer = null;
@@ -7814,6 +7826,8 @@ function startApp() {
         };
     });
     
+    await startupPromise;
+
     };
 }
 
