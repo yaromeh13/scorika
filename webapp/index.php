@@ -3212,14 +3212,8 @@ window.HM_RemoveSplash = function () {
 
         // Stop the previous score before its DOM and tracks are replaced.
         const activeScore = MCTR.querySelector('.v-staff');
-        const stayingOnSameScore = !!(
-            activeScore &&
-            route &&
-            route.type === 'song' &&
-            activeScore.id === 'staff-' + routeId
-        );
 
-        if (activeScore && !stayingOnSameScore) {
+        if (activeScore) {
             HMAPI.Transport.stop();
             if (HMAPI.Scheduler) HMAPI.Scheduler.reset();
             if (HMAPI.Transport.clearLoop) HMAPI.Transport.clearLoop();
