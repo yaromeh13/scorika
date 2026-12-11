@@ -1636,7 +1636,7 @@ window.HA_SVG = (function () {
 
                     <h5>Tempo</h5>
                     <div>
-                        <input id="Tempo-control" type="range" min="1" max="320" step="1" value="0">
+                        <input id="Tempo-control" type="range" min="10" max="320" step="1" value="120">
                         <span id="Tempo-value">0</span>
                     </div>
                 </div>
@@ -4763,7 +4763,10 @@ function getInstrumentByProgram(midiProgram) {
         // Controls
         // -------------------------
         setTempo: function(t){
-            this.tempo = t;
+            var tempo = Number(t);
+            if (!isFinite(tempo) || tempo <= 0) return false;
+            this.tempo = tempo;
+            return true;
         },
 
         play: function(){
@@ -7814,10 +7817,26 @@ async function startApp() {
 
     function updateTempo(new_tempo) {
         if(!HMAPI.currentSong) return;
+
+        var tempo = Number(new_tempo);
+        if (!isFinite(tempo)) return;
+        tempo = Math.max(10, Math.min(320, tempo));
+
         var currentBeat = HMAPI.Transport.getBeat();
-        HMAPI.Transport.setTempo(new_tempo);
-        HMAPI.Transport.startTime = HMAPI.getAudioCtx().currentTime - (currentBeat * 60 / new_tempo);
-        document.getElementById("tot").innerHTML = fmt(HMAPI.currentSong.duration * 60 / new_tempo);
+        if (!HMAPI.Transport.setTempo(tempo)) return;
+
+        // Preserve the exact musical position while changing playback speed.
+        if (HMAPI.Transport.state === "play") {
+            HMAPI.Transport.startTime =
+                HMAPI.getAudioCtx().currentTime - (currentBeat * 60 / tempo);
+        }
+
+        new_tempo = tempo;
+        TempocontrolValue.value = tempo;
+        Tempo_value.textContent = tempo;
+        tempoValue.textContent = tempo;
+        document.getElementById("tot").innerHTML =
+            fmt(HMAPI.currentSong.duration * 60 / tempo);
     }
 
     // --------------------------- Play / Pause ---------------------------
