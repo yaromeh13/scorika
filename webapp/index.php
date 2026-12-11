@@ -4566,6 +4566,21 @@ function getInstrumentByProgram(midiProgram) {
 
     // Disconnect audio nodes belonging to tracks that are being replaced.
     HMAPI.disposeTracks = function(){
+        // Stop the old timeline before removing the tracks it references.
+        if(HMAPI.Transport) {
+            HMAPI.Transport.stop();
+            if(HMAPI.Transport.loop) {
+                HMAPI.Transport.loop.enabled = false;
+                HMAPI.Transport.loop.startBar = 0;
+                HMAPI.Transport.loop.endBar = 0;
+            }
+        }
+
+        // Empty the scheduler so it cannot dispatch events from the previous song.
+        if(HMAPI.Scheduler && typeof HMAPI.Scheduler.loadTracks === "function") {
+            HMAPI.Scheduler.loadTracks([]);
+        }
+
         HMAPI.stopAllNotes();
 
         Object.keys(HMAPI.Tracks || {}).forEach(function(id){
@@ -4581,6 +4596,10 @@ function getInstrumentByProgram(midiProgram) {
         HMAPI.Tracks = {};
         HMAPI.TrackIdCounter = 1;
         HMAPI.activeTrackId = null;
+
+        if(typeof HMAPI.resetTrackUIState === "function") {
+            HMAPI.resetTrackUIState();
+        }
     };
 
     // =============================
@@ -8430,6 +8449,12 @@ function renderTrackBar(){
     var TrackUIState = {
         solo: {},   // {0:true, 2:true}
         mute: {}    
+    };
+
+    // Track IDs are reused for each newly loaded song, so UI rules must not leak.
+    HMAPI.resetTrackUIState = function(){
+        TrackUIState.solo = {};
+        TrackUIState.mute = {};
     };
     
     function applyTrackStateToHMAPI(){
