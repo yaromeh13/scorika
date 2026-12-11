@@ -11,12 +11,15 @@ import ir.scorika.core.audio.AudioEngine
  *
  * Package is [dev.kotlinds.fluidsynthkmp], not fluidsynth.
  */
-class FluidSynthAudioEngine(val sampleRate: Int = 44100) : AudioEngine {
+class FluidSynthAudioEngine(
+    val sampleRate: Int = 44100,
+    val interpolation: Interpolation = Interpolation.NORMAL,
+) : AudioEngine {
 
     private val player = FluidSynthPlayer(
         config = AudioConfig(
             sampleRate = sampleRate,
-            interpolation = Interpolation.NORMAL,
+            interpolation = interpolation,
             periodSize = 64,
             periods = 2,
         )
