@@ -18,7 +18,7 @@ object AudioBootstrap {
     fun init(context: Context) {
         val app = context.applicationContext
         SoundFontManager.clearSelection()
-        val engine = FluidSynthAudioEngine(SynthAudioPreferences.getSampleRate(app))
+        val engine = FluidSynthAudioEngine(\n            sampleRate = SynthAudioPreferences.getSampleRate(app),\n            interpolation = SynthAudioPreferences.getInterpolation(app),\n        )
         AudioEngineHolder.engine = engine
 
         val entry = SoundFontStore.defaultOrNull(app)
@@ -54,7 +54,7 @@ object AudioBootstrap {
         val entry = selectedName?.let { SoundFontStore.resolveByDisplayName(app, it) }
             ?: SoundFontStore.defaultOrNull(app)
 
-        val newEngine = runCatching { FluidSynthAudioEngine(sampleRate) }
+        val newEngine = runCatching { FluidSynthAudioEngine(sampleRate, interpolation) }
             .getOrElse {
                 Log.e(TAG, "Could not create FluidSynth at $sampleRate Hz", it)
                 return false
@@ -79,7 +79,7 @@ object AudioBootstrap {
 
             Log.i(
                 TAG,
-                "FluidSynth output changed to $sampleRate Hz" +
+                "FluidSynth output changed to $sampleRate Hz, interpolation=$interpolation" +
                     (entry?.let { " with ${it.displayName}" } ?: "")
             )
             return true
