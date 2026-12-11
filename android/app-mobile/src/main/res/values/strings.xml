@@ -3,6 +3,7 @@
     <string name="app_name">Scorika</string>
     <string name="nav_home">Home</string>
     <string name="nav_live">Instruments</string>
+    <string name="nav_songs">Songs</string>
     <string name="nav_search">Search</string>
     <string name="nav_library">Library</string>
     <string name="nav_settings">Settings</string>
@@ -304,4 +305,21 @@
     <string name="instrument_sample_rate_failed">Could not change the audio sample rate.</string>
     <string name="instrument_reverb">Reverb</string>
     <string name="instrument_chorus">Chorus</string>
+
+    <string name="nav_songs">Songs</string>
+    <string name="songs_test_score_subtitle">MusicXML · Test score</string>
+    <string name="musicxml_loading">Loading and parsing MusicXML…</string>
+    <string name="musicxml_load_failed">Could not open this MusicXML file.</string>
+    <string name="musicxml_loaded">Score loaded</string>
+    <string name="musicxml_ready_summary">%1$d notes · %2$d tracks · %3$d BPM</string>
+    <string name="musicxml_tempo_default">No tempo in source · using default %1$d BPM</string>
+    <string name="musicxml_repeat_not_applied">Repeat marks are preserved; repeat playback is not enabled yet.</string>
+    <string name="musicxml_play">Play</string>
+    <string name="musicxml_resume">Resume</string>
+    <string name="musicxml_pause">Pause</string>
+    <string name="musicxml_playing">Playing</string>
+    <string name="musicxml_paused">Paused</string>
+    <string name="musicxml_completed">Playback finished</string>
+    <string name="musicxml_audio_unavailable">The audio engine is not ready yet.</string>
+
 </resources>
