@@ -296,7 +296,7 @@
     <string name="more_change_instrument">Change Instrument</string>
     <string name="soundfont_selected">SoundFont loaded: %1$s</string>
     <string name="soundfont_load_failed">Could not load SoundFont: %1$s</string>
-    <string name="instrument_sample_rate">Sample rate</string>
+    <string name="instrument_sample_rate">Sample rate</string>\n    <string name="instrument_interpolation">Interpolation quality</string>\n    <string name="instrument_interpolation_failed">Could not change interpolation quality.</string>
     <string name="instrument_sample_rate_44100">44100 Hz</string>
     <string name="instrument_sample_rate_48000">48000 Hz</string>
     <string name="instrument_sample_rate_failed">Could not change the audio sample rate.</string>
