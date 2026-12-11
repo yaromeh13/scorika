@@ -13,7 +13,7 @@ import ir.scorika.core.audio.AudioEngine
  */
 class FluidSynthAudioEngine(
     val sampleRate: Int = 44100,
-    val interpolation: Interpolation = Interpolation.NORMAL,
+    val interpolation: Int = Interpolation.NORMAL,
 ) : AudioEngine {
 
     private val player = FluidSynthPlayer(
