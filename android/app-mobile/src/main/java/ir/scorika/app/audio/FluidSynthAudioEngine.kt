@@ -16,9 +16,23 @@ class FluidSynthAudioEngine : AudioEngine {
 
     init {
         runCatching {
-            player.setGain(0.6f)
+            // Use unity gain: do not attenuate the SoundFont output here.
+            player.setGain(1.0f)
+            // Explicitly disable FluidSynth's built-in effects.
+            player.setReverb(
+                roomSize = 0.2,
+                damping = 0.0,
+                width = 100.0,
+                level = 0.0,
+            )
+            player.setChorus(
+                voiceCount = 3,
+                level = 0.0,
+                speed = 0.3,
+                depth = 8.0,
+            )
         }.onFailure {
-            Log.w(TAG, "setGain failed: ${it.message}")
+            Log.w(TAG, "Failed to apply neutral synth settings: ${it.message}", it)
         }
     }
 
@@ -48,7 +62,7 @@ class FluidSynthAudioEngine : AudioEngine {
                 program = program.coerceIn(0, 127),
             )
         }.onFailure {
-            Log.w(TAG, "setProgram failed: ${it.message}")
+            Log.w(TAG, "setProgram failed: ${it.message}", it)
         }
     }
 
@@ -61,7 +75,7 @@ class FluidSynthAudioEngine : AudioEngine {
                 velocity = vel,
             )
         }.onFailure {
-            Log.w(TAG, "noteOn failed: ${it.message}")
+            Log.w(TAG, "noteOn failed: ${it.message}", it)
         }
     }
 
@@ -72,7 +86,7 @@ class FluidSynthAudioEngine : AudioEngine {
                 key = midiNote.coerceIn(0, 127),
             )
         }.onFailure {
-            Log.w(TAG, "noteOff failed: ${it.message}")
+            Log.w(TAG, "noteOff failed: ${it.message}", it)
         }
     }
 
