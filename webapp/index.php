@@ -4818,7 +4818,9 @@ function getInstrumentByProgram(midiProgram) {
             
 
             
-            // ⭐⭐⭐ این خط حیاتی بود
+            // Stop notes from the previous playback position before rescheduling.
+            if (typeof HMAPI.stopAllNotes === "function") HMAPI.stopAllNotes();
+
             this.pauseBeat = beat;
         
             // اگر در حال پخش است → مرجع زمان Audio را هم اصلاح کن
@@ -4872,7 +4874,9 @@ function getInstrumentByProgram(midiProgram) {
             var barInfo = this.barMap[barIndex];
             var beat = (barInfo && typeof barInfo.startBeat === "number") ? barInfo.startBeat : 0;
         
-            // به‌روزرسانی pauseBeat
+            // Stop notes from the previous bar before rescheduling.
+            if (typeof HMAPI.stopAllNotes === "function") HMAPI.stopAllNotes();
+
             this.pauseBeat = beat;
         
             // اگر در حال پخش است → مرجع زمان Audio را هم اصلاح کن
@@ -4993,6 +4997,9 @@ function getInstrumentByProgram(midiProgram) {
 
             var targetBeat = this.loop.startBeat;
         
+            // Release notes that would otherwise sustain across the loop boundary.
+            if (typeof HMAPI.stopAllNotes === "function") HMAPI.stopAllNotes();
+
             // --- 1. reset زمان AudioContext ---
             this.startTime =
                 HMAPI.getAudioCtx().currentTime - (targetBeat * 60 / this.tempo);
@@ -7963,17 +7970,23 @@ async function startApp() {
         
     // --------------------------- Progress Bar ---------------------------
     var progressContainer = document.getElementById("progressContainer");
-    progressContainer.onclick = function(e){
-        if(!HMAPI.currentSong) return;
-        var rect = this.getBoundingClientRect();
-        var pct = Math.max(0, Math.min(1, (e.clientX - rect.left)/rect.width));
-        var newBeat = HMAPI.Transport.songDuration * pct;
-        HMAPI.Transport.pauseBeat = newBeat;
-        HMAPI.Transport.startTime = HMAPI.getAudioCtx().currentTime - (newBeat * 60 / HMAPI.Transport.tempo);
-        HMAPI.Scheduler.reset();
-        HMAPI.Scheduler.events.forEach(function(ev){ ev.played = ev.time < newBeat; });
-        if(HMAPI.Transport.state==="stop"){ HMAPI.Transport.play(); playBtn.innerHTML="⏸"; }
-    };
+    if (progressContainer) {
+        progressContainer.onclick = function(e){
+            if(!HMAPI.currentSong) return;
+            var rect = this.getBoundingClientRect();
+            if (!rect.width) return;
+            var pct = Math.max(0, Math.min(1, (e.clientX - rect.left)/rect.width));
+            var newBeat = HMAPI.Transport.songDuration * pct;
+
+            // Use the same seek path as score/bar navigation.
+            HMAPI.Transport.seekBeat(newBeat);
+
+            if(HMAPI.Transport.state === "stop"){
+                HMAPI.Transport.play();
+                playBtn.innerHTML = "⏸";
+            }
+        };
+    }
 
 
     // Start the shared monitor only once, even when another song is opened.
