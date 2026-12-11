@@ -4799,6 +4799,11 @@ function getInstrumentByProgram(midiProgram) {
             this.state = "stop";
             this.pauseBeat = 0;
             this._lastBeat = 0;
+
+            // A stopped transport must not leave scheduled or sustained notes sounding.
+            if(typeof HMAPI.stopAllNotes === "function") {
+                HMAPI.stopAllNotes();
+            }
         },
 
         // -------------------------
