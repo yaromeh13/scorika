@@ -3026,7 +3026,7 @@ window.HM_RemoveSplash = function () {
                 }
 
                 // ===== ENTITY BY ID =====
-                if (/^\\d+$/.test(key)) {
+                if (/^\d+$/.test(key)) {
                     if (Array.isArray(jd)) {
                         SN[type] = jd.length ? jd[0] : null;
                     } else {
@@ -3176,80 +3176,89 @@ window.HM_RemoveSplash = function () {
                !isNaN(Number(id));
     }
     
-    function chp(u) {console.log(SN)
-        
-        SN.Portrait = false;
-        
-        if (HMAPI.deviceInfo &&
+    let chpSequence = 0;
+
+    async function chp(u) {
+        const navigationId = ++chpSequence;
+
+        // -------- Device layout --------
+        SN.Portrait = !!(
+            HMAPI.deviceInfo &&
             HMAPI.deviceInfo.type === 'mobile' &&
-            HMAPI.deviceInfo.orientation === 'portrait') {
-            SN.Portrait = true;
-        }
-        
+            HMAPI.deviceInfo.orientation === 'portrait'
+        );
+
+        // -------- Browser history --------
         if (u) {
             history.pushState({ url: u }, '', u);
         }
 
+        // -------- Navigation state --------
         updateCRNBActive();
         updateCRABActive();
-    
-        var LP  = window.location.pathname;
-        var LPS = LP.split('/');
 
-        var ID  = LPS[2] || '';
-        var ctx = getRouteContext(LPS);
+        const pathParts = window.location.pathname.split('/');
+        const routeId = pathParts[2] || '';
+        const route = getRouteContext(pathParts);
 
         MCTR.innerHTML = '';
-        
-        if (!LPS[1]) { 
+
+        // -------- Home --------
+        if (!pathParts[1]) {
             CRHP();
             ADE();
             lazyLoad();
-            return false;
+            return;
         }
 
-        if (!ctx) {
+        // -------- Unknown route --------
+        if (!route) {
             CRNF();
             ADE();
             lazyLoad();
-            return false;
-        }
-        
-        if (!ID) {
-            renderByRoute(ctx.type);
-            return false;
-        }
-        
-        /*
-        var hasValidId = isValidNumericId(ID);
-        if (!hasValidId) {
-            renderByRoute(ctx.type);
-            return false;
-        }*/
-
-        var cached = getFromCache(ID, ctx);
- 
-        if (cached && isFullEntity(cached, ctx.type)) {     console.log("ctx.type",ctx) 
-            SN[ctx.type] = JSON.parse(JSON.stringify(cached));
-            renderByRoute(ctx.type, ID);
-            return false;
+            return;
         }
 
-        gjs([ctx.type, ID], function (err,data) {
- 
-            if (err || data === null) {
-                MCTR.innerHTML = '';
-                CRNF();
-                ADE();
-                return;
+        // -------- Library/list route --------
+        if (!routeId) {
+            renderByRoute(route.type);
+            return;
+        }
+
+        // -------- Local cache --------
+        const cachedEntity = getFromCache(routeId, route);
+
+        if (cachedEntity && isFullEntity(cachedEntity, route.type)) {
+            SN[route.type] = JSON.parse(JSON.stringify(cachedEntity));
+            renderByRoute(route.type, routeId);
+            return;
+        }
+
+        // -------- Remote detail --------
+        try {
+            await gjs([route.type, routeId]);
+
+            // A newer navigation may have started while this request was pending.
+            if (navigationId !== chpSequence) return;
+
+            const entity = SN[route.type];
+            if (!entity) {
+                throw new Error('NOT_FOUND');
             }
 
-            upsertLib(ctx.lib, JSON.parse(JSON.stringify(SN[ctx.type])));
-            renderByRoute(ctx.type, ID);
+            if (route.lib) {
+                upsertLib(route.lib, JSON.parse(JSON.stringify(entity)));
+            }
 
-        });
-    
-        return false;
+            renderByRoute(route.type, routeId);
+        } catch (error) {
+            // Ignore failures from an obsolete route request.
+            if (navigationId !== chpSequence) return;
+
+            MCTR.innerHTML = '';
+            CRNF();
+            ADE();
+        }
     }
 
         /* 
