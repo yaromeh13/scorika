@@ -17,7 +17,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
-import ir.hamrahang.app.R
+import ir.scorika.app.R
 import ir.hamrahang.app.remote.DlnaDevice
 import ir.hamrahang.app.remote.DlnaDiscovery
 import ir.hamrahang.app.remote.DlnaLink

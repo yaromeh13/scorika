@@ -15,7 +15,7 @@ import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import ir.hamrahang.app.MainActivity
-import ir.hamrahang.app.R
+import ir.scorika.app.R
 
 /**
  * Keeps the app process (and the local media server, Cast and TV connections) alive while a
