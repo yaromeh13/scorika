@@ -277,7 +277,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
     private fun addSampleRateSelector(parent: LinearLayout) {
         val appContext = requireContext().applicationContext
-        var selectedRate = SynthAudioPreferences.getSampleRate(appContext)
+        val selectedRate = SynthAudioPreferences.getSampleRate(appContext)
 
         addSynthChoiceRow(
             parent = parent,
@@ -297,17 +297,15 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                     if (!isAdded) return@launch
                     setEnabled(true)
                     if (success) {
-                        selectedRate = rate
                         setSelected(rate)
                     } else {
                         showMessage(getString(R.string.instrument_sample_rate_failed))
                     }
                 }
-            },
-            isBusy = { setEnabled -> setEnabled(false) }
+            }
         )
 
-        var selectedInterpolation = SynthAudioPreferences.getInterpolation(appContext)
+        val selectedInterpolation = SynthAudioPreferences.getInterpolation(appContext)
         addSynthChoiceRow(
             parent = parent,
             title = getString(R.string.instrument_interpolation),
@@ -334,14 +332,12 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                     if (!isAdded) return@launch
                     setEnabled(true)
                     if (success) {
-                        selectedInterpolation = mode
                         setSelected(mode)
                     } else {
                         showMessage(getString(R.string.instrument_interpolation_failed))
                     }
                 }
-            },
-            isBusy = {}
+            }
         )
     }
 
@@ -353,7 +349,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         width: Int,
         label: (T) -> String,
         onSelect: (T, (T) -> Unit, (Boolean) -> Unit) -> Unit,
-        isBusy: ((Boolean) -> Unit) -> Unit,
     ) {
         var current = selected
         val row = LinearLayout(requireContext()).apply {
