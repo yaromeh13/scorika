@@ -79,7 +79,7 @@ class CPianoFragment : Fragment() {
             background = android.graphics.drawable.GradientDrawable().apply {
                 cornerRadius = 24 * density
                 setColor(0xFF30313A.toInt())
-                setStroke((1 * density).toInt(), 0x445FFFFFFF)
+                setStroke((1 * density).toInt(), 0x445FFFFF)
             }
             isClickable = true
             isFocusable = true
