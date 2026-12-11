@@ -3,6 +3,7 @@
     <string name="app_name">Scorika</string>
     <string name="nav_home">خانه</string>
     <string name="nav_live">سازها</string>
+    <string name="nav_songs">سانگ‌ها</string>
     <string name="nav_search">جستجو</string>
     <string name="nav_library">کتابخانه</string>
     <string name="nav_settings">تنظیمات</string>
@@ -296,4 +297,21 @@
     <string name="instrument_sample_rate_failed">تغییر نرخ نمونه‌برداری صدا انجام نشد.</string>
     <string name="instrument_reverb">ریورب (Reverb)</string>
     <string name="instrument_chorus">کورس (Chorus)</string>
+
+    <string name="nav_songs">سانگ‌ها</string>
+    <string name="songs_test_score_subtitle">فایل MusicXML آزمایشی</string>
+    <string name="musicxml_loading">در حال بارگذاری و پارس فایل MusicXML…</string>
+    <string name="musicxml_load_failed">بازکردن این فایل MusicXML ممکن نشد.</string>
+    <string name="musicxml_loaded">پارتیتور بارگذاری شد</string>
+    <string name="musicxml_ready_summary">%1$d نت · %2$d ترک · %3$d BPM</string>
+    <string name="musicxml_tempo_default">در فایل تمپو مشخص نشده؛ مقدار پیش‌فرض %1$d BPM</string>
+    <string name="musicxml_repeat_not_applied">علامت تکرار فایل حفظ شده، اما اجرای تکرار هنوز فعال نیست.</string>
+    <string name="musicxml_play">پخش</string>
+    <string name="musicxml_resume">ادامه</string>
+    <string name="musicxml_pause">مکث</string>
+    <string name="musicxml_playing">در حال پخش</string>
+    <string name="musicxml_paused">پخش متوقف شده</string>
+    <string name="musicxml_completed">پخش به پایان رسید</string>
+    <string name="musicxml_audio_unavailable">موتور صدا هنوز آماده نیست.</string>
+
 </resources>
