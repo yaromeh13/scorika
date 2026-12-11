@@ -1,5 +1,7 @@
 package ir.scorika.core.instruments
 
+import ir.scorika.core.R
+
 /**
  * Shared instrument metadata and resources.
  * Instrument names and icons are owned by Core so every app module uses the same catalog.
