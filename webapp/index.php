@@ -4037,16 +4037,23 @@ window.HM_RemoveSplash = function () {
         root._scorikaBuilt = true;
         root.innerHTML = '';
 
+        var legacyMenu = document.querySelector('.app-bar');
+        function getLegacyIcon(selector) {
+            var item = legacyMenu ? legacyMenu.querySelector(selector) : null;
+            var image = item ? item.querySelector('.app-bar-item-image') : null;
+            return image ? image.innerHTML : '';
+        }
+
         var nav = OA(document.createElement('nav'), { className: 'menu' });
         nav.setAttribute('aria-label', 'Mobile navigation');
 
         var items = [
-            { href: '/', label: 'Home', icon: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3 10.8 12 3l9 7.8v9.7h-6.2v-6.2H9.2v6.2H3zM1.5 9.5 12 1l10.5 8.5-1.3 1.6L12 3.5l-9.2 7.6z"/></svg>' },
-            { href: '', label: 'Search', search: true, icon: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M10.5 3a7.5 7.5 0 1 0 4.65 13.38l5.24 5.24 1.42-1.42-5.24-5.24A7.5 7.5 0 0 0 10.5 3zm0 2a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z"/></svg>' },
-            { href: '/instrument', label: 'Instrument', icon: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3 7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v11H3V7zm2 0v9h2v-5h2v5h2v-5h2v5h2v-5h2v5h2V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"/></svg>' },
-            { href: '/book', label: 'Books', icon: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M4 3h12a3 3 0 0 1 3 3v15H7a3 3 0 0 1-3-3V3zm3 2v13a1 1 0 0 0 1 1h9V6a1 1 0 0 0-1-1H7zm2 3h6v1.5H9zm0 3h6v1.5H9z"/></svg>' },
-            { href: '/song', label: 'Songs', icon: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M16 3v12.2a3.8 3.8 0 1 1-2-3.35V7.2l-7 1.5v8.5a3.8 3.8 0 1 1-2-3.35V7l11-2.3V3z"/></svg>' },
-            { href: '/account', label: 'Account', icon: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg>' }
+            { href: '/', label: 'Home', icon: getLegacyIcon('a[href="/"]') },
+            { href: '', label: 'Search', search: true, icon: getLegacyIcon('.app-bar-item.search') },
+            { href: '/instrument', label: 'Instrument', icon: getLegacyIcon('a[href="/instrument"]') },
+            { href: '/book', label: 'Books', icon: getLegacyIcon('a[href="/book"]') },
+            { href: '/song', label: 'Songs', icon: getLegacyIcon('a[href="/song"]') },
+            { href: '/account', label: 'Account', icon: getLegacyIcon('#nav-account') }
         ];
 
         items.forEach(function (it) {
