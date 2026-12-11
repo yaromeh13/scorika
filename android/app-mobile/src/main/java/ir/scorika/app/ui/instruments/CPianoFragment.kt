@@ -3,7 +3,6 @@ package ir.scorika.app.ui.instruments
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -61,9 +60,9 @@ class CPianoFragment : Fragment() {
         }
 
         val title = TextView(ctx).apply {
-            text = "Circular Piano"
+            text = getString(ir.scorika.core.R.string.instrument_cpiano_name)
             setTextColor(0xFFEEEEEE.toInt())
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+            textSize = 18f
             val lp = LinearLayout.LayoutParams(
                 0,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
