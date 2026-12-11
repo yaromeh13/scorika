@@ -44,6 +44,8 @@ import ir.scorika.app.ui.PlaceholderFragments
 import ir.scorika.app.ui.SettingsFragment
 import ir.scorika.app.ui.LoginFragment
 import ir.scorika.app.ui.device.DeviceLibraryFragment
+import ir.scorika.app.ui.songs.SongsFragment
+import ir.scorika.app.ui.player.MusicXmlPlayerFragment
 import ir.scorika.app.ui.library.LibraryFragment
 import ir.scorika.app.ui.home.HomeFragment
 import ir.scorika.app.ui.home.SeeAllFragment
@@ -312,6 +314,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun createTab(itemId: Int): Fragment = when (itemId) {
         R.id.nav_device -> DeviceLibraryFragment()
+        R.id.nav_songs -> SongsFragment()
         R.id.nav_live -> InstrumentsFragment()
         R.id.nav_search -> PlaceholderFragments.SearchFragment()
         R.id.nav_library -> LibraryFragment()
@@ -748,6 +751,24 @@ class MainActivity : AppCompatActivity() {
 
     fun openPlayerLyrics() {
         openCollectionDetail(LyricsDetailFragment.newPlayer(), "player_lyrics_detail")
+    }
+
+    /** Opens the selected bundled or imported MusicXML file in its dedicated score player. */
+    fun openMusicXmlPlayer(assetPath: String, title: String) {
+        val current = supportFragmentManager.fragments.firstOrNull {
+            it.isVisible && it.id == R.id.fragmentContainer
+        } ?: return
+        supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
+            .hide(current)
+            .add(
+                R.id.fragmentContainer,
+                MusicXmlPlayerFragment.newInstance(assetPath, title),
+                "musicxml_player"
+            )
+            .addToBackStack("musicxml_player")
+            .commit()
+        binding.root.post { applyContentInsets() }
     }
 
     private fun openCollectionDetail(fragment: Fragment, tag: String) {
