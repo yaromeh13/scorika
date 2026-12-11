@@ -288,7 +288,9 @@
     <string name="more_change_instrument">تعویض ساز</string>
     <string name="soundfont_selected">صدای ساز بارگذاری شد: %1$s</string>
     <string name="soundfont_load_failed">بارگذاری فایل صدا ناموفق بود: %1$s</string>
-    <string name="instrument_sample_rate">نرخ نمونه‌برداری صدا</string>\n    <string name="instrument_interpolation">کیفیت درون‌یابی (Interpolation)</string>\n    <string name="instrument_interpolation_failed">تغییر کیفیت درون‌یابی انجام نشد.</string>
+    <string name="instrument_sample_rate">نرخ نمونه‌برداری صدا</string>
+    <string name="instrument_interpolation">کیفیت درون‌یابی (Interpolation)</string>
+    <string name="instrument_interpolation_failed">تغییر کیفیت درون‌یابی انجام نشد.</string>
     <string name="instrument_sample_rate_44100">۴۴۱۰۰ Hz</string>
     <string name="instrument_sample_rate_48000">۴۸۰۰۰ Hz</string>
     <string name="instrument_sample_rate_failed">تغییر نرخ نمونه‌برداری صدا انجام نشد.</string>
