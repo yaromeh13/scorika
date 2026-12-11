@@ -1,5 +1,6 @@
 package ir.scorika.core.audio
 
+import ir.scorika.core.R
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
