@@ -3790,7 +3790,12 @@ window.HM_RemoveSplash = function () {
             // Set up editor controls immediately; the score data loads asynchronously.
             CHVW();
             ToastManager();
-            await HMAPI.MusicXML();
+            try {
+                await HMAPI.MusicXML();
+            } catch (error) {
+                // Keep the song page available if its score file cannot be loaded.
+                console.error("Unable to initialize the MusicXML score:", error);
+            }
         } else {
             var MCNT = OA(document.createElement("div"), {className: "content"});
             AC(MCTR, MCNT);
