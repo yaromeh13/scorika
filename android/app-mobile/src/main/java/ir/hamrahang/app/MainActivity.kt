@@ -36,7 +36,7 @@ import androidx.media3.session.SessionToken
 import com.bumptech.glide.Glide
 import com.google.android.material.color.MaterialColors
 import com.google.common.util.concurrent.ListenableFuture
-import ir.hamrahang.app.databinding.ActivityMainBinding
+import ir.scorika.app.databinding.ActivityMainBinding
 import ir.hamrahang.app.playback.MobilePlaybackService
 import ir.hamrahang.app.ui.PlaceholderFragments
 import ir.hamrahang.app.ui.SettingsFragment
