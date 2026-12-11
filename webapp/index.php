@@ -4622,6 +4622,24 @@ function getInstrumentByProgram(midiProgram) {
             }
         });
     };
+
+    // Release only notes triggered by direct piano interaction.
+    HMAPI.stopManualNotes = function(){
+        Object.keys(HMAPI._activeNotes || {}).forEach(function(key){
+            if(key.indexOf("null:") !== 0) return;
+
+            var source = HMAPI._activeNotes[key];
+            try {
+                if(source && typeof source.stop === "function") source.stop();
+            } catch(error) {}
+
+            delete HMAPI._activeNotes[key];
+            HMAPI.emit("noteOff", key.slice(5));
+        });
+    };
+
+    // A lost window focus must not leave a manually pressed key sounding.
+    window.addEventListener("blur", HMAPI.stopManualNotes);
     
     HMAPI.setTrackMute = function(mute,trackId){
         var t = HMAPI.Tracks[trackId];
@@ -7435,11 +7453,22 @@ async function sendToSAP(deviceInfo) {
             for (var i=0;i<keys.length;i++){
                 (function(key){
                     var note = key.getAttribute('data-note');
-                    key.addEventListener('mousedown', function(e){ e.preventDefault(); HMAPI.noteOn(note,null);});
-                    key.addEventListener('mouseup', function(e){ e.preventDefault(); HMAPI.noteOff(note,null); });
-                    key.addEventListener('mouseleave', function(){ HMAPI.noteOff(note,null); });
-                    key.addEventListener('touchstart', function(e){ e.preventDefault(); HMAPI.noteOn(note,null); });
-                    key.addEventListener('touchend', function(e){ e.preventDefault(); HMAPI.noteOff(note,null); });
+
+                    key.addEventListener('pointerdown', function(e){
+                        if (e.button !== undefined && e.button !== 0) return;
+                        e.preventDefault();
+                        try { key.setPointerCapture(e.pointerId); } catch(error) {}
+                        HMAPI.noteOn(note,null);
+                    });
+
+                    function releaseKey(e){
+                        if(e && e.cancelable) e.preventDefault();
+                        HMAPI.noteOff(note,null);
+                    }
+
+                    key.addEventListener('pointerup', releaseKey);
+                    key.addEventListener('pointercancel', releaseKey);
+                    key.addEventListener('lostpointercapture', releaseKey);
                 })(keys[i]);
             }
 
@@ -7459,29 +7488,31 @@ async function sendToSAP(deviceInfo) {
         	
             for (var i = 0; i < CPkeys.length; i++) {
                 (function(key){
-            
-                    function noteOn(e){
-                        e.preventDefault();
-                        var note = key.getAttribute('data-note');
-                        HMAPI.noteOn(note, null);
-                        key.childNodes[1].childNodes[1].setAttribute("fill",key.getElementsByTagName("circle")[0].getAttribute("fill"));
+                    var note = key.getAttribute('data-note');
 
-                    }
-                    function noteOff(e){
+                    function noteOn(e){
+                        if (e.button !== undefined && e.button !== 0) return;
                         e.preventDefault();
-                        var note = key.getAttribute('data-note');
-                        HMAPI.noteOff(note, null);
-                        var t = key.getElementsByTagName("tspan")[0].innerHTML;
-                        if(t) key.getElementsByClassName("petal")[0].setAttribute("fill",GetKeyT(t));
+                        try { key.setPointerCapture(e.pointerId); } catch(error) {}
+                        HMAPI.noteOn(note, null);
+                        var inner = key.childNodes[1] && key.childNodes[1].childNodes[1];
+                        var circle = key.getElementsByTagName("circle")[0];
+                        if(inner && circle) inner.setAttribute("fill", circle.getAttribute("fill"));
                     }
-            
-                    key.addEventListener('mousedown', noteOn);
-                    key.addEventListener('mouseup', noteOff);
-                    key.addEventListener('mouseleave', noteOff);
-            
-                    key.addEventListener('touchstart', noteOn);
-                    key.addEventListener('touchend', noteOff);
-            
+
+                    function noteOff(e){
+                        if(e && e.cancelable) e.preventDefault();
+                        HMAPI.noteOff(note, null);
+                        var tspan = key.getElementsByTagName("tspan")[0];
+                        var petal = key.getElementsByClassName("petal")[0];
+                        var t = tspan ? tspan.innerHTML : "";
+                        if(t && petal) petal.setAttribute("fill", GetKeyT(t));
+                    }
+
+                    key.addEventListener('pointerdown', noteOn);
+                    key.addEventListener('pointerup', noteOff);
+                    key.addEventListener('pointercancel', noteOff);
+                    key.addEventListener('lostpointercapture', noteOff);
                 })(CPkeys[i]);
             }
      
