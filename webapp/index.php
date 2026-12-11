@@ -315,9 +315,9 @@ h1, h2, h3, h4, h5, h6,
 	<meta id="viewport" name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, minimum-scale=1, maximum-scale=1">
     <meta name="theme-color" content="#070707"/>
     <meta name="cleartype" content="on">
-    <meta property="og:title" content="Hamrah Music">
+    <meta property="og:title" content="Scorika">
     <meta name="cdn-site-verification" content="QPGJ6m9CCdnJiS"/>
-	<title>Hamrah Music</title>
+	<title>Scorika</title>
 	<link href="/base.css" rel="stylesheet" type="text/css" />
     <link href="/fonts.css" rel="stylesheet" type="text/css" />
     <script src="/js/telegram-web-app.js?v=8.0"></script>
@@ -1781,13 +1781,13 @@ window.HA_SVG = (function () {
 })();
 </script>
 <div id="app-splash">
-    <img src="/image/hamrah_music_white_red.png" alt="Hamrah Music">
+    <img src="/image/scorika_logo.svg" alt="Scorika">
 </div>
 <div class="ln">
     <div class="ln-app">
             <nav class="nav-top">
         <div class="nav-top-cnt">
-            <div class="header-logo"><span><img src="/image/hamrah_music_logo.svg" title="Hamrah Music" alt="همراه موزیک" height="32"></span></div>
+            <div class="header-logo"><span><img src="/image/scorika_logo.svg" title="Scorika" alt="همراه موزیک" height="32"></span></div>
             <div class="lang-logo"><button style="border: none;background: none;"><span><img src="/image/flag-gb.svg" title="" alt="" class="lang-logo-icon"></span></button></div>
         </div>
     </nav>
@@ -1795,7 +1795,7 @@ window.HA_SVG = (function () {
         <div id="main" class="main-container">
         </div>
         <div class="header-logo">
-            <div><img class="logo" src="/image/hamrah_music_logo.svg"></img></div>
+            <div><img class="logo" src="/image/scorika_logo.svg"></img></div>
         </div>        
         <?php
                 $CSS_NAV = 'app-bar-item-active';
@@ -3151,7 +3151,7 @@ window.HM_RemoveSplash = function () {
     var HPL = "/playlist/";
     var HPLU = "https://hamrahang.ir/playlist/";
     var aaa = ["New Tracks"];
-    var Logo = '/image/hamrah_music_logo.svg';
+    var Logo = '/image/scorika_logo.svg';
     var svg_bok = '<svg fill="currentColor" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <title>books</title> <path d="M30.639 26.361l-6.211-23.183c-0.384-1.398-1.644-2.408-3.139-2.408-0.299 0-0.589 0.040-0.864 0.116l0.023-0.005-2.896 0.776c-0.23 0.065-0.429 0.145-0.618 0.243l0.018-0.008c-0.594-0.698-1.472-1.14-2.453-1.143h-2.999c-0.76 0.003-1.457 0.27-2.006 0.713l0.006-0.005c-0.543-0.438-1.24-0.705-1.999-0.708h-3.001c-1.794 0.002-3.248 1.456-3.25 3.25v24c0.002 1.794 1.456 3.248 3.25 3.25h3c0.76-0.003 1.457-0.269 2.006-0.712l-0.006 0.005c0.543 0.438 1.24 0.704 1.999 0.708h2.999c1.794-0.002 3.248-1.456 3.25-3.25v-13.053l3.717 13.873c0.382 1.398 1.641 2.408 3.136 2.408 0.3 0 0.59-0.041 0.866-0.117l-0.023 0.005 2.898-0.775c1.398-0.386 2.407-1.646 2.407-3.141 0-0.298-0.040-0.587-0.115-0.862l0.005 0.023zM19.026 10.061l4.346-1.165 3.494 13.042-4.345 1.164zM18.199 4.072l2.895-0.775c0.056-0.015 0.121-0.023 0.188-0.023 0.346 0 0.639 0.231 0.731 0.547l0.001 0.005 0.712 2.656-4.346 1.165-0.632-2.357v-0.848c0.094-0.179 0.254-0.312 0.446-0.37l0.005-0.001zM11.5 3.25h2.998c0.412 0.006 0.744 0.338 0.75 0.749v2.75l-4.498 0.001v-2.75c0.006-0.412 0.338-0.744 0.749-0.75h0.001zM8.25 22.75h-4.5v-13.5l4.5-0.001zM10.75 9.25l4.498-0.001v13.501h-4.498zM4.5 3.25h3c0.412 0.006 0.744 0.338 0.75 0.749v2.75l-4.5 0.001v-2.75c0.006-0.412 0.338-0.744 0.749-0.75h0.001zM7.5 28.75h-3c-0.412-0.006-0.744-0.338-0.75-0.749v-2.751h4.5v2.75c-0.006 0.412-0.338 0.744-0.749 0.75h-0.001zM14.498 28.75h-2.998c-0.412-0.006-0.744-0.338-0.75-0.749v-2.751h4.498v2.75c-0.006 0.412-0.338 0.744-0.749 0.75h-0.001zM27.693 27.928l-2.896 0.775c-0.057 0.015-0.122 0.024-0.189 0.024-0.139 0-0.269-0.037-0.381-0.102l0.004 0.002c-0.171-0.099-0.298-0.259-0.35-0.45l-0.001-0.005-0.711-2.655 4.345-1.164 0.712 2.657c0.015 0.056 0.023 0.12 0.023 0.186 0 0.347-0.232 0.639-0.549 0.73l-0.005 0.001z"></path> </g></svg>';
     var svg_sng = '<svg fill="currentColor" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" xml:space="preserve"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <g> <path class="st0" d="M443.643,0v326.061c0,23.864-26.356-3.965-78.048,1.992c-66.323,8.226-113.17,60.232-112.999,109.071 c0.17,48.874,54.068,81.851,120.338,73.616c78.156-3.75,128.035-54.562,127.855-103.445V0H443.643z"></path> <rect x="11.211" y="6.109" class="st0" width="347.942" height="59.254"></rect> <rect x="11.211" y="132.826" class="st0" width="347.942" height="59.253"></rect> <path class="st0" d="M11.211,386.257v59.246h187.8c-0.342-3.32-0.566-6.684-0.574-10.101c-0.054-17.019,3.57-33.607,10.19-49.144 H11.211z"></path> <path class="st0" d="M342.809,290.698c5.589-0.637,10.998-0.951,16.345-1.05v-30.106H11.211v59.244h255.136 C288.381,304.234,314.505,294.205,342.809,290.698z"></path> </g> </g></svg>';
     var svg_aru = '<svg width="800px" height="800px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 8L12 16" stroke="#323232" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 11L12.087 8.08704V8.08704C12.039 8.03897 11.961 8.03897 11.913 8.08704V8.08704L9 11" stroke="#323232" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
