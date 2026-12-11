@@ -1,55 +1,118 @@
 # Scorika Web App Policy
-> وضعیت سند: پیش‌نویس اولیه برای بازبینی محصول و سناریو  
-> مبنا: بررسی ساختار فعلی شاخه `main` و فایل `webapp/index.php`  
-> این سند توصیف وضع موجود و برداشت اولیه از رفتار برنامه است؛ تصمیم‌های محصولیِ تأییدنشده در آن قطعی فرض نشده‌اند.
 
-## 1. هدف و دامنه
+> **Document status:** Working policy and implementation reference; continuously updated as the product and codebase are reviewed.  
+> **Repository baseline:** The current \`main\` branch, especially \`webapp/index.php\`, \`webapp/s_api.php\`, \`webapp/main.css\`, and \`webapp/base.css\`.  
+> **Evidence rule:** This document distinguishes verified implementation facts from product requirements and decisions that still need the owner's approval. A behavior found in the code is not automatically a permanent product requirement.
 
-Scorika در وضعیت فعلی یک وب‌اپلیکیشن موسیقی‌محور است که فایل‌های MusicXML را دریافت/بارگذاری می‌کند، نت موسیقی را نمایش می‌دهد و امکان شنیدن اجرای آن را با سازهای مختلف فراهم می‌کند. این برداشت از کد فعلی رابط و موتور پخش استخراج شده و هنوز سناریوی نهایی محصول از سوی مالک پروژه تأیید نشده است.
+## 1. Purpose and Scope
 
-این سند فعلاً فقط سیاست و رفتار وب‌اپلیکیشن را پوشش می‌دهد؛ درباره اپلیکیشن‌های بومی، سرویس‌های بیرونی، حساب کاربری، مدل تجاری یا APIهای سمت سرور ادعایی نمی‌کند.
+Scorika is a music-notation and music-learning application. Its Web App works with MusicXML, displays musical notation, and provides playback through software instruments. The current implementation includes a score editor/view, a clickable on-screen piano, multi-part/track handling, playback controls, and navigation through the application's content routes.
 
-## 2. فناوری‌ها و اجزای قابل مشاهده
+This document defines policy for the **Web App**. It does not define the native Android implementation, except where a shared server/API contract affects both clients.
 
-- **PHP:** نقطه ورود فعلی در `webapp/index.php` است. این فایل در ابتدای اجرا `head_inc.php` و `db.php` را include می‌کند؛ محتوای این دو فایل در نسخه فعلی مخزن موجود نیست، بنابراین مسئولیت دقیق آن‌ها هنوز قابل تأیید نیست.
-- **VexFlow:** کتابخانه محلی `webapp/js/vexflow.js` برای ترسیم نت و Staff بارگذاری می‌شود.
-- **MusicXML:** کد جاوااسکریپت شامل بارگذاری و تجزیه MusicXML، استخراج Part/Track، اطلاعات ساز، میزان‌ها و رویدادهای موسیقایی است.
-- **Web Audio API:** موتور صوتی از `AudioContext` استفاده می‌کند و زمان‌بندی پخش را بر اساس زمان AudioContext و Tempo مدیریت می‌کند.
-- **SoundFont samples:** فایل‌های ساز در `webapp/soundfont/` به‌صورت فایل‌های JavaScript حاوی داده‌های نمونه OGG قرار دارند. کد، نمونه‌ها را بارگذاری و به AudioBuffer تبدیل می‌کند.
-- **Base64binary:** فایل `webapp/js/Base64binary.js` نیز در صفحه بارگذاری شده است.
-- **رابط کاربری:** HTML، CSS و منطق اصلی فعلاً عمدتاً در `index.php` متمرکز هستند؛ استایل‌ها در `base.css` و `main.css` قرار دارند.
+The Web App must remain an independent web application. Its rendering, navigation, and interaction model must not depend on the Android application or on embedding the entire Web App inside a native WebView.
 
-## 3. جریان اصلی قابل استنباط
+## 2. Architecture and Technologies
 
-1. صفحه وب با وابستگی‌های PHP و منابع سمت کاربر آماده می‌شود.
-2. رابط، محتوای موسیقی را به‌عنوان MusicXML بارگذاری می‌کند؛ مسیر بارگذاری در کد از XMLHttpRequest استفاده می‌کند.
-3. MusicXML تجزیه می‌شود و ساختار آهنگ شامل Partها، Trackها، میزان‌ها، رویدادها، Tempo و اطلاعات ساز استخراج می‌شود.
-4. نت‌ها با VexFlow رندر می‌شوند.
-5. برای هر Track، ساز/نمونه صوتی متناظر آماده می‌شود؛ در صورت نبود نگاشت یا نمونه مناسب، ساز پیش‌فرض پیانو در نظر گرفته می‌شود.
-6. موتور زمان‌بندی، رویدادهای نت را با توجه به Tempo اجرا می‌کند.
-7. کاربر می‌تواند از کنترل‌های رابط برای کنترل پخش و تغییر برخی پارامترها استفاده کند.
+### 2.1 Page shell and server-side boundary
 
-این جریان، خلاصه رفتار مشاهده‌شده در کد است و جایگزین سناریوی محصولی‌ای که مالک پروژه شرح خواهد داد نیست.
+- \`webapp/index.php\` is the main page entry point and HTML shell.
+- The entry point defines the \`S_BOOT\` guard and includes \`head_inc.php\`, \`db.php\`, \`auth.php\`, and \`int/s_api.php\`.
+- \`webapp/s_api.php\` contains server-side request handling and JSON/data-response logic. It is included by the page bootstrap and checks the \`S_BOOT\` guard before executing.
+- The PHP page shell and the JavaScript-rendered interface have separate responsibilities: PHP prepares the request/session/data boundary; client-side JavaScript builds and updates the visible application.
+- The PHP bootstrap at the beginning of \`index.php\` is intentional. Moving PHP out of the document body does not mean removing the bootstrap or replacing the HTML shell with a JavaScript-only response.
+- The current repository does not contain all hosting-side dependencies (including \`head_inc.php\`, \`db.php\`, and \`auth.php\`). Their complete behavior must not be inferred from this repository alone.
 
-## 4. قابلیت‌های فعلی قابل مشاهده در رابط/کد
+### 2.2 Client-side technologies
 
-### 4.1 نمایش و ساختار موسیقی
-- نمایش پارت‌ها و Staffهای موسیقی.
-- پردازش اطلاعات ساز و شماره Program در استاندارد MIDI.
-- استخراج اطلاعات میزان و رویدادهای نت از MusicXML.
-- تلاش برای پشتیبانی از چند Track/Part مستقل.
-- نمایش نت با VexFlow.
+- **JavaScript:** Owns the interactive interface, client-side navigation, page rendering, MusicXML processing, and playback coordination.
+- **VexFlow:** The local library at \`webapp/js/vexflow.js\` is used to render musical notation and staves.
+- **MusicXML:** The application loads and parses MusicXML, extracting parts, staves, measures, notes, rests, timing, instrument metadata, and related notation data.
+- **Web Audio API:** The audio engine uses \`AudioContext\` and audio nodes for instrument playback and track mixing.
+- **SoundFont samples:** Instrument sample data is provided by JavaScript files under \`webapp/soundfont/\`; samples are decoded into audio buffers for playback.
+- **Base64binary:** The local \`webapp/js/Base64binary.js\` helper is loaded by the page.
+- **CSS:** \`webapp/base.css\` and \`webapp/main.css\` provide the base and application styling. Navigation visibility rules are centralized in the navigation policy block at the end of \`main.css\`.
 
-### 4.2 پخش و کنترل اجرا
-- پخش و توقف/ادامه و جابه‌جایی در زمان اجرا از طریق Transport.
-- تغییر Tempo؛ کد رابط بازه کنترلی 1 تا 320 BPM را تعریف کرده است، اما مقدار پیش‌فرض واقعی از داده آهنگ/منطق اجرا نیز تأثیر می‌گیرد.
-- Loop مبتنی بر محدوده میزان‌ها.
-- Sustain قابل روشن/خاموش کردن.
-- Bar Marker و کنترل شروع Loop.
-- شروع/تنظیم اجرای آهنگ از موقعیت انتخابی در رابط، مطابق پیاده‌سازی فعلی.
+### 2.3 Server/API contract
 
-### 4.3 سازها و نمونه‌های صوتی
-فایل‌های SoundFont فعلیِ قابل مشاهده در مخزن:
+- The server-side data layer is implemented separately from the visible page markup in \`s_api.php\`.
+- JSON responses are part of the application interface, not presentation markup. API responses must remain machine-readable and must not be mixed with HTML output.
+- The page bootstrap and the API/data handling must preserve the existing request, authentication, and hosting conventions.
+- Any change to request parameters, route interpretation, response shape, authentication, or database access must be reviewed as an API-contract change. Web and native clients must not silently diverge in their interpretation of shared data.
+- The exact externally supported API surface, authentication rules, and Android access path must be documented from the complete hosting implementation before they are treated as finalized.
+
+## 3. Application Startup and Navigation Lifecycle
+
+### 3.1 Startup sequence
+
+The current startup flow is centered on the asynchronous \`startApp()\` function, registered on the window \`load\` event.
+
+At a high level, startup:
+
+1. Checks that the application API object is available.
+2. Detects device information and starts the initial data/instrument preparation through \`sendToSAP()\`.
+3. Installs the resize listener used to refresh device orientation information.
+4. Initializes the MusicXML and score-related runtime functions.
+5. Completes the remaining interface and control initialization.
+6. Awaits the startup preparation promise while allowing synchronous interface setup to proceed.
+
+Startup and data-loading functions may use Promises and \`async/await\`. Existing callback-based callers must remain compatible until their call sites have been migrated deliberately. Do not convert a callback API to a Promise-only API while unconverted callers still depend on its callback signature.
+
+### 3.2 Client-side page navigation
+
+- \`chp()\` is the central asynchronous page-navigation function.
+- It reads the current URL path, resolves the route, updates the active navigation state, and renders the appropriate page.
+- The current routes include Home, Instrument, Book, Song, and Account, with detail routes for content that has an identifier.
+- Detail pages may use a complete local cache entry; otherwise, the required data is requested asynchronously.
+- Browser Back/Forward navigation is handled through the \`popstate\` event.
+- Navigation requests use a sequence guard so that a slower response from an older route cannot replace the page opened by a newer navigation.
+- Navigation away from a score page stops the previous transport, clears its loop state, resets scheduled events, and stops active notes before replacing the score DOM.
+
+### 3.3 Navigation components
+
+The Web App currently has two independently generated navigation surfaces:
+
+- **Mobile bottom navigation (\`CRNB\`):** Home, Search, Instrument, Books, Songs, and Account.
+- **App Bar (\`CRAB\`):** Home, Search, Instrument, Books, Songs, Account, Full View, and Menu.
+
+Both are built from the same existing application icon definitions. Their active-route state is handled by shared route-matching logic. A route change must keep both navigation surfaces synchronized, even when only one is visible at the current viewport.
+
+Search, Full View, and Menu are actions rather than ordinary content routes. Their existing behavior and targets must be preserved when navigation markup is changed.
+
+## 4. Current User-Facing Capabilities
+
+The following items are visible in the current interface or implemented in the current client code. This list describes the implementation; it does not claim that every MusicXML feature or every browser has been fully tested.
+
+### 4.1 Music notation and score structure
+
+- Load and parse MusicXML through an asynchronous request.
+- Extract parts, staves, measures, voices, notes, rests, durations, and instrument metadata.
+- Render notation with VexFlow.
+- Handle multiple parts and multiple staves, with separate playback tracks created for staves.
+- Preserve notation information such as dots, tuplets, beams, accidentals, articulations, and tie markers where supported by the current parser and renderer.
+- Provide score-page controls and a clickable measure/bar interaction that can move playback to the selected bar.
+- Keep the on-screen piano interaction available independently of the score rendering.
+
+The presence of parser fields for a MusicXML feature does not, by itself, prove complete playback or visual support for every valid form of that feature. Unsupported or partially supported constructs must be identified through testing rather than silently described as fully supported.
+
+### 4.2 Playback and transport controls
+
+The current playback system includes:
+
+- Play, Pause, Resume, Stop, and Seek.
+- Tempo adjustment. The current tempo slider is configured for 10–320 BPM and starts with a UI value of 120; a loaded song may set the actual starting tempo.
+- Loop playback using a measure/bar range.
+- Sustain control.
+- Progress display and bar/measure navigation.
+- Track-level controls, including mute/solo state in the track UI.
+- A scheduler that dispatches note events against the AudioContext-based musical timeline.
+
+The scheduler currently checks for due events on a short interval. That interval is a dispatch mechanism only; musical timing must remain derived from the AudioContext clock and the transport's beat calculation, not from the number of interval callbacks or UI frame rate.
+
+### 4.3 Instruments and sample data
+
+The repository currently contains SoundFont sample files for:
+
 - Acoustic Grand Piano
 - Flute
 - Kalimba
@@ -63,74 +126,147 @@ Scorika در وضعیت فعلی یک وب‌اپلیکیشن موسیقی‌م�
 - Woodblock
 - Xylophone
 
-در رابط، گزینه‌هایی مانند Grand Piano، Violin، Viola، Recorder، Flute، Pan Flute، Vibraphone، Marimba و Xylophone دیده می‌شود. فهرست فایل‌های نمونه و فهرست گزینه‌های رابط دقیقاً یکسان نیستند؛ سیاست نهایی انتخاب ساز، نگاشت Programهای MIDI و fallback باید بعداً مشخص شود.
+The interface also exposes instrument choices such as Grand Piano, Violin, Viola, Recorder, Flute, Pan Flute, Vibraphone, Marimba, and Xylophone. The visible choices and the sample files are not an exact one-to-one list. MIDI program mapping, instrument fallback, and the final supported-instrument catalogue still require an explicit product decision.
 
-## 5. سیاست‌های رفتاری اولیه
+### 4.4 Responsive layout and orientation
 
-موارد زیر توصیف یا پیشنهاد محافظه‌کارانه بر اساس کد فعلی هستند و تا تأیید سناریوی محصول، الزام قطعی محصول محسوب نمی‌شوند.
+- The Web App must retain its existing responsive behavior when the viewport changes size or orientation.
+- The application detects device information and updates its stored orientation information on resize.
+- Navigation visibility is controlled centrally in \`main.css\`:
+  - The App Bar is the navigation surface for sufficiently tall desktop/tablet layouts and for fine-pointer layouts.
+  - The mobile bottom navigation is reserved for compact portrait layouts with a coarse pointer.
+  - Compact landscape phone layouts hide both bars and retain the existing side-menu/Toast interaction pattern.
+- The score page includes a rotation-warning element for the phone layout. Its visibility and the score layout must continue to follow the existing responsive behavior.
+- Do not introduce a forced orientation lock or replace the current responsive transition with a fixed portrait-only or landscape-only application.
+- CSS navigation visibility rules must not be scattered across page-specific inline styles. Keep the mutually exclusive visibility policy centralized so changes to one breakpoint do not accidentally expose both navigation bars.
+- Changes to navigation breakpoints must be checked against desktop, tablet, compact portrait phone, and compact landscape phone layouts.
 
-### 5.1 وفاداری به منبع موسیقی
-- داده MusicXML باید منبع اصلی ساختار نت، Partها، میزان‌ها و رویدادهای موسیقی باقی بماند.
-- نمایش نت و پخش صوتی باید از یک مدل موسیقایی سازگار استفاده کنند تا اختلاف میان آنچه دیده می‌شود و آنچه شنیده می‌شود به حداقل برسد.
-- اگر بخشی از MusicXML پشتیبانی نشود، رفتار باید قابل تشخیص باشد؛ نباید بی‌صدا داده را به معنای دیگری تبدیل کرد.
+## 5. Behavioral and Engineering Policies
 
-### 5.2 چندپارتی و سازها
-- هر Part/Track باید هویت و اطلاعات ساز مستقل خود را تا حدی که فایل منبع ارائه می‌کند حفظ کند.
-- نگاشت شماره MIDI به ساز SoundFont باید صریح و قابل نگهداری باشد.
-- نبود نمونه یک ساز نباید باعث توقف کل صفحه شود؛ رفتار جایگزین باید مشخص و به کاربر قابل فهم باشد.
-- انتخاب ساز توسط کاربر و ساز تعریف‌شده در فایل منبع دو مفهوم جدا هستند؛ اولویت و دامنه اثر هرکدام نیازمند تصمیم محصولی است.
+The requirements in this section are intended to guide future changes. A statement marked as a policy is normative; a note describing current code is not a guarantee that all edge cases have already passed runtime testing.
 
-### 5.3 زمان‌بندی و کنترل پخش
-- زمان‌بندی نت‌ها باید بر مبنای ساعت AudioContext باشد، نه تعداد دفعات اجرای setInterval یا نرخ رندر UI.
-- تغییر Tempo، Pause/Resume، Seek و Loop باید موقعیت موسیقایی را حفظ کنند و از دوباره‌نواختن ناخواسته یا جاافتادن نت‌ها جلوگیری شود.
-- مرزهای Loop باید بر اساس موقعیت میزان/Beat تعریف شوند.
-- وضعیت کنترل‌های رابط باید با وضعیت واقعی موتور پخش هماهنگ باشد.
+### 5.1 MusicXML as the source of musical structure
 
-### 5.4 بارگذاری و خطا
-- خطای دریافت MusicXML، خطای تجزیه، نبود داده صوتی و خطای بارگذاری SoundFont باید از هم قابل تفکیک باشند.
-- تا پیش از آماده شدن داده‌های لازم، رابط نباید وانمود کند پخش آماده است.
-- بارگذاری سازها بهتر است فقط برای سازهای موردنیاز انجام شود و نمونه‌های بارگذاری‌شده در حافظه قابل استفاده مجدد باشند؛ کد فعلی نیز cache داخلی برای Bufferهای هر ساز دارد.
+- MusicXML remains the authoritative source for the score's musical structure: parts, staves, measures, voices, notes, rests, durations, and notation metadata.
+- Notation rendering and audio playback must be derived from a consistent parsed musical model so that what the user sees and hears remain aligned.
+- Do not silently reinterpret unsupported MusicXML data as a different musical value.
+- When a construct cannot be represented or played correctly, make the limitation detectable and preserve the source information where practical.
+- Parser, renderer, and playback support must be evaluated separately. A feature being parsed does not automatically mean it is rendered and played correctly.
 
-### 5.5 سازگاری و وابستگی‌ها
-- چون اجرای صوتی به Web Audio API وابسته است، سازگاری مرورگر و نیاز به فعال‌سازی AudioContext با تعامل کاربر باید در طراحی تجربه لحاظ شود.
-- منابع محلی پروژه باید تا حد امکان نسخه‌بندی و قابل ردیابی باشند.
-- نسخه و مجوز VexFlow، SoundFontها و نمونه‌های صوتی باید پیش از انتشار عمومی مستند و بررسی شوند.
+### 5.2 Parts, staves, tracks, and instruments
 
-## 6. مواردی که از مخزن فعلی هنوز معلوم نیست
+- Preserve the identity of each MusicXML part and staff to the extent that the source provides it.
+- Keep playback tracks independently addressable where the score structure requires it.
+- Track-level mute/solo state must be applied to the correct track and reset when a different score is loaded.
+- MIDI program-to-instrument mapping must be explicit and maintainable.
+- A missing or failed instrument sample must not leave the whole page or playback initialization permanently waiting.
+- A failed instrument load must be distinguishable from a successful load; the interface must not mark the instrument as ready when it is not.
+- The instrument specified by the source file and an instrument manually selected by the user are separate concepts. Their precedence and scope must be explicitly defined before changing the current behavior.
 
-این موارد عمداً به‌عنوان واقعیت قطعی نوشته نشده‌اند:
+### 5.3 Timing, scheduling, and transport
 
-- سناریوی ورود کاربر، احراز هویت، نقش‌ها و سطح دسترسی.
-- منشأ MusicXMLها: فایل محلی، کتابخانه سرور، لینک خارجی، Telegram یا مسیر دیگری.
-- نقش دقیق Telegram Web App؛ صفحه اسکریپت `telegram-web-app.js` را بارگذاری می‌کند، اما سناریوی کامل تعامل با Telegram هنوز از این فایل به‌تنهایی قابل تعیین نیست.
-- ساختار دیتابیس، جداول و چرخه ذخیره‌سازی.
-- APIهای سمت سرور، اعتبارسنجی فایل و مجوز دسترسی به محتوا.
-- نحوه ذخیره تنظیمات کاربر، ساز منتخب، Tempo، Loop و آخرین موقعیت پخش.
-- رفتار دقیق موبایل/دسکتاپ، آفلاین، نصب‌پذیری و مرورگرهای هدف.
-- سیاست مالکیت محتوا، بارگذاری/اشتراک‌گذاری آثار و محدودیت‌های حق نشر.
-- رفتار دقیق در برابر MusicXML ناقص، بزرگ یا دارای عناصر پشتیبانی‌نشده.
+- Musical time must be derived from the AudioContext clock and the transport's beat/time relationship.
+- The scheduler's interval must not become the authoritative clock.
+- Tempo changes must preserve the current musical position while changing the rate of progression.
+- Pause/Resume, Stop, Seek, and Loop transitions must not leave notes sounding from the previous position or cause unintended duplicate/missing note events.
+- Events that share a musical start time must be processed in a deterministic order. Note-off/note-on ordering at the same beat must be tested, especially for repeated pitches and tied notes.
+- Loop boundaries must be defined in musical beats/bars, not by UI timing.
+- The progress display, play/pause button, loop display, and transport state must remain synchronized.
+- Validate tempo input and prevent zero, negative, non-numeric, or out-of-range values from corrupting the transport timeline.
 
-## 7. ملاحظات امنیتی و حریم خصوصی برای بررسی بعدی
+### 5.4 Audio lifecycle and resource cleanup
 
-با توجه به اینکه فایل‌های PHP وابسته و سمت سرور هنوز در مخزن نیستند، این بخش فعلاً چک‌لیست بررسی است، نه تأیید امنیت فعلی:
+- Leaving a score or loading a different score must stop the previous transport and prevent old scheduled events from reaching the new page.
+- Active notes must be stopped when seeking, crossing a loop boundary, stopping playback, or disposing of the previous score's tracks.
+- Track audio nodes must be disconnected when their tracks are replaced; track registries, scheduler events, loop state, and track UI state must be reset together.
+- Manual piano input must be released on pointer-up, pointer-cancel, lost pointer capture, and window blur so a missed release event cannot leave a note stuck.
+- Releasing manual piano notes must not inadvertently stop notes belonging to playback tracks.
+- AudioContext activation/resume must respect browser autoplay restrictions and user-gesture requirements.
+- SoundFont loading must report failures, settle all waiting callers, and avoid leaving a loading state unresolved. Concurrent requests for the same instrument should share the in-progress load.
+- Reuse decoded buffers where appropriate, but do not retain obsolete track nodes or active sources after a score is replaced.
 
-- اعتبارسنجی سمت سرور برای نوع، اندازه و محتوای فایل‌های ورودی.
-- جلوگیری از دسترسی مستقیم یا غیرمجاز به فایل‌های خصوصی موسیقی.
-- بررسی مجوز و سطح دسترسی تمام درخواست‌های داده.
-- جلوگیری از XSS هنگام نمایش نام آهنگ، نام ساز، metadata یا محتوای واردشده.
-- استفاده از queryهای پارامتری برای دسترسی دیتابیس.
-- عدم قرار دادن رمزها، توکن‌ها و اطلاعات اتصال در مخزن عمومی.
-- تعیین سیاست نگهداری و حذف فایل‌ها و داده‌های شخصی.
+### 5.5 Asynchronous loading and navigation safety
 
-## 8. ساختار فعلی مرتبط در مخزن
+- Network requests, MusicXML loading, instrument loading, and page rendering steps that depend on asynchronous data must expose completion and failure through Promises or a clearly documented callback contract.
+- Prefer \`async/await\` for new asynchronous control flow.
+- Keep callback compatibility only where existing call sites still require it; remove adapters only after all callers have been migrated and verified.
+- A delayed response from an obsolete navigation or score load must not mutate the current page, render into detached DOM, or overwrite the state of a newer song.
+- Catch and handle expected load failures at the appropriate boundary. Do not silently convert a failed request into a successful empty result.
+- Startup should not unnecessarily block independent synchronous UI initialization while waiting for a non-critical audio asset.
 
-```text
+### 5.6 Loading, errors, and user feedback
+
+- MusicXML network errors, invalid XML, parsing errors, unsupported score data, missing sample data, and SoundFont decoding failures must remain distinguishable.
+- The interface must not imply that playback is ready before the required score and audio resources are ready.
+- A failed optional instrument should not prevent the user from navigating the rest of the application.
+- Loading states must always settle into success, a recoverable failure, or an explicit cancellation state.
+- Avoid leaving a Promise, loading indicator, or queued callback pending indefinitely.
+
+### 5.7 Browser compatibility and dependencies
+
+- Audio playback depends on Web Audio API support and browser autoplay policy. The interface must account for the need to resume AudioContext after a user gesture.
+- Keep local dependencies versioned and traceable.
+- Before public release, document and review the versions and licenses of VexFlow, SoundFont data, and all bundled audio samples.
+- Test the actual target browsers and devices; syntax checks alone do not establish browser compatibility or correct audio behavior.
+- Do not introduce a transpilation or compatibility layer that changes VexFlow's score model or breaks the existing web interaction model without a specific, tested requirement.
+
+### 5.8 PHP, JSON, and data integrity
+
+- Keep the HTML page shell in \`index.php\` and server-side data/API logic in \`s_api.php\`.
+- Preserve the bootstrap guard and the required include order unless a deliberate server architecture change is approved.
+- API responses must contain only the expected response data; warnings, notices, debug output, or HTML must not corrupt JSON.
+- Validate request parameters and authorization on the server. Client-side validation is not a security boundary.
+- Database operations must use parameterized queries and must validate identifiers and filters.
+- Do not commit production passwords, SMTP credentials, tokens, or other secrets.
+- Changes to response fields or route interpretation must be treated as contract changes and checked against every affected client.
+
+## 6. Items Not Yet Fully Established
+
+The following points must not be presented as settled product behavior until the owner confirms them or the complete hosting/runtime implementation is reviewed:
+
+- The complete login, authentication, role, and authorization model.
+- The exact hosting behavior and responsibilities of \`head_inc.php\`, \`db.php\`, and \`auth.php\`, which are not present in the current repository snapshot.
+- The complete public API surface, its authentication requirements, and the precise way native clients access it.
+- The full source and lifecycle of MusicXML files: server library, local file, external URL, Telegram, or other source.
+- The final role of Telegram Web App. The page loads Telegram's Web App script, but the complete product interaction flow is not established by that fact alone.
+- Database schema, storage lifecycle, backup, and deletion behavior.
+- How user preferences, selected instruments, tempo, loop range, and last playback position are persisted.
+- The final browser/device support matrix and offline/PWA requirements.
+- Content ownership, upload/sharing permissions, copyright handling, and moderation requirements.
+- The supported subset of MusicXML, including complex tuplets, ties, chords, repeats, multiple voices, transposition, and unusual notation.
+- The final behavior when MusicXML is incomplete, very large, malformed, or contains unsupported elements.
+- The final precedence between instrument metadata in MusicXML and manual instrument selection.
+- Whether score editing changes are saved, exported, or only held in the current page session.
+
+## 7. Security and Privacy Review
+
+The presence of \`s_api.php\` means server-side request and data handling now exists in the repository; this section is therefore a required review checklist, not a claim that the current backend has passed a security audit.
+
+- Validate request parameters, file types, file sizes, and file contents on the server.
+- Enforce authentication and authorization for every private content or account operation.
+- Prevent direct or unauthorized access to private MusicXML files and related media.
+- Use parameterized database queries. Do not interpolate untrusted request values into SQL.
+- Escape or safely encode user-controlled text and metadata before inserting it into HTML; prevent stored and reflected XSS.
+- Keep JSON responses free of PHP warnings, notices, debug text, and accidental HTML.
+- Protect session and authentication flows against CSRF and session fixation where applicable.
+- Keep passwords, SMTP credentials, API tokens, and database secrets outside the public repository and source responses.
+- Define retention, export, and deletion rules for uploaded files and personal data.
+- Review email delivery configuration and error handling without exposing credentials or internal server details.
+- Apply appropriate rate limits and abuse controls to login, search, file upload, and other expensive endpoints.
+- Review all server-side changes against the actual hosting configuration; repository inspection alone cannot certify production security.
+
+## 8. Relevant Repository Structure
+
+The following is the relevant current structure; it is not intended to be a complete repository listing.
+
+\`\`\`text
 docs/
-  WEB_APP_POLICY.md        # همین سند؛ پیش‌نویس سیاست وب‌اپ
+  WEB_APP_POLICY.md       # This Web App policy
 webapp/
-  index.php                # نقطه ورود و بخش عمده رابط/منطق فعلی
+  index.php               # PHP bootstrap, HTML shell, and client application entry
+  s_api.php               # Server-side request and JSON/data handling
   base.css
-  main.css
+  main.css                # Includes centralized navigation visibility rules
   js/
     Base64binary.js
     vexflow.js
@@ -150,25 +286,32 @@ webapp/
   image/
     flag-gb.svg
     flag-ir.svg
-    hamrah_music_logo.svg
-```
+    scorika_logo.svg
+\`\`\`
 
-## 9. تصمیم‌هایی که باید با سناریوی مالک پروژه نهایی شوند
+Hosting-side dependencies such as \`head_inc.php\`, \`db.php\`, and \`auth.php\` are referenced by the bootstrap but are not included in the current repository structure shown above.
 
-1. تعریف دقیق مخاطب و مسئله‌ای که Scorika حل می‌کند.
-2. نقش Scorika نسبت به VoxFlow و مرز مسئولیت هرکدام.
-3. کاربر از کجا و چگونه به یک قطعه/فایل موسیقی می‌رسد.
-4. آیا هدف صرفاً نمایش و پخش MusicXML است یا ابزار تمرین، آموزش، همراهی و تعامل موسیقایی هم هست.
-5. رفتار مورد انتظار برای چند ساز، چند پارت و انتخاب ساز.
-6. معنای دقیق کنترل‌های Tempo، Loop، Sustain، Seek و Bar Marker در تجربه نهایی.
-7. مدل حساب کاربری، کتابخانه آثار، ذخیره پیشرفت و همگام‌سازی.
-8. پلتفرم‌ها و مرورگرهای هدف و سطح پشتیبانی موبایل.
-9. نقش Telegram و هر سرویس بیرونی.
-10. نیازهای آفلاین، کارایی، محدودیت حجم و مدیریت حافظه SoundFontها.
+## 9. Product Decisions to Finalize with the Owner
 
-## 10. روش نگهداری این سند
+1. Define the primary audience and the main problem Scorika is intended to solve.
+2. Define the relationship between Scorika and VoxFlow, including the responsibility boundary of each product.
+3. Define how a user discovers, opens, imports, and manages a score.
+4. Confirm whether Scorika is limited to notation display and playback or also serves as a practice, education, accompaniment, and interactive music-learning tool.
+5. Finalize the supported MusicXML feature set and the expected behavior for multiple parts, staves, voices, chords, ties, repeats, and instrument changes.
+6. Define the exact semantics of Tempo, Loop, Sustain, Seek, and bar selection.
+7. Define instrument selection precedence between MusicXML metadata and manual user choice.
+8. Finalize account, library, score ownership, progress storage, and synchronization behavior.
+9. Define supported platforms, browsers, mobile layouts, and accessibility expectations.
+10. Define Telegram's role and any other external service integrations.
+11. Define offline behavior, performance targets, maximum score size, and SoundFont memory-management limits.
+12. Define whether score edits are temporary, saved to the server, exported, or synchronized with another client.
 
-- این فایل مرجع اولیه سیاست وب‌اپلیکیشن است، نه سند معماری نهایی.
-- هر الزام جدید پس از توضیح و تأیید مالک پروژه به بخش مناسب اضافه می‌شود.
-- مواردی که هنوز تأیید نشده‌اند باید با برچسب «نیازمند تصمیم» باقی بمانند.
-- پس از دریافت فایل‌های کامل هاست، فرضیات این سند با پیاده‌سازی واقعی سمت سرور تطبیق داده و اصلاح می‌شوند.
+## 10. Policy Maintenance
+
+- This file is the working source of truth for Web App behavior and engineering constraints.
+- New requirements must be added to the appropriate section after the owner has explained or approved them.
+- Keep verified implementation facts separate from product requirements and unresolved decisions.
+- Do not turn an observed implementation detail into a permanent product rule without confirmation.
+- When implementation changes, update this policy in the same workstream if the change alters architecture, API contracts, navigation, responsive behavior, score processing, playback, or security.
+- When a policy statement is no longer accurate, revise it rather than leaving contradictory historical instructions.
+- After reviewing the complete hosting files, reconcile the server/API and security sections with the deployed implementation.
