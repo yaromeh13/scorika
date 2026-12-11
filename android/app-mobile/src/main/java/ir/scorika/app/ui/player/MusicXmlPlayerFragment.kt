@@ -1,0 +1,245 @@
+package ir.scorika.app.ui.player
+
+import android.graphics.Color
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import com.google.android.material.color.MaterialColors
+import ir.scorika.app.MainActivity
+import ir.scorika.app.R
+import ir.scorika.app.audio.FluidSynthAudioEngine
+import ir.scorika.app.notation.ScoreCanvasView
+import ir.scorika.app.playback.ScorePlaybackController
+import ir.scorika.app.playback.ScorePlaybackStatus
+import ir.scorika.core.audio.AudioEngineHolder
+import ir.scorika.core.audio.NoOpAudioEngine
+import ir.scorika.core.music.parser.MusicXmlImporter
+import ir.scorika.core.music.playback.PlaybackPlanBuilder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Dedicated native MusicXML score player. Loading a score never starts playback. */
+class MusicXmlPlayerFragment : Fragment() {
+
+    private lateinit var scoreView: ScoreCanvasView
+    private lateinit var statusText: TextView
+    private lateinit var detailText: TextView
+    private lateinit var playButton: Button
+    private lateinit var pauseButton: Button
+    private lateinit var progress: ProgressBar
+    private var playback: ScorePlaybackController? = null
+    private var stateJob: Job? = null
+    private var loadJob: Job? = null
+
+    override fun onCreateView(
+        inflater: android.view.LayoutInflater,
+        container: android.view.ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View {
+        val context = requireContext()
+        val surface = MaterialColors.getColor(
+            requireActivity().window.decorView,
+            com.google.android.material.R.attr.colorSurface
+        )
+        val onSurface = MaterialColors.getColor(
+            requireActivity().window.decorView,
+            com.google.android.material.R.attr.colorOnSurface
+        )
+
+        val root = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(surface)
+        }
+        val header = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(8), dp(16), dp(8))
+        }
+        val back = Button(context).apply {
+            text = "‹"
+            textSize = 28f
+            contentDescription = getString(R.string.back)
+            setOnClickListener { parentFragmentManager.popBackStack() }
+        }
+        header.addView(back, LinearLayout.LayoutParams(dp(48), dp(48)))
+        header.addView(TextView(context).apply {
+            text = requireArguments().getString(ARG_TITLE).orEmpty()
+            textSize = 15f
+            setTextColor(onSurface)
+            maxLines = 2
+            setPadding(dp(8), 0, 0, 0)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        root.addView(header, LinearLayout.LayoutParams(-1, -2))
+
+        statusText = TextView(context).apply {
+            text = getString(R.string.musicxml_loading)
+            textSize = 13f
+            setTextColor(onSurface)
+            setPadding(dp(16), dp(4), dp(16), dp(4))
+        }
+        root.addView(statusText, LinearLayout.LayoutParams(-1, -2))
+        detailText = TextView(context).apply {
+            textSize = 12f
+            setTextColor(onSurface)
+            alpha = 0.72f
+            setPadding(dp(16), 0, dp(16), dp(8))
+        }
+        root.addView(detailText, LinearLayout.LayoutParams(-1, -2))
+
+        progress = ProgressBar(context).apply { isIndeterminate = true }
+        root.addView(progress, LinearLayout.LayoutParams(-2, -2).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            topMargin = dp(12)
+            bottomMargin = dp(12)
+        })
+
+        scoreView = ScoreCanvasView(context).apply {
+            setBackgroundColor(Color.WHITE)
+        }
+        val horizontal = HorizontalScrollView(context).apply {
+            isFillViewport = false
+            addView(scoreView, android.view.ViewGroup.LayoutParams(-2, -2))
+        }
+        val vertical = ScrollView(context).apply {
+            fillViewport = true
+            addView(horizontal, android.view.ViewGroup.LayoutParams(-2, -2))
+        }
+        root.addView(vertical, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        val controls = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(16), dp(10), dp(16), dp(16))
+        }
+        playButton = Button(context).apply {
+            text = getString(R.string.musicxml_play)
+            isEnabled = false
+            setOnClickListener {
+                val engine = AudioEngineHolder.engine
+                if (engine === NoOpAudioEngine) {
+                    statusText.setText(R.string.musicxml_audio_unavailable)
+                } else {
+                    val started = playback?.play() == true
+                    if (!started) statusText.setText(R.string.musicxml_load_failed)
+                }
+            }
+        }
+        pauseButton = Button(context).apply {
+            text = getString(R.string.musicxml_pause)
+            isEnabled = false
+            setOnClickListener { playback?.pause() }
+        }
+        controls.addView(playButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply {
+            marginEnd = dp(8)
+        })
+        controls.addView(pauseButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply {
+            marginStart = dp(8)
+        })
+        root.addView(controls, LinearLayout.LayoutParams(-1, -2))
+        return root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        loadScore()
+    }
+
+    override fun onDestroyView() {
+        loadJob?.cancel()
+        stateJob?.cancel()
+        playback?.close()
+        playback = null
+        super.onDestroyView()
+    }
+
+    private fun loadScore() {
+        val asset = requireArguments().getString(ARG_ASSET).orEmpty()
+        val appContext = requireContext().applicationContext
+        loadJob = viewLifecycleOwner.lifecycleScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    appContext.assets.open(asset).use { input ->
+                        MusicXmlImporter().import(input, asset.substringAfterLast('/'))
+                    }
+                }
+            }.onSuccess { score ->
+                val plan = PlaybackPlanBuilder.build(score)
+                scoreView.score = score
+                progress.visibility = View.GONE
+                playButton.isEnabled = plan.events.isNotEmpty()
+                detailText.text = getString(
+                    R.string.musicxml_ready_summary,
+                    plan.notes.size,
+                    plan.tracks.size,
+                    ScorePlaybackController.DEFAULT_TEMPO_BPM
+                )
+                if (score.tempoChanges.isEmpty()) {
+                    statusText.text = getString(
+                        R.string.musicxml_tempo_default,
+                        ScorePlaybackController.DEFAULT_TEMPO_BPM
+                    )
+                } else {
+                    statusText.text = getString(R.string.musicxml_loaded)
+                }
+                if (score.repeats.isNotEmpty()) {
+                    detailText.append("\n")
+                    detailText.append(getString(R.string.musicxml_repeat_not_applied))
+                }
+
+                playback = ScorePlaybackController(
+                    score = score,
+                    plan = plan,
+                    engineProvider = { AudioEngineHolder.engine },
+                )
+                stateJob = viewLifecycleOwner.lifecycleScope.launch {
+                    playback?.state?.collect { state ->
+                        scoreView.activeNoteIds = state.activeNoteIds
+                        playButton.isEnabled = state.status != ScorePlaybackStatus.PLAYING &&
+                            plan.events.isNotEmpty()
+                        pauseButton.isEnabled = state.status == ScorePlaybackStatus.PLAYING
+                        playButton.text = getString(
+                            if (state.status == ScorePlaybackStatus.PAUSED) R.string.musicxml_resume
+                            else R.string.musicxml_play
+                        )
+                        if (state.status == ScorePlaybackStatus.PLAYING) {
+                            statusText.setText(R.string.musicxml_playing)
+                        } else if (state.status == ScorePlaybackStatus.PAUSED) {
+                            statusText.setText(R.string.musicxml_paused)
+                        } else if (state.status == ScorePlaybackStatus.COMPLETED) {
+                            statusText.setText(R.string.musicxml_completed)
+                        }
+                    }
+                }
+            }.onFailure {
+                progress.visibility = View.GONE
+                statusText.setText(R.string.musicxml_load_failed)
+                detailText.text = it.message.orEmpty()
+            }
+        }
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    companion object {
+        private const val ARG_ASSET = "musicxml_asset"
+        private const val ARG_TITLE = "musicxml_title"
+
+        fun newInstance(assetPath: String, title: String) = MusicXmlPlayerFragment().apply {
+            arguments = Bundle().apply {
+                putString(ARG_ASSET, assetPath)
+                putString(ARG_TITLE, title)
+            }
+        }
+    }
+}
