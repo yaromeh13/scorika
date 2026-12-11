@@ -49,4 +49,7 @@
     <string name="soundfont_empty">No SF2 SoundFonts found.</string>
     <string name="soundfont_bundled">Included with this app</string>
     <string name="soundfont_user">Stored on this device</string>
+    <string name="instruments_title">Instruments</string>
+    <string name="instrument_cpiano_name_en">Circular Piano</string>
+    <string name="instrument_cpiano_name">Circular Piano</string>
 </resources>
