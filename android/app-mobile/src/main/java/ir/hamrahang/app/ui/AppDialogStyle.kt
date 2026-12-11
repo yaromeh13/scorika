@@ -13,7 +13,7 @@ object AppDialogStyle {
         positiveColor: Int? = null
     ) {
         dialog.setOnShowListener {
-            dialog.window?.setBackgroundDrawableResource(ir.hamrahang.core.R.drawable.bg_dialog)
+            dialog.window?.setBackgroundDrawableResource(ir.scorika.core.R.drawable.bg_dialog)
 
             dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)
                 ?.setTextAppearance(context, ir.hamrahang.core.R.style.HamrahangDialogTitle)
