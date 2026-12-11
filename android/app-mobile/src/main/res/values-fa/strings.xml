@@ -297,7 +297,7 @@
     <string name="instrument_reverb">ریورب (Reverb)</string>
     <string name="instrument_chorus">کورس (Chorus)</string>
 
-    <string name="nav_songs">سانگ‌ها</string>
+    <string name="nav_songs">آهنگ‌ها</string>
     <string name="songs_test_score_subtitle">فایل MusicXML آزمایشی</string>
     <string name="musicxml_loading">در حال بارگذاری و پارس فایل MusicXML…</string>
     <string name="musicxml_load_failed">بازکردن این فایل MusicXML ممکن نشد.</string>
