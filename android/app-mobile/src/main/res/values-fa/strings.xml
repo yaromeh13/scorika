@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Scorika</string>
     <string name="nav_home">خانه</string>
-    <string name="nav_live">زنده</string>
+    <string name="nav_live">سازها</string>
     <string name="nav_search">جستجو</string>
     <string name="nav_library">کتابخانه</string>
     <string name="nav_settings">تنظیمات</string>
