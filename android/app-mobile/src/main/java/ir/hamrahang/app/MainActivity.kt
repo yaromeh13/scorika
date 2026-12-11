@@ -1,5 +1,7 @@
 package ir.hamrahang.app
 
+import ir.scorika.app.R
+
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
