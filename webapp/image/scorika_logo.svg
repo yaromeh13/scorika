@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="435" viewBox="0 0 1260 435" role="img" aria-labelledby="title">
+  <title id="title">Scorika</title>
+  <g fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".9">
+    <path d="M55 115H265 M55 165H265 M55 215H265 M55 265H265 M55 315H265"/>
+  </g>
+  <g fill="#e53935">
+    <ellipse cx="112" cy="300" rx="37" ry="23" transform="rotate(-18 112 300)"/>
+    <ellipse cx="220" cy="250" rx="37" ry="23" transform="rotate(-18 220 250)"/>
+  </g>
+  <g fill="none" stroke="#e53935" stroke-width="13" stroke-linecap="round">
+    <path d="M145 292V94 Q145 72 169 72"/>
+    <path d="M253 242V70"/>
+  </g>
+  <text x="330" y="270" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="190" font-weight="700" letter-spacing="9">SCORIKA</text>
+  <path d="M337 318H1120" stroke="#e53935" stroke-width="13" stroke-linecap="round"/>
+</svg>
