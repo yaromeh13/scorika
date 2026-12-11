@@ -130,6 +130,7 @@ class ScoreCanvasView @JvmOverloads constructor(
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_UP) {
             val model = layoutModel ?: return false
+            val density = resources.displayMetrics.density
             val selected = model.hitTest(event.x / density, event.y / density)
             if (selected != null) {
                 selectedElementId = selected
