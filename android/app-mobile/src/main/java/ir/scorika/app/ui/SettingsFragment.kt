@@ -12,6 +12,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.bumptech.glide.Glide
 import ir.scorika.app.MainActivity
+import ir.scorika.app.audio.AudioBootstrap
+import ir.scorika.app.audio.SynthAudioPreferences
 import ir.scorika.app.R
 import ir.scorika.app.databinding.FragmentSettingsBinding
 import ir.scorika.app.ui.AccountSyncAction
@@ -28,6 +30,7 @@ import ir.scorika.tv.settings.QualityLevel
 import ir.scorika.tv.settings.SettingsManager
 import ir.scorika.tv.utils.AppState
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
 
 class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
@@ -269,6 +272,14 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             .setPositiveButton(R.string.settings_reset) { _, _ ->
                 SettingsManager.resetToDefaults()
                 AudioAutoPlayPreferences.reset(requireContext())
+                SynthAudioPreferences.reset(requireContext())
+                val appContext = requireContext().applicationContext
+                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                    AudioBootstrap.applySampleRate(
+                        appContext,
+                        SynthAudioPreferences.DEFAULT_SAMPLE_RATE
+                    )
+                }
                 VideoAutoPlayPreferences.reset(requireContext())
                 PaginationPreferences.setAutoEnabled(requireContext(), false)
                 PlaybackQualityManager.clearSessionQuality(MediaType.AUDIO)
