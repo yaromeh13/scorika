@@ -62,7 +62,7 @@ object AudioBootstrap {
     private fun rebuildEngine(
         context: Context,
         sampleRate: Int,
-        interpolation: Interpolation,
+        interpolation: Int,
     ): Boolean {
         val app = context.applicationContext
         val oldEngine = AudioEngineHolder.engine as? FluidSynthAudioEngine
