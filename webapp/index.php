@@ -3210,6 +3210,33 @@ window.HM_RemoveSplash = function () {
         const routeId = pathParts[2] || '';
         const route = getRouteContext(pathParts);
 
+        // Stop the previous score before its DOM and tracks are replaced.
+        const activeScore = MCTR.querySelector('.v-staff');
+        const stayingOnSameScore = !!(
+            activeScore &&
+            route &&
+            route.type === 'song' &&
+            activeScore.id === 'staff-' + routeId
+        );
+
+        if (activeScore && !stayingOnSameScore) {
+            HMAPI.Transport.stop();
+            if (HMAPI.Scheduler) HMAPI.Scheduler.reset();
+            if (HMAPI.Transport.clearLoop) HMAPI.Transport.clearLoop();
+
+            Object.keys(HMAPI._activeNotes || {}).forEach(function(key) {
+                const source = HMAPI._activeNotes[key];
+                try {
+                    if (source && typeof source.stop === 'function') source.stop();
+                } catch (error) {}
+                delete HMAPI._activeNotes[key];
+                const separator = key.indexOf(':');
+                if (separator >= 0 && HMAPI.emit) {
+                    HMAPI.emit('noteOff', key.slice(separator + 1));
+                }
+            });
+        }
+
         MCTR.innerHTML = '';
 
         // -------- Home --------
@@ -7820,9 +7847,7 @@ async function startApp() {
         };
     });
     
-    setInterval(function(){
-        if(HMAPI.Transport.state==="stop"){ playBtn.innerHTML="▶"; }
-    },100);
+
 
     // ============================
     // Loop Progress Overlay
@@ -7934,10 +7959,10 @@ async function startApp() {
         HMAPI.Scheduler.events.forEach(function(ev){ ev.played = ev.time < newBeat; });
         if(HMAPI.Transport.state==="stop"){ HMAPI.Transport.play(); playBtn.innerHTML="⏸"; }
     };
-    setInterval(function(){
-        updateProgress();       // پروسس اصلی
-        updateLoopProgress();   // پروسس لوپ
-    }, 50);
+
+
+    // Start the shared monitor only once, even when another song is opened.
+    startControlsMonitor();
 
     // --------------------------- Bar Toggle ---------------------------
 
@@ -8167,6 +8192,22 @@ function updateLoopProgress(){
 
     loopDiv.style.width = pct + "%";
 }
+
+// One shared monitor for score controls; renderControls may run for every song.
+var controlsMonitorInterval = null;
+function startControlsMonitor() {
+    if (controlsMonitorInterval !== null) return;
+
+    controlsMonitorInterval = setInterval(function() {
+        var playBtn = document.getElementById("playBtn");
+        if (playBtn && HMAPI.Transport.state === "stop") {
+            playBtn.innerHTML = "▶";
+        }
+        updateProgress();
+        updateLoopProgress();
+    }, 50);
+}
+
 
 // ========================
 // Log
