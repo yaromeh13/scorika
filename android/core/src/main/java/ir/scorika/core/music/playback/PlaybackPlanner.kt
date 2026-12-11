@@ -68,11 +68,13 @@ object PlaybackRouter {
                 )
             }
         } else {
-            PlaybackTrack(
-                part.id + ":all",
-                part.name,
-                listOf(TrackSource(part.id, part.staves.map { it.number }.toSet())),
-                sourceInstrument
+            listOf(
+                PlaybackTrack(
+                    part.id + ":all",
+                    part.name,
+                    listOf(TrackSource(part.id, part.staves.map { it.number }.toSet())),
+                    sourceInstrument
+                )
             )
         }
     }
