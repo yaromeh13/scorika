@@ -14,7 +14,8 @@ object SoundFontManager {
 
     fun select(context: Context, entry: SoundFontEntry): Boolean {
         if (currentDisplayName == entry.displayName) return true
-        val loaded = AudioEngineHolder.engine.loadSoundFont(entry.absolutePath)
+        val path = SoundFontStore.resolveForLoad(context.applicationContext, entry)
+        val loaded = AudioEngineHolder.engine.loadSoundFont(path)
         if (loaded) currentDisplayName = entry.displayName
         return loaded
     }

@@ -40,7 +40,7 @@ object SoundFontStore {
             val names = context.assets.list(ASSET_DIR) ?: emptyArray()
             for (name in names) {
                 if (!name.endsWith(".sf2", ignoreCase = true)) continue
-                val path = resolveAssetToCache(context, name)
+                val path = File(context.cacheDir, "$ASSET_DIR/$name").absolutePath
                 result[name] = SoundFontEntry(
                     displayName = name,
                     absolutePath = path,
@@ -64,8 +64,12 @@ object SoundFontStore {
         return result.values.sortedBy { it.displayName.lowercase() }
     }
 
-    /** Prefer first available (for default test scenario). */
-    fun defaultOrNull(context: Context): SoundFontEntry? = listAll(context).firstOrNull()
+    /** Prefer a piano preset as the initial instrument when one is available. */
+    fun defaultOrNull(context: Context): SoundFontEntry? {
+        val entries = listAll(context)
+        return entries.firstOrNull { it.displayName.contains("piano", ignoreCase = true) }
+            ?: entries.firstOrNull()
+    }
 
     /**
      * Copy an asset SF2 into cache so FluidSynth can open a real file path.
@@ -88,6 +92,11 @@ object SoundFontStore {
         }
         return out.absolutePath
     }
+
+    /** Resolve a bundled asset lazily, copying only the selected SF2 into cache. */
+    fun resolveForLoad(context: Context, entry: SoundFontEntry): String =
+        if (entry.isBundled) resolveAssetToCache(context.applicationContext, entry.displayName)
+        else entry.absolutePath
 
     fun resolveByDisplayName(context: Context, displayName: String): SoundFontEntry? =
         listAll(context).find { it.displayName == displayName }

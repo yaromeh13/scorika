@@ -13,6 +13,7 @@ import android.widget.TextView
 class SoundFontPickerView(context: Context) : LinearLayout(context) {
 
     var onSelectionResult: ((SoundFontEntry, Boolean) -> Unit)? = null
+    private var loading = false
 
     init {
         orientation = VERTICAL
@@ -44,8 +45,10 @@ class SoundFontPickerView(context: Context) : LinearLayout(context) {
                     setColor(if (selected) 0x2239C978 else 0x12FFFFFF)
                     setStroke(dp(1), if (selected) 0x8839C978.toInt() else 0x22FFFFFF)
                 }
-                isClickable = true
-                isFocusable = true
+                isClickable = !loading
+                isFocusable = !loading
+                isEnabled = !loading
+                alpha = if (loading) 0.55f else 1f
             }
 
             val details = LinearLayout(context).apply {
@@ -78,9 +81,20 @@ class SoundFontPickerView(context: Context) : LinearLayout(context) {
             })
 
             row.setOnClickListener {
-                val loaded = SoundFontManager.select(context, entry)
+                if (loading) return@setOnClickListener
+                loading = true
                 refresh()
-                onSelectionResult?.invoke(entry, loaded)
+                Thread {
+                    val loaded = SoundFontManager.select(context.applicationContext, entry)
+                    post {
+                        loading = false
+                        refresh()
+                        onSelectionResult?.invoke(entry, loaded)
+                    }
+                }.apply {
+                    name = "Scorika-SoundFont-Load"
+                    isDaemon = true
+                }.start()
             }
             addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
                 bottomMargin = dp(8)
