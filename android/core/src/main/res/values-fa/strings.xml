@@ -45,4 +45,8 @@
     <string name="Modes">مودها</string>
     <string name="search_history_clear_all">پاک کردن همه</string>
     <string name="search_history_clear_confirm">همهٔ جستجوهای اخیر پاک شود؟</string>
+    <string name="soundfont_available_title">بانک‌های صدای موجود</string>
+    <string name="soundfont_empty">هیچ فایل SF2 پیدا نشد.</string>
+    <string name="soundfont_bundled">همراه این برنامه</string>
+    <string name="soundfont_user">ذخیره‌شده روی این دستگاه</string>
 </resources>

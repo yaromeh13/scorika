@@ -14,6 +14,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import ir.scorika.core.audio.AudioEngineHolder
+import ir.scorika.app.ui.MoreSheetDialogFragment
 
 /**
  * Full-screen host for the reusable [CPianoView] widget + octave slider.
@@ -69,8 +70,27 @@ class CPianoFragment : Fragment() {
             layoutParams = lp
         }
 
+        val selectInstrument = TextView(ctx).apply {
+            text = getString(ir.scorika.app.R.string.instrument_select)
+            setTextColor(0xFFF1F1F4.toInt())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            gravity = Gravity.CENTER
+            setPadding((12 * density).toInt(), (9 * density).toInt(), (12 * density).toInt(), (9 * density).toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 24 * density
+                setColor(0xFF30313A.toInt())
+                setStroke((1 * density).toInt(), 0x445FFFFFFF)
+            }
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                MoreSheetDialogFragment.showInstrumentOptions(parentFragmentManager)
+            }
+        }
+
         toolbar.addView(back)
         toolbar.addView(title)
+        toolbar.addView(selectInstrument)
         root.addView(toolbar)
 
         val piano = CPianoView(ctx).apply {

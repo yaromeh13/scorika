@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import ir.scorika.core.audio.AudioEngineHolder
 import ir.scorika.core.audio.SoundFontStore
+import ir.scorika.core.audio.SoundFontManager
 
 /**
  * Starts the shared synth and loads the first available SoundFont
@@ -15,6 +16,7 @@ object AudioBootstrap {
 
     fun init(context: Context) {
         val app = context.applicationContext
+        SoundFontManager.clearSelection()
         val engine = FluidSynthAudioEngine()
         AudioEngineHolder.engine = engine
 
@@ -24,7 +26,7 @@ object AudioBootstrap {
             return
         }
 
-        val ok = engine.loadSoundFont(entry.absolutePath)
+        val ok = SoundFontManager.select(app, entry)
         Log.i(
             TAG,
             if (ok) "Default SoundFont ready: ${entry.displayName}"
@@ -36,8 +38,6 @@ object AudioBootstrap {
 
     /** Switch to another SoundFont by exact file name (as shown in UI). */
     fun loadByDisplayName(context: Context, displayName: String): Boolean {
-        val entry = SoundFontStore.resolveByDisplayName(context.applicationContext, displayName)
-            ?: return false
-        return AudioEngineHolder.engine.loadSoundFont(entry.absolutePath)
+        return SoundFontManager.selectByDisplayName(context.applicationContext, displayName)
     }
 }

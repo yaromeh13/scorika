@@ -282,4 +282,9 @@
     <string name="remote_notification_disconnect">قطع اتصال</string>
     <string name="settings_search_auto_pagination">صفحه‌بندی خودکار</string>
     <string name="instrument_cpiano">ساز سی‌پیانو</string>
+    <string name="instrument_select">انتخاب ساز</string>
+    <string name="more_title">بیشتر</string>
+    <string name="more_change_instrument">تعویض ساز</string>
+    <string name="soundfont_selected">صدای ساز بارگذاری شد: %1$s</string>
+    <string name="soundfont_load_failed">بارگذاری فایل صدا ناموفق بود: %1$s</string>
 </resources>

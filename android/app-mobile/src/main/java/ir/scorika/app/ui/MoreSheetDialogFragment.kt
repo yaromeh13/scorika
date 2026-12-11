@@ -63,6 +63,7 @@ import ir.scorika.tv.player.MediaType
 import ir.scorika.tv.playback.PlaybackManager
 import ir.scorika.tv.util.displayTitle
 import ir.scorika.tv.util.ImageResolver
+import ir.scorika.core.audio.SoundFontPickerView
 
 /**
  * One shared More surface for list rows, queue entries and the now-playing screen.
@@ -89,6 +90,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private var devicesMode = false
     private var downloadMode = false
     private var playbackSourcesMode = false
+    private var instrumentMode = false
+    private var soundFontMode = false
     private var devices: List<AuthDevice> = emptyList()
     private var devicesList: LinearLayout? = null
     private var devicesRefreshButton: TextView? = null
@@ -119,8 +122,12 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             ?: requireArguments().getBoolean(ARG_DOWNLOAD)
         playbackSourcesMode = savedInstanceState?.getBoolean(KEY_PLAYBACK_SOURCES)
             ?: requireArguments().getBoolean(ARG_PLAYBACK_SOURCES)
+        instrumentMode = savedInstanceState?.getBoolean(KEY_INSTRUMENT_MODE)
+            ?: requireArguments().getBoolean(ARG_INSTRUMENT_MODE)
+        soundFontMode = savedInstanceState?.getBoolean(KEY_SOUNDFONT_MODE)
+            ?: requireArguments().getBoolean(ARG_SOUNDFONT_MODE)
         item = savedInstanceState?.getBundle(KEY_SAVED_ITEM)?.let(::readItem)
-            ?: if (clearOptionsMode || devicesMode) null else readItem(requireArguments())
+            ?: if (clearOptionsMode || devicesMode || instrumentMode) null else readItem(requireArguments())
         originQueueToken = savedInstanceState?.getString(KEY_QUEUE_TOKEN)
             ?: requireArguments().getString(ARG_QUEUE_TOKEN)
     }
@@ -149,6 +156,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         outState.putBoolean(KEY_DEVICES, devicesMode)
         outState.putBoolean(KEY_DOWNLOAD, downloadMode)
         outState.putBoolean(KEY_PLAYBACK_SOURCES, playbackSourcesMode)
+        outState.putBoolean(KEY_INSTRUMENT_MODE, instrumentMode)
+        outState.putBoolean(KEY_SOUNDFONT_MODE, soundFontMode)
         super.onSaveInstanceState(outState)
     }
 
@@ -185,6 +194,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         when {
             clearOptionsMode -> renderClearOptions(view)
             devicesMode -> renderDevices(view)
+            instrumentMode -> if (soundFontMode) renderSoundFonts(view) else renderInstrumentOptions(view)
             downloadMode -> renderDownload(view)
             else -> {
                 render(view, fetchDetails = !playbackSourcesMode)
@@ -200,6 +210,84 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         render(root, fetchDetails = false)
         val body = content ?: return
         showDownloadSources(data, body)
+    }
+
+
+    private fun switchToInstrumentOptions() {
+        originQueueToken?.let(DetailPlaybackQueueStore::remove)
+        originQueueToken = null
+        instrumentMode = true
+        soundFontMode = false
+        clearOptionsMode = false
+        devicesMode = false
+        downloadMode = false
+        playbackSourcesMode = false
+        item = null
+        loadedSources = null
+        detailJob?.cancel()
+        view?.let(::renderInstrumentOptions)
+    }
+
+    private fun renderInstrumentOptions(root: View) {
+        root.findViewById<ImageView>(R.id.moreSheetArtwork).visibility = View.GONE
+        root.findViewById<TextView>(R.id.moreSheetSubtitle).visibility = View.GONE
+        root.findViewById<TextView>(R.id.moreSheetTitle).apply {
+            text = getString(R.string.more_title)
+            (parent as? View)?.let { header ->
+                (header.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
+                    it.marginStart = 0
+                    header.layoutParams = it
+                }
+            }
+        }
+        setHeaderBackAction(null)
+        val body = content ?: return
+        body.removeAllViews()
+        addActionRow(
+            body,
+            ir.scorika.core.R.drawable.ic_instrument,
+            getString(R.string.more_change_instrument)
+        ) {
+            soundFontMode = true
+            renderSoundFonts(root)
+        }
+    }
+
+    private fun renderSoundFonts(root: View) {
+        root.findViewById<ImageView>(R.id.moreSheetArtwork).visibility = View.GONE
+        root.findViewById<TextView>(R.id.moreSheetSubtitle).visibility = View.GONE
+        root.findViewById<TextView>(R.id.moreSheetTitle).apply {
+            text = getString(R.string.more_change_instrument)
+            (parent as? View)?.let { header ->
+                (header.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
+                    it.marginStart = 0
+                    header.layoutParams = it
+                }
+            }
+        }
+        val body = content ?: return
+        body.removeAllViews()
+        setHeaderBackAction {
+            soundFontMode = false
+            renderInstrumentOptions(root)
+        }
+        addSectionTitle(body, getString(ir.scorika.core.R.string.soundfont_available_title))
+        body.addView(
+            SoundFontPickerView(requireContext()).apply {
+                onSelectionResult = { entry, success ->
+                    if (success) {
+                        showMessage(getString(R.string.soundfont_selected, entry.displayName))
+                        dismiss()
+                    } else {
+                        showMessage(getString(R.string.soundfont_load_failed, entry.displayName))
+                    }
+                }
+            },
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
     }
 
     private fun renderClearOptions(root: View) {
@@ -1210,10 +1298,14 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         private const val KEY_DEVICES = "saved_devices_mode"
         private const val KEY_DOWNLOAD = "saved_download_mode"
         private const val KEY_PLAYBACK_SOURCES = "saved_playback_sources_mode"
+        private const val KEY_INSTRUMENT_MODE = "saved_instrument_mode"
+        private const val KEY_SOUNDFONT_MODE = "saved_soundfont_mode"
         private const val ARG_CLEAR_OPTIONS = "clear_options"
         private const val ARG_DEVICES = "devices_mode"
         private const val ARG_DOWNLOAD = "download_mode"
         private const val ARG_PLAYBACK_SOURCES = "playback_sources_mode"
+        private const val ARG_INSTRUMENT_MODE = "instrument_mode"
+        private const val ARG_SOUNDFONT_MODE = "soundfont_mode"
         private const val ARG_ID = "item_id"
         private const val ARG_TITLE = "item_title"
         private const val ARG_ARTWORK = "item_artwork"
@@ -1301,6 +1393,18 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 arguments = bundleFor(next).apply {
                     putString(ARG_QUEUE_TOKEN, queueToken)
                 }
+            }.show(manager, TAG)
+        }
+
+        fun showInstrumentOptions(manager: FragmentManager) {
+            if (manager.isStateSaved) return
+            val current = manager.findFragmentByTag(TAG) as? MoreSheetDialogFragment
+            if (current != null && current.isAdded) {
+                current.switchToInstrumentOptions()
+                return
+            }
+            MoreSheetDialogFragment().apply {
+                arguments = bundleOf(ARG_INSTRUMENT_MODE to true)
             }.show(manager, TAG)
         }
 

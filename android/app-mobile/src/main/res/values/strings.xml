@@ -290,4 +290,9 @@
     <string name="remote_notification_disconnect">Disconnect</string>
     <string name="settings_search_auto_pagination">Auto pagination</string>
     <string name="instrument_cpiano">CPiano instrument</string>
+    <string name="instrument_select">Select instrument</string>
+    <string name="more_title">More</string>
+    <string name="more_change_instrument">Change Instrument</string>
+    <string name="soundfont_selected">SoundFont loaded: %1$s</string>
+    <string name="soundfont_load_failed">Could not load SoundFont: %1$s</string>
 </resources>
