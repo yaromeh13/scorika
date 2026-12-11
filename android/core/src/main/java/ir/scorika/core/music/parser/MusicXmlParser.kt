@@ -1,0 +1,305 @@
+package ir.scorika.core.music.parser
+
+import ir.scorika.core.music.model.*
+import org.w3c.dom.Element
+import org.w3c.dom.Node
+import org.xml.sax.InputSource
+import java.io.StringReader
+import javax.xml.parsers.DocumentBuilderFactory
+
+/**
+ * Initial secure score-partwise MusicXML reader.
+ * The original XML is retained in ScoreSource even when a construct is not interpreted yet.
+ */
+class MusicXmlParser {
+    fun parse(xml: String): Score {
+        require(xml.isNotBlank()) { "MusicXML document is empty" }
+        val builder = secureFactory().newDocumentBuilder().apply {
+            setEntityResolver { _, _ -> InputSource(StringReader("")) }
+        }
+        val document = builder.parse(InputSource(StringReader(xml)))
+        val root = document.documentElement
+        require(root.tagName == "score-partwise") {
+            "This importer version supports MusicXML score-partwise documents."
+        }
+
+        val diagnostics = mutableListOf<ScoreDiagnostic>()
+        val definitions = parsePartDefinitions(root)
+        val parts = mutableListOf<Part>()
+        val tempos = mutableListOf<TempoChange>()
+        val repeats = mutableListOf<RepeatInstruction>()
+
+        directChildren(root, "part").forEachIndexed { partIndex, partNode ->
+            val partId = partNode.attr("id").ifBlank { "part-" + (partIndex + 1) }
+            val definition = definitions[partId]
+            val partName = definition?.name?.takeIf { it.isNotBlank() } ?: partId
+            var divisions = 1L
+            var staffCount = 1
+            var currentTime: TimeSignature? = null
+            var currentKey: KeySignature? = null
+            val clefs = mutableMapOf<Int, MutableList<ClefChange>>()
+            val voices = linkedSetOf<Voice>()
+            val measures = mutableListOf<Measure>()
+            var absoluteStart = Rational.ZERO
+
+            directChildren(partNode, "measure").forEachIndexed { measureIndex, measureNode ->
+                val measureNumber = measureNode.attr("number").ifBlank { (measureIndex + 1).toString() }
+                val measureId = partId + ":measure:" + measureIndex
+                var cursor = Rational.ZERO
+                var furthest = Rational.ZERO
+                var elementIndex = 0
+                val elements = mutableListOf<ScoreElement>()
+                val lastOnsetByVoice = mutableMapOf<String, Rational>()
+                val chordGroupByVoice = mutableMapOf<String, String>()
+
+                directElementChildren(measureNode).forEach { child ->
+                    when (child.tagName) {
+                        "attributes" -> {
+                            child.childText("divisions")?.toLongOrNull()?.let {
+                                require(it > 0L) { "MusicXML divisions must be positive" }
+                                divisions = it
+                            }
+                            child.childText("staves")?.toIntOrNull()?.let {
+                                staffCount = it.coerceAtLeast(1)
+                            }
+                            directChild(child, "time")?.let { time ->
+                                val beats = time.childText("beats")?.toIntOrNull()
+                                val beatType = time.childText("beat-type")?.toIntOrNull()
+                                if (beats != null && beatType != null && beats > 0 && beatType > 0) {
+                                    currentTime = TimeSignature(beats, beatType)
+                                } else {
+                                    diagnostics += ScoreDiagnostic("invalid-time-signature", "Invalid time signature in " + measureId)
+                                }
+                            }
+                            directChild(child, "key")?.let { key ->
+                                key.childText("fifths")?.toIntOrNull()?.let { fifths ->
+                                    currentKey = KeySignature(fifths, key.childText("mode"))
+                                }
+                            }
+                            directChildren(child, "clef").forEach { clef ->
+                                val number = clef.attr("number").toIntOrNull() ?: 1
+                                clefs.getOrPut(number) { mutableListOf() } += ClefChange(
+                                    MusicalPosition(absoluteStart + cursor),
+                                    clef.childText("sign") ?: "unknown",
+                                    clef.childText("line")?.toIntOrNull(),
+                                    clef.childText("clef-octave-change")?.toIntOrNull() ?: 0
+                                )
+                            }
+                        }
+                        "note" -> {
+                            val voiceId = child.childText("voice") ?: "1"
+                            val staffNumber = (child.childText("staff")?.toIntOrNull() ?: 1).coerceAtLeast(1)
+                            voices += Voice(voiceId, staffNumber)
+                            val ticks = child.childText("duration")?.toLongOrNull() ?: 0L
+                            val duration = MusicalDuration(Rational.of(ticks, divisions))
+                            val chordTone = directChild(child, "chord") != null
+                            val grace = directChild(child, "grace") != null
+                            val onset = if (chordTone) lastOnsetByVoice[voiceId] ?: cursor else cursor
+                            val elementId = partId + ":" + measureIndex + ":" + elementIndex++
+                            val chordGroupId = if (chordTone) chordGroupByVoice[voiceId] else null
+                            if (!chordTone) {
+                                lastOnsetByVoice[voiceId] = cursor
+                                chordGroupByVoice[voiceId] = elementId
+                            }
+
+                            val restNode = directChild(child, "rest")
+                            if (restNode != null) {
+                                elements += Rest(
+                                    elementId, partId, measureId, staffNumber, voiceId,
+                                    MusicalPosition(absoluteStart + onset), duration,
+                                    restNode.attr("measure") == "yes",
+                                    directChildren(child, "dot").size
+                                )
+                            } else {
+                                val pitchNode = directChild(child, "pitch")
+                                val accidental = directChild(child, "accidental")?.textContent?.trim()
+                                val pitch = pitchNode?.let { parsePitch(it, accidental) }
+                                if (pitch == null) {
+                                    diagnostics += ScoreDiagnostic(
+                                        "unpitched-or-incomplete-note",
+                                        "Note " + elementId + " has no standard pitch; original XML remains available."
+                                    )
+                                }
+                                val ties = linkedSetOf<String>()
+                                directChildren(child, "tie").forEach {
+                                    it.attr("type").takeIf(String::isNotBlank)?.let(ties::add)
+                                }
+                                directChild(child, "notations")?.let { notations ->
+                                    directChildren(notations, "tied").forEach {
+                                        it.attr("type").takeIf(String::isNotBlank)?.let(ties::add)
+                                    }
+                                }
+                                elements += Note(
+                                    id = elementId,
+                                    partId = partId,
+                                    measureId = measureId,
+                                    staffNumber = staffNumber,
+                                    voiceId = voiceId,
+                                    position = MusicalPosition(absoluteStart + onset),
+                                    duration = if (grace) MusicalDuration.ZERO else duration,
+                                    pitch = pitch,
+                                    chordGroupId = chordGroupId,
+                                    sourceInstrumentId = directChild(child, "instrument")?.attr("id"),
+                                    notation = NoteNotation(
+                                        child.childText("type"),
+                                        directChildren(child, "dot").size,
+                                        accidental,
+                                        ties,
+                                        grace
+                                    )
+                                )
+                                if (grace) {
+                                    diagnostics += ScoreDiagnostic(
+                                        "grace-note-policy-required",
+                                        "Grace note " + elementId + " is preserved but has no playback timing policy."
+                                    )
+                                }
+                            }
+                            if (!chordTone && !grace) {
+                                cursor += duration.quarterNotes
+                                if (cursor > furthest) furthest = cursor
+                            }
+                        }
+                        "backup", "forward" -> {
+                            val ticks = child.childText("duration")?.toLongOrNull() ?: 0L
+                            val amount = Rational.of(ticks, divisions)
+                            cursor = if (child.tagName == "backup") cursor - amount else cursor + amount
+                            if (cursor < Rational.ZERO) {
+                                diagnostics += ScoreDiagnostic("negative-measure-cursor", "Backup moved before the start of " + measureId)
+                                cursor = Rational.ZERO
+                            }
+                            if (cursor > furthest) furthest = cursor
+                        }
+                        "direction" -> {
+                            val sound = findDescendant(child, "sound")
+                            val bpm = sound?.attr("tempo")?.takeIf(String::isNotBlank)?.let {
+                                runCatching { Rational.fromDecimal(it) }.getOrNull()
+                            }
+                            if (bpm != null && bpm > Rational.ZERO) {
+                                tempos += TempoChange(MusicalPosition(absoluteStart + cursor), bpm)
+                            }
+                        }
+                        "barline" -> directChildren(child, "repeat").forEach { repeat ->
+                            repeats += RepeatInstruction(
+                                measureId,
+                                repeat.attr("direction"),
+                                repeat.attr("times").toIntOrNull()
+                            )
+                        }
+                    }
+                }
+
+                val expected = currentTime?.measureLength()?.quarterNotes ?: Rational.ZERO
+                val length = if (measureNode.attr("implicit") == "yes") furthest else maxOf(furthest, expected)
+                measures += Measure(
+                    measureId, measureNumber, measureIndex, MusicalPosition(absoluteStart),
+                    MusicalDuration(length), currentTime, currentKey, elements
+                )
+                absoluteStart += length
+            }
+
+            val staves = (1..staffCount).map { Staff(it, clefs[it].orEmpty().toList()) }
+            parts += Part(
+                partId, partName, definition?.abbreviation, definition?.instruments.orEmpty(),
+                staves, voices.toList(), measures
+            )
+        }
+
+        val title = directChild(root, "work")?.childText("work-title")
+            ?: directChild(root, "movement-title")?.textContent?.trim()?.takeIf(String::isNotBlank)
+        return Score(
+            id = "musicxml-" + parts.joinToString("-") { it.id },
+            title = title,
+            parts = parts,
+            tempoChanges = tempos.sortedBy { it.position },
+            repeats = repeats,
+            source = ScoreSource("MusicXML score-partwise", xml),
+            diagnostics = diagnostics
+        )
+    }
+
+    private data class PartDefinition(
+        val name: String?,
+        val abbreviation: String?,
+        val instruments: List<SourceInstrument>,
+    )
+
+    private fun parsePartDefinitions(root: Element): Map<String, PartDefinition> {
+        val list = directChild(root, "part-list") ?: return emptyMap()
+        return directChildren(list, "score-part").associate { scorePart ->
+            val id = scorePart.attr("id")
+            val scoreInstruments = directChildren(scorePart, "score-instrument").associateBy { it.attr("id") }
+            val midiInstruments = directChildren(scorePart, "midi-instrument").associateBy { it.attr("id") }
+            val instrumentIds = (scoreInstruments.keys + midiInstruments.keys).toSet()
+            val instruments = instrumentIds.map { instrumentId ->
+                val scoreInstrument = scoreInstruments[instrumentId]
+                val midiInstrument = midiInstruments[instrumentId]
+                SourceInstrument(
+                    instrumentId,
+                    scoreInstrument?.childText("instrument-name"),
+                    scoreInstrument?.childText("instrument-sound"),
+                    midiInstrument?.childText("midi-channel")?.toIntOrNull(),
+                    midiInstrument?.childText("midi-program")?.toIntOrNull(),
+                    midiInstrument?.childText("volume")?.let { runCatching { Rational.fromDecimal(it) }.getOrNull() },
+                    midiInstrument?.childText("pan")?.let { runCatching { Rational.fromDecimal(it) }.getOrNull() }
+                )
+            }
+            id to PartDefinition(
+                scorePart.childText("part-name"),
+                scorePart.childText("part-abbreviation"),
+                instruments
+            )
+        }
+    }
+
+    private fun parsePitch(node: Element, accidental: String?): Pitch? {
+        val step = node.childText("step")?.uppercase()?.let {
+            runCatching { NoteStep.valueOf(it) }.getOrNull()
+        } ?: return null
+        val octave = node.childText("octave")?.toIntOrNull() ?: return null
+        val alter = node.childText("alter")?.let {
+            runCatching { Rational.fromDecimal(it) }.getOrNull()
+        } ?: Rational.ZERO
+        return Pitch(step, octave, alter, accidental)
+    }
+
+    private fun secureFactory() = DocumentBuilderFactory.newInstance().apply {
+        isNamespaceAware = false
+        isXIncludeAware = false
+        setExpandEntityReferences(false)
+        setFeature("http://apache.org/xml/features/disallow-doctype-decl", false)
+        setFeature("http://xml.org/sax/features/external-general-entities", false)
+        setFeature("http://xml.org/sax/features/external-parameter-entities", false)
+        setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
+    }
+
+    private fun directChild(node: Node, name: String): Element? =
+        directElementChildren(node).firstOrNull { it.tagName == name }
+    private fun directChildren(node: Node, name: String): List<Element> =
+        directElementChildren(node).filter { it.tagName == name }
+    private fun directElementChildren(node: Node): List<Element> {
+        val result = mutableListOf<Element>()
+        val children = node.childNodes
+        for (index in 0 until children.length) {
+            val child = children.item(index)
+            if (child.nodeType == Node.ELEMENT_NODE) result += child as Element
+        }
+        return result
+    }
+    private fun Element.childText(name: String): String? =
+        directChild(this, name)?.textContent?.trim()?.takeIf(String::isNotEmpty)
+    private fun Element.attr(name: String): String =
+        if (hasAttribute(name)) getAttribute(name) else ""
+    private fun findDescendant(node: Node, name: String): Element? {
+        val children = node.childNodes
+        for (index in 0 until children.length) {
+            val child = children.item(index)
+            if (child.nodeType == Node.ELEMENT_NODE) {
+                val element = child as Element
+                if (element.tagName == name) return element
+                findDescendant(element, name)?.let { return it }
+            }
+        }
+        return null
+    }
+}

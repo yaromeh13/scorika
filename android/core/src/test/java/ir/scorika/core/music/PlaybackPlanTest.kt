@@ -1,0 +1,44 @@
+package ir.scorika.core.music
+
+import ir.scorika.core.music.parser.MusicXmlParser
+import ir.scorika.core.music.playback.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PlaybackPlanTest {
+    private val xml = """
+        <score-partwise><part-list><score-part id="P1"><part-name>Piano</part-name>
+          <score-instrument id="I1"><instrument-name>Piano</instrument-name></score-instrument>
+          <midi-instrument id="I1"><midi-program>1</midi-program></midi-instrument>
+        </score-part></part-list><part id="P1"><measure number="1">
+          <attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves></attributes>
+          <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><staff>1</staff></note>
+          <backup><duration>1</duration></backup>
+          <note><pitch><step>C</step><octave>3</octave></pitch><duration>1</duration><voice>5</voice><staff>2</staff></note>
+        </measure></part></score-partwise>
+    """.trimIndent()
+
+    @Test fun userOverrideHasPriorityPerPlaybackTrack() {
+        val plan = PlaybackPlanBuilder.build(
+            MusicXmlParser().parse(xml),
+            PlaybackRoutingConfig(trackSettings = mapOf(
+                "P1:staff:1" to TrackSettings(
+                    instrumentOverride = InstrumentOverride("custom.sf2", 0, 10, "User Flute")
+                )
+            ))
+        )
+        val upper = plan.tracks.single { it.track.id == "P1:staff:1" }
+        val lower = plan.tracks.single { it.track.id == "P1:staff:2" }
+        assertEquals("User Flute", upper.resolvedInstrument?.displayName)
+        assertTrue(upper.resolvedInstrument?.selectedByUser == true)
+        assertTrue(lower.resolvedInstrument?.selectedByUser == false)
+    }
+
+    @Test fun missingVelocityIsNotInvented() {
+        val plan = PlaybackPlanBuilder.build(MusicXmlParser().parse(xml))
+        assertEquals(2, plan.notes.size)
+        assertEquals(4, plan.events.size)
+        assertTrue(plan.notes.all { it.velocity16 == null })
+    }
+}
