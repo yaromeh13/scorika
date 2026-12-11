@@ -1,7 +1,7 @@
 # Scorika Web App Policy
 
 > **Document status:** Working policy and implementation reference; continuously updated as the product and codebase are reviewed.  
-> **Repository baseline:** The current \`main\` branch, especially \`webapp/index.php\`, \`webapp/s_api.php\`, \`webapp/main.css\`, and \`webapp/base.css\`.  
+> **Repository baseline:** The current `main` branch, especially `webapp/index.php`, `webapp/s_api.php`, `webapp/main.css`, and `webapp/base.css`.  
 > **Evidence rule:** This document distinguishes verified implementation facts from product requirements and decisions that still need the owner's approval. A behavior found in the code is not automatically a permanent product requirement.
 
 ## 1. Purpose and Scope
@@ -16,26 +16,26 @@ The Web App must remain an independent web application. Its rendering, navigatio
 
 ### 2.1 Page shell and server-side boundary
 
-- \`webapp/index.php\` is the main page entry point and HTML shell.
-- The entry point defines the \`S_BOOT\` guard and includes \`head_inc.php\`, \`db.php\`, \`auth.php\`, and \`int/s_api.php\`.
-- \`webapp/s_api.php\` contains server-side request handling and JSON/data-response logic. It is included by the page bootstrap and checks the \`S_BOOT\` guard before executing.
+- `webapp/index.php` is the main page entry point and HTML shell.
+- The entry point defines the `S_BOOT` guard and includes `head_inc.php`, `db.php`, `auth.php`, and `int/s_api.php`.
+- `webapp/s_api.php` contains server-side request handling and JSON/data-response logic and checks the `S_BOOT` guard before executing. The current `index.php` bootstrap references `int/s_api.php`, while the repository tree lists `webapp/s_api.php`; this path discrepancy must be checked against the deployed hosting layout and resolved before the include path is treated as verified.
 - The PHP page shell and the JavaScript-rendered interface have separate responsibilities: PHP prepares the request/session/data boundary; client-side JavaScript builds and updates the visible application.
-- The PHP bootstrap at the beginning of \`index.php\` is intentional. Moving PHP out of the document body does not mean removing the bootstrap or replacing the HTML shell with a JavaScript-only response.
-- The current repository does not contain all hosting-side dependencies (including \`head_inc.php\`, \`db.php\`, and \`auth.php\`). Their complete behavior must not be inferred from this repository alone.
+- The PHP bootstrap at the beginning of `index.php` is intentional. Moving PHP out of the document body does not mean removing the bootstrap or replacing the HTML shell with a JavaScript-only response.
+- The current repository does not contain all hosting-side dependencies (including `head_inc.php`, `db.php`, and `auth.php`). Their complete behavior must not be inferred from this repository alone.
 
 ### 2.2 Client-side technologies
 
 - **JavaScript:** Owns the interactive interface, client-side navigation, page rendering, MusicXML processing, and playback coordination.
-- **VexFlow:** The local library at \`webapp/js/vexflow.js\` is used to render musical notation and staves.
+- **VexFlow:** The local library at `webapp/js/vexflow.js` is used to render musical notation and staves.
 - **MusicXML:** The application loads and parses MusicXML, extracting parts, staves, measures, notes, rests, timing, instrument metadata, and related notation data.
-- **Web Audio API:** The audio engine uses \`AudioContext\` and audio nodes for instrument playback and track mixing.
-- **SoundFont samples:** Instrument sample data is provided by JavaScript files under \`webapp/soundfont/\`; samples are decoded into audio buffers for playback.
-- **Base64binary:** The local \`webapp/js/Base64binary.js\` helper is loaded by the page.
-- **CSS:** \`webapp/base.css\` and \`webapp/main.css\` provide the base and application styling. Navigation visibility rules are centralized in the navigation policy block at the end of \`main.css\`.
+- **Web Audio API:** The audio engine uses `AudioContext` and audio nodes for instrument playback and track mixing.
+- **SoundFont samples:** Instrument sample data is provided by JavaScript files under `webapp/soundfont/`; samples are decoded into audio buffers for playback.
+- **Base64binary:** The local `webapp/js/Base64binary.js` helper is loaded by the page.
+- **CSS:** `webapp/base.css` and `webapp/main.css` provide the base and application styling. Navigation visibility rules are centralized in the navigation policy block at the end of `main.css`.
 
 ### 2.3 Server/API contract
 
-- The server-side data layer is implemented separately from the visible page markup in \`s_api.php\`.
+- The server-side data layer is implemented separately from the visible page markup in `s_api.php`.
 - JSON responses are part of the application interface, not presentation markup. API responses must remain machine-readable and must not be mixed with HTML output.
 - The page bootstrap and the API/data handling must preserve the existing request, authentication, and hosting conventions.
 - Any change to request parameters, route interpretation, response shape, authentication, or database access must be reviewed as an API-contract change. Web and native clients must not silently diverge in their interpretation of shared data.
@@ -45,26 +45,26 @@ The Web App must remain an independent web application. Its rendering, navigatio
 
 ### 3.1 Startup sequence
 
-The current startup flow is centered on the asynchronous \`startApp()\` function, registered on the window \`load\` event.
+The current startup flow is centered on the asynchronous `startApp()` function, registered on the window `load` event.
 
 At a high level, startup:
 
 1. Checks that the application API object is available.
-2. Detects device information and starts the initial data/instrument preparation through \`sendToSAP()\`.
+2. Detects device information and starts the initial data/instrument preparation through `sendToSAP()`.
 3. Installs the resize listener used to refresh device orientation information.
 4. Initializes the MusicXML and score-related runtime functions.
 5. Completes the remaining interface and control initialization.
 6. Awaits the startup preparation promise while allowing synchronous interface setup to proceed.
 
-Startup and data-loading functions may use Promises and \`async/await\`. Existing callback-based callers must remain compatible until their call sites have been migrated deliberately. Do not convert a callback API to a Promise-only API while unconverted callers still depend on its callback signature.
+Startup and data-loading functions may use Promises and `async/await`. Existing callback-based callers must remain compatible until their call sites have been migrated deliberately. Do not convert a callback API to a Promise-only API while unconverted callers still depend on its callback signature.
 
 ### 3.2 Client-side page navigation
 
-- \`chp()\` is the central asynchronous page-navigation function.
+- `chp()` is the central asynchronous page-navigation function.
 - It reads the current URL path, resolves the route, updates the active navigation state, and renders the appropriate page.
 - The current routes include Home, Instrument, Book, Song, and Account, with detail routes for content that has an identifier.
 - Detail pages may use a complete local cache entry; otherwise, the required data is requested asynchronously.
-- Browser Back/Forward navigation is handled through the \`popstate\` event.
+- Browser Back/Forward navigation is handled through the `popstate` event.
 - Navigation requests use a sequence guard so that a slower response from an older route cannot replace the page opened by a newer navigation.
 - Navigation away from a score page stops the previous transport, clears its loop state, resets scheduled events, and stops active notes before replacing the score DOM.
 
@@ -72,8 +72,8 @@ Startup and data-loading functions may use Promises and \`async/await\`. Existin
 
 The Web App currently has two independently generated navigation surfaces:
 
-- **Mobile bottom navigation (\`CRNB\`):** Home, Search, Instrument, Books, Songs, and Account.
-- **App Bar (\`CRAB\`):** Home, Search, Instrument, Books, Songs, Account, Full View, and Menu.
+- **Mobile bottom navigation (`CRNB`):** Home, Search, Instrument, Books, Songs, and Account.
+- **App Bar (`CRAB`):** Home, Search, Instrument, Books, Songs, Account, Full View, and Menu.
 
 Both are built from the same existing application icon definitions. Their active-route state is handled by shared route-matching logic. A route change must keep both navigation surfaces synchronized, even when only one is visible at the current viewport.
 
@@ -132,7 +132,7 @@ The interface also exposes instrument choices such as Grand Piano, Violin, Viola
 
 - The Web App must retain its existing responsive behavior when the viewport changes size or orientation.
 - The application detects device information and updates its stored orientation information on resize.
-- Navigation visibility is controlled centrally in \`main.css\`:
+- Navigation visibility is controlled centrally in `main.css`:
   - The App Bar is the navigation surface for sufficiently tall desktop/tablet layouts and for fine-pointer layouts.
   - The mobile bottom navigation is reserved for compact portrait layouts with a coarse pointer.
   - Compact landscape phone layouts hide both bars and retain the existing side-menu/Toast interaction pattern.
@@ -188,7 +188,7 @@ The requirements in this section are intended to guide future changes. A stateme
 ### 5.5 Asynchronous loading and navigation safety
 
 - Network requests, MusicXML loading, instrument loading, and page rendering steps that depend on asynchronous data must expose completion and failure through Promises or a clearly documented callback contract.
-- Prefer \`async/await\` for new asynchronous control flow.
+- Prefer `async/await` for new asynchronous control flow.
 - Keep callback compatibility only where existing call sites still require it; remove adapters only after all callers have been migrated and verified.
 - A delayed response from an obsolete navigation or score load must not mutate the current page, render into detached DOM, or overwrite the state of a newer song.
 - Catch and handle expected load failures at the appropriate boundary. Do not silently convert a failed request into a successful empty result.
@@ -212,7 +212,7 @@ The requirements in this section are intended to guide future changes. A stateme
 
 ### 5.8 PHP, JSON, and data integrity
 
-- Keep the HTML page shell in \`index.php\` and server-side data/API logic in \`s_api.php\`.
+- Keep the HTML page shell in `index.php` and server-side data/API logic in `s_api.php`.
 - Preserve the bootstrap guard and the required include order unless a deliberate server architecture change is approved.
 - API responses must contain only the expected response data; warnings, notices, debug output, or HTML must not corrupt JSON.
 - Validate request parameters and authorization on the server. Client-side validation is not a security boundary.
@@ -225,7 +225,7 @@ The requirements in this section are intended to guide future changes. A stateme
 The following points must not be presented as settled product behavior until the owner confirms them or the complete hosting/runtime implementation is reviewed:
 
 - The complete login, authentication, role, and authorization model.
-- The exact hosting behavior and responsibilities of \`head_inc.php\`, \`db.php\`, and \`auth.php\`, which are not present in the current repository snapshot.
+- The exact hosting behavior and responsibilities of `head_inc.php`, `db.php`, and `auth.php`, which are not present in the current repository snapshot.
 - The complete public API surface, its authentication requirements, and the precise way native clients access it.
 - The full source and lifecycle of MusicXML files: server library, local file, external URL, Telegram, or other source.
 - The final role of Telegram Web App. The page loads Telegram's Web App script, but the complete product interaction flow is not established by that fact alone.
@@ -240,7 +240,7 @@ The following points must not be presented as settled product behavior until the
 
 ## 7. Security and Privacy Review
 
-The presence of \`s_api.php\` means server-side request and data handling now exists in the repository; this section is therefore a required review checklist, not a claim that the current backend has passed a security audit.
+The presence of `s_api.php` means server-side request and data handling now exists in the repository; this section is therefore a required review checklist, not a claim that the current backend has passed a security audit.
 
 - Validate request parameters, file types, file sizes, and file contents on the server.
 - Enforce authentication and authorization for every private content or account operation.
@@ -259,7 +259,7 @@ The presence of \`s_api.php\` means server-side request and data handling now ex
 
 The following is the relevant current structure; it is not intended to be a complete repository listing.
 
-\`\`\`text
+```text
 docs/
   WEB_APP_POLICY.md       # This Web App policy
 webapp/
@@ -287,9 +287,9 @@ webapp/
     flag-gb.svg
     flag-ir.svg
     scorika_logo.svg
-\`\`\`
+```
 
-Hosting-side dependencies such as \`head_inc.php\`, \`db.php\`, and \`auth.php\` are referenced by the bootstrap but are not included in the current repository structure shown above.
+Hosting-side dependencies such as `head_inc.php`, `db.php`, and `auth.php` are referenced by the bootstrap but are not included in the current repository structure shown above.
 
 ## 9. Product Decisions to Finalize with the Owner
 
