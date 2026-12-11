@@ -2,6 +2,7 @@ package ir.scorika.app.audio
 
 import android.content.Context
 import android.util.Log
+import dev.kotlinds.fluidsynthkmp.Interpolation
 import ir.scorika.core.audio.AudioEngineHolder
 import ir.scorika.core.audio.SoundFontStore
 import ir.scorika.core.audio.SoundFontManager
@@ -18,7 +19,10 @@ object AudioBootstrap {
     fun init(context: Context) {
         val app = context.applicationContext
         SoundFontManager.clearSelection()
-        val engine = FluidSynthAudioEngine(\n            sampleRate = SynthAudioPreferences.getSampleRate(app),\n            interpolation = SynthAudioPreferences.getInterpolation(app),\n        )
+        val engine = FluidSynthAudioEngine(
+            sampleRate = SynthAudioPreferences.getSampleRate(app),
+            interpolation = SynthAudioPreferences.getInterpolation(app),
+        )
         AudioEngineHolder.engine = engine
 
         val entry = SoundFontStore.defaultOrNull(app)
@@ -35,18 +39,37 @@ object AudioBootstrap {
         )
     }
 
-    /**
-     * Recreates the native player with a new output sample rate.
-     * The currently selected SoundFont and effect states are retained.
-     */
+    /** Recreates the player while retaining the selected SoundFont and effect states. */
     @Synchronized
     fun applySampleRate(context: Context, sampleRate: Int): Boolean {
         if (sampleRate != 44100 && sampleRate != 48000) return false
+        return rebuildEngine(
+            context,
+            sampleRate,
+            SynthAudioPreferences.getInterpolation(context)
+        )
+    }
 
+    /** Recreates FluidSynth with a new interpolation mode. */
+    @Synchronized
+    fun applyInterpolation(context: Context, interpolation: Interpolation): Boolean {
+        return rebuildEngine(
+            context,
+            SynthAudioPreferences.getSampleRate(context),
+            interpolation
+        )
+    }
+
+    private fun rebuildEngine(
+        context: Context,
+        sampleRate: Int,
+        interpolation: Interpolation,
+    ): Boolean {
         val app = context.applicationContext
         val oldEngine = AudioEngineHolder.engine as? FluidSynthAudioEngine
-        if (oldEngine?.sampleRate == sampleRate) {
+        if (oldEngine?.sampleRate == sampleRate && oldEngine.interpolation == interpolation) {
             SynthAudioPreferences.setSampleRate(app, sampleRate)
+            SynthAudioPreferences.setInterpolation(app, interpolation)
             return true
         }
 
@@ -56,7 +79,7 @@ object AudioBootstrap {
 
         val newEngine = runCatching { FluidSynthAudioEngine(sampleRate, interpolation) }
             .getOrElse {
-                Log.e(TAG, "Could not create FluidSynth at $sampleRate Hz", it)
+                Log.e(TAG, "Could not create FluidSynth at $sampleRate Hz ($interpolation)", it)
                 return false
             }
 
@@ -72,10 +95,10 @@ object AudioBootstrap {
             newEngine.setReverbEnabled(oldEngine?.isReverbEnabled() == true)
             newEngine.setChorusEnabled(oldEngine?.isChorusEnabled() == true)
 
-            // Publish the fully initialized engine before releasing the previous driver.
             AudioEngineHolder.engine = newEngine
             oldEngine?.release()
             SynthAudioPreferences.setSampleRate(app, sampleRate)
+            SynthAudioPreferences.setInterpolation(app, interpolation)
 
             Log.i(
                 TAG,
@@ -84,7 +107,7 @@ object AudioBootstrap {
             )
             return true
         } catch (t: Throwable) {
-            Log.e(TAG, "Could not switch FluidSynth to $sampleRate Hz", t)
+            Log.e(TAG, "Could not reconfigure FluidSynth", t)
             newEngine.release()
             return false
         }
