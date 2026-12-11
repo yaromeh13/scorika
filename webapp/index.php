@@ -4383,41 +4383,94 @@ function getInstrumentByProgram(midiProgram) {
     var buffersByInstrument = {};
     var loading = {};
 
-    HMAPI.loadInstrument = function(opts,cb){
-        opts = opts||{};
+    HMAPI.loadInstrument = function(opts, cb, onError){
+        opts = opts || {};
         var name = opts.Instrument || HMAPI.defaultInstrument;
         var fmt = opts.audioFormat || HMAPI.defaultFormat;
         var url = opts.soundfontUrl || HMAPI.defaultUrl;
 
-        if(buffersByInstrument[name]){ if(cb) cb(); return; }
-        if(loading[name]){ loading[name].push(cb); return; }
-        loading[name]=[cb];
+        if (buffersByInstrument[name]) {
+            if (typeof cb === "function") cb();
+            return;
+        }
 
-        var script = document.createElement('script');
-        script.src = url + name + '-' + fmt + '.js';
-        script.onload = function(){
-            buildBuffers(name,function(){
-                loading[name].forEach(f=>f&&f());
-                delete loading[name];
+        if (loading[name]) {
+            loading[name].push({ onLoad: cb, onError: onError });
+            return;
+        }
+
+        loading[name] = [{ onLoad: cb, onError: onError }];
+
+        function finish(error) {
+            var waiters = loading[name] || [];
+            delete loading[name];
+
+            if (error) {
+                delete buffersByInstrument[name];
+                waiters.forEach(function(waiter) {
+                    if (typeof waiter.onError === "function") waiter.onError(error);
+                    else console.error("Unable to load SoundFont instrument:", name, error);
+                });
+                return;
+            }
+
+            waiters.forEach(function(waiter) {
+                if (typeof waiter.onLoad === "function") waiter.onLoad();
             });
+        }
+
+        var script = document.createElement("script");
+        script.src = url + name + "-" + fmt + ".js";
+        script.onload = function() {
+            buildBuffers(name, finish);
+        };
+        script.onerror = function() {
+            finish(new Error("SoundFont file failed to load: " + script.src));
+            if (script.parentNode) script.parentNode.removeChild(script);
         };
         document.head.appendChild(script);
     };
 
     function buildBuffers(name, cb){
-        buffersByInstrument[name]={};
+        buffersByInstrument[name] = {};
         var sf = HMAPI.Soundfont[name];
-        if(!sf){ if(cb) cb(); return; }
-        var notes = Object.keys(sf), done=0;
+
+        if (!sf) {
+            cb(new Error("SoundFont data was not found for instrument: " + name));
+            return;
+        }
+
+        var notes = Object.keys(sf);
+        if (!notes.length) {
+            cb(new Error("SoundFont contains no notes for instrument: " + name));
+            return;
+        }
+
+        var done = 0;
+        var decoded = 0;
+
+        function completeOne() {
+            done++;
+            if (done === notes.length) {
+                if (decoded > 0) cb();
+                else cb(new Error("No SoundFont notes could be decoded for instrument: " + name));
+            }
+        }
+
         notes.forEach(function(n){
-            try{
-                var b64 = sf[n].replace(/^data:audio\/ogg;base64,/,'');
+            try {
+                var b64 = sf[n].replace(/^data:audio\/ogg;base64,/, "");
                 var ab = Base64Binary.decodeArrayBuffer(b64);
-                getCtx().decodeAudioData(ab,function(buffer){
-                    buffersByInstrument[name][n]=buffer;
-                    done++; if(done===notes.length) cb();
-                },function(){ done++; if(done===notes.length) cb(); });
-            }catch(e){ done++; if(done===notes.length) cb(); }
+                getCtx().decodeAudioData(ab, function(buffer){
+                    buffersByInstrument[name][n] = buffer;
+                    decoded++;
+                    completeOne();
+                }, function(){
+                    completeOne();
+                });
+            } catch (error) {
+                completeOne();
+            }
         });
     }
 
@@ -7334,7 +7387,7 @@ async function sendToSAP(deviceInfo) {
     HMAPI.SAPREADY(deviceInfo);
 
     // --------------------------- Load Default Instrument ---------------------------
-    await new Promise(function(resolve) {
+    await new Promise(function(resolve, reject) {
         HMAPI.loadInstrument({
             Instrument: "acoustic_grand_piano",
             audioFormat: "ogg",
@@ -7405,7 +7458,7 @@ async function sendToSAP(deviceInfo) {
             }
      
             resolve();
-        });
+        }, reject);
     });
 }
 // ========================
@@ -7494,11 +7547,11 @@ async function startApp() {
                     if (inst) instName = inst.normalized || inst.name;
 
                     // Wait for each required SoundFont before preparing its track.
-                    await new Promise(function(resolve) {
+                    await new Promise(function(resolve, reject) {
                         HMAPI.loadInstrument({
                             Instrument: instName,
                             audioFormat: "ogg"
-                        }, resolve);
+                        }, resolve, reject);
                     });
 
                     // A newer score may have started while this SoundFont loaded.
@@ -7920,6 +7973,9 @@ window.addEventListener('load', startApp, { once: true });
                 updateTrackInstrumentUI(insMIDI);
                 console.log("🎷 "+getInstrumentByProgram(insMIDI).name+" loaded!"); 
                 HMAPI.info("🎷 "+getInstrumentByProgram(insMIDI).name+" loaded!");
+            }, function(error) {
+                console.error("Instrument selection failed:", error);
+                HMAPI.info("Unable to load instrument");
             });
         });
     });
