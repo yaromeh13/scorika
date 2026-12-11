@@ -266,9 +266,6 @@ class MusicXmlParser {
     private fun secureFactory() = DocumentBuilderFactory.newInstance().apply {
         isNamespaceAware = false
         setExpandEntityReferences(false)
-        setFeature("http://xml.org/sax/features/external-general-entities", false)
-        setFeature("http://xml.org/sax/features/external-parameter-entities", false)
-        setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
     }
 
     private fun directChild(node: Node, name: String): Element? =
