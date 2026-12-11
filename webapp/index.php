@@ -7362,7 +7362,7 @@ function sendToSAP(deviceInfo) {
 // ========================
 // Main Window Load
 // ========================
-window.onload = function(){
+function startApp() {
     if(!window.HMAPI){ console.error("HMAPI not loaded!"); return; }
 
     // -------- مقدار اولیه --------
@@ -7815,11 +7815,12 @@ window.onload = function(){
     });
     
     };
-   
 }
-    
-        
-    // --------------------------- Instrument Buttons ---------------------------
+
+// Start the application after the page and its resources are loaded.
+window.addEventListener('load', startApp, { once: true });
+
+// --------------------------- Instrument Buttons ---------------------------
     var buttons = document.querySelectorAll('.instrumentBtn');
     buttons.forEach(function(btn){
         btn.addEventListener('click', function(){
