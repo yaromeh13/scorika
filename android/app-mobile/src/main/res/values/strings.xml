@@ -3,7 +3,6 @@
     <string name="app_name">Scorika</string>
     <string name="nav_home">Home</string>
     <string name="nav_live">Instruments</string>
-    <string name="nav_songs">Songs</string>
     <string name="nav_search">Search</string>
     <string name="nav_library">Library</string>
     <string name="nav_settings">Settings</string>
