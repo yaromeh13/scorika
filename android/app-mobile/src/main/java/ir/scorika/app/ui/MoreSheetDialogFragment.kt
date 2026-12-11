@@ -23,12 +23,16 @@ import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
 import com.bumptech.glide.Glide
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import ir.scorika.app.R
+import ir.scorika.app.audio.AudioBootstrap
+import ir.scorika.app.audio.SynthAudioPreferences
 import ir.scorika.app.MainActivity
 import ir.scorika.app.ui.device.DeviceMoreSheet
 import ir.scorika.app.ui.home.HomeSection
@@ -245,6 +249,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         setHeaderBackAction(null)
         val body = content ?: return
         body.removeAllViews()
+        addSampleRateSelector(body)
         addActionRow(
             body,
             ir.scorika.core.R.drawable.ic_instrument,
@@ -266,6 +271,79 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             engine.isChorusEnabled(),
             engine::setChorusEnabled
         )
+    }
+
+
+    private fun addSampleRateSelector(parent: LinearLayout) {
+        val appContext = requireContext().applicationContext
+        var selectedRate = SynthAudioPreferences.getSampleRate(appContext)
+
+        val row = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_LOCALE
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            minimumHeight = dp(58)
+            setPaddingRelative(dp(12), dp(8), dp(12), dp(8))
+            background = ContextCompat.getDrawable(context, R.drawable.bg_settings_card)
+        }
+
+        row.addView(TextView(requireContext()).apply {
+            text = getString(R.string.instrument_sample_rate)
+            textSize = 14f
+            setTextColor(0xFFF5F5F7.toInt())
+            gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.START
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        })
+
+        val options = linkedMapOf<Int, TextView>()
+        val selector = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+
+        listOf(44100, 48000).forEach { rate ->
+            val option = TextView(requireContext()).apply {
+                text = getString(
+                    if (rate == 44100) R.string.instrument_sample_rate_44100
+                    else R.string.instrument_sample_rate_48000
+                )
+                textSize = 13f
+                setTextColor(0xFFF5F5F7.toInt())
+                gravity = android.view.Gravity.CENTER
+                minWidth = dp(68)
+                minHeight = dp(40)
+                background = ContextCompat.getDrawable(context, R.drawable.bg_settings_segment)
+                isSelected = rate == selectedRate
+                layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+                    marginStart = dp(4)
+                }
+                setOnClickListener {
+                    if (rate == selectedRate || !isEnabled) return@setOnClickListener
+                    options.values.forEach { it.isEnabled = false }
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        val success = withContext(Dispatchers.IO) {
+                            AudioBootstrap.applySampleRate(appContext, rate)
+                        }
+                        if (!isAdded) return@launch
+                        options.values.forEach { it.isEnabled = true }
+                        if (success) {
+                            selectedRate = rate
+                            options.forEach { (value, view) -> view.isSelected = value == rate }
+                        } else {
+                            showMessage(getString(R.string.instrument_sample_rate_failed))
+                        }
+                    }
+                }
+            }
+            options[rate] = option
+            selector.addView(option)
+        }
+
+        row.addView(selector, LinearLayout.LayoutParams(dp(156), ViewGroup.LayoutParams.WRAP_CONTENT))
+        parent.addView(row, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(8) })
     }
 
     private fun addEffectSwitchRow(
