@@ -48,34 +48,39 @@ data class PlaybackPlan(
 )
 
 object PlaybackRouter {
-    fun createDefaultTracks(score: Score): List<PlaybackTrack> = score.parts.flatMap { part ->
-        val sourceInstrument = part.instruments.firstOrNull()
-        val isPiano = part.name.contains("piano", true) || part.instruments.any {
-            (it.name?.contains("piano", true) == true) || (it.sound?.contains("piano", true) == true)
-        }
-        if (isPiano && part.staves.size >= 2) {
-            part.staves.map { staff ->
-                val label = when (staff.number) {
-                    1 -> "Upper staff"
-                    2 -> "Lower staff"
-                    else -> "Staff " + staff.number
+    fun createDefaultTracks(score: Score): List<PlaybackTrack> = buildList {
+        score.parts.forEach { part ->
+            val sourceInstrument = part.instruments.firstOrNull()
+            val isPiano = part.name.contains("piano", true) || part.instruments.any {
+                (it.name?.contains("piano", true) == true) || (it.sound?.contains("piano", true) == true)
+            }
+
+            if (isPiano && part.staves.size >= 2) {
+                part.staves.forEach { staff ->
+                    val label = when (staff.number) {
+                        1 -> "Upper staff"
+                        2 -> "Lower staff"
+                        else -> "Staff " + staff.number
+                    }
+                    add(
+                        PlaybackTrack(
+                            part.id + ":staff:" + staff.number,
+                            part.name + " — " + label,
+                            listOf(TrackSource(part.id, setOf(staff.number))),
+                            sourceInstrument
+                        )
+                    )
                 }
-                PlaybackTrack(
-                    part.id + ":staff:" + staff.number,
-                    part.name + " — " + label,
-                    listOf(TrackSource(part.id, setOf(staff.number))),
-                    sourceInstrument
+            } else {
+                add(
+                    PlaybackTrack(
+                        part.id + ":all",
+                        part.name,
+                        listOf(TrackSource(part.id, part.staves.map { it.number }.toSet())),
+                        sourceInstrument
+                    )
                 )
             }
-        } else {
-            listOf(
-                PlaybackTrack(
-                    part.id + ":all",
-                    part.name,
-                    listOf(TrackSource(part.id, part.staves.map { it.number }.toSet())),
-                    sourceInstrument
-                )
-            )
         }
     }
 }
