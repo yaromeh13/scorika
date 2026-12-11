@@ -49,12 +49,8 @@ class SongsFragment : Fragment() {
             radius = dp(14).toFloat()
             cardElevation = dp(1).toFloat()
             strokeWidth = dp(1)
-            strokeColor = onSurface and 0x22FFFFFF
-            setCardBackgroundColor(MaterialColors.getColor(
-                this,
-                com.google.android.material.R.attr.colorSurfaceVariant,
-                surface
-            ))
+            setStrokeColor(onSurface and 0x22FFFFFF)
+            setCardBackgroundColor(surface)
             isClickable = true
             isFocusable = true
         }
