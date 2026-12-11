@@ -76,7 +76,7 @@ class CPianoFragment : Fragment() {
         val selectInstrument = ImageButton(ctx).apply {
             setImageResource(ir.scorika.core.R.drawable.ic_general)
             imageTintList = ColorStateList.valueOf(0xFFF1F1F4.toInt())
-            setBackgroundResource(android.R.attr.selectableItemBackgroundBorderless)
+            setBackgroundColor(Color.TRANSPARENT)
             contentDescription = getString(ir.scorika.app.R.string.instrument_select)
             setPadding((8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt())
             layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (40 * density).toInt())
