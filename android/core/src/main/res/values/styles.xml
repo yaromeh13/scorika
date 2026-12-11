@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="HamrahangDialogTitle">
+    <style name="ScorikaDialogTitle">
         <item name="android:textColor">@color/dialog_title</item>
     </style>
-    <style name="HamrahangDialogMessage">
+    <style name="ScorikaDialogMessage">
         <item name="android:textColor">@color/dialog_message</item>
     </style>
-    <style name="HamrahangDialogPositiveButton">
+    <style name="ScorikaDialogPositiveButton">
         <item name="android:textColor">@color/dialog_positive</item>
     </style>
-    <style name="HamrahangDialogNegativeButton">
+    <style name="ScorikaDialogNegativeButton">
         <item name="android:textColor">@color/dialog_negative</item>
     </style>
 </resources>
