@@ -1208,6 +1208,56 @@ h1, h2, h3, h4, h5, h6,
     .nav-top, .content-phone{display: none;}
     #nav-menu {display: none;}
 
+    /* Scorika mobile navigation — built by CRNB() */
+    .navbar-m { display: none; }
+    .navbar-m .menu {
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+        justify-content: space-around;
+        width: 100%;
+        padding: 5px 3px;
+        margin: 0;
+        background: #070707;
+        border-top: 1px solid #a73537;
+        box-shadow: 0 0 4px 4px rgba(0, 0, 0, .7);
+    }
+    .navbar-m .item {
+        display: flex;
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 52px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #777;
+        font-size: 10px;
+        line-height: 1.2;
+        text-align: center;
+        text-decoration: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .navbar-m .item > span:first-child {
+        display: flex;
+        width: 25px;
+        height: 25px;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 4px;
+    }
+    .navbar-m .item svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        fill: currentColor;
+    }
+    .navbar-m .item .label {
+        display: block;
+        max-width: 100%;
+        white-space: nowrap;
+    }
+    .navbar-m .item.active { color: #fff; }
+
     @media (max-width: 768px) {
 
     }
@@ -1226,7 +1276,17 @@ h1, h2, h3, h4, h5, h6,
         /*.content{display: none;}*/
         .header-logo, .left-menu, .desk-home{display: none;}
         .nav-top, .phone-home{display: block;}
+        .navbar-m {
+            display: block;
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 30;
+            pointer-events: auto;
+        }
         .app-bar {
+            display: none;
             top: auto;
             bottom: 0;
             justify-content: center;
@@ -1620,6 +1680,7 @@ window.HA_SVG = (function () {
                 <div id="nav-menu" data-target="toastNav" class="<?php echo $CSS_NAV_account; ?> app-bar-item"><div class="app-bar-item-image"><svg fill="currentColor" width="800px" height="800px" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" fill="none"><path fill-rule="evenodd" d="M19 4a1 1 0 01-1 1H2a1 1 0 010-2h16a1 1 0 011 1zm0 6a1 1 0 01-1 1H2a1 1 0 110-2h16a1 1 0 011 1zm-1 7a1 1 0 100-2H2a1 1 0 100 2h16z"/></svg></div><p>Menu</p></div>
             </div>
         </div>
+        <div class="navbar-m"><!-- CRNB --></div>
         
         <div class="vis-none">
             <div id="phone-menu">
@@ -3137,6 +3198,8 @@ window.HM_RemoveSplash = function () {
         if (u) {
             history.pushState({ url: u }, '', u);
         }
+
+        updateCRNBActive();
     
         var LP  = window.location.pathname;
         var LPS = LP.split('/');
@@ -3938,12 +4001,91 @@ window.HM_RemoveSplash = function () {
         HM_APP_READY = true;
         HM_RemoveSplash();
         buildAllTops();
+        CRNB();
         bindSearchTrigger();
         chp();
         console.log("🌐 READ - with device info:", deviceInfo);
     }
     
+    /** CRNB — Scorika mobile bottom navigation (same lifecycle as Hamrahang) */
+    function updateCRNBActive() {
+        var root = document.querySelector('.navbar-m .menu');
+        if (!root) return;
+
+        var path = (window.location.pathname || '/').replace(/\\/+$/, '') || '/';
+        var items = root.querySelectorAll('.item');
+        var i, itemPath;
+
+        for (i = 0; i < items.length; i++) {
+            itemPath = items[i].getAttribute('data-route') || '';
+            items[i].classList.remove('active');
+
+            if (!itemPath) continue;
+            itemPath = itemPath.replace(/\\/+$/, '') || '/';
+
+            if (itemPath === path ||
+                (itemPath !== '/' && path.indexOf(itemPath + '/') === 0)) {
+                items[i].classList.add('active');
+            }
+        }
+    }
+
+    function CRNB() {
+        var root = document.querySelector('.navbar-m');
+        if (!root || root._scorikaBuilt) return;
+
+        root._scorikaBuilt = true;
+        root.innerHTML = '';
+
+        var nav = OA(document.createElement('nav'), { className: 'menu' });
+        nav.setAttribute('aria-label', 'Mobile navigation');
+
+        var items = [
+            { href: '/', label: 'Home', icon: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3 10.8 12 3l9 7.8v9.7h-6.2v-6.2H9.2v6.2H3zM1.5 9.5 12 1l10.5 8.5-1.3 1.6L12 3.5l-9.2 7.6z"/></svg>' },
+            { href: '', label: 'Search', search: true, icon: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M10.5 3a7.5 7.5 0 1 0 4.65 13.38l5.24 5.24 1.42-1.42-5.24-5.24A7.5 7.5 0 0 0 10.5 3zm0 2a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z"/></svg>' },
+            { href: '/instrument', label: 'Instrument', icon: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3 7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v11H3V7zm2 0v9h2v-5h2v5h2v-5h2v5h2v-5h2v5h2V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"/></svg>' },
+            { href: '/book', label: 'Books', icon: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M4 3h12a3 3 0 0 1 3 3v15H7a3 3 0 0 1-3-3V3zm3 2v13a1 1 0 0 0 1 1h9V6a1 1 0 0 0-1-1H7zm2 3h6v1.5H9zm0 3h6v1.5H9z"/></svg>' },
+            { href: '/song', label: 'Songs', icon: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M16 3v12.2a3.8 3.8 0 1 1-2-3.35V7.2l-7 1.5v8.5a3.8 3.8 0 1 1-2-3.35V7l11-2.3V3z"/></svg>' },
+            { href: '/account', label: 'Account', icon: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg>' }
+        ];
+
+        items.forEach(function (it) {
+            var a = OA(document.createElement('a'), {
+                className: it.search ? 'item search' : 'item',
+                href: it.search ? '#' : it.href
+            });
+
+            a.setAttribute('data-route', it.href || '');
+            a.setAttribute('aria-label', it.label);
+            a.append(
+                OA(document.createElement('span'), { innerHTML: it.icon || '' }),
+                OA(document.createElement('span'), { className: 'label', innerHTML: it.label })
+            );
+
+            if (it.search) a.setAttribute('role', 'button');
+            nav.append(a);
+        });
+
+        root.append(nav);
+        updateCRNBActive();
+    }
+
     function bindSearchTrigger() {
+        var buttons = document.querySelectorAll('.app-bar-item.search, .navbar-m .item.search');
+        var i;
+
+        for (i = 0; i < buttons.length; i++) {
+            if (buttons[i]._scorikaSearchBound) continue;
+            buttons[i]._scorikaSearchBound = true;
+
+            buttons[i].addEventListener('click', function (e) {
+                if (e && e.preventDefault) e.preventDefault();
+                CRPS.open();
+            });
+        }
+    }
+
+
         var btn = document.querySelector('.app-bar-item.search');
         btn.addEventListener('click', function (e) {
             e.preventDefault();
@@ -3954,7 +4096,7 @@ window.HM_RemoveSplash = function () {
     function ADE(){
             var AA = [];
             
-            var MENA = document.querySelectorAll(".app-bar-nav a");
+            var MENA = document.querySelectorAll(".app-bar-nav a, .navbar-m .menu a:not(.search)");
             var BBox = document.querySelectorAll(".book-box a");
             var CItm = document.querySelectorAll(".content a");
             AA.push.apply(AA, MENA);
