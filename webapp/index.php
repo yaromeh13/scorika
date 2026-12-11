@@ -7873,66 +7873,6 @@ async function startApp() {
     // ============================
     // Update Loop Progress Overlay
     // ============================
-    function updateLoopProgress(){
-    
-        var T = HMAPI.Transport;
-        if(!loopProgress) return;
-    
-        // اگر لوپ خاموش است → مخفی و ریست موقعیت
-        if(!T.loop.enabled){
-            loopProgress.style.width = "0%";
-            loopProgress.style.left  = "0%"; 
-            return;
-        }
-    
-        var beat = T.getBeat();
-        var duration = T.songDuration || 1;
-    
-        // ============================
-        // BarMap-based Loop Boundaries
-        // ============================
-        var map = T.barMap;
-        if(!map || !map.length) return;
-    
-        var startBar = T.loop.startBar;
-        var endBar   = T.loop.endBar;
-    
-        var loopStartBeat = map[startBar]
-            ? map[startBar].startBeat
-            : 0;
-    
-        var loopEndBeat = map[endBar]
-            ? map[endBar].startBeat
-            : duration;
-    
-        // اگر پلی‌هد خارج از محدوده لوپ است
-        if(beat < loopStartBeat || beat > loopEndBeat){
-            loopProgress.style.width = "0%";
-            loopProgress.style.left  = (loopStartBeat / duration * 100) + "%"; // ← همزمان با لوپ
-            return;
-        }
-        
-        // ============================
-        // محاسبه‌ی درصدها
-        // ============================
-    
-        // درصد شروع لوپ نسبت به کل آهنگ
-        var loopStartPct = (loopStartBeat / duration) * 100;
-    
-        // طول لوپ (درصدی از کل آهنگ)
-        var loopLengthPct = ((loopEndBeat - loopStartBeat) / duration) * 100;
-    
-        // موقعیت فعلی داخل لوپ
-        var loopPos = (beat - loopStartBeat) / (loopEndBeat - loopStartBeat);
-    //    loopPos = Math.max(0, Math.min(1, loopPos));
-    
-        // ============================
-        // اعمال روی UI
-        // ============================
-        loopProgress.style.left  = loopStartPct + "%";
-        loopProgress.style.width = (loopLengthPct * loopPos) + "%";
-        
-    }
 
     
     // --------------------------- Sustain ---------------------------
@@ -8194,6 +8134,44 @@ function updateLoopProgress(){
 }
 
 // One shared monitor for score controls; renderControls may run for every song.
+
+function updateScoreLoopOverlay() {
+    var loopProgress = document.getElementById("loopProgress");
+    if (!loopProgress) return;
+
+    var T = HMAPI.Transport;
+    if (!T.loop.enabled) {
+        loopProgress.style.width = "0%";
+        loopProgress.style.left = "0%";
+        return;
+    }
+
+    var duration = T.songDuration || 1;
+    var map = T.barMap;
+    if (!map || !map.length) return;
+
+    var loopStartBeat = map[T.loop.startBar]
+        ? map[T.loop.startBar].startBeat
+        : 0;
+    var loopEndBeat = map[T.loop.endBar]
+        ? map[T.loop.endBar].startBeat
+        : duration;
+
+    var beat = T.getBeat();
+    if (beat < loopStartBeat || beat > loopEndBeat) {
+        loopProgress.style.width = "0%";
+        loopProgress.style.left = (loopStartBeat / duration * 100) + "%";
+        return;
+    }
+
+    var loopStartPct = (loopStartBeat / duration) * 100;
+    var loopLengthPct = ((loopEndBeat - loopStartBeat) / duration) * 100;
+    var loopPos = (beat - loopStartBeat) / (loopEndBeat - loopStartBeat);
+
+    loopProgress.style.left = loopStartPct + "%";
+    loopProgress.style.width = (loopLengthPct * loopPos) + "%";
+}
+
 var controlsMonitorInterval = null;
 function startControlsMonitor() {
     if (controlsMonitorInterval !== null) return;
@@ -8205,6 +8183,7 @@ function startControlsMonitor() {
         }
         updateProgress();
         updateLoopProgress();
+        updateScoreLoopOverlay();
     }, 50);
 }
 
