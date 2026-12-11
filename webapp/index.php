@@ -7480,7 +7480,7 @@ async function startApp() {
                 HMAPI.Transport.pauseBeat = 0;
                 HMAPI.Transport.startTime = 0;
                 
-                await renderControls();
+                renderControls();
                 renderTrackBar();
 
                 console.log("🎵 MusicXML initialized");
@@ -7491,7 +7491,7 @@ async function startApp() {
         }
     }
 
-    async function renderControls() {
+    function renderControls() {
         
         var song = HMAPI.currentSong;
         
@@ -7826,9 +7826,9 @@ async function startApp() {
         };
     });
     
-    await startupPromise;
-
     };
+
+    await startupPromise;
 }
 
 // Start the application after the page and its resources are loaded.
