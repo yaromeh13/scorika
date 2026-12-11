@@ -1189,8 +1189,7 @@ h1, h2, h3, h4, h5, h6,
     .nav-top, .content-phone{display: none;}
     #nav-menu {display: none;}
 
-    /* Scorika mobile navigation — built by CRNB() */
-    .navbar-m { display: none; }
+    /* Scorika mobile navigation — visibility is centralized in main.css. */
     .navbar-m .menu {
         display: flex;
         flex-direction: row;
@@ -1258,7 +1257,6 @@ h1, h2, h3, h4, h5, h6,
         .header-logo, .left-menu, .desk-home{display: none;}
         .nav-top, .phone-home{display: block;}
         .navbar-m {
-            display: block;
             position: fixed;
             left: 0;
             right: 0;
@@ -1266,20 +1264,6 @@ h1, h2, h3, h4, h5, h6,
             z-index: 30;
             pointer-events: auto;
         }
-        .app-bar {
-            display: none;
-            top: auto;
-            bottom: 0;
-            justify-content: center;
-            left: 0;
-            padding: 0;
-            margin: 0;
-            pointer-events: none;
-            position: fixed;
-            right: 0;
-            z-index: 20;
-        }
-
         .app-bar .app-bar-nav {
             border-width: 1px 0 0;
             border-top: 1px solid #a73537;
@@ -1413,7 +1397,7 @@ h1, h2, h3, h4, h5, h6,
         }
         
         
-        .app-bar,.header-logo{
+        .header-logo {
             display: none;
         }
         
