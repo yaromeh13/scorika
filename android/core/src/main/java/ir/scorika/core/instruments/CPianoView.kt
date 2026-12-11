@@ -230,6 +230,12 @@ class CPianoView @JvmOverloads constructor(
         return activePointers.isNotEmpty()
     }
 
+    override fun onDetachedFromWindow() {
+        // Do not leave a MIDI note sounding if the host removes this View mid-touch.
+        releaseAllNotes()
+        super.onDetachedFromWindow()
+    }
+
     override fun performClick(): Boolean {
         super.performClick()
         return true
