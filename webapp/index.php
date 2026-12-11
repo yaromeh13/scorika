@@ -4086,13 +4086,6 @@ window.HM_RemoveSplash = function () {
     }
 
 
-        var btn = document.querySelector('.app-bar-item.search');
-        btn.addEventListener('click', function (e) {
-            e.preventDefault();
-            CRPS.open();
-        });
-    }
-    
     function ADE(){
             var AA = [];
             
