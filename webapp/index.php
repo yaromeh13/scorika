@@ -3198,6 +3198,7 @@ window.HM_RemoveSplash = function () {
         }
 
         updateCRNBActive();
+        updateCRABActive();
     
         var LP  = window.location.pathname;
         var LPS = LP.split('/');
