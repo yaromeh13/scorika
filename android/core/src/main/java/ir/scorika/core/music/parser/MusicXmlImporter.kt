@@ -61,9 +61,6 @@ class MusicXmlImporter(
         val factory = DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = false
             setExpandEntityReferences(false)
-            setFeature("http://xml.org/sax/features/external-general-entities", false)
-            setFeature("http://xml.org/sax/features/external-parameter-entities", false)
-            setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
         }
         val document = factory.newDocumentBuilder().apply {
             setEntityResolver { _, _ -> InputSource(StringReader("")) }
