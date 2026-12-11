@@ -60,7 +60,6 @@ class MusicXmlImporter(
     private fun readRootFilePath(xml: String): String {
         val factory = DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = false
-            isXIncludeAware = false
             setExpandEntityReferences(false)
             setFeature("http://xml.org/sax/features/external-general-entities", false)
             setFeature("http://xml.org/sax/features/external-parameter-entities", false)
