@@ -52,7 +52,7 @@ class CPianoFragment : Fragment() {
         val back = ImageButton(ctx).apply {
             setImageResource(ir.scorika.app.R.drawable.ic_back_chevron)
             setBackgroundColor(Color.TRANSPARENT)
-            contentDescription = "Back"
+            contentDescription = getString(ir.scorika.app.R.string.back)
             setPadding((8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt())
             layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (40 * density).toInt())
             setOnClickListener {
@@ -160,7 +160,8 @@ class CPianoFragment : Fragment() {
     }
 
     override fun onDestroyView() {
-        AudioEngineHolder.engine.allNotesOff()
+        // CPianoView releases only the notes it owns when detached. Do not send
+        // allNotesOff here: that would also stop score playback on other channels.
         pianoView = null
         super.onDestroyView()
     }
