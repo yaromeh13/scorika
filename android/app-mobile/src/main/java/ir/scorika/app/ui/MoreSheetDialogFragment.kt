@@ -279,6 +279,83 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         val appContext = requireContext().applicationContext
         var selectedRate = SynthAudioPreferences.getSampleRate(appContext)
 
+        addSynthChoiceRow(
+            parent = parent,
+            title = getString(R.string.instrument_sample_rate),
+            values = listOf(44100, 48000),
+            selected = selectedRate,
+            width = 156,
+            label = { rate ->
+                getString(if (rate == 44100) R.string.instrument_sample_rate_44100
+                    else R.string.instrument_sample_rate_48000)
+            },
+            onSelect = { rate, setSelected, setEnabled ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val success = withContext(Dispatchers.IO) {
+                        AudioBootstrap.applySampleRate(appContext, rate)
+                    }
+                    if (!isAdded) return@launch
+                    setEnabled(true)
+                    if (success) {
+                        selectedRate = rate
+                        setSelected(rate)
+                    } else {
+                        showMessage(getString(R.string.instrument_sample_rate_failed))
+                    }
+                }
+            },
+            isBusy = { setEnabled -> setEnabled(false) }
+        )
+
+        var selectedInterpolation = SynthAudioPreferences.getInterpolation(appContext)
+        addSynthChoiceRow(
+            parent = parent,
+            title = getString(R.string.instrument_interpolation),
+            values = listOf(
+                dev.kotlinds.fluidsynthkmp.Interpolation.FAST,
+                dev.kotlinds.fluidsynthkmp.Interpolation.NORMAL,
+                dev.kotlinds.fluidsynthkmp.Interpolation.HIGH
+            ),
+            selected = selectedInterpolation,
+            width = 186,
+            label = { mode ->
+                when (mode) {
+                    dev.kotlinds.fluidsynthkmp.Interpolation.FAST -> "FAST"
+                    dev.kotlinds.fluidsynthkmp.Interpolation.NORMAL -> "NORMAL"
+                    dev.kotlinds.fluidsynthkmp.Interpolation.HIGH -> "HIGH"
+                }
+            },
+            onSelect = { mode, setSelected, setEnabled ->
+                setEnabled(false)
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val success = withContext(Dispatchers.IO) {
+                        AudioBootstrap.applyInterpolation(appContext, mode)
+                    }
+                    if (!isAdded) return@launch
+                    setEnabled(true)
+                    if (success) {
+                        selectedInterpolation = mode
+                        setSelected(mode)
+                    } else {
+                        showMessage(getString(R.string.instrument_interpolation_failed))
+                    }
+                }
+            },
+            isBusy = {}
+        )
+    }
+
+    private fun <T> addSynthChoiceRow(
+        parent: LinearLayout,
+        title: String,
+        values: List<T>,
+        selected: T,
+        width: Int,
+        label: (T) -> String,
+        onSelect: (T, (T) -> Unit, (Boolean) -> Unit) -> Unit,
+        isBusy: ((Boolean) -> Unit) -> Unit,
+    ) {
+        var current = selected
         val row = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_LOCALE
@@ -287,63 +364,49 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             setPaddingRelative(dp(12), dp(8), dp(12), dp(8))
             background = ContextCompat.getDrawable(context, R.drawable.bg_settings_card)
         }
-
         row.addView(TextView(requireContext()).apply {
-            text = getString(R.string.instrument_sample_rate)
+            text = title
             textSize = 14f
             setTextColor(0xFFF5F5F7.toInt())
             gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.START
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
-
-        val options = linkedMapOf<Int, TextView>()
+        val options = linkedMapOf<T, TextView>()
         val selector = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
-
-        listOf(44100, 48000).forEach { rate ->
+        fun updateSelection(value: T) {
+            current = value
+            options.forEach { (key, view) -> view.isSelected = key == value }
+        }
+        values.forEach { value ->
             val option = TextView(requireContext()).apply {
-                text = getString(
-                    if (rate == 44100) R.string.instrument_sample_rate_44100
-                    else R.string.instrument_sample_rate_48000
-                )
-                textSize = 13f
+                text = label(value)
+                textSize = 12f
                 setTextColor(0xFFF5F5F7.toInt())
                 gravity = android.view.Gravity.CENTER
-                minWidth = dp(68)
+                minWidth = dp(48)
                 minHeight = dp(40)
                 background = ContextCompat.getDrawable(context, R.drawable.bg_settings_segment)
-                isSelected = rate == selectedRate
+                isSelected = value == current
                 layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply {
-                    marginStart = dp(4)
+                    marginStart = dp(3)
                 }
                 setOnClickListener {
-                    if (rate == selectedRate || !isEnabled) return@setOnClickListener
+                    if (value == current || options.values.any { !it.isEnabled }) return@setOnClickListener
                     options.values.forEach { it.isEnabled = false }
-                    viewLifecycleOwner.lifecycleScope.launch {
-                        val success = withContext(Dispatchers.IO) {
-                            AudioBootstrap.applySampleRate(appContext, rate)
-                        }
-                        if (!isAdded) return@launch
-                        options.values.forEach { it.isEnabled = true }
-                        if (success) {
-                            selectedRate = rate
-                            options.forEach { (value, view) -> view.isSelected = value == rate }
-                        } else {
-                            showMessage(getString(R.string.instrument_sample_rate_failed))
-                        }
+                    onSelect(value, ::updateSelection) { enabled ->
+                        options.values.forEach { it.isEnabled = enabled }
                     }
                 }
             }
-            options[rate] = option
+            options[value] = option
             selector.addView(option)
         }
-
-        row.addView(selector, LinearLayout.LayoutParams(dp(156), ViewGroup.LayoutParams.WRAP_CONTENT))
+        row.addView(selector, LinearLayout.LayoutParams(dp(width), ViewGroup.LayoutParams.WRAP_CONTENT))
         parent.addView(row, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = dp(8) })
     }
 
