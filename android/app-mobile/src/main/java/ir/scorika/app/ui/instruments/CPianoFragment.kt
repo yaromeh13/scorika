@@ -14,6 +14,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import ir.scorika.core.audio.AudioEngineHolder
+import ir.scorika.core.instruments.CPianoView
 import ir.scorika.app.ui.MoreSheetDialogFragment
 
 /**
