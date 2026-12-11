@@ -4,7 +4,7 @@
     include_once __DIR__ . '/head_inc.php';//session_destroy();
 	require_once __DIR__ . '/db.php';
 	require_once __DIR__ . '/auth.php';
-	require_once __DIR__ . '/int/s_api.php';
+	require_once __DIR__ . '/s_api.php';
 	
 	
     function EXP_JS($OBJ){
