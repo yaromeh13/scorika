@@ -54,6 +54,12 @@
         }
     }
 
+    // Pretty detail URLs may include a readable slug after the numeric ID.
+    // Keep only the first path segment so Book/Song detail routes reach BOK()/SNG().
+    if (($Page === 'book' || $Page === 'song') && is_string($Q1) && strpos($Q1, '/') !== false) {
+        $Q1 = explode('/', trim($Q1, '/'), 2)[0];
+    }
+
     // Existing Scorika page-data and JSON response logic, moved intact
     // from index.php so normal page requests continue to render the HTML shell.
 function EXP_JS($OBJ){
