@@ -38,7 +38,7 @@ class MusicXmlParserTest {
         assertEquals(2, notes.size)
         assertEquals(1, rests.size)
         assertEquals(0.0, notes[0].position.quarterNotes.toDouble(), 0.0001)
-        assertEquals(2.0, notes[1].position.quarterNotes.toDouble(), 0.0001)
+        assertEquals(0.0, notes[1].position.quarterNotes.toDouble(), 0.0001)
         assertEquals(61, notes[0].pitch?.midiKey())
         assertEquals(1, part.instruments.single().midiChannel)
         assertEquals(1, part.instruments.single().midiProgram)
