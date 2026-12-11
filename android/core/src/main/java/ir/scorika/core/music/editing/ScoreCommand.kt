@@ -110,34 +110,37 @@ class ScoreEditor(initialScore: Score) {
 
     fun execute(command: ScoreCommand): ScoreChangeSet {
         val inverse = command.inverse(score)
+        val before = score
         score = command.apply(score)
         while (history.size > cursor) history.removeAt(history.lastIndex)
         history += HistoryEntry(command, inverse)
         cursor++
         revision++
-        return changeSet(command.affectedElementIds())
+        return changeSet(command.affectedElementIds(), before, score)
     }
 
     fun undo(): ScoreChangeSet? {
         if (cursor == 0) return null
         val entry = history[cursor - 1]
+        val before = score
         score = entry.inverse.apply(score)
         cursor--
         revision++
-        return changeSet(entry.forward.affectedElementIds())
+        return changeSet(entry.forward.affectedElementIds(), before, score)
     }
 
     fun redo(): ScoreChangeSet? {
         if (cursor >= history.size) return null
         val entry = history[cursor]
+        val before = score
         score = entry.forward.apply(score)
         cursor++
         revision++
-        return changeSet(entry.forward.affectedElementIds())
+        return changeSet(entry.forward.affectedElementIds(), before, score)
     }
 
-    private fun changeSet(ids: Set<String>): ScoreChangeSet {
-        val elements = ids.mapNotNull(score::findElement)
+    private fun changeSet(ids: Set<String>, before: Score, after: Score): ScoreChangeSet {
+        val elements = (ids.mapNotNull(before::findElement) + ids.mapNotNull(after::findElement))
         return ScoreChangeSet(
             changedElementIds = ids,
             changedMeasureIds = elements.map { it.measureId }.toSet(),

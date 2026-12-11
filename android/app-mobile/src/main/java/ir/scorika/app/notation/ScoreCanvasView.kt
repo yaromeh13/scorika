@@ -66,8 +66,9 @@ class ScoreCanvasView @JvmOverloads constructor(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val model = layoutModel
-        val desiredWidth = model?.contentWidth?.toInt() ?: suggestedMinimumWidth
-        val desiredHeight = model?.contentHeight?.toInt() ?: suggestedMinimumHeight
+        val density = resources.displayMetrics.density
+        val desiredWidth = ((model?.contentWidth ?: 0f) * density).toInt().coerceAtLeast(suggestedMinimumWidth)
+        val desiredHeight = ((model?.contentHeight ?: 0f) * density).toInt().coerceAtLeast(suggestedMinimumHeight)
         setMeasuredDimension(
             resolveSize(desiredWidth, widthMeasureSpec),
             resolveSize(desiredHeight, heightMeasureSpec)
