@@ -21,9 +21,12 @@ class App : Application() {
         super.onCreate()
 
         DatabaseProvider.init(applicationContext)
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        val startupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        startupScope.launch {
             runCatching { TaxonomyRepository.refreshIfExpired() }
-            // SoundFont load + native synth init off the main thread
+        }
+        // Do not make local score playback wait for a network taxonomy refresh.
+        startupScope.launch {
             runCatching { AudioBootstrap.init(applicationContext) }
         }
         NetworkMonitor.init(this)
