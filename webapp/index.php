@@ -3218,17 +3218,7 @@ window.HM_RemoveSplash = function () {
             if (HMAPI.Scheduler) HMAPI.Scheduler.reset();
             if (HMAPI.Transport.clearLoop) HMAPI.Transport.clearLoop();
 
-            Object.keys(HMAPI._activeNotes || {}).forEach(function(key) {
-                const source = HMAPI._activeNotes[key];
-                try {
-                    if (source && typeof source.stop === 'function') source.stop();
-                } catch (error) {}
-                delete HMAPI._activeNotes[key];
-                const separator = key.indexOf(':');
-                if (separator >= 0 && HMAPI.emit) {
-                    HMAPI.emit('noteOff', key.slice(separator + 1));
-                }
-            });
+            HMAPI.stopAllNotes();
         }
 
         MCTR.innerHTML = '';
@@ -4614,6 +4604,23 @@ function getInstrumentByProgram(midiProgram) {
             delete HMAPI._activeNotes[key];
             HMAPI.emit('noteOff', note);
         }
+    };
+
+    // Release every currently sounding note, including notes held by sustain.
+    HMAPI.stopAllNotes = function(){
+        Object.keys(HMAPI._activeNotes || {}).forEach(function(key){
+            var source = HMAPI._activeNotes[key];
+            try {
+                if(source && typeof source.stop === "function") source.stop();
+            } catch(error) {}
+
+            delete HMAPI._activeNotes[key];
+
+            var separator = key.indexOf(":");
+            if(separator >= 0) {
+                HMAPI.emit("noteOff", key.slice(separator + 1));
+            }
+        });
     };
     
     HMAPI.setTrackMute = function(mute,trackId){
@@ -7875,7 +7882,7 @@ async function startApp() {
         HMAPI.sustain = !HMAPI.sustain;
         this.innerHTML = '🎶 '+(HMAPI.sustain?'ON':'OFF');
         if(!HMAPI.sustain){
-            for(var n in HMAPI._activeNotes) HMAPI.noteOff(n);
+            HMAPI.stopAllNotes();
         }
     };
     
