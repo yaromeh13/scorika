@@ -1631,3 +1631,42 @@ div.player div.logo {
 	  .vf-B-note{color:#CC30C0;background-color: #CC30C0;fill: #CC30C0;}
 	  .vf-B-note g.vf-stem{stroke: #CC30C0;}
 
+/* =========================================================
+   SCORIKA NAVIGATION VISIBILITY
+   Keep App Bar and mobile navigation mutually exclusive.
+   The short-landscape phone layout keeps its existing side
+   controls and Toast menu; it does not use either bottom bar.
+   ========================================================= */
+.app-bar,
+.navbar-m {
+    display: none;
+}
+
+/* Desktop and tablets with enough vertical room. */
+@media screen and (min-height: 500px) and (min-width: 768px) {
+    .app-bar {
+        display: flex;
+    }
+}
+
+/* Also support narrow desktop windows with a precise pointer. */
+@media screen and (min-height: 500px) and (pointer: fine) {
+    .app-bar {
+        display: flex;
+    }
+}
+
+/* Phone navigation is reserved for compact portrait screens. */
+@media screen and (orientation: portrait) and (max-width: 767px) and (pointer: coarse) {
+    .navbar-m {
+        display: block;
+    }
+}
+
+/* A phone in landscape uses its existing side menu / Toast UI. */
+@media screen and (orientation: landscape) and (max-width: 900px) and (pointer: coarse) {
+    .app-bar,
+    .navbar-m {
+        display: none;
+    }
+}
