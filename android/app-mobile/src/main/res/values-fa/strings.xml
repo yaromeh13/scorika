@@ -28,7 +28,7 @@
     <string name="back">بازگشت</string>
     <string name="collection_more_options">گزینه‌های بیشتر</string>
     <string name="live_title">پخش زنده</string>
-    <string name="live_scorika">همراهنگ</string>
+    <string name="live_scorika">اسکوریکا</string>
     <string name="live_creator">سازنده</string>
     <string name="live_audio">پخش زنده صوتی</string>
     <string name="live_video">پخش زنده تصویری</string>
@@ -187,7 +187,7 @@
     <string name="device_no_bookmark">برای فایل‌های دستگاه در دسترس نیست</string>
 
     <string name="settings_login">ورود</string>
-    <string name="settings_account">حساب همراهنگ</string>
+    <string name="settings_account">حساب اسکوریکا</string>
     <string name="auth_username_value">نام کاربری: %1$s</string>
     <string name="auth_user_id_value">شناسه کاربر: %1$s</string>
     <string name="auth_user_avatar">تصویر پروفایل حساب</string>
@@ -211,7 +211,7 @@
     <string name="settings_logout_confirm">آیا مطمئن هستید که می‌خواهید از حساب خود در این دستگاه خارج شوید؟</string>
     <string name="settings_logout_done_title">از حساب خارج شدید</string>
     <string name="settings_logout_done_message">علاقه‌مندی‌ها، لایک‌ها، دنبال‌کردن‌ها، نشانک‌ها، تاریخچه پخش و فعالیت‌های اخیر همچنان روی این دستگاه ذخیره هستند و با خروج حذف نمی‌شوند. برای حذف داده‌های محلی، به بخش «داده‌ها و حافظه محلی» بروید و از گزینه «پاک‌سازی» استفاده کنید.</string>
-    <string name="auth_login_title">ورود به همراهنگ</string>
+    <string name="auth_login_title">ورود به اسکوریکا</string>
     <string name="auth_username_email">نام کاربری یا ایمیل</string>
     <string name="auth_password">رمز عبور</string>
     <string name="auth_create_account">ایجاد حساب جدید</string>
@@ -254,7 +254,7 @@
     <string name="remote_connected_header">متصل</string>
     <string name="remote_playing_on">در حال پخش روی %1$s</string>
     <string name="remote_disconnect">برای قطع اتصال ضربه بزنید</string>
-    <string name="remote_section_tv">همراهنگ تی‌وی</string>
+    <string name="remote_section_tv">اسکوریکا تی‌وی</string>
     <string name="remote_section_cast">دستگاه‌های Cast</string>
     <string name="remote_searching">در حال جست‌وجوی تلویزیون در این شبکه…</string>
     <string name="remote_tv_open_hint">تلویزیون همراه‌آهنگ پیدا نشد. اپ همراه‌آهنگ را روی تلویزیون (همان وای‌فای) باز کنید و باز بگذارید، بعد دوباره امتحان کنید.</string>
@@ -269,7 +269,7 @@
     <string name="remote_paired">جفت‌شده</string>
     <string name="remote_needs_pairing">نیاز به جفت‌سازی</string>
     <string name="remote_connecting">در حال اتصال به %1$s…</string>
-    <string name="remote_connect_failed">اتصال به تلویزیون ممکن نشد. اپ همراهنگ را روی آن باز کنید و دوباره تلاش کنید.</string>
+    <string name="remote_connect_failed">اتصال به تلویزیون ممکن نشد. اپ اسکوریکا را روی آن باز کنید و دوباره تلاش کنید.</string>
     <string name="remote_pair_failed">جفت‌سازی ناموفق بود یا کد منقضی شد</string>
     <string name="remote_pair_title">جفت‌سازی با %1$s</string>
     <string name="remote_pair_message">کدی را که روی تلویزیون نمایش داده شده وارد کنید.</string>
