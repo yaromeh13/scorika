@@ -189,8 +189,13 @@ function EXP_JS($OBJ){
     
     if ($Page && $Page=="song") {
         
+        // /song is an intentionally empty landing route for now.
+        // Do not run the legacy library query when no route key is supplied.
+        $songs_obj = [];
         
-        if(!is_numeric($Q1)){
+        if ($Q1 === '') {
+            // Keep the landing page empty until the song library is implemented.
+        } elseif (!is_numeric($Q1)){
             $QACT = null;
             switch ($Q1) {
                 case 'lib':
