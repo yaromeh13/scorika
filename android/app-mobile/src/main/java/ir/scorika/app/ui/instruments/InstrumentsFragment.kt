@@ -13,11 +13,13 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import com.google.android.material.appbar.MaterialToolbar
 import ir.scorika.core.instruments.InstrumentCardView
 import ir.scorika.core.instruments.InstrumentCatalog
 
 /**
  * Instruments tab: shared Core instrument cards.
+ * Uses the app's standard detail top bar in both orientations.
  * Portrait uses a two-column grid; landscape uses one horizontally scrollable row.
  */
 class InstrumentsFragment : Fragment() {
@@ -29,17 +31,67 @@ class InstrumentsFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        return FrameLayout(requireContext()).also { root ->
-            instrumentRoot = root
-            renderForConfiguration(root, resources.configuration)
+        val ctx = requireContext()
+        val density = resources.displayMetrics.density
+        val root = FrameLayout(ctx)
+        instrumentRoot = root
+
+        val content = FrameLayout(ctx).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            ).apply {
+                topMargin = (56 * density).toInt()
+            }
         }
+        renderContent(content, resources.configuration)
+        root.addView(content)
+
+        val toolbar = MaterialToolbar(ctx).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                (56 * density).toInt(),
+                Gravity.TOP
+            )
+            setBackgroundColor(
+                com.google.android.material.color.MaterialColors.getColor(
+                    this,
+                    com.google.android.material.R.attr.colorSurface,
+                    0xFF121212.toInt()
+                )
+            )
+            setNavigationIcon(ir.scorika.app.R.drawable.ic_back_chevron)
+            navigationContentDescription = getString(ir.scorika.app.R.string.back)
+            setNavigationOnClickListener {
+                parentFragmentManager.popBackStack()
+            }
+
+            // A centered custom title keeps the same alignment in portrait and landscape.
+            val title = TextView(ctx).apply {
+                text = getString(ir.scorika.core.R.string.instruments_title)
+                setTextColor(0xFFFFFFFF.toInt())
+                textSize = 20f
+                gravity = Gravity.CENTER
+                maxLines = 1
+            }
+            addView(
+                title,
+                androidx.appcompat.widget.Toolbar.LayoutParams(
+                    androidx.appcompat.widget.Toolbar.LayoutParams.WRAP_CONTENT,
+                    androidx.appcompat.widget.Toolbar.LayoutParams.MATCH_PARENT,
+                    Gravity.CENTER
+                )
+            )
+        }
+        root.addView(toolbar)
+        return root
     }
 
-    private fun renderForConfiguration(
-        root: FrameLayout,
+    private fun renderContent(
+        content: FrameLayout,
         configuration: Configuration
     ) {
-        root.removeAllViews()
+        content.removeAllViews()
 
         val ctx = requireContext()
         val density = resources.displayMetrics.density
@@ -52,14 +104,12 @@ class InstrumentsFragment : Fragment() {
                 gravity = Gravity.CENTER
                 layoutParams = FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.WRAP_CONTENT,
-                    Gravity.CENTER_VERTICAL
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    Gravity.CENTER
                 )
                 val horizontalPadding = (16 * density).toInt()
                 setPadding(horizontalPadding, 0, horizontalPadding, 0)
             }
-
-            centeredContent.addView(createHeading(ctx, density, centered = true))
 
             val horizontalScroll = HorizontalScrollView(ctx).apply {
                 layoutParams = LinearLayout.LayoutParams(
@@ -93,7 +143,7 @@ class InstrumentsFragment : Fragment() {
 
             horizontalScroll.addView(row)
             centeredContent.addView(horizontalScroll)
-            root.addView(centeredContent)
+            content.addView(centeredContent)
         } else {
             val scroll = ScrollView(ctx).apply {
                 layoutParams = FrameLayout.LayoutParams(
@@ -103,13 +153,11 @@ class InstrumentsFragment : Fragment() {
                 isFillViewport = true
             }
 
-            val content = LinearLayout(ctx).apply {
+            val contentColumn = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 val pad = (16 * density).toInt()
                 setPadding(pad, pad, pad, pad)
             }
-
-            content.addView(createHeading(ctx, density))
 
             val grid = GridLayout(ctx).apply {
                 columnCount = 2
@@ -134,26 +182,17 @@ class InstrumentsFragment : Fragment() {
                 grid.addView(card)
             }
 
-            content.addView(grid)
-            scroll.addView(content)
-            root.addView(scroll)
+            contentColumn.addView(grid)
+            scroll.addView(contentColumn)
+            content.addView(scroll)
         }
     }
 
-    private fun createHeading(
-        context: android.content.Context,
-        density: Float,
-        centered: Boolean = false
-    ) = TextView(context).apply {
-        text = getString(ir.scorika.core.R.string.instruments_title)
-        setTextColor(0xFFEEEEEE.toInt())
-        textSize = 22f
-        gravity = if (centered) Gravity.CENTER else Gravity.START
-        setPadding(0, 0, 0, (12 * density).toInt())
-    }
-
     fun onHostConfigurationChanged(newConfig: Configuration) {
-        instrumentRoot?.let { renderForConfiguration(it, newConfig) }
+        instrumentRoot?.let { root ->
+            val content = root.getChildAt(0) as? FrameLayout ?: return
+            renderContent(content, newConfig)
+        }
     }
 
     override fun onDestroyView() {
