@@ -4012,7 +4012,7 @@ window.HM_RemoveSplash = function () {
         var root = document.querySelector('.navbar-m .menu');
         if (!root) return;
 
-        var path = (window.location.pathname || '/').replace(/\\/+$/, '') || '/';
+        var path = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
         var items = root.querySelectorAll('.item');
         var i, itemPath;
 
@@ -4021,7 +4021,7 @@ window.HM_RemoveSplash = function () {
             items[i].classList.remove('active');
 
             if (!itemPath) continue;
-            itemPath = itemPath.replace(/\\/+$/, '') || '/';
+            itemPath = itemPath.replace(/\/+$/, '') || '/';
 
             if (itemPath === path ||
                 (itemPath !== '/' && path.indexOf(itemPath + '/') === 0)) {
