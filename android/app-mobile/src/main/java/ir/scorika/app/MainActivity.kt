@@ -192,8 +192,9 @@ class MainActivity : AppCompatActivity() {
         applyOrientationUi(animateMini = false)
         bindMiniPlayer()
         supportFragmentManager.addOnBackStackChangedListener {
-            val nowPlaying = supportFragmentManager.findFragmentByTag(TAG_NOW_PLAYING) != null
-            if (!nowPlaying && playerUiOpen) {
+            val playerOpen = supportFragmentManager.findFragmentByTag(TAG_NOW_PLAYING) != null ||
+                supportFragmentManager.findFragmentByTag(TAG_MUSICXML_PLAYER) != null
+            if (!playerOpen && playerUiOpen) {
                 playerUiOpen = false
                 restoreChrome()
             }
@@ -262,7 +263,9 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         // Returning from VideoActivity or after player UI closed.
-        if (playerUiOpen && supportFragmentManager.findFragmentByTag(TAG_NOW_PLAYING) == null) {
+        val playerOpen = supportFragmentManager.findFragmentByTag(TAG_NOW_PLAYING) != null ||
+            supportFragmentManager.findFragmentByTag(TAG_MUSICXML_PLAYER) != null
+        if (playerUiOpen && !playerOpen) {
             // Still open if we are about to show VideoActivity only while resumed? Video leaves this activity paused.
             // When we resume and no now-playing fragment, restore chrome unless we just launched video in same frame.
             if (!isFinishing) {
@@ -758,15 +761,18 @@ class MainActivity : AppCompatActivity() {
         val current = supportFragmentManager.fragments.firstOrNull {
             it.isVisible && it.id == R.id.fragmentContainer
         } ?: return
+        playerUiOpen = true
+        setMiniPlayerVisible(false, animate = true)
+        setProgressVisible(false, animate = true)
         supportFragmentManager.beginTransaction()
             .setReorderingAllowed(true)
             .hide(current)
             .add(
                 R.id.fragmentContainer,
                 MusicXmlPlayerFragment.newInstance(assetPath, title),
-                "musicxml_player"
+                TAG_MUSICXML_PLAYER
             )
-            .addToBackStack("musicxml_player")
+            .addToBackStack(TAG_MUSICXML_PLAYER)
             .commit()
         binding.root.post { applyContentInsets() }
     }
@@ -995,5 +1001,6 @@ class MainActivity : AppCompatActivity() {
         const val KEY_TAB = "current_tab"
         const val KEY_PLAYER_MENU = "player_menu"
         const val TAG_NOW_PLAYING = "now_playing"
+        const val TAG_MUSICXML_PLAYER = "musicxml_player"
     }
 }
