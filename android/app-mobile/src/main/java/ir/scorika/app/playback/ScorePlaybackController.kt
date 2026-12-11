@@ -172,7 +172,7 @@ class ScorePlaybackController(
         activeNotes.clear()
     }
 
-    private class TempoTimeline(score: Score, defaultBpm: Double) {
+    private class TempoTimeline(score: Score, private val defaultBpm: Double) {
         private val changes = score.tempoChanges.sortedBy { it.position.quarterNotes }
 
         fun millisAt(position: Double): Double {
