@@ -2109,7 +2109,7 @@ window.HM_RemoveSplash = function () {
         var css = document.createElement("link");
         css.rel = "stylesheet";
         css.type = "text/css";
-        css.href = "/main.css?1.0";
+        css.href = "/main.css?1.1";
 
         css.onload = function () {
             window.HM_MODERN_CSS_READY = true;
