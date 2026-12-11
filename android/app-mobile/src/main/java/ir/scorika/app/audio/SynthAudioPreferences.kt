@@ -6,7 +6,7 @@ import dev.kotlinds.fluidsynthkmp.Interpolation
 /** Persistent output settings for the shared FluidSynth engine. */
 object SynthAudioPreferences {
     const val DEFAULT_SAMPLE_RATE = 44100
-    val DEFAULT_INTERPOLATION = Interpolation.NORMAL
+    const val DEFAULT_INTERPOLATION = Interpolation.NORMAL
 
     private const val PREF_NAME = "synth_audio_settings"
     private const val KEY_SAMPLE_RATE = "sample_rate"
@@ -22,16 +22,21 @@ object SynthAudioPreferences {
         prefs(context).edit().putInt(KEY_SAMPLE_RATE, sampleRate).apply()
     }
 
-    fun getInterpolation(context: Context): Interpolation {
-        return when (prefs(context).getString(KEY_INTERPOLATION, null)) {
-            "FAST" -> Interpolation.FAST
-            "HIGH" -> Interpolation.HIGH
+    fun getInterpolation(context: Context): Int {
+        val stored = prefs(context).getInt(KEY_INTERPOLATION, DEFAULT_INTERPOLATION)
+        return when (stored) {
+            Interpolation.FAST, Interpolation.HIGH -> stored
             else -> Interpolation.NORMAL
         }
     }
 
-    fun setInterpolation(context: Context, interpolation: Interpolation) {
-        prefs(context).edit().putString(KEY_INTERPOLATION, interpolation.name).apply()
+    fun setInterpolation(context: Context, interpolation: Int) {
+        require(
+            interpolation == Interpolation.FAST ||
+                interpolation == Interpolation.NORMAL ||
+                interpolation == Interpolation.HIGH
+        )
+        prefs(context).edit().putInt(KEY_INTERPOLATION, interpolation).apply()
     }
 
     fun reset(context: Context) {
