@@ -3,7 +3,7 @@
     include_once __DIR__ . '/head_inc.php';
     require_once __DIR__ . '/db.php';
     require_once __DIR__ . '/auth.php';
-    require_once __DIR__ . '/s_api.php';
+    require_once __DIR__ . '/int/s_api.php';
 ?>
 <html xmlns="http://www.w3.org/1999/xhtml" >
 <head>
