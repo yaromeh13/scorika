@@ -3157,13 +3157,22 @@ window.HM_RemoveSplash = function () {
         return findById(SN[ctx.lib], id);
     }
     
-    function renderByRoute(type, ID) {
+    async function renderByRoute(type, ID) {
         switch (type) {
-            case 'book':CRBP(ID);break;
-            case 'song':CRSP(ID);break;
-            case 'author':CRAP(ID);break;
-            case 'account':CRAC();break;
-            default:CRNF();
+            case 'book':
+                CRBP(ID);
+                break;
+            case 'song':
+                await CRSP(ID);
+                break;
+            case 'author':
+                CRAP(ID);
+                break;
+            case 'account':
+                CRAC();
+                break;
+            default:
+                CRNF();
         }
         ADE();
         lazyLoad();
@@ -3221,7 +3230,7 @@ window.HM_RemoveSplash = function () {
 
         // -------- Library/list route --------
         if (!routeId) {
-            renderByRoute(route.type);
+            await renderByRoute(route.type);
             return;
         }
 
@@ -3230,7 +3239,7 @@ window.HM_RemoveSplash = function () {
 
         if (cachedEntity && isFullEntity(cachedEntity, route.type)) {
             SN[route.type] = JSON.parse(JSON.stringify(cachedEntity));
-            renderByRoute(route.type, routeId);
+            await renderByRoute(route.type, routeId);
             return;
         }
 
@@ -3250,7 +3259,8 @@ window.HM_RemoveSplash = function () {
                 upsertLib(route.lib, JSON.parse(JSON.stringify(entity)));
             }
 
-            renderByRoute(route.type, routeId);
+            await renderByRoute(route.type, routeId);
+            if (navigationId !== chpSequence) return;
         } catch (error) {
             // Ignore failures from an obsolete route request.
             if (navigationId !== chpSequence) return;
@@ -3704,150 +3714,133 @@ window.HM_RemoveSplash = function () {
             fsc.onclick = function () {if (isFullscreen()) {exitFullscreen();} else {enterFullscreen();}};
     }
     
-    function CRSP(ID){
+    async function CRSP(ID) {
         
-        if (ID){
-            var e = SN.song;
-            var rtw = OA(document.createElement("div"), {className: "rotate-warning", innerHTML: '<div><div style="font-size:32px">🔄</div><div>لطفاً گوشی را افقی کنید</div></div>'});
-            AC(MCTR, rtw);   
-            
+        if (ID) {
+            const e = SN.song;
+            const rtw = OA(document.createElement("div"), {className: "rotate-warning", innerHTML: '<div><div style="font-size:32px">🔄</div><div>لطفاً گوشی را افقی کنید</div></div>'});
+            AC(MCTR, rtw);
+
             MCNT = OA(document.createElement("div"), {className: "content"});
             AC(MCTR, MCNT);
-            
-            var ars = OA(document.createElement("div"), {className: "left-menu"});
+
+            const ars = OA(document.createElement("div"), {className: "left-menu"});
             CRMB(ars);
             AC(MCNT, ars);
 
-            var rct = OA(document.createElement("div"), {className: "rigth-content"});
+            const rct = OA(document.createElement("div"), {className: "rigth-content"});
             AC(MCNT, rct);
-            
-            var lef = OA(document.createElement("div"), {className: "left-box"});
-            var ict = OA(document.createElement("div"), {className: "score-container"});
-            var dtt = OA(document.createElement("div"), {className: "title"});
-            var dt1 = OA(document.createElement("div"), {className: "text1",innerHTML: e.name});
-            var dt2 = OA(document.createElement("div"), {className: "text2",innerHTML: e.name_fa});
-            AC(dtt,dt1,dt2);
-            AC(ict,dtt);
-            AC(lef,ict);
-            
-            var dst = OA(document.createElement("div"), {className: "score-layer"});
-            
-            var stf = OA(document.createElement("div"), {className: "staff collapsible", id:"staff-bar"});
-            var stc = OA(document.createElement("div"), {className: "v-staff", id:"staff-"+e.id});
-            AC(stf,stc);            
-            
-            var trb = OA(document.createElement("div"), {className: "track-bar collapsible", id:"track-bar"});
-            AC(dst,stf,trb);            
-            
-            
-            var dpl = OA(document.createElement("div"), {className: "progress-layer"});
-            var prb = OA(document.createElement("div"), {className: "progress-info"});
-            var bpm = OA(document.createElement("div"), {className: "tempo-display", innerHTML: '<label for="tempo">Tempo: </label><span id="tempoValue">60</span> BPM'});
-            var psp = OA(document.createElement("span"), {innerHTML:"|"});
-            var bar = OA(document.createElement("div"), {className: "barbeat-display", innerHTML: '<label for="barbeat">Bar : Beat → </label><span id="barBeatUI">1 : 1</span>'});
-            var lop = OA(document.createElement("button"), {className: "loopBtn", id: "PrsloopBtn", innerHTML: "<span>🔁</span>"});
-            
-            AC(prb,bpm,psp,bar,lop);
 
-            var prc = OA(document.createElement("div"), {id: "progressContainer"});
-            var prp = OA(document.createElement("div"), {id: "progressPlayed"});
-            var prl = OA(document.createElement("div"), {id: "progressLoop"});
-            var prm = OA(document.createElement("div"), {id: "barMarkers"});
-            var prt = OA(document.createElement("div"), {id:"progressTimer", innerHTML: '<span id="cur">00:00</span> / <span id="tot">00:00</span>'});
-            AC(prc,prp,prl,prm,prt);
-            AC(dpl,prc,prb);
-            
-            var nsh = OA(document.createElement("div"), {id: "show_note"});
-            
-            AC(lef,dst,dpl,nsh);
+            const lef = OA(document.createElement("div"), {className: "left-box"});
+            const ict = OA(document.createElement("div"), {className: "score-container"});
+            const dtt = OA(document.createElement("div"), {className: "title"});
+            const dt1 = OA(document.createElement("div"), {className: "text1", innerHTML: e.name});
+            const dt2 = OA(document.createElement("div"), {className: "text2", innerHTML: e.name_fa});
+            AC(dtt, dt1, dt2);
+            AC(ict, dtt);
+            AC(lef, ict);
 
-            AC(rct, lef);  
-            
-            var rgt = OA(document.createElement("div"), {className: "right-box"});
-            AC(rct, rgt);            
-            
-            
-            var xpn = OA(document.createElement("div"), {className: "b-piano x-piano-vis", id:"PianoLayer"});
-            AC(xpn,PIANO);
+            const dst = OA(document.createElement("div"), {className: "score-layer"});
+            const stf = OA(document.createElement("div"), {className: "staff collapsible", id: "staff-bar"});
+            const stc = OA(document.createElement("div"), {className: "v-staff", id: "staff-" + e.id});
+            AC(stf, stc);
+
+            const trb = OA(document.createElement("div"), {className: "track-bar collapsible", id: "track-bar"});
+            AC(dst, stf, trb);
+
+            const dpl = OA(document.createElement("div"), {className: "progress-layer"});
+            const prb = OA(document.createElement("div"), {className: "progress-info"});
+            const bpm = OA(document.createElement("div"), {className: "tempo-display", innerHTML: '<label for="tempo">Tempo: </label><span id="tempoValue">60</span> BPM'});
+            const psp = OA(document.createElement("span"), {innerHTML: "|"});
+            const bar = OA(document.createElement("div"), {className: "barbeat-display", innerHTML: '<label for="barbeat">Bar : Beat → </label><span id="barBeatUI">1 : 1</span>'});
+            const lop = OA(document.createElement("button"), {className: "loopBtn", id: "PrsloopBtn", innerHTML: "<span>🔁</span>"});
+            AC(prb, bpm, psp, bar, lop);
+
+            const prc = OA(document.createElement("div"), {id: "progressContainer"});
+            const prp = OA(document.createElement("div"), {id: "progressPlayed"});
+            const prl = OA(document.createElement("div"), {id: "progressLoop"});
+            const prm = OA(document.createElement("div"), {id: "barMarkers"});
+            const prt = OA(document.createElement("div"), {id: "progressTimer", innerHTML: '<span id="cur">00:00</span> / <span id="tot">00:00</span>'});
+            AC(prc, prp, prl, prm, prt);
+            AC(dpl, prc, prb);
+
+            const nsh = OA(document.createElement("div"), {id: "show_note"});
+            AC(lef, dst, dpl, nsh);
+            AC(rct, lef);
+
+            const rgt = OA(document.createElement("div"), {className: "right-box"});
+            AC(rct, rgt);
+
+            const xpn = OA(document.createElement("div"), {className: "b-piano x-piano-vis", id: "PianoLayer"});
+            AC(xpn, PIANO);
             AC(lef, xpn);
-            //AC(MCNT,xpn);
-            
-            var tsm = OA(document.createElement("div"), {className: "toast-layer", id:"toastMenu"});
-            AC(tsm,PMenu);
-            AC(rct,tsm);
-            
-            var tsi = OA(document.createElement("div"), {className: "toast-layer", id:"toastInstrument"});
-            AC(tsi,InsList);
-            AC(rct,tsi);
-            
-            var tss = OA(document.createElement("div"), {className: "toast-layer", id:"toastSettings"});
-            AC(tss,TSetting);
-            AC(rct,tss);
-            
-            HMAPI.MusicXML();
+
+            const tsm = OA(document.createElement("div"), {className: "toast-layer", id: "toastMenu"});
+            AC(tsm, PMenu);
+            AC(rct, tsm);
+
+            const tsi = OA(document.createElement("div"), {className: "toast-layer", id: "toastInstrument"});
+            AC(tsi, InsList);
+            AC(rct, tsi);
+
+            const tss = OA(document.createElement("div"), {className: "toast-layer", id: "toastSettings"});
+            AC(tss, TSetting);
+            AC(rct, tss);
+
+            // Set up editor controls immediately; the score data loads asynchronously.
             CHVW();
-        }else{
+            await HMAPI.MusicXML();
+        } else {
             var MCNT = OA(document.createElement("div"), {className: "content"});
             AC(MCTR, MCNT);
             var lmn = OA(document.createElement("div"), {className: "left-menu"});
-            var arl = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: svg_arl});
+            var arl = OA(document.createElement("button"), {className: "arrow-btn", innerHTML: svg_arl});
             var mnu = OA(document.createElement("button"), {className: "arrow-btn", id: "MenuBtn", innerHTML: "☰"});
-            mnu.setAttribute("data-target","toastMenu");
-            var aru = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: svg_aru});
-            var ard = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: svg_ard});
-            var fsc = OA(document.createElement("button"), {className: "arrow-btn", id: "fsBtn",innerHTML: "⛶"});
-    
-            AC(lmn,arl,mnu,aru,ard,fsc);
+            mnu.setAttribute("data-target", "toastMenu");
+            var aru = OA(document.createElement("button"), {className: "arrow-btn", innerHTML: svg_aru});
+            var ard = OA(document.createElement("button"), {className: "arrow-btn", innerHTML: svg_ard});
+            var fsc = OA(document.createElement("button"), {className: "arrow-btn", id: "fsBtn", innerHTML: "⛶"});
+
+            AC(lmn, arl, mnu, aru, ard, fsc);
             AC(MCNT, lmn);
-            
+
             var rct = OA(document.createElement("div"), {className: "rigth-content"});
             AC(MCNT, rct);
-            
+
             var lef = OA(document.createElement("div"), {className: "left-box"});
             AC(rct, lef);
             var ict = OA(document.createElement("div"), {className: "item-container ls-container"});
-            AC(lef,ict);
-            
-            if (SN.lib_song && SN.lib_song.length){
+            AC(lef, ict);
+
+            if (SN.lib_song && SN.lib_song.length) {
                 var song_list = sortSongsByName(SN.lib_song);
-                
                 var sct = OA(document.createElement("div"), {className: "sreach-container"});
-                var src = OA(document.createElement("input"), {className: "search-input",type: "text",placeholder: "Search"});
+                var src = OA(document.createElement("input"), {className: "search-input", type: "text", placeholder: "Search"});
+                AC(sct, src);
+                AC(lef, sct);
 
-                AC(sct,src);
-                AC(lef,sct);
-                
                 var ict = OA(document.createElement("div"), {className: "item-container"});
-                AC(lef,ict);
-
-                renderSongList(song_list,ict);
-                bindSongSearch(src,song_list, ict);
-                aru.onclick = function(){ scrollSongList(ict, -1); };
-                ard.onclick = function(){ scrollSongList(ict,  1); };
-
-                src.addEventListener('focus', function () {
-                    activateSongSearch(src);
-                });
-            }else{
+                AC(lef, ict);
+                renderSongList(song_list, ict);
+                bindSongSearch(src, song_list, ict);
+                aru.onclick = function() { scrollSongList(ict, -1); };
+                ard.onclick = function() { scrollSongList(ict, 1); };
+                src.addEventListener('focus', function() { activateSongSearch(src); });
+            } else {
                 ict.innerHTML = "Song Library Is Empty";
             }
-            
-            var tsm = OA(document.createElement("div"), {className: "toast-layer", id:"toastMenu"});
-            AC(tsm,PMenu);
-            AC(rct,tsm);
-            
-            arl.onclick = function () {smartBack('/');};
-            fsc.onclick = function () {
-                if (isFullscreen()) {
-                    exitFullscreen();
-                } else {
-                    enterFullscreen();
-                }
-            };
 
+            var tsm = OA(document.createElement("div"), {className: "toast-layer", id: "toastMenu"});
+            AC(tsm, PMenu);
+            AC(rct, tsm);
+
+            arl.onclick = function() { smartBack('/'); };
+            fsc.onclick = function() {
+                if (isFullscreen()) exitFullscreen();
+                else enterFullscreen();
+            };
         }
-        
-        
+
         ToastManager();
     }
     
@@ -7444,6 +7437,10 @@ async function startApp() {
 
         try {
             const song = await HMAPI.loadMusicXML(Sid, tmp[Sid].Xml);
+
+            // The user may have navigated away while the XML request was pending.
+            if (!document.getElementById("staff-" + Sid)) return null;
+
             if (!song || !song.tracks) {
                 throw new Error("MusicXML contains no playable tracks");
             }
