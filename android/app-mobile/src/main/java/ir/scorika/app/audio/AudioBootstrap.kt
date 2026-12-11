@@ -14,10 +14,11 @@ object AudioBootstrap {
 
     private const val TAG = "AudioBootstrap"
 
+    @Synchronized
     fun init(context: Context) {
         val app = context.applicationContext
         SoundFontManager.clearSelection()
-        val engine = FluidSynthAudioEngine()
+        val engine = FluidSynthAudioEngine(SynthAudioPreferences.getSampleRate(app))
         AudioEngineHolder.engine = engine
 
         val entry = SoundFontStore.defaultOrNull(app)
@@ -32,6 +33,61 @@ object AudioBootstrap {
             if (ok) "Default SoundFont ready: ${entry.displayName}"
             else "Failed to load default SoundFont: ${entry.displayName}"
         )
+    }
+
+    /**
+     * Recreates the native player with a new output sample rate.
+     * The currently selected SoundFont and effect states are retained.
+     */
+    @Synchronized
+    fun applySampleRate(context: Context, sampleRate: Int): Boolean {
+        if (sampleRate != 44100 && sampleRate != 48000) return false
+
+        val app = context.applicationContext
+        val oldEngine = AudioEngineHolder.engine as? FluidSynthAudioEngine
+        if (oldEngine?.sampleRate == sampleRate) {
+            SynthAudioPreferences.setSampleRate(app, sampleRate)
+            return true
+        }
+
+        val selectedName = SoundFontManager.currentDisplayName
+        val entry = selectedName?.let { SoundFontStore.resolveByDisplayName(app, it) }
+            ?: SoundFontStore.defaultOrNull(app)
+
+        val newEngine = runCatching { FluidSynthAudioEngine(sampleRate) }
+            .getOrElse {
+                Log.e(TAG, "Could not create FluidSynth at $sampleRate Hz", it)
+                return false
+            }
+
+        try {
+            if (entry != null) {
+                val path = SoundFontStore.resolveForLoad(app, entry)
+                if (!newEngine.loadSoundFont(path)) {
+                    newEngine.release()
+                    return false
+                }
+            }
+
+            newEngine.setReverbEnabled(oldEngine?.isReverbEnabled() == true)
+            newEngine.setChorusEnabled(oldEngine?.isChorusEnabled() == true)
+
+            // Publish the fully initialized engine before releasing the previous driver.
+            AudioEngineHolder.engine = newEngine
+            oldEngine?.release()
+            SynthAudioPreferences.setSampleRate(app, sampleRate)
+
+            Log.i(
+                TAG,
+                "FluidSynth output changed to $sampleRate Hz" +
+                    (entry?.let { " with ${it.displayName}" } ?: "")
+            )
+            return true
+        } catch (t: Throwable) {
+            Log.e(TAG, "Could not switch FluidSynth to $sampleRate Hz", t)
+            newEngine.release()
+            return false
+        }
     }
 
     private const val ASSET = SoundFontStore.ASSET_DIR
