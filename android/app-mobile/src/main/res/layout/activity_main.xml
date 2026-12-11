@@ -137,7 +137,7 @@
             android:id="@+id/landSlot2"
             style="@style/LandNavButton"
             android:contentDescription="@string/nav_live"
-            android:src="@drawable/ic_live" />
+            android:src="@drawable/ic_instrument" />
 
         <ImageButton
             android:id="@+id/landSlot3"
