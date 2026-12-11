@@ -13,9 +13,7 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.color.MaterialColors
-import ir.scorika.app.MainActivity
 import ir.scorika.app.R
-import ir.scorika.app.audio.FluidSynthAudioEngine
 import ir.scorika.app.notation.ScoreCanvasView
 import ir.scorika.app.playback.ScorePlaybackController
 import ir.scorika.app.playback.ScorePlaybackStatus
@@ -26,6 +24,7 @@ import ir.scorika.core.music.playback.PlaybackPlanBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
 
 /** Dedicated native MusicXML score player. Loading a score never starts playback. */
