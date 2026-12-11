@@ -3791,7 +3791,10 @@ window.HM_RemoveSplash = function () {
             CHVW();
             ToastManager();
             try {
-                await HMAPI.MusicXML();
+                const scorePage = document.getElementById("staff-" + e.id);
+                await HMAPI.MusicXML(null, function() {
+                    return !!scorePage && scorePage.isConnected;
+                });
             } catch (error) {
                 // Keep the song page available if its score file cannot be loaded.
                 console.error("Unable to initialize the MusicXML score:", error);
@@ -4969,7 +4972,7 @@ var VF = (typeof VexFlow !== 'undefined')? VexFlow:'';
     
     var tmp = HMAPI.tmp;
 
-    HMAPI.loadMusicXML = function(Sid, url, callback) {
+    HMAPI.loadMusicXML = function(Sid, url, callback, isCurrent) {
         const promise = new Promise(function(resolve, reject) {
             const request = new XMLHttpRequest();
             request.open("GET", url, true);
@@ -4987,13 +4990,24 @@ var VF = (typeof VexFlow !== 'undefined')? VexFlow:'';
                 }
 
                 try {
+                    // Do not let an obsolete request render into a newer page.
+                    if (typeof isCurrent === "function" && !isCurrent()) {
+                        resolve(null);
+                        return;
+                    }
+
                     tmp[Sid].xml = xml;
                     const song = HMAPI.parseMusicXML(Sid);
                     if (!song) {
                         throw new Error("MusicXML produced no song data");
                     }
 
-                    // Render the score after the MusicXML data has been parsed.
+                    // Check again before VexFlow mutates the score DOM.
+                    if (typeof isCurrent === "function" && !isCurrent()) {
+                        resolve(null);
+                        return;
+                    }
+
                     HMAPI.VexFlow(Sid);
                     resolve(song);
                 } catch (error) {
@@ -7427,7 +7441,15 @@ async function startApp() {
 
     });
 
-    HMAPI.MusicXML = async function(callback) {
+    var musicXMLSequence = 0;
+
+    HMAPI.MusicXML = async function(callback, isCurrent) {
+        const loadId = ++musicXMLSequence;
+        const isLoadCurrent = function() {
+            return loadId === musicXMLSequence &&
+                (typeof isCurrent !== "function" || isCurrent());
+        };
+
         const HSA = '/audio/';
         const tmp = HMAPI.tmp;
         const TMPS = HMAPI.SN.song;
@@ -7441,10 +7463,15 @@ async function startApp() {
         };
 
         try {
-            const song = await HMAPI.loadMusicXML(Sid, tmp[Sid].Xml);
+            const song = await HMAPI.loadMusicXML(
+                Sid,
+                tmp[Sid].Xml,
+                null,
+                isLoadCurrent
+            );
 
-            // The user may have navigated away while the XML request was pending.
-            if (!document.getElementById("staff-" + Sid)) return null;
+            // The user may have navigated away or started another score load.
+            if (!isLoadCurrent()) return null;
 
             if (!song || !song.tracks) {
                 throw new Error("MusicXML contains no playable tracks");
@@ -7474,6 +7501,9 @@ async function startApp() {
                         }, resolve);
                     });
 
+                    // A newer score may have started while this SoundFont loaded.
+                    if (!isLoadCurrent()) return null;
+
                     if (i === 1) {
                         HMAPI.onInstrumentSelect(instName);
                         HMAPI.midiProgram = program;
@@ -7497,6 +7527,8 @@ async function startApp() {
                 track.beatsPerBar = song.beatsPerBar || 4;
                 track.beatType = song.beatType || 4;
             }
+
+            if (!isLoadCurrent()) return null;
 
             HMAPI.Transport.barMap = song.barMap;
             HMAPI.Transport.setTempo(song.tempo);
@@ -7522,6 +7554,8 @@ async function startApp() {
             if (typeof callback === "function") callback(song);
             return song;
         } catch (error) {
+            if (!isLoadCurrent()) return null;
+
             console.error("MusicXML initialization failed:", error);
             if (typeof callback === "function") {
                 callback(null, error);
