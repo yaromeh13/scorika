@@ -97,7 +97,7 @@ class CPianoFragment : Fragment() {
                 0,
                 1f
             )
-            noteListener = object : NoteListener {
+            noteListener = object : ir.scorika.core.instruments.NoteListener {
                 override fun onNoteOn(midiNote: Int, velocity: Float) {
                     AudioEngineHolder.engine.noteOn(channel = 0, midiNote = midiNote, velocity = velocity)
                 }
