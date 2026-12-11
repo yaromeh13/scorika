@@ -3789,6 +3789,7 @@ window.HM_RemoveSplash = function () {
 
             // Set up editor controls immediately; the score data loads asynchronously.
             CHVW();
+            ToastManager();
             await HMAPI.MusicXML();
         } else {
             var MCNT = OA(document.createElement("div"), {className: "content"});
@@ -3839,9 +3840,8 @@ window.HM_RemoveSplash = function () {
                 if (isFullscreen()) exitFullscreen();
                 else enterFullscreen();
             };
+            ToastManager();
         }
-
-        ToastManager();
     }
     
     function CRAP(ID){
