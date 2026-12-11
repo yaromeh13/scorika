@@ -1630,37 +1630,7 @@ window.HA_SVG = (function () {
         <div class="header-logo">
             <div><img class="logo" src="/image/scorika_logo.svg"></img></div>
         </div>        
-        <?php
-                $CSS_NAV = 'app-bar-item-active';
-                switch ($fisrt_url) {
-                    case 'instrument':
-                        $CSS_NAV_instrument = $CSS_NAV;
-                        break;
-                    case 'book':
-                        $CSS_NAV_book = $CSS_NAV;
-                        break;
-                    case 'song':
-                        $CSS_NAV_song = $CSS_NAV;
-                        break;
-                    case 'account':
-                        $CSS_NAV_account = $CSS_NAV;
-                        break;
-                    default:    
-                        $CSS_NAV_home = $CSS_NAV;
-                }// print css to nav
-            ?>
-        <div class="app-bar">
-            <div class="app-bar-nav">
-                <a href="/" class="<?php echo $CSS_NAV_home; ?> app-bar-item"><div class="app-bar-item-image"><svg height="200px" width="200px" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" xml:space="preserve" fill="currentColor"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <g> <polygon class="st0" points="434.162,293.382 434.162,493.862 308.321,493.862 308.321,368.583 203.682,368.583 203.682,493.862 77.841,493.862 77.841,293.382 256.002,153.862 "></polygon> <polygon class="st0" points="0,242.682 256,38.93 512,242.682 482.21,285.764 256,105.722 29.79,285.764 "></polygon> <polygon class="st0" points="439.853,18.138 439.853,148.538 376.573,98.138 376.573,18.138 "></polygon> </g> </g></svg></div><p>Home</p></a>
-                <div class="app-bar-item search" ><div class="app-bar-item-image"><svg fill="currentColor" width="800px" height="800px" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M9.33095244,9.33095244 C10.5370132,8.12489168 10.5370132,6.16948083 9.33095244,4.96342007 C8.12489168,3.75735931 6.16948083,3.75735931 4.96342007,4.96342007 C3.75735931,6.16948083 3.75735931,8.12489168 4.96342007,9.33095244 C6.16948083,10.5370132 8.12489168,10.5370132 9.33095244,9.33095244 Z M9.98606911,11.4419132 C7.98755133,12.7659816 5.26838878,12.5476094 3.50757595,10.7867966 C1.49747468,8.7766953 1.49747468,5.51767722 3.50757595,3.50757595 C5.51767722,1.49747468 8.7766953,1.49747468 10.7867966,3.50757595 C12.5476094,5.26838878 12.7659816,7.98755133 11.4419132,9.98606911 L13.6984848,12.2426407 C14.1005051,12.6446609 14.1005051,13.2964646 13.6984848,13.6984848 C13.2964646,14.1005051 12.6446609,14.1005051 12.2426407,13.6984848 L9.98606911,11.4419132 L9.98606911,11.4419132 Z"/></svg></div><p>Search</p></div>
-                <a href="/instrument" class="<?php echo $CSS_NAV_instrument; ?> app-bar-item" aria-current="page"><div class="app-bar-item-image"><svg fill="currentColor" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 511.996 511.996" xml:space="preserve"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <g> <g> <path d="M394.765,78.51H117.232C52.591,78.51,0,131.101,0,195.744v223.981c0,7.6,6.161,13.761,13.761,13.761H62.66h64.402h0.264 h64.138h0.264h64.138h0.264h64.138h0.264h64.138h0.264h64.402h48.9c7.599,0,13.761-6.161,13.761-13.761V195.744 C512,131.101,459.409,78.51,394.765,78.51z M113.301,405.963H76.42V301.091h36.88V405.963z M177.704,405.963h-36.616V301.091 h36.616V405.963z M242.106,405.963H205.49V301.091h36.616V405.963z M306.509,405.963h-36.616V301.091h36.616V405.963z M370.911,405.963h-36.616V301.091h36.616V405.963z M435.578,405.963h-36.88V301.091h36.88V405.963z M463.1,405.963V287.33 c0-7.6-6.162-13.761-13.761-13.761h-64.402h-0.264h-64.138h-0.264h-64.138h-0.264h-64.138h-0.264h-64.14h-0.264H62.66 c-7.6,0-13.761,6.161-13.761,13.761v118.633H27.522V195.744c0-49.467,40.245-89.711,89.711-89.711h277.533 c49.467,0,89.712,40.245,89.712,89.711v210.219H463.1z"></path> </g> </g> <g> <g> <path d="M274.141,153.85h-77.564c-7.6,0-13.761,6.161-13.761,13.761c0,7.6,6.161,13.761,13.761,13.761h77.564 c7.599,0,13.761-6.161,13.761-13.761C287.902,160.011,281.74,153.85,274.141,153.85z"></path> </g> </g> <g> <g> <path d="M328.905,164.929c-0.165-0.881-0.439-1.748-0.771-2.573c-0.344-0.839-0.772-1.638-1.266-2.381 c-0.509-0.757-1.087-1.459-1.72-2.092s-1.335-1.211-2.093-1.706c-0.743-0.495-1.541-0.922-2.367-1.266 c-0.839-0.344-1.706-0.619-2.573-0.784c-1.775-0.358-3.605-0.358-5.38,0c-0.881,0.165-1.748,0.44-2.573,0.784 c-0.838,0.344-1.636,0.771-2.379,1.266c-0.757,0.495-1.46,1.073-2.093,1.706s-1.211,1.335-1.705,2.092 c-0.495,0.743-0.922,1.541-1.266,2.381c-0.344,0.826-0.605,1.693-0.784,2.573c-0.179,0.881-0.275,1.789-0.275,2.683 c0,0.894,0.096,1.803,0.275,2.683c0.177,0.881,0.44,1.748,0.784,2.573c0.344,0.839,0.771,1.638,1.266,2.381 c0.494,0.757,1.072,1.459,1.705,2.092c0.633,0.633,1.336,1.211,2.093,1.706c0.743,0.495,1.541,0.922,2.379,1.266 c0.827,0.344,1.693,0.605,2.573,0.784c0.882,0.179,1.79,0.275,2.683,0.275c0.894,0,1.804-0.096,2.697-0.275 c0.867-0.179,1.734-0.44,2.573-0.784c0.826-0.344,1.624-0.771,2.367-1.266c0.758-0.495,1.46-1.073,2.093-1.706 c0.633-0.633,1.211-1.335,1.72-2.092c0.494-0.743,0.922-1.541,1.266-2.381c0.33-0.826,0.604-1.693,0.771-2.573 c0.179-0.881,0.275-1.789,0.275-2.683C329.18,166.718,329.083,165.81,328.905,164.929z"></path> </g> </g> <g> <g> <path d="M315.422,208.893h-77.564c-7.6,0-13.761,6.161-13.761,13.761c0,7.6,6.161,13.761,13.761,13.761h77.564 c7.599,0,13.761-6.161,13.761-13.761C329.183,215.054,323.022,208.893,315.422,208.893z"></path> </g> </g> <g> <g> <path d="M210.065,219.972c-0.179-0.881-0.44-1.748-0.784-2.587c-0.344-0.826-0.771-1.624-1.266-2.367 c-0.495-0.757-1.073-1.459-1.706-2.092s-1.335-1.211-2.092-1.706c-0.743-0.495-1.555-0.922-2.381-1.266 c-0.826-0.344-1.693-0.619-2.573-0.784c-1.775-0.358-3.605-0.358-5.38,0c-0.881,0.165-1.734,0.44-2.573,0.784 c-0.826,0.344-1.624,0.771-2.367,1.266c-0.757,0.495-1.459,1.073-2.092,1.706s-1.211,1.335-1.72,2.092 c-0.495,0.743-0.922,1.541-1.266,2.367c-0.344,0.839-0.605,1.706-0.784,2.587s-0.261,1.789-0.261,2.683 c0,0.894,0.083,1.803,0.261,2.683s0.44,1.748,0.784,2.573c0.344,0.839,0.771,1.638,1.266,2.381 c0.509,0.757,1.087,1.459,1.72,2.092c0.633,0.633,1.335,1.211,2.092,1.706c0.743,0.495,1.541,0.922,2.367,1.266 c0.839,0.344,1.706,0.605,2.573,0.784c0.894,0.179,1.803,0.275,2.697,0.275s1.803-0.096,2.683-0.275s1.748-0.44,2.573-0.784 c0.826-0.344,1.638-0.771,2.381-1.266c0.757-0.495,1.459-1.073,2.092-1.706c0.633-0.633,1.211-1.335,1.706-2.092 c0.495-0.743,0.922-1.541,1.266-2.381c0.344-0.826,0.605-1.693,0.784-2.573s0.275-1.789,0.275-2.683 C210.34,221.761,210.244,220.853,210.065,219.972z"></path> </g> </g> <g> <g> <path d="M111.512,133.421c-34.029,0-61.713,27.684-61.713,61.713c0,34.029,27.684,61.713,61.713,61.713 s61.713-27.684,61.713-61.713C173.225,161.105,145.539,133.421,111.512,133.421z M111.512,229.324 c-18.854,0-34.191-15.338-34.191-34.191s15.338-34.191,34.191-34.191s34.191,15.338,34.191,34.191 S130.364,229.324,111.512,229.324z"></path> </g> </g> <g> <g> <path d="M400.488,133.421c-34.029,0-61.713,27.684-61.713,61.713c0,34.029,27.684,61.713,61.713,61.713 c34.029,0,61.713-27.684,61.713-61.713C462.201,161.105,434.516,133.421,400.488,133.421z M400.488,229.324 c-18.852,0-34.191-15.338-34.191-34.191s15.338-34.191,34.191-34.191c18.854,0,34.191,15.338,34.191,34.191 S419.34,229.324,400.488,229.324z"></path> </g> </g> </g></svg></div><p>Instrument</p></a>
-                <a href="/book" class="<?php echo $CSS_NAV_book; ?> app-bar-item"><div class="app-bar-item-image"><svg fill="currentColor" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <title>books</title> <path d="M30.639 26.361l-6.211-23.183c-0.384-1.398-1.644-2.408-3.139-2.408-0.299 0-0.589 0.040-0.864 0.116l0.023-0.005-2.896 0.776c-0.23 0.065-0.429 0.145-0.618 0.243l0.018-0.008c-0.594-0.698-1.472-1.14-2.453-1.143h-2.999c-0.76 0.003-1.457 0.27-2.006 0.713l0.006-0.005c-0.543-0.438-1.24-0.705-1.999-0.708h-3.001c-1.794 0.002-3.248 1.456-3.25 3.25v24c0.002 1.794 1.456 3.248 3.25 3.25h3c0.76-0.003 1.457-0.269 2.006-0.712l-0.006 0.005c0.543 0.438 1.24 0.704 1.999 0.708h2.999c1.794-0.002 3.248-1.456 3.25-3.25v-13.053l3.717 13.873c0.382 1.398 1.641 2.408 3.136 2.408 0.3 0 0.59-0.041 0.866-0.117l-0.023 0.005 2.898-0.775c1.398-0.386 2.407-1.646 2.407-3.141 0-0.298-0.040-0.587-0.115-0.862l0.005 0.023zM19.026 10.061l4.346-1.165 3.494 13.042-4.345 1.164zM18.199 4.072l2.895-0.775c0.056-0.015 0.121-0.023 0.188-0.023 0.346 0 0.639 0.231 0.731 0.547l0.001 0.005 0.712 2.656-4.346 1.165-0.632-2.357v-0.848c0.094-0.179 0.254-0.312 0.446-0.37l0.005-0.001zM11.5 3.25h2.998c0.412 0.006 0.744 0.338 0.75 0.749v2.75l-4.498 0.001v-2.75c0.006-0.412 0.338-0.744 0.749-0.75h0.001zM8.25 22.75h-4.5v-13.5l4.5-0.001zM10.75 9.25l4.498-0.001v13.501h-4.498zM4.5 3.25h3c0.412 0.006 0.744 0.338 0.75 0.749v2.75l-4.5 0.001v-2.75c0.006-0.412 0.338-0.744 0.749-0.75h0.001zM7.5 28.75h-3c-0.412-0.006-0.744-0.338-0.75-0.749v-2.751h4.5v2.75c-0.006 0.412-0.338 0.744-0.749 0.75h-0.001zM14.498 28.75h-2.998c-0.412-0.006-0.744-0.338-0.75-0.749v-2.751h4.498v2.75c-0.006 0.412-0.338 0.744-0.749 0.75h-0.001zM27.693 27.928l-2.896 0.775c-0.057 0.015-0.122 0.024-0.189 0.024-0.139 0-0.269-0.037-0.381-0.102l0.004 0.002c-0.171-0.099-0.298-0.259-0.35-0.45l-0.001-0.005-0.711-2.655 4.345-1.164 0.712 2.657c0.015 0.056 0.023 0.12 0.023 0.186 0 0.347-0.232 0.639-0.549 0.73l-0.005 0.001z"></path> </g></svg></div><p>Books</p></a>
-                <a href="/song" class="<?php echo $CSS_NAV_song; ?> app-bar-item"><div class="app-bar-item-image"><svg fill="currentColor" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" xml:space="preserve" ><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <g> <path class="st0" d="M443.643,0v326.061c0,23.864-26.356-3.965-78.048,1.992c-66.323,8.226-113.17,60.232-112.999,109.071 c0.17,48.874,54.068,81.851,120.338,73.616c78.156-3.75,128.035-54.562,127.855-103.445V0H443.643z"></path> <rect x="11.211" y="6.109" class="st0" width="347.942" height="59.254"></rect> <rect x="11.211" y="132.826" class="st0" width="347.942" height="59.253"></rect> <path class="st0" d="M11.211,386.257v59.246h187.8c-0.342-3.32-0.566-6.684-0.574-10.101c-0.054-17.019,3.57-33.607,10.19-49.144 H11.211z"></path> <path class="st0" d="M342.809,290.698c5.589-0.637,10.998-0.951,16.345-1.05v-30.106H11.211v59.244h255.136 C288.381,304.234,314.505,294.205,342.809,290.698z"></path> </g> </g></svg></div><p>Songs</p></a>
-                <a id="nav-account" href="/account" class="<?php echo $CSS_NAV_account; ?> app-bar-item"><div class="app-bar-item-image"><svg fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"><title>Account Settings</title><path d="M9.6,3.32a3.86,3.86,0,1,0,3.86,3.85A3.85,3.85,0,0,0,9.6,3.32M16.35,11a.26.26,0,0,0-.25.21l-.18,1.27a4.63,4.63,0,0,0-.82.45l-1.2-.48a.3.3,0,0,0-.3.13l-1,1.66a.24.24,0,0,0,.06.31l1,.79a3.94,3.94,0,0,0,0,1l-1,.79a.23.23,0,0,0-.06.3l1,1.67c.06.13.19.13.3.13l1.2-.49a3.85,3.85,0,0,0,.82.46l.18,1.27a.24.24,0,0,0,.25.2h1.93a.24.24,0,0,0,.23-.2l.18-1.27a5,5,0,0,0,.81-.46l1.19.49c.12,0,.25,0,.32-.13l1-1.67a.23.23,0,0,0-.06-.3l-1-.79a4,4,0,0,0,0-.49,2.67,2.67,0,0,0,0-.48l1-.79a.25.25,0,0,0,.06-.31l-1-1.66c-.06-.13-.19-.13-.31-.13L19.5,13a4.07,4.07,0,0,0-.82-.45l-.18-1.27a.23.23,0,0,0-.22-.21H16.46M9.71,13C5.45,13,2,14.7,2,16.83v1.92h9.33a6.65,6.65,0,0,1,0-5.69A13.56,13.56,0,0,0,9.71,13m7.6,1.43a1.45,1.45,0,1,1,0,2.89,1.45,1.45,0,0,1,0-2.89Z"></path></g></svg></div><p>Account</p></a>
-                <div id="FSBtn" class="<?php echo $CSS_NAV_account; ?>app-bar-item" onclick="toggleFullScreen()"><div class="app-bar-item-image"><svg  fill="currentColor" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 1.5C2.61929 1.5 1.5 2.61929 1.5 4V8.5C1.5 9.05228 1.94772 9.5 2.5 9.5H3.5C4.05228 9.5 4.5 9.05228 4.5 8.5V4.5H8.5C9.05228 4.5 9.5 4.05228 9.5 3.5V2.5C9.5 1.94772 9.05228 1.5 8.5 1.5H4Z" /><path d="M20 1.5C21.3807 1.5 22.5 2.61929 22.5 4V8.5C22.5 9.05228 22.0523 9.5 21.5 9.5H20.5C19.9477 9.5 19.5 9.05228 19.5 8.5V4.5H15.5C14.9477 4.5 14.5 4.05228 14.5 3.5V2.5C14.5 1.94772 14.9477 1.5 15.5 1.5H20Z" /><path d="M20 22.5C21.3807 22.5 22.5 21.3807 22.5 20V15.5C22.5 14.9477 22.0523 14.5 21.5 14.5H20.5C19.9477 14.5 19.5 14.9477 19.5 15.5V19.5H15.5C14.9477 19.5 14.5 19.9477 14.5 20.5V21.5C14.5 22.0523 14.9477 22.5 15.5 22.5H20Z" /><path d="M1.5 20C1.5 21.3807 2.61929 22.5 4 22.5H8.5C9.05228 22.5 9.5 22.0523 9.5 21.5V20.5C9.5 19.9477 9.05228 19.5 8.5 19.5H4.5V15.5C4.5 14.9477 4.05228 14.5 3.5 14.5H2.5C1.94772 14.5 1.5 14.9477 1.5 15.5V20Z" /></svg></div><p>Full View</p></div>
-                <div id="nav-menu" data-target="toastMenu" class="<?php echo $CSS_NAV_account; ?> app-bar-item"><div class="app-bar-item-image"><svg fill="currentColor" width="800px" height="800px" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" fill="none"><path fill-rule="evenodd" d="M19 4a1 1 0 01-1 1H2a1 1 0 010-2h16a1 1 0 011 1zm0 6a1 1 0 01-1 1H2a1 1 0 110-2h16a1 1 0 011 1zm-1 7a1 1 0 100-2H2a1 1 0 100 2h16z"/></svg></div><p>Menu</p></div>
-            </div>
-        </div>
+        <div class="app-bar"><!-- CRAB --></div>
         <div class="navbar-m"><!-- CRNB --></div>
         
         <div class="vis-none">
@@ -4025,33 +3995,57 @@ window.HM_RemoveSplash = function () {
         HM_APP_READY = true;
         HM_RemoveSplash();
         buildAllTops();
+        CRAB();
         CRNB();
         bindSearchTrigger();
         chp();
         console.log("🌐 READ - with device info:", deviceInfo);
     }
     
-    /** CRNB — Scorika mobile bottom navigation (same lifecycle as Hamrahang) */
-    function updateCRNBActive() {
-        var root = document.querySelector('.navbar-m .menu');
+    /** Shared active-route handling for CRNB and CRAB */
+    function updateNavigationActive(root, selector, activeClass) {
         if (!root) return;
 
-        var path = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
-        var items = root.querySelectorAll('.item');
+        var path = window.location.pathname || '/';
+        while (path.length > 1 && path.charAt(path.length - 1) === '/') {
+            path = path.slice(0, -1);
+        }
+
+        var items = root.querySelectorAll(selector);
         var i, itemPath;
 
         for (i = 0; i < items.length; i++) {
             itemPath = items[i].getAttribute('data-route') || '';
-            items[i].classList.remove('active');
+            items[i].classList.remove(activeClass);
+            items[i].removeAttribute('aria-current');
 
             if (!itemPath) continue;
-            itemPath = itemPath.replace(/\/+$/, '') || '/';
+            while (itemPath.length > 1 && itemPath.charAt(itemPath.length - 1) === '/') {
+                itemPath = itemPath.slice(0, -1);
+            }
 
             if (itemPath === path ||
                 (itemPath !== '/' && path.indexOf(itemPath + '/') === 0)) {
-                items[i].classList.add('active');
+                items[i].classList.add(activeClass);
+                items[i].setAttribute('aria-current', 'page');
             }
         }
+    }
+
+    function updateCRNBActive() {
+        updateNavigationActive(
+            document.querySelector('.navbar-m .menu'),
+            '.item',
+            'active'
+        );
+    }
+
+    function updateCRABActive() {
+        updateNavigationActive(
+            document.querySelector('.app-bar-nav'),
+            '.app-bar-item[data-route]',
+            'app-bar-item-active'
+        );
     }
 
     function CRNB() {
@@ -4061,23 +4055,16 @@ window.HM_RemoveSplash = function () {
         root._scorikaBuilt = true;
         root.innerHTML = '';
 
-        var legacyMenu = document.querySelector('.app-bar');
-        function getLegacyIcon(selector) {
-            var item = legacyMenu ? legacyMenu.querySelector(selector) : null;
-            var image = item ? item.querySelector('.app-bar-item-image') : null;
-            return image ? image.innerHTML : '';
-        }
-
         var nav = OA(document.createElement('nav'), { className: 'menu' });
         nav.setAttribute('aria-label', 'Mobile navigation');
 
         var items = [
-            { href: '/', label: 'Home', icon: getLegacyIcon('a[href="/"]') },
-            { href: '', label: 'Search', search: true, icon: getLegacyIcon('.app-bar-item.search') },
-            { href: '/instrument', label: 'Instrument', icon: getLegacyIcon('a[href="/instrument"]') },
-            { href: '/book', label: 'Books', icon: getLegacyIcon('a[href="/book"]') },
-            { href: '/song', label: 'Songs', icon: getLegacyIcon('a[href="/song"]') },
-            { href: '/account', label: 'Account', icon: getLegacyIcon('#nav-account') }
+            { href: '/', label: 'Home', icon: svg_home },
+            { href: '', label: 'Search', search: true, icon: svg_search_menu },
+            { href: '/instrument', label: 'Instrument', icon: svg_instrument },
+            { href: '/book', label: 'Books', icon: svg_books },
+            { href: '/song', label: 'Songs', icon: svg_songs },
+            { href: '/account', label: 'Account', icon: svg_account }
         ];
 
         items.forEach(function (it) {
@@ -4089,7 +4076,7 @@ window.HM_RemoveSplash = function () {
             a.setAttribute('data-route', it.href || '');
             a.setAttribute('aria-label', it.label);
             a.append(
-                OA(document.createElement('span'), { innerHTML: it.icon || '' }),
+                OA(document.createElement('span'), { innerHTML: it.icon }),
                 OA(document.createElement('span'), { className: 'label', innerHTML: it.label })
             );
 
@@ -4099,6 +4086,61 @@ window.HM_RemoveSplash = function () {
 
         root.append(nav);
         updateCRNBActive();
+    }
+
+    function CRAB() {
+        var root = document.querySelector('.app-bar');
+        if (!root || root._scorikaBuilt) return;
+
+        root._scorikaBuilt = true;
+        root.innerHTML = '';
+
+        var nav = OA(document.createElement('div'), { className: 'app-bar-nav' });
+        var items = [
+            { href: '/', label: 'Home', icon: svg_home },
+            { label: 'Search', icon: svg_search_menu, search: true },
+            { href: '/instrument', label: 'Instrument', icon: svg_instrument },
+            { href: '/book', label: 'Books', icon: svg_books },
+            { href: '/song', label: 'Songs', icon: svg_songs },
+            { href: '/account', label: 'Account', icon: svg_account, id: 'nav-account' },
+            { label: 'Full View', icon: svg_full, id: 'FSBtn', fullView: true },
+            { label: 'Menu', icon: svg_menu, id: 'nav-menu', target: 'toastMenu' }
+        ];
+
+        var i, item, image, label;
+        for (i = 0; i < items.length; i++) {
+            item = OA(document.createElement(items[i].href ? 'a' : 'div'), {
+                className: 'app-bar-item' + (items[i].search ? ' search' : '')
+            });
+
+            if (items[i].href) {
+                item.href = items[i].href;
+                item.setAttribute('data-route', items[i].href);
+            }
+            if (items[i].id) item.id = items[i].id;
+            if (items[i].target) item.setAttribute('data-target', items[i].target);
+
+            item.setAttribute('aria-label', items[i].label);
+
+            image = OA(document.createElement('div'), {
+                className: 'app-bar-item-image',
+                innerHTML: items[i].icon
+            });
+            label = OA(document.createElement('p'), { innerHTML: items[i].label });
+            AC(item, image, label);
+
+            if (items[i].search || items[i].fullView || items[i].target) {
+                item.setAttribute('role', 'button');
+            }
+            if (items[i].fullView) {
+                item.setAttribute('onclick', 'toggleFullScreen()');
+            }
+
+            AC(nav, item);
+        }
+
+        root.append(nav);
+        updateCRABActive();
     }
 
     function bindSearchTrigger() {
