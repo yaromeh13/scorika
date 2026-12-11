@@ -295,4 +295,6 @@
     <string name="more_change_instrument">Change Instrument</string>
     <string name="soundfont_selected">SoundFont loaded: %1$s</string>
     <string name="soundfont_load_failed">Could not load SoundFont: %1$s</string>
+    <string name="instrument_reverb">Reverb</string>
+    <string name="instrument_chorus">Chorus</string>
 </resources>

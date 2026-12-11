@@ -46,6 +46,7 @@ import ir.scorika.tv.data.auth.AuthSessionManager
 import ir.scorika.tv.data.auth.AuthSessionStore
 import ir.scorika.tv.network.ApiClient
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.SwitchCompat
 import android.graphics.Color
 import java.text.DateFormat
 import java.util.Date
@@ -64,6 +65,7 @@ import ir.scorika.tv.playback.PlaybackManager
 import ir.scorika.tv.util.displayTitle
 import ir.scorika.tv.util.ImageResolver
 import ir.scorika.core.audio.SoundFontPickerView
+import ir.scorika.core.audio.AudioEngineHolder
 
 /**
  * One shared More surface for list rows, queue entries and the now-playing screen.
@@ -251,6 +253,62 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             soundFontMode = true
             renderSoundFonts(root)
         }
+        val engine = AudioEngineHolder.engine
+        addEffectSwitchRow(
+            body,
+            getString(R.string.instrument_reverb),
+            engine.isReverbEnabled(),
+            engine::setReverbEnabled
+        )
+        addEffectSwitchRow(
+            body,
+            getString(R.string.instrument_chorus),
+            engine.isChorusEnabled(),
+            engine::setChorusEnabled
+        )
+    }
+
+    private fun addEffectSwitchRow(
+        parent: LinearLayout,
+        label: String,
+        initiallyEnabled: Boolean,
+        onCheckedChange: (Boolean) -> Unit
+    ) {
+        val row = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_LOCALE
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            minimumHeight = dp(58)
+            setPaddingRelative(dp(12), dp(8), dp(12), dp(8))
+            applyTouchRipple(this)
+            addView(ImageView(context).apply {
+                setImageResource(ir.scorika.core.R.drawable.ic_general)
+                setColorFilter(0xFF9697A1.toInt())
+                layoutParams = LinearLayout.LayoutParams(dp(26), dp(26)).apply {
+                    marginEnd = dp(14)
+                }
+            })
+            addView(TextView(context).apply {
+                text = label
+                textSize = 17f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(0xFFF5F5F7.toInt())
+                gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.START
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            addView(SwitchCompat(context).apply {
+                isChecked = initiallyEnabled
+                contentDescription = label
+                setOnCheckedChangeListener { _, checked -> onCheckedChange(checked) }
+            })
+        }
+        row.setOnClickListener {
+            val toggle = row.getChildAt(2) as? SwitchCompat ?: return@setOnClickListener
+            toggle.isChecked = !toggle.isChecked
+        }
+        parent.addView(row, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(2) })
     }
 
     private fun renderSoundFonts(root: View) {

@@ -26,6 +26,18 @@ interface AudioEngine {
     /** Stop every sounding note on all channels. */
     fun allNotesOff()
 
+    /** Current built-in reverb state. */
+    fun isReverbEnabled(): Boolean = false
+
+    /** Enable or disable the built-in reverb effect. */
+    fun setReverbEnabled(enabled: Boolean) {}
+
+    /** Current built-in chorus state. */
+    fun isChorusEnabled(): Boolean = false
+
+    /** Enable or disable the built-in chorus effect. */
+    fun setChorusEnabled(enabled: Boolean) {}
+
     /** Release native resources. */
     fun release()
 }

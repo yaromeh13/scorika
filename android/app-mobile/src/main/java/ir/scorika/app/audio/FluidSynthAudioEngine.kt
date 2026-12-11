@@ -14,6 +14,12 @@ class FluidSynthAudioEngine : AudioEngine {
     private val player = FluidSynthPlayer()
     private var loadedPath: String? = null
 
+    @Volatile
+    private var reverbEnabled = false
+
+    @Volatile
+    private var chorusEnabled = false
+
     init {
         runCatching {
             // Use unity gain: do not attenuate the SoundFont output here.
@@ -52,6 +58,38 @@ class FluidSynthAudioEngine : AudioEngine {
         } catch (t: Throwable) {
             Log.e(TAG, "loadSoundFont failed: ${t.message}", t)
             false
+        }
+    }
+
+    override fun isReverbEnabled(): Boolean = reverbEnabled
+
+    override fun setReverbEnabled(enabled: Boolean) {
+        runCatching {
+            player.setReverb(
+                roomSize = 0.2,
+                damping = 0.0,
+                width = 100.0,
+                level = if (enabled) 0.9 else 0.0,
+            )
+            reverbEnabled = enabled
+        }.onFailure {
+            Log.w(TAG, "setReverbEnabled failed: ${it.message}", it)
+        }
+    }
+
+    override fun isChorusEnabled(): Boolean = chorusEnabled
+
+    override fun setChorusEnabled(enabled: Boolean) {
+        runCatching {
+            player.setChorus(
+                voiceCount = 3,
+                level = if (enabled) 0.9 else 0.0,
+                speed = 0.3,
+                depth = 8.0,
+            )
+            chorusEnabled = enabled
+        }.onFailure {
+            Log.w(TAG, "setChorusEnabled failed: ${it.message}", it)
         }
     }
 

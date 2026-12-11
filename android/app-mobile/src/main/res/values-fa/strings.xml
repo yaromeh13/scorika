@@ -287,4 +287,6 @@
     <string name="more_change_instrument">تعویض ساز</string>
     <string name="soundfont_selected">صدای ساز بارگذاری شد: %1$s</string>
     <string name="soundfont_load_failed">بارگذاری فایل صدا ناموفق بود: %1$s</string>
+    <string name="instrument_reverb">ریورب (Reverb)</string>
+    <string name="instrument_chorus">کورس (Chorus)</string>
 </resources>

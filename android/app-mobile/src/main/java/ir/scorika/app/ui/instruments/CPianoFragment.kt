@@ -52,6 +52,8 @@ class CPianoFragment : Fragment() {
             setImageResource(ir.scorika.app.R.drawable.ic_back_chevron)
             setBackgroundColor(Color.TRANSPARENT)
             contentDescription = "Back"
+            setPadding((8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt())
+            layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (40 * density).toInt())
             setOnClickListener {
                 parentFragmentManager.popBackStack()
             }
@@ -66,23 +68,18 @@ class CPianoFragment : Fragment() {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 1f
             )
-            lp.marginStart = (8 * density).toInt()
+            gravity = Gravity.CENTER
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
             layoutParams = lp
         }
 
-        val selectInstrument = TextView(ctx).apply {
-            text = getString(ir.scorika.app.R.string.instrument_select)
-            setTextColor(0xFFF1F1F4.toInt())
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            gravity = Gravity.CENTER
-            setPadding((12 * density).toInt(), (9 * density).toInt(), (12 * density).toInt(), (9 * density).toInt())
-            background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = 24 * density
-                setColor(0xFF30313A.toInt())
-                setStroke((1 * density).toInt(), 0x445FFFFF)
-            }
-            isClickable = true
-            isFocusable = true
+        val selectInstrument = ImageButton(ctx).apply {
+            setImageResource(ir.scorika.core.R.drawable.ic_general)
+            imageTintList = ColorStateList.valueOf(0xFFF1F1F4.toInt())
+            setBackgroundResource(android.R.attr.selectableItemBackgroundBorderless)
+            contentDescription = getString(ir.scorika.app.R.string.instrument_select)
+            setPadding((8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt())
+            layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (40 * density).toInt())
             setOnClickListener {
                 MoreSheetDialogFragment.showInstrumentOptions(parentFragmentManager)
             }
