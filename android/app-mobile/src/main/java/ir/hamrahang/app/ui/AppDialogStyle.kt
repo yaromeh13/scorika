@@ -1,5 +1,6 @@
 package ir.hamrahang.app.ui
 
+import ir.scorika.app.R
 import android.content.Context
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
