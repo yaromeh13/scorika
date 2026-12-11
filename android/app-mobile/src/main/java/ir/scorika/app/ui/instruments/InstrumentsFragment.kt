@@ -19,6 +19,8 @@ import ir.scorika.core.instruments.InstrumentCatalog
  */
 class InstrumentsFragment : Fragment() {
 
+    private var instrumentGrid: GridLayout? = null
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -62,6 +64,8 @@ class InstrumentsFragment : Fragment() {
             )
         }
 
+        instrumentGrid = grid
+
         val margin = (8 * density).toInt()
         InstrumentCatalog.all.forEach { info ->
             val card = InstrumentCardView(ctx, info).apply {
@@ -79,6 +83,17 @@ class InstrumentsFragment : Fragment() {
         content.addView(grid)
         scroll.addView(content)
         return scroll
+    }
+
+    fun onHostConfigurationChanged(newConfig: Configuration) {
+        instrumentGrid?.columnCount = if (
+            newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE
+        ) 5 else 2
+    }
+
+    override fun onDestroyView() {
+        instrumentGrid = null
+        super.onDestroyView()
     }
 
     private fun openInstrument(id: String) {
