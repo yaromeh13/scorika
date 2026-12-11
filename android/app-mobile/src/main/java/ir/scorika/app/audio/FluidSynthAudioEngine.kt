@@ -1,7 +1,9 @@
 package ir.scorika.app.audio
 
 import android.util.Log
+import dev.kotlinds.fluidsynthkmp.AudioConfig
 import dev.kotlinds.fluidsynthkmp.FluidSynthPlayer
+import dev.kotlinds.fluidsynthkmp.Interpolation
 import ir.scorika.core.audio.AudioEngine
 
 /**
@@ -9,9 +11,16 @@ import ir.scorika.core.audio.AudioEngine
  *
  * Package is [dev.kotlinds.fluidsynthkmp], not fluidsynth.
  */
-class FluidSynthAudioEngine : AudioEngine {
+class FluidSynthAudioEngine(val sampleRate: Int = 44100) : AudioEngine {
 
-    private val player = FluidSynthPlayer()
+    private val player = FluidSynthPlayer(
+        config = AudioConfig(
+            sampleRate = sampleRate,
+            interpolation = Interpolation.NORMAL,
+            periodSize = 64,
+            periods = 2,
+        )
+    )
     private var loadedPath: String? = null
 
     @Volatile
