@@ -4971,46 +4971,63 @@ var VF = (typeof VexFlow !== 'undefined')? VexFlow:'';
     
     var tmp = HMAPI.tmp;
 
-    HMAPI.loadMusicXML = function(Sid,url, callback){
-        var x = new XMLHttpRequest();
-        x.open("GET", url);
+    HMAPI.loadMusicXML = function(Sid, url, callback) {
+        const promise = new Promise(function(resolve, reject) {
+            const request = new XMLHttpRequest();
+            request.open("GET", url, true);
 
-        x.onreadystatechange = function(){
-            if(x.readyState !== 4) return;
+            request.onload = function() {
+                if (request.status !== 200) {
+                    reject(new Error("MusicXML load failed: " + url));
+                    return;
+                }
 
-            if(x.status !== 200){
-                console.error("MusicXML load failed:", url);
-                if(callback) callback(null);
-                return;
-            }
-			
-            var xml = x.responseXML;
-			
-            if(!xml){
-                console.error("MusicXML parse failed:", url);
-                if(callback) callback(null);
-                return;
-            }
-            
-            tmp[Sid].xml = xml;
+                const xml = request.responseXML;
+                if (!xml) {
+                    reject(new Error("MusicXML parse failed: " + url));
+                    return;
+                }
 
-            // ============================
-            // Play the XML
-            // ============================
-            HMAPI.parseMusicXML(Sid,function(song){
-                if(callback) callback(song);
-            });
-            
-            // ============================
-            // Print VexFlow
-            // ============================
-            HMAPI.VexFlow(Sid,function(svg){
-                if(callback) callback(svg);
-            });
-        };
-		
-        x.send();
-    };
+                try {
+                    tmp[Sid].xml = xml;
+                    const song = HMAPI.parseMusicXML(Sid);
+                    if (!song) {
+                        throw new Error("MusicXML produced no song data");
+                    }
+
+                    // Render the score after the MusicXML data has been parsed.
+                    HMAPI.VexFlow(Sid);
+                    resolve(song);
+                } catch (error) {
+                    reject(error);
+                }
+            };
+
+            request.onerror = function() {
+                reject(new Error("MusicXML network request failed: " + url));
+            };
+
+            request.onabort = function() {
+                reject(new Error("MusicXML request was aborted: " + url));
+            };
+
+            request.send();
+        });
+
+        // Keep compatibility with any older callback-based caller.
+        if (typeof callback === "function") {
+            promise.then(
+                function(song) { callback(song); },
+                function(error) {
+                    console.error(error);
+                    callback(null);
+                }
+            );
+            return;
+        }
+
+        return promise;
+    };;
 
 })(HMAPI);
 </script>
@@ -5730,7 +5747,8 @@ var VF = (typeof VexFlow !== 'undefined')? VexFlow:'';
         }
         song.duration = max;
 
-        if(callback) callback(song);
+        if (typeof callback === "function") callback(song);
+        return song;
     };
     
     // ===========
@@ -7411,94 +7429,105 @@ async function startApp() {
 
     });
 
-    HMAPI.MusicXML = function(){
-    
-        var HSA = '/audio/';
-        var tmp = HMAPI.tmp;
-        var TMPS = HMAPI.SN.song;
-        var LIBS = HMAPI.SN.lib_song;
-        
-        if(HMAPI.SN.song && TMPS.id){
-            
-            var Sid = TMPS.id;
-            tmp[Sid] = {};
-            tmp[Sid].Staff = "staff-"+Sid;
-            tmp[Sid].Xml = HSA+TMPS.xml;
-            
-            HMAPI.loadMusicXML(Sid,tmp[Sid].Xml, function(song){
-        
-                if(!song || !song.tracks) return;
-                // 🔄 Reset previous tracks
-                HMAPI.Tracks = {};
-                HMAPI.TrackIdCounter = 1;
-                HMAPI.currentSong = song;
+    HMAPI.MusicXML = async function(callback) {
+        const HSA = '/audio/';
+        const tmp = HMAPI.tmp;
+        const TMPS = HMAPI.SN.song;
 
-                for (var i = 0; i < song.tracks.length; i++) {
-                    var sTrack = song.tracks[i];
-            
-                    // Prepare instrument info
-                    var instName = HMAPI.defaultInstrument;
-                    var program = HMAPI.defaultProgram || 0;
-            
-                    if (sTrack.instrument) {
-                        if (sTrack.instrument.midiProgram !== undefined) {
-                            program = sTrack.instrument.midiProgram;
-                            var inst = getInstrumentByProgram(program);
-                            if (inst) instName = inst.normalized || inst.name;
-                            
-                            HMAPI.loadInstrument({Instrument:instName, audioFormat:"ogg"}, function(){
-                                if(i==1){HMAPI.onInstrumentSelect(instName);HMAPI.midiProgram=program;}
-                                console.log("🎷 "+inst.name+" loaded!"); 
-                                HMAPI.info("🎷 "+inst.name+" loaded!");
-                            });
-                        } else {
-                             instName = HMAPI.defaultInstrument;
-                            //instName = sTrack.instrument || HMAPI.defaultInstrument;
-                        }
+        if (!TMPS || !TMPS.id) return null;
+
+        const Sid = TMPS.id;
+        tmp[Sid] = {
+            Staff: "staff-" + Sid,
+            Xml: HSA + TMPS.xml
+        };
+
+        try {
+            const song = await HMAPI.loadMusicXML(Sid, tmp[Sid].Xml);
+            if (!song || !song.tracks) {
+                throw new Error("MusicXML contains no playable tracks");
+            }
+
+            // Reset the previous song's tracks before creating the new ones.
+            HMAPI.Tracks = {};
+            HMAPI.TrackIdCounter = 1;
+            HMAPI.currentSong = song;
+
+            for (let i = 0; i < song.tracks.length; i++) {
+                const sTrack = song.tracks[i];
+                let instName = HMAPI.defaultInstrument;
+                let program = HMAPI.defaultProgram || 0;
+                let inst = null;
+
+                if (sTrack.instrument && sTrack.instrument.midiProgram !== undefined) {
+                    program = sTrack.instrument.midiProgram;
+                    inst = getInstrumentByProgram(program);
+                    if (inst) instName = inst.normalized || inst.name;
+
+                    // Wait for each required SoundFont before preparing its track.
+                    await new Promise(function(resolve) {
+                        HMAPI.loadInstrument({
+                            Instrument: instName,
+                            audioFormat: "ogg"
+                        }, resolve);
+                    });
+
+                    if (i === 1) {
+                        HMAPI.onInstrumentSelect(instName);
+                        HMAPI.midiProgram = program;
                     }
 
-            
-                    // Create HMAPI Track
-                    var t = HMAPI.createTrack({
-                        instrument: instName,
-                        notes: sTrack.notes || [],
-                        transpose: sTrack.transpose || 0
-                    });
-            
-                    t.program = program;
-                    t.sound = instName;
-                    t.events = sTrack.events || [];
-                    t.duration = sTrack.duration || 0;
-                    t.tempo = sTrack.tempo || song.tempo || 120;
-                    t.beatsPerBar = song.beatsPerBar || 4;
-                    t.beatType = song.beatType || 4;
-
+                    console.log("🎷 " + (inst ? inst.name : instName) + " loaded!");
+                    HMAPI.info("🎷 " + (inst ? inst.name : instName) + " loaded!");
                 }
-        
-                HMAPI.Transport.barMap = song.barMap;
-                HMAPI.Transport.setTempo(song.tempo);
-                HMAPI.Transport.songDuration = song.duration;
-                HMAPI.Transport.beatsPerBar = song.beatsPerBar;
-                HMAPI.Transport.beatType = song.beatType;
-        
-                document.getElementById("tempoValue").textContent = song.tempo;
-                document.getElementById("Tempo-control").value = song.tempo;
-                document.getElementById("Tempo-value").textContent = song.tempo;
-                document.getElementById("tot").innerHTML = fmt(song.duration * 60 / song.tempo);
-                HMAPI.Scheduler.loadTracks(song.tracks);
-                HMAPI.Transport.pauseBeat = 0;
-                HMAPI.Transport.startTime = 0;
-                
-                renderControls();
-                renderTrackBar();
 
-                console.log("🎵 MusicXML initialized");
-                console.log("🎛️ Tracks:", HMAPI.Tracks);
+                const track = HMAPI.createTrack({
+                    instrument: instName,
+                    notes: sTrack.notes || [],
+                    transpose: sTrack.transpose || 0
+                });
 
-            });
-            
+                track.program = program;
+                track.sound = instName;
+                track.events = sTrack.events || [];
+                track.duration = sTrack.duration || 0;
+                track.tempo = sTrack.tempo || song.tempo || 120;
+                track.beatsPerBar = song.beatsPerBar || 4;
+                track.beatType = song.beatType || 4;
+            }
+
+            HMAPI.Transport.barMap = song.barMap;
+            HMAPI.Transport.setTempo(song.tempo);
+            HMAPI.Transport.songDuration = song.duration;
+            HMAPI.Transport.beatsPerBar = song.beatsPerBar;
+            HMAPI.Transport.beatType = song.beatType;
+
+            document.getElementById("tempoValue").textContent = song.tempo;
+            document.getElementById("Tempo-control").value = song.tempo;
+            document.getElementById("Tempo-value").textContent = song.tempo;
+            document.getElementById("tot").innerHTML = fmt(song.duration * 60 / song.tempo);
+
+            HMAPI.Scheduler.loadTracks(song.tracks);
+            HMAPI.Transport.pauseBeat = 0;
+            HMAPI.Transport.startTime = 0;
+
+            renderControls();
+            renderTrackBar();
+
+            console.log("🎵 MusicXML initialized");
+            console.log("🎛️ Tracks:", HMAPI.Tracks);
+
+            if (typeof callback === "function") callback(song);
+            return song;
+        } catch (error) {
+            console.error("MusicXML initialization failed:", error);
+            if (typeof callback === "function") {
+                callback(null, error);
+                return null;
+            }
+            throw error;
         }
-    }
+    };
 
     function renderControls() {
         
