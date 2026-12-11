@@ -4563,6 +4563,26 @@ function getInstrumentByProgram(midiProgram) {
         return track;
     };
 
+
+    // Disconnect audio nodes belonging to tracks that are being replaced.
+    HMAPI.disposeTracks = function(){
+        HMAPI.stopAllNotes();
+
+        Object.keys(HMAPI.Tracks || {}).forEach(function(id){
+            var track = HMAPI.Tracks[id];
+            if(track && track.gainNode){
+                try {
+                    track.gainNode.disconnect();
+                } catch(error) {}
+                track.gainNode = null;
+            }
+        });
+
+        HMAPI.Tracks = {};
+        HMAPI.TrackIdCounter = 1;
+        HMAPI.activeTrackId = null;
+    };
+
     // =============================
     // Play Note
     // =============================
@@ -7589,9 +7609,8 @@ async function startApp() {
                 throw new Error("MusicXML contains no playable tracks");
             }
 
-            // Reset the previous song's tracks before creating the new ones.
-            HMAPI.Tracks = {};
-            HMAPI.TrackIdCounter = 1;
+            // Release previous track audio nodes before replacing the song.
+            HMAPI.disposeTracks();
             HMAPI.currentSong = song;
 
             for (let i = 0; i < song.tracks.length; i++) {
