@@ -2,7 +2,6 @@ package ir.scorika.app.audio
 
 import android.content.Context
 import android.util.Log
-import dev.kotlinds.fluidsynthkmp.Interpolation
 import ir.scorika.core.audio.AudioEngineHolder
 import ir.scorika.core.audio.SoundFontStore
 import ir.scorika.core.audio.SoundFontManager
@@ -52,7 +51,7 @@ object AudioBootstrap {
 
     /** Recreates FluidSynth with a new interpolation mode. */
     @Synchronized
-    fun applyInterpolation(context: Context, interpolation: Interpolation): Boolean {
+    fun applyInterpolation(context: Context, interpolation: Int): Boolean {
         return rebuildEngine(
             context,
             SynthAudioPreferences.getSampleRate(context),
