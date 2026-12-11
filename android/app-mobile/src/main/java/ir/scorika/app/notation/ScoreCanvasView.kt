@@ -24,7 +24,7 @@ class ScoreCanvasView @JvmOverloads constructor(
     var score: Score? = null
         set(value) {
             field = value
-            layoutModel = value?.let(NotationLayoutEngine::layout)
+            layoutModel = value?.let { NotationLayoutEngine.layout(it) }
             requestLayout()
             invalidate()
         }

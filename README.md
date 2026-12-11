@@ -116,7 +116,8 @@ When redistributing or updating the bundled library, retain the upstream license
 
 ## Documentation
 
-- [Web App Policy](docs/WEB_APP_POLICY.md) — Current behavioral notes, policies, and considerations for the Web App. This document is being refined.
+- [Web App Policy](docs/WEB_APP_POLICY.md) — Current behavioral notes, policies, and considerations for the Web App.
+- [Android Music Core](docs/ANDROID_MUSIC_CORE.md) — Initial Android score model, MusicXML/MXL import, playback planning, MIDI 2.0 UMP foundations, native notation rendering, and editing architecture.
 
 ## Vision
 

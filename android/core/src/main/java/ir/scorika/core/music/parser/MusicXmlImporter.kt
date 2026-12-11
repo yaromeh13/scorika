@@ -15,7 +15,7 @@ class MusicXmlImporter(
     private val parser: MusicXmlParser = MusicXmlParser(),
 ) {
     fun import(input: InputStream, fileName: String): Score {
-        val bytes = input.use { it.readBytes() }
+        val bytes = input.use { readBounded(it, MAX_ARCHIVE_BYTES) }
         return if (fileName.endsWith(".mxl", ignoreCase = true)) {
             parser.parse(readMxl(bytes))
         } else {
@@ -26,6 +26,7 @@ class MusicXmlImporter(
     private fun readMxl(bytes: ByteArray): String {
         require(bytes.isNotEmpty()) { "MXL archive is empty" }
         val entries = linkedMapOf<String, ByteArray>()
+        var archiveBytes = 0
         ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
@@ -37,7 +38,9 @@ class MusicXmlImporter(
                         val count = zip.read(buffer)
                         if (count < 0) break
                         total += count
+                        archiveBytes += count
                         require(total <= MAX_ENTRY_BYTES) { "MXL entry is too large: " + entry.name }
+                        require(archiveBytes <= MAX_ARCHIVE_BYTES) { "MXL archive expands beyond the supported size" }
                         output.write(buffer, 0, count)
                     }
                     entries[entry.name] = output.toByteArray()
@@ -73,7 +76,22 @@ class MusicXmlImporter(
         return path
     }
 
+    private fun readBounded(input: InputStream, maximum: Int): ByteArray {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        var total = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            total += count
+            require(total <= maximum) { "Input file exceeds the supported size" }
+            output.write(buffer, 0, count)
+        }
+        return output.toByteArray()
+    }
+
     private companion object {
         const val MAX_ENTRY_BYTES = 64 * 1024 * 1024
+        const val MAX_ARCHIVE_BYTES = 128 * 1024 * 1024
     }
 }
