@@ -1,16 +1,18 @@
 package ir.scorika.core.instruments
 
+import ir.scorika.core.R
+
 /**
- * Shared instrument metadata. UI layers render icons/widgets; core only describes them.
+ * Shared instrument metadata and resources.
+ * Instrument names and icons are owned by Core so every app module uses the same catalog.
  */
 data class InstrumentInfo(
     val id: String,
-    val titleEn: String,
-    val titleFa: String,
-    /** Asset path under app assets, e.g. scorika/instruments/cpiano/cpiano.svg */
+    val titleEnRes: Int,
+    val titleRes: Int,
+    val iconRes: Int,
+    /** Optional design asset path under app assets. */
     val designAsset: String? = null,
-    /** Drawable resource name hint for Android (without package), e.g. ic_instrument_cpiano */
-    val iconDrawableName: String,
 )
 
 object InstrumentCatalog {
@@ -20,10 +22,10 @@ object InstrumentCatalog {
     val all: List<InstrumentInfo> = listOf(
         InstrumentInfo(
             id = ID_CPIANO,
-            titleEn = "Circular Piano",
-            titleFa = "پیانو دایره‌ای",
+            titleEnRes = R.string.instrument_cpiano_name_en,
+            titleRes = R.string.instrument_cpiano_name,
+            iconRes = R.drawable.cpiano_icon,
             designAsset = "scorika/instruments/cpiano/cpiano.svg",
-            iconDrawableName = "ic_instrument_cpiano",
         ),
         // Future instruments register here.
     )
