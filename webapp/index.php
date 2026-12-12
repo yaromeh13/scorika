@@ -7751,7 +7751,7 @@ function detectDeviceAdvanced() {
 // 🔹 send To SAP
 // ------------------------- 
 async function sendToSAP(deviceInfo) {
-    var Arr_st = [['book','lib'],];
+    var Arr_st = [['book','resq'],];
     await HMAPI.SAP(Arr_st);
 
     HMAPI.SAPREADY(deviceInfo);
