@@ -92,7 +92,7 @@ object PlaybackRouter {
 }
 
 object PlaybackPlanBuilder {
-    private data class MeasureOccurrence(val measureIndex: Int, val startQuarter: Double)
+    private data class MeasureOccurrence(val measureIndex: Int, val startQuarter: Rational)
 
     fun build(score: Score, routing: PlaybackRoutingConfig = PlaybackRoutingConfig()): PlaybackPlan {
         val tracks = routing.explicitTracks.ifEmpty { PlaybackRouter.createDefaultTracks(score) }
@@ -109,7 +109,7 @@ object PlaybackPlanBuilder {
         val playableBars = mutableListOf<PlaybackBar>()
         val notes = mutableListOf<PlannedNote>()
         val expandedTempos = mutableListOf<TempoChange>()
-        var timelineEnd = 0.0
+        var timelineEnd = Rational.ZERO
 
         occurrences.forEachIndexed { occurrenceIndex, occurrence ->
             val measure = referenceMeasures.getOrNull(occurrence.measureIndex) ?: return@forEachIndexed
@@ -120,14 +120,14 @@ object PlaybackPlanBuilder {
                 sourceMeasureId = measure.id,
                 sourceMeasureIndex = measure.index,
                 measureNumber = measure.number,
-                startQuarter = start,
+                startQuarter = start.toDouble(),
                 durationQuarter = duration
             )
-            timelineEnd = maxOf(timelineEnd, start + duration)
+            timelineEnd = maxOf(timelineEnd, start + measure.duration.quarterNotes)
 
             score.parts.forEach { part ->
                 val partMeasure = part.measures.getOrNull(occurrence.measureIndex) ?: return@forEach
-                val sourceStart = partMeasure.start.quarterNotes.toDouble()
+                val sourceStart = partMeasure.start.quarterNotes
                 partMeasure.elements.filterIsInstance<Note>().forEach { note ->
                     val matches = tracks.filter { track ->
                         track.sources.any { source ->
@@ -137,11 +137,11 @@ object PlaybackPlanBuilder {
                     when (matches.size) {
                         0 -> Unit
                         1 -> {
-                            val relative = note.position.quarterNotes.toDouble() - sourceStart
+                            val relative = note.position.quarterNotes - sourceStart
                             notes += PlannedNote(
                                 noteId = note.id + "@play:" + occurrenceIndex,
                                 trackId = matches.single().id,
-                                position = MusicalPosition(Rational.fromDecimal((start + relative).toString())),
+                                position = MusicalPosition(start + relative),
                                 duration = note.duration,
                                 pitch = note.pitch,
                                 velocity16 = null
@@ -159,9 +159,9 @@ object PlaybackPlanBuilder {
                 change.position.quarterNotes >= measure.start.quarterNotes &&
                     change.position.quarterNotes < measure.start.quarterNotes + measure.duration.quarterNotes
             }.forEach { change ->
-                val relative = (change.position.quarterNotes - measure.start.quarterNotes).toDouble()
+                val relative = change.position.quarterNotes - measure.start.quarterNotes
                 expandedTempos += TempoChange(
-                    MusicalPosition(Rational.fromDecimal((start + relative).toString())),
+                    MusicalPosition(start + relative),
                     change.beatsPerMinute
                 )
             }
@@ -173,7 +173,7 @@ object PlaybackPlanBuilder {
             score.tempoChanges.filter { it.position.quarterNotes >= lastMeasure.start.quarterNotes + lastMeasure.duration.quarterNotes }
                 .forEach { change ->
                     expandedTempos += TempoChange(
-                        MusicalPosition(Rational.fromDecimal(timelineEnd.toString())),
+                        MusicalPosition(timelineEnd),
                         change.beatsPerMinute
                     )
                 }
@@ -205,7 +205,7 @@ object PlaybackPlanBuilder {
         var repeatStart = 0
         val passes = mutableMapOf<Int, Int>()
         val output = mutableListOf<MeasureOccurrence>()
-        var cursor = 0.0
+        var cursor = Rational.ZERO
         var guard = 0
         while (index < measures.size && guard++ < MAX_PLAYBACK_MEASURES) {
             val measure = measures[index]
@@ -214,7 +214,7 @@ object PlaybackPlanBuilder {
                 repeatStart = index
             }
             output += MeasureOccurrence(index, cursor)
-            cursor += measure.duration.quarterNotes.toDouble().coerceAtLeast(0.0)
+            cursor += measure.duration.quarterNotes
 
             val backward = measureMarkers.firstOrNull { it.direction.equals("backward", true) }
             if (backward != null) {
