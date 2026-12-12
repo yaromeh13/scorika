@@ -828,9 +828,6 @@ class MainActivity : AppCompatActivity() {
                             .centerCrop()
                             .into(binding.miniArtwork)
                         ArtworkAtmosphere.applySolidColor(binding.miniPlayer, info.artwork.takeIf { info.visible })
-                        if (isLandscape()) {
-                            updateDiscArtwork(info.artwork, info.visible)
-                        }
                         if (playerUiOpen) {
                             setMiniPlayerVisible(false, animate = true)
                             setProgressVisible(false, animate = true)
