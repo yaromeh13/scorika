@@ -1782,24 +1782,13 @@ window.HA_SVG = (function () {
             </div>
 
 
-            <div id="ins-list" >
+            <div id="ins-list">
                 <button class="toast-close arrow-btn" aria-label="Close">✕</button>
                 <h5> change instrument</h5>
-                <div>
-                <button class="instrumentBtn icon-btn" data-sf="acoustic_grand_piano" data-mn="1"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/grand-piano-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Grand Piano</span></button>
-                <button class="instrumentBtn icon-btn" data-sf="violin" data-mn="41"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/violin-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Violin</span></button>
-                <button class="instrumentBtn icon-btn" data-sf="viola" data-mn="42"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/violin-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Viola</span></button>
-                <button class="instrumentBtn icon-btn" data-sf="piccolo" data-mn="71"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/recorder-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Recorder</span></button>
-                <button class="instrumentBtn icon-btn" data-sf="flute" data-mn="72"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/recorder-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Flute</span></button>
-                <button class="instrumentBtn icon-btn" data-sf="pan_flute" data-mn="75"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/recorder-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Pan Flute</span></button>
-                <button class="instrumentBtn icon-btn" data-sf="vibraphone" data-mn="12"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/marimba-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Vibraphone</span></button>
-                <button class="instrumentBtn icon-btn" data-sf="marimba" data-mn="13"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/marimba-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Marimba</span></button>
-                <button class="instrumentBtn icon-btn" data-sf="xylophone" data-mn="14"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/xylophone-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Xylophone</span></button>
-                </div>
+                <div id="instrument-catalog-list"></div>
             </div>
-            
-        </div>
-        <div id="log-container"></div>
+            </div>
+            <div id="log-container"></div>
         <div class="vis-none">
             <div id="Piano">
                 <div class="piano-key">
@@ -2161,13 +2150,7 @@ window.HA_SVG = (function () {
                     </g>
                 </g>
             </svg></div>      
-        <div id="ins-bar-nav" class="ins-bar-nav">
-                <button class="instrumentBtn icon-btn" data-sf="violin" data-mn="41"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/violin-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Violin</span></button>
-                <button class="instrumentBtn icon-btn" data-sf="flute" data-mn="72"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/recorder-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Flute</span></button>
-                <button class="instrumentBtn icon-btn" data-sf="acoustic_grand_piano" data-mn="1"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/grand-piano-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Grand Piano</span></button>
-                <button class="instrumentBtn icon-btn" data-sf="marimba" data-mn="13"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/marimba-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Marimba</span></button>
-                <button class="instrumentBtn icon-btn" data-sf="vibraphone" data-mn="12"><div class="ins-bar-item-image"><div class="icon icon-image"><img src="/image/xylophone-icon-2.png" width=5em height=5em></div></div><span class="icon-btn-label">Vibraphone</span></button>
-        </div>
+        <div id="ins-bar-nav" class="ins-bar-nav"></div>
         <div id="slider-oct" class="slider-oct">
             <input type="range" id="OctSlider" min="1" max="7" step="1" value="4">
         </div>
@@ -3040,41 +3023,56 @@ window.HM_RemoveSplash = function () {
         xhr.send();
     }
 
-    /*
-     * Load the canonical instrument catalog from Scorika's database.
-     * Keep the legacy UI arrays temporarily; they will be replaced after
-     * the database-backed catalog has been verified in the running app.
-     */
+    // Load the canonical instrument catalog from the database.
     SN.instrument = SN.instrument || [];
     SN.instrumentById = SN.instrumentById || {};
     SN.instrumentBySlug = SN.instrumentBySlug || {};
+    SN.instrumentByProgram = SN.instrumentByProgram || {};
     SN.instrumentReady = false;
+    SN.instrumentLoading = false;
+    SN.instrumentCallbacks = SN.instrumentCallbacks || [];
 
     SN.loadInstruments = function (done) {
+        if (SN.instrumentReady) {
+            if (typeof done === 'function') done(null, SN.instrument);
+            return;
+        }
+        if (typeof done === 'function') SN.instrumentCallbacks.push(done);
+        if (SN.instrumentLoading) return;
+
+        SN.instrumentLoading = true;
         getJSON('/?_qjs=ins', function (err, response) {
-            if (err || !response || !Array.isArray(response.ins)) {
-                console.error('Unable to load Scorika instruments', err || response);
-                if (typeof done === 'function') done(err || new Error('Invalid instrument response'));
-                return;
+            var items = response && Array.isArray(response.ins) ? response.ins : null;
+            if (!err && items) {
+                var byId = {}, bySlug = {}, byProgram = {};
+                for (var i = 0; i < items.length; i++) {
+                    var item = items[i];
+                    if (!item || item.id == null || !item.slug) continue;
+                    item.id = Number(item.id);
+                    byId[String(item.id)] = item;
+                    bySlug[String(item.slug)] = item;
+                    var program = item.data && item.data.program;
+                    if (item.data && item.data.type === 'melodic' &&
+                        program && program.display_number != null) {
+                        byProgram[String(Number(program.display_number))] = item;
+                    }
+                }
+                SN.instrument = items;
+                SN.instrumentById = byId;
+                SN.instrumentBySlug = bySlug;
+                SN.instrumentByProgram = byProgram;
+                SN.instrumentReady = true;
+            } else {
+                err = err || new Error('Invalid instrument response');
+                console.error('Unable to load Scorika instruments', err);
             }
 
-            var byId = {};
-            var bySlug = {};
-            var items = response.ins;
-
-            for (var i = 0; i < items.length; i++) {
-                var item = items[i];
-                if (!item || item.id == null || !item.slug) continue;
-                byId[String(item.id)] = item;
-                bySlug[String(item.slug)] = item;
-            }
-
-            SN.instrument = items;
-            SN.instrumentById = byId;
-            SN.instrumentBySlug = bySlug;
-            SN.instrumentReady = true;
-
-            if (typeof done === 'function') done(null, items);
+            SN.instrumentLoading = false;
+            var callbacks = SN.instrumentCallbacks.splice(0);
+            callbacks.forEach(function (callback) {
+                try { callback(err || null, SN.instrumentReady ? SN.instrument : []); }
+                catch (callbackError) { console.error(callbackError); }
+            });
         });
     };
 
@@ -4495,42 +4493,12 @@ function performTvSearch(query) {
 </script>
 <script>
 <!-- ====== HELPER ====== -->
-var MIDIInstruments = ["Acoustic Grand Piano","Bright Acoustic Piano","Electric Grand Piano","Honky-tonk Piano","Electric Piano 1","Electric Piano 2","Harpsichord","Clavinet","Celesta","Glockenspiel","Music Box","Vibraphone","Marimba","Xylophone","Tubular Bells","Dulcimer","Drawbar Organ","Percussive Organ","Rock Organ","Church Organ","Reed Organ","Accordion","Harmonica","Tango Accordion","Acoustic Guitar (nylon)","Acoustic Guitar (steel)","Electric Guitar (jazz)","Electric Guitar (clean)","Electric Guitar (muted)","Overdriven Guitar","Distortion Guitar","Guitar Harmonics","Acoustic Bass","Electric Bass (finger)","Electric Bass (pick)","Fretless Bass","Slap Bass 1","Slap Bass 2","Synth Bass 1","Synth Bass 2","Violin","Viola","Cello","Contrabass","Tremolo Strings","Pizzicato Strings","Orchestral Harp","Timpani","String Ensemble 1","String Ensemble 2","SynthStrings 1","SynthStrings 2","Choir Aahs","Voice Oohs","Synth Voice","Orchestra Hit","Trumpet","Trombone","Tuba","Muted Trumpet","French Horn","Brass Section","SynthBrass 1","SynthBrass 2","Soprano Sax","Alto Sax","Tenor Sax","Baritone Sax","Oboe","English Horn","Bassoon","Clarinet","Piccolo","Flute","Recorder","Pan Flute","Blown Bottle","Shakuhachi","Whistle","Ocarina","Lead 1 (square)","Lead 2 (sawtooth)","Lead 3 (calliope)","Lead 4 (chiff)","Lead 5 (charang)","Lead 6 (voice)","Lead 7 (fifths)","Lead 8 (bass + lead)","Pad 1 (new age)","Pad 2 (warm)","Pad 3 (polysynth)","Pad 4 (choir)","Pad 5 (bowed)","Pad 6 (metallic)","Pad 7 (halo)","Pad 8 (sweep)","FX 1 (rain)","FX 2 (soundtrack)","FX 3 (crystal)","FX 4 (atmosphere)","FX 5 (brightness)","FX 6 (goblins)","FX 7 (echoes)","FX 8 (sci-fi)","Sitar","Banjo","Shamisen","Koto","Kalimba","Bag Pipe","Fiddle","Shanai","Tinkle Bell","Agogo","Steel Drums","Woodblock","Taiko Drum","Melodic Tom","Synth Drum","Reverse Cymbal","Guitar Fret Noise","Breath Noise","Seashore","Bird Tweet","Telephone Ring","Helicopter","Applause","Gunshot"];
-
-// Resolve a 1-based MusicXML MIDI program through the database catalog.
-// Keep the legacy list as a temporary fallback until the live API is verified.
+// Resolve the 1-based MusicXML MIDI program through the database catalog.
 function getInstrumentByProgram(midiProgram) {
     var programNumber = parseInt(midiProgram, 10);
-    if (!isFinite(programNumber) || programNumber < 1 || programNumber > 128) {
-        return null;
-    }
-
-    if (typeof SN !== "undefined" && SN.instrumentReady && SN.instrument) {
-        for (var i = 0; i < SN.instrument.length; i++) {
-            var item = SN.instrument[i];
-            var program = item && item.data && item.data.program;
-            if (program && Number(program.display_number) === programNumber) {
-                return {
-                    id: item.id,
-                    slug: item.slug,
-                    name: item.name,
-                    normalized: item.slug,
-                    data: item.data
-                };
-            }
-        }
-    }
-
-    function normalizeInstrumentName(name) {
-        if (!name || typeof name !== "string") return null;
-        return name.toLowerCase().replace(/\s+/g, "_");
-    }
-
-    var legacyName = MIDIInstruments[programNumber - 1];
-    return {
-        name: legacyName,
-        normalized: normalizeInstrumentName(legacyName)
-    };
+    if (!isFinite(programNumber) || programNumber < 1 || programNumber > 128) return null;
+    if (typeof SN === "undefined" || !SN.instrumentReady) return null;
+    return SN.instrumentByProgram[String(programNumber)] || null;
 }
 <!-- ====== بارگذاری HMAPI ====== -->
 
@@ -7887,6 +7855,10 @@ async function startApp() {
                 });
 
                 track.program = program;
+                if (inst && inst.id != null) {
+                    track.instrumentId = Number(inst.id);
+                    track.instrumentSlug = inst.slug;
+                }
                 track.sound = instName;
                 track.events = sTrack.events || [];
                 track.duration = sTrack.duration || 0;
@@ -8235,25 +8207,113 @@ async function startApp() {
 // Start the application after the page and its resources are loaded.
 window.addEventListener('load', startApp, { once: true });
 
-// --------------------------- Instrument Buttons ---------------------------
-    var buttons = document.querySelectorAll('.instrumentBtn');
-    buttons.forEach(function(btn){
-        btn.addEventListener('click', function(){
-            var ins = btn.getAttribute('data-sf');
-            var insMIDI = btn.getAttribute('data-mn');
-            HMAPI.loadInstrument({Instrument:ins, audioFormat:"ogg"}, function(){
-                HMAPI.onInstrumentSelect(ins);
-                HMAPI.midiProgram = insMIDI;
-                updateTrackInstrumentUI(insMIDI);
-                console.log("🎷 "+getInstrumentByProgram(insMIDI).name+" loaded!"); 
-                HMAPI.info("🎷 "+getInstrumentByProgram(insMIDI).name+" loaded!");
-            }, function(error) {
-                console.error("Instrument selection failed:", error);
-                HMAPI.info("Unable to load instrument");
-            });
-        });
-    });
+// --------------------------- Database Instrument Catalog ---------------------------
+    var instrumentImages = {
+        acoustic_grand_piano: "/image/grand-piano-icon-2.png",
+        violin: "/image/violin-icon-2.png",
+        viola: "/image/violin-icon-2.png",
+        piccolo: "/image/recorder-icon-2.png",
+        flute: "/image/recorder-icon-2.png",
+        pan_flute: "/image/recorder-icon-2.png",
+        vibraphone: "/image/marimba-icon-2.png",
+        marimba: "/image/marimba-icon-2.png",
+        xylophone: "/image/xylophone-icon-2.png"
+    };
 
+    function createInstrumentButton(item) {
+        var button = document.createElement("button");
+        var program = item.data && item.data.program ? Number(item.data.program.display_number) : 0;
+        var label = item.data && item.data.names && item.data.names.en ? item.data.names.en : item.name;
+        button.type = "button";
+        button.className = "instrumentBtn icon-btn";
+        button.setAttribute("data-instrument-id", String(item.id));
+        button.setAttribute("data-sf", item.slug);
+        button.setAttribute("data-mn", String(program));
+        button.setAttribute("aria-label", label);
+
+        var imageWrap = document.createElement("div");
+        imageWrap.className = "ins-bar-item-image";
+        var iconWrap = document.createElement("div");
+        iconWrap.className = "icon icon-image";
+        var imagePath = instrumentImages[item.slug];
+        if (imagePath) {
+            var image = document.createElement("img");
+            image.src = imagePath;
+            image.width = 80;
+            image.height = 80;
+            image.alt = "";
+            iconWrap.appendChild(image);
+        } else {
+            var symbol = document.createElement("span");
+            symbol.className = "instrument-generic-icon";
+            symbol.textContent = "♪";
+            iconWrap.appendChild(symbol);
+        }
+        imageWrap.appendChild(iconWrap);
+
+        var caption = document.createElement("span");
+        caption.className = "icon-btn-label";
+        caption.textContent = label;
+        button.appendChild(imageWrap);
+        button.appendChild(caption);
+        button.addEventListener("click", function () { selectDatabaseInstrument(item); });
+        return button;
+    }
+
+    function selectDatabaseInstrument(item) {
+        if (!item || !item.slug || item.id == null) return;
+        var program = item.data && item.data.program ? Number(item.data.program.display_number) : 0;
+        var label = item.data && item.data.names && item.data.names.en ? item.data.names.en : item.name;
+
+        HMAPI.loadInstrument({Instrument:item.slug, audioFormat:"ogg"}, function(){
+            var trackId = HMAPI.activeTrackId || 1;
+            var track = HMAPI.Tracks && HMAPI.Tracks[trackId];
+            HMAPI.onInstrumentSelect(item.slug);
+            if (track) {
+                track.instrumentId = Number(item.id);
+                track.instrumentSlug = item.slug;
+                track.program = program;
+            }
+            HMAPI.selectedInstrumentId = Number(item.id);
+            HMAPI.selectedInstrumentSlug = item.slug;
+            HMAPI.midiProgram = String(program);
+            updateTrackInstrumentUI(program);
+            console.log("🎷 " + label + " loaded!");
+            HMAPI.info("🎷 " + label + " loaded!");
+        }, function(error) {
+            console.error("Instrument selection failed:", error);
+            HMAPI.info("Unable to load instrument");
+        });
+    }
+
+    function renderInstrumentCatalog(items) {
+        var list = document.getElementById("instrument-catalog-list");
+        var nav = document.getElementById("ins-bar-nav");
+        if (!list || !nav) return;
+        list.textContent = "";
+        nav.textContent = "";
+
+        var melodic = items.filter(function(item) {
+            return item && item.data && item.data.type === "melodic" &&
+                item.data.program && Number(item.data.program.display_number) >= 1;
+        }).slice().sort(function(a, b) {
+            return Number(a.data.program.display_number) - Number(b.data.program.display_number);
+        });
+        melodic.forEach(function(item) { list.appendChild(createInstrumentButton(item)); });
+
+        ["violin", "flute", "acoustic_grand_piano", "marimba", "vibraphone"].forEach(function(slug) {
+            var item = SN.instrumentBySlug[slug];
+            if (item) nav.appendChild(createInstrumentButton(item));
+        });
+    }
+
+    SN.loadInstruments(function(error, items) {
+        if (error) {
+            console.error("Instrument catalog UI was not rendered", error);
+            return;
+        }
+        renderInstrumentCatalog(items);
+    });
 
     // --------------------------- Piano Note Visuals ---------------------------
     HMAPI.on('noteOn', function(note){
@@ -8624,7 +8684,8 @@ function renderTrackBar(){
             var inst = document.createElement("div");
             inst.className = "track-inst";
             var Ginst = getInstrumentByProgram(track.instrument.midiProgram);
-            inst.innerHTML = Ginst.name || getInstrumentByProgram(HMAPI.midiProgram).name ;
+            var activeInst = getInstrumentByProgram(HMAPI.midiProgram);
+            inst.textContent = (Ginst && Ginst.name) || (activeInst && activeInst.name) || "Unknown Instrument";
             inst.addEventListener("click", function () {
                 var btn = document.getElementById("InstrumentBtn");
                 if (btn) btn.click();
@@ -8828,7 +8889,7 @@ function renderTrackBar(){
 
         // گرفتن نام ساز جدید
         var Ginst = getInstrumentByProgram(newInstrument);
-        instDiv.innerHTML = Ginst.name || "Unknown Instrument";
+        instDiv.textContent = (Ginst && Ginst.name) || "Unknown Instrument";
     
     }
 
