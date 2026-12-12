@@ -19,6 +19,8 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Job
@@ -182,6 +184,37 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         outState.putInt(KEY_SELECTED_TRACK_PROGRAM, selectedTrackProgram)
         outState.putBoolean(KEY_NAVIGATION_MENU, navigationMenuMode)
         super.onSaveInstanceState(outState)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        applyDialogSystemBars()
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyDialogSystemBars()
+    }
+
+    /**
+     * BottomSheetDialog owns a separate window, so the activity's immersive
+     * landscape setting does not automatically apply to it.
+     */
+    private fun applyDialogSystemBars() {
+        val dialogWindow = dialog?.window ?: return
+        val controller = WindowInsetsControllerCompat(
+            dialogWindow,
+            dialogWindow.decorView
+        )
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (resources.configuration.orientation ==
+            android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        ) {
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
