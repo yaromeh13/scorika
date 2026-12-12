@@ -370,6 +370,7 @@ class MainActivity : AppCompatActivity() {
         binding.landMenu.setOnClickListener {
             MoreSheetDialogFragment.showNavigationMenu(supportFragmentManager)
         }
+        binding.landSongs.setOnClickListener { openNavigationTab(R.id.nav_songs) }
         binding.landSynthSettings.setOnClickListener {
             MoreSheetDialogFragment.showInstrumentOptions(supportFragmentManager)
         }
