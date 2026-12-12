@@ -87,7 +87,10 @@ function S_song_summary($row, $idOffset) {
         'url' => S_slug($name),
         'name' => $name,
         'name_fa' => $nameFa,
-        'xml' => $xml,
+        // The current player expects xml as one filename. Keep that contract
+        // while exposing every attached MusicXML file through xmls.
+        'xml' => isset($xml[0]) ? $xml[0] : '',
+        'xmls' => $xml,
         'lrc' => $lrc,
         'ins' => $ins,
         'thumb' => isset($data['tmb'][0]) ? $data['tmb'][0] : null,
