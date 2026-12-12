@@ -39,7 +39,7 @@
             android:id="@+id/landSynthSettings"
             style="@style/LandNavButton"
             android:contentDescription="@string/instrument_synth_settings_title"
-            android:src="@drawable/ic_nav_settings"
+            android:src="@drawable/ic_setting"
             android:visibility="gone" />
 
         <View
