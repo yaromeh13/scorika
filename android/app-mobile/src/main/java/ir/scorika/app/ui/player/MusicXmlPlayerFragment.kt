@@ -82,6 +82,8 @@ class MusicXmlPlayerFragment : Fragment() {
             textSize = 28f
             contentDescription = getString(R.string.back)
             setOnClickListener { parentFragmentManager.popBackStack() }
+        }.also { button ->
+            button.visibility = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) View.GONE else View.VISIBLE
         }
         header.addView(back, LinearLayout.LayoutParams(dp(48), dp(48)))
         header.addView(TextView(context).apply {
@@ -237,6 +239,11 @@ class MusicXmlPlayerFragment : Fragment() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         updateTransportOrientation(newConfig.orientation)
+        view?.let { root ->
+            val header = root.getChildAt(0) as? LinearLayout
+            header?.getChildAt(0)?.visibility =
+                if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE) View.GONE else View.VISIBLE
+        }
     }
 
     private fun updateTransportOrientation(orientation: Int) {
