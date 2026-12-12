@@ -578,7 +578,7 @@ h1, h2, h3, h4, h5, h6,
     .search-author-grid .search-author-card{width:100%;min-width:0;flex:auto}
     .search-author-grid .search-author-thumb{width:88px;height:88px;max-width:100%}
     .search-book-card{display:block;flex:0 0 176px;min-width:0;color:#fff}
-    .search-book-thumb{width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:9px;background:#171717}
+    .search-book-thumb{width:100%;aspect-ratio:2/3;overflow:hidden;border-radius:9px;background:#171717}
     .search-book-thumb img{width:100%;height:100%;object-fit:cover}
     .search-book-title{margin-top:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}
     .search-author-card{display:flex;flex:0 0 84px;width:84px;flex-direction:column;align-items:center;color:#fff;text-align:center}
