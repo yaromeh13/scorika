@@ -562,8 +562,8 @@ h1, h2, h3, h4, h5, h6,
     /* Empty / loading text */
     .search-results p { opacity:.6; font-size:14px; }
     /* Unified search page: native Scorika rows and Hamrahang-style media cards. */
-    .scorika-search-page{display:block;width:100%;height:100%;overflow-y:auto;padding:18px 16px 90px}
-    .scorika-search-page .search-header{position:sticky;top:0;z-index:20;background:#000;padding:8px 0 14px}
+    .content.scorika-search-page{position:fixed;inset:0;display:block;box-sizing:border-box;width:100%;height:100%;overflow-y:auto;padding:18px 16px 90px;align-items:initial;justify-content:initial}
+    .content.scorika-search-page .search-header{position:sticky;top:0;z-index:20;background:#000;padding:8px 0 14px}
     .scorika-search-page .search-input{min-width:0}
     .scorika-search-tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 0;white-space:nowrap;scrollbar-width:none}
     .scorika-search-tabs .item{flex:0 0 auto;padding:8px 15px;border-radius:20px;color:rgba(255,255,255,.72);background:#171717;font-size:14px}
@@ -4362,15 +4362,19 @@ function UHOM(Q) {
                 const section = OA(document.createElement('section'), {className:'search-result-section'});
                 const row = OA(document.createElement('div'), {className:'section-header'});
                 const title = OA(document.createElement('h2'), {className:'title', innerHTML:label});
-                const more = OA(document.createElement('a'), {
-                    href:'/search/' + encodeURIComponent(query) + '/' + tab,
-                    innerHTML:'See all'
-                });
-                more.addEventListener('click', function(event) {
-                    event.preventDefault();
-                    chp(more.href);
-                });
-                row.append(title, more);
+                if (selectedTab === 'result') {
+                    const more = OA(document.createElement('a'), {
+                        href:'/search/' + encodeURIComponent(query) + '/' + tab,
+                        innerHTML:'See all'
+                    });
+                    more.addEventListener('click', function(event) {
+                        event.preventDefault();
+                        chp(more.href);
+                    });
+                    row.append(title, more);
+                } else {
+                    row.append(title);
+                }
                 section.append(row);
                 return section;
             }
