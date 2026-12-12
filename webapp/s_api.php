@@ -111,9 +111,9 @@ function S_author_summary($row, $idOffset) {
     return $item;
 }
 
-function S_get_author($conn, $idOffset, $authorId = null) {
+function S_get_author($conn, $idOffset, $authorId = null, $actFilter = null) {
     if($authorId!==null){$stmt=$conn->prepare("SELECT id_author,author_name,author_data,author_act FROM author WHERE id_author=? AND author_act<>0 LIMIT 1");if(!$stmt)return[];$stmt->bind_param('i',$authorId);}
-    else{$stmt=$conn->prepare("SELECT id_author,author_name,author_data,author_act FROM author WHERE author_act<>0 ORDER BY id_author ASC");if(!$stmt)return[];}
+    else{$actSql=($actFilter===2)?'author_act=2':(($actFilter===3)?'author_act=3':'author_act<>0');$stmt=$conn->prepare("SELECT id_author,author_name,author_data,author_act FROM author WHERE $actSql ORDER BY id_author ASC");if(!$stmt)return[];}
     if(!$stmt->execute()){$stmt->close();return[];}
     $result=$stmt->get_result();$rows=[];while($row=$result->fetch_assoc())$rows[]=$row;$stmt->close();
     $output=[];
@@ -138,9 +138,9 @@ function S_get_author($conn, $idOffset, $authorId = null) {
     return $output;
 }
 
-function S_get_books($conn, $idOffset, $bookId = null) {
+function S_get_books($conn, $idOffset, $bookId = null, $actFilter = null) {
     if($bookId!==null){$stmt=$conn->prepare("SELECT id_book,book_name,book_data,book_act FROM book WHERE id_book=? AND book_act<>0 LIMIT 1");if(!$stmt)return[];$stmt->bind_param('i',$bookId);}
-    else{$stmt=$conn->prepare("SELECT id_book,book_name,book_data,book_act FROM book WHERE book_act<>0 ORDER BY id_book ASC");if(!$stmt)return[];}
+    else{$actSql=($actFilter===2)?'book_act=2':(($actFilter===3)?'book_act=3':'book_act<>0');$stmt=$conn->prepare("SELECT id_book,book_name,book_data,book_act FROM book WHERE $actSql ORDER BY id_book ASC");if(!$stmt)return[];}
     if(!$stmt->execute()){$stmt->close();return[];}
     $result=$stmt->get_result();$rows=[];while($row=$result->fetch_assoc())$rows[]=$row;$stmt->close();
     $output=[];
@@ -157,8 +157,9 @@ function S_get_books($conn, $idOffset, $bookId = null) {
     return $output;
 }
 
-function S_get_songs($conn, $idOffset) {
-    $stmt = $conn->prepare("SELECT id_song, song_name, song_data, song_act FROM song WHERE song_act <> 0 ORDER BY id_song ASC");
+function S_get_songs($conn, $idOffset, $actFilter = null) {
+    $actSql = ($actFilter === 2) ? 'song_act=2' : (($actFilter === 3) ? 'song_act=3' : 'song_act<>0');
+    $stmt = $conn->prepare("SELECT id_song, song_name, song_data, song_act FROM song WHERE $actSql ORDER BY id_song ASC");
     if (!$stmt) return [];
     if (!$stmt->execute()) { $stmt->close(); return []; }
     $result = $stmt->get_result();
@@ -218,8 +219,11 @@ if ($QJS === 'ep') {
     }
 
     if ($Page === 'book') {
-        if ($Q1 === '' || $Q1 === 'lib' || $Q1 === 'resq') {
+        if ($Q1 === '' || $Q1 === 'resq') {
             S_json_response(S_get_books($conn, $IDHM));
+        }
+        if ($Q1 === 'top' || $Q1 === 'promoted') {
+            S_json_response(S_get_books($conn, $IDHM, null, $Q1 === 'top' ? 2 : 3));
         }
         if (ctype_digit($Q1)) {
             $items = S_get_books($conn, $IDHM, ((int)$Q1) - $IDHM);
@@ -229,7 +233,10 @@ if ($QJS === 'ep') {
     }
 
     if ($Page === 'song') {
-        if ($Q1 === '' || $Q1 === 'lib' || $Q1 === 'resq') S_json_response(S_get_songs($conn, $IDHM));
+        if ($Q1 === '' || $Q1 === 'resq') S_json_response(S_get_songs($conn, $IDHM));
+        if ($Q1 === 'top' || $Q1 === 'promoted') {
+            S_json_response(S_get_songs($conn, $IDHM, $Q1 === 'top' ? 2 : 3));
+        }
         if (ctype_digit($Q1)) {
             $items = S_get_song($conn, $IDHM, ((int)$Q1) - $IDHM);
             S_json_response(isset($items[0]) ? ['song' => $items[0]] : []);
@@ -238,8 +245,11 @@ if ($QJS === 'ep') {
     }
 
     if ($Page === 'author') {
-        if ($Q1 === '' || $Q1 === 'lib' || $Q1 === 'resq') {
+        if ($Q1 === '' || $Q1 === 'resq') {
             S_json_response(S_get_author($conn, $IDHM));
+        }
+        if ($Q1 === 'top' || $Q1 === 'promoted') {
+            S_json_response(S_get_author($conn, $IDHM, null, $Q1 === 'top' ? 2 : 3));
         }
         if (ctype_digit($Q1)) {
             $items = S_get_author($conn, $IDHM, ((int)$Q1) - $IDHM);
