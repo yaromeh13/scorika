@@ -188,12 +188,37 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
     override fun onStart() {
         super.onStart()
+        applyDialogWindowBounds()
         applyDialogSystemBars()
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
+        applyDialogWindowBounds()
         applyDialogSystemBars()
+    }
+
+    /**
+     * In landscape the activity keeps a 64dp navigation rail on the left.
+     * Anchor the More window to the right and leave that rail uncovered.
+     */
+    private fun applyDialogWindowBounds() {
+        val dialogWindow = dialog?.window ?: return
+        val landscape = resources.configuration.orientation ==
+            android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        if (landscape) {
+            dialogWindow.setLayout(
+                (resources.displayMetrics.widthPixels - dp(64)).coerceAtLeast(0),
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            dialogWindow.setGravity(android.view.Gravity.RIGHT or android.view.Gravity.BOTTOM)
+        } else {
+            dialogWindow.setLayout(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            dialogWindow.setGravity(android.view.Gravity.BOTTOM)
+        }
     }
 
     /**
