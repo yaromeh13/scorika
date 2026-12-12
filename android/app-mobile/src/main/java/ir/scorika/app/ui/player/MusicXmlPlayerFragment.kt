@@ -204,6 +204,7 @@ class MusicXmlPlayerFragment : Fragment() {
         }
         tempoText = TextView(context).apply {
             text = "$selectedTempo BPM"
+            textDirection = View.TEXT_DIRECTION_LTR
             textSize = 13f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
@@ -243,6 +244,7 @@ class MusicXmlPlayerFragment : Fragment() {
         transportSubscription = null
         playback?.close()
         playback = null
+        CoreTransport.update(TransportSnapshot())
         super.onDestroyView()
     }
 
