@@ -47,8 +47,6 @@ class MusicXmlPlayerFragment : Fragment() {
     private lateinit var transportTime: TextView
     private lateinit var repeatButton: ImageButton
     private lateinit var tempoText: TextView
-    private lateinit var tempoDownButton: Button
-    private lateinit var tempoUpButton: Button
     private var headerBackButton: Button? = null
     private lateinit var trackBarView: TrackBarView
     private lateinit var trackBarBody: ScrollView
@@ -237,18 +235,6 @@ class MusicXmlPlayerFragment : Fragment() {
                 CoreTransport.update(CoreTransport.current().copy(repeatEnabled = repeatEnabled))
             }
         }
-        tempoDownButton = Button(context).apply {
-            text = "−"
-            minWidth = 0
-            isAllCaps = false
-            visibility = View.GONE
-            setOnClickListener {
-                selectedTempo = (selectedTempo - 5).coerceIn(40, 240)
-                tempoText.text = "$selectedTempo BPM"
-                playback?.setTempoBpm(selectedTempo)
-                CoreTransport.update(CoreTransport.current().copy(tempoBpm = selectedTempo))
-            }
-        }
         tempoText = TextView(context).apply {
             text = "$selectedTempo BPM"
             textDirection = View.TEXT_DIRECTION_LTR
@@ -257,18 +243,9 @@ class MusicXmlPlayerFragment : Fragment() {
             gravity = Gravity.CENTER
             minWidth = dp(34)
             visibility = repeatButton.visibility
-        }
-        tempoUpButton = Button(context).apply {
-            text = "+"
-            minWidth = 0
-            isAllCaps = false
-            visibility = repeatButton.visibility
-            setOnClickListener {
-                selectedTempo = (selectedTempo + 5).coerceIn(40, 240)
-                tempoText.text = "$selectedTempo BPM"
-                playback?.setTempoBpm(selectedTempo)
-                CoreTransport.update(CoreTransport.current().copy(tempoBpm = selectedTempo))
-            }
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { showTempoOptions() }
         }
         transportProgress = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 1000
@@ -287,9 +264,7 @@ class MusicXmlPlayerFragment : Fragment() {
 
         controls.addView(playButton, LinearLayout.LayoutParams(dp(44), dp(44)))
         controls.addView(repeatButton, LinearLayout.LayoutParams(dp(40), dp(44)))
-        controls.addView(tempoDownButton, LinearLayout.LayoutParams(dp(32), dp(40)))
-        controls.addView(tempoText, LinearLayout.LayoutParams(dp(36), dp(40)))
-        controls.addView(tempoUpButton, LinearLayout.LayoutParams(dp(32), dp(40)))
+        controls.addView(tempoText, LinearLayout.LayoutParams(dp(76), dp(40)))
         controls.addView(transportProgress, LinearLayout.LayoutParams(0, dp(6), 1f).apply {
             marginStart = dp(6)
         })
@@ -310,15 +285,11 @@ class MusicXmlPlayerFragment : Fragment() {
     }
 
     private fun updateTransportOrientation(orientation: Int) {
-        if (!::repeatButton.isInitialized || !::tempoDownButton.isInitialized ||
-            !::tempoText.isInitialized || !::tempoUpButton.isInitialized
-        ) return
+        if (!::repeatButton.isInitialized || !::tempoText.isInitialized) return
         val showAdvancedControls = orientation == Configuration.ORIENTATION_LANDSCAPE
         val visibility = if (showAdvancedControls) View.VISIBLE else View.GONE
         repeatButton.visibility = visibility
-        tempoDownButton.visibility = visibility
         tempoText.visibility = visibility
-        tempoUpButton.visibility = visibility
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -419,6 +390,52 @@ class MusicXmlPlayerFragment : Fragment() {
             selectedTempo = state.tempoBpm
             tempoText.text = "$selectedTempo BPM"
         }
+    }
+
+    private fun showTempoOptions() {
+        val context = requireContext()
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+        val value = TextView(context).apply {
+            text = "$selectedTempo BPM"
+            textDirection = View.TEXT_DIRECTION_LTR
+            textSize = 18f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            minWidth = dp(104)
+        }
+        fun changeTempo(delta: Int) {
+            selectedTempo = (selectedTempo + delta).coerceIn(40, 240)
+            value.text = "$selectedTempo BPM"
+            tempoText.text = "$selectedTempo BPM"
+            playback?.setTempoBpm(selectedTempo)
+            CoreTransport.update(CoreTransport.current().copy(tempoBpm = selectedTempo))
+        }
+        val minus = Button(context).apply {
+            text = "−"
+            minWidth = dp(48)
+            isAllCaps = false
+            setOnClickListener { changeTempo(-5) }
+        }
+        val plus = Button(context).apply {
+            text = "+"
+            minWidth = dp(48)
+            isAllCaps = false
+            setOnClickListener { changeTempo(5) }
+        }
+        val content = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(20), dp(12), dp(20), dp(20))
+            addView(minus, LinearLayout.LayoutParams(dp(56), dp(48)))
+            addView(value, LinearLayout.LayoutParams(0, dp(48), 1f))
+            addView(plus, LinearLayout.LayoutParams(dp(56), dp(48)))
+        }
+        ir.scorika.app.ui.PlayerOptionsPanel.show(
+            requireActivity(),
+            getString(R.string.musicxml_tempo_settings),
+            content
+        )
     }
 
     private fun showTrackInstrumentChooser(trackId: String, selectedProgram: Int) {
