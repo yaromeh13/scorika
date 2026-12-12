@@ -2799,31 +2799,16 @@ window.HM_RemoveSplash = function () {
         }
     }
 
-    function buildDerived(srcKey, targetKey, filterFn) {
-        var src = SN[srcKey];
-        var out = [];
-        var i;
-    
-        if (!src || !src.length) {
-            SN[targetKey] = [];
-            return;
-        }
-    
-        for (i = 0; i < src.length; i++) {
-            if (!src[i]) continue;
-            var entity = src[i];
-            if (typeof entity !== 'object') {
-                var type = srcKey.replace(/^lib_/, '');
-                entity = SN[type] && SN[type][src[i]];
-            }
-            if (entity && (!filterFn || filterFn(entity) === true)) {
-                out.push(typeof src[i] === 'object' ? src[i].id : src[i]);
-            }
-        }
-    
-        SN[targetKey] = out;
+    function getEntityList(type) {
+        var table = SN[type];
+        if (!table || typeof table !== 'object') return [];
+        return Object.keys(table).map(function(id) {
+            return table[id];
+        }).filter(function(item) {
+            return item && typeof item === 'object' && item.id != null;
+        });
     }
-    
+
 
     function sortSongsByName(arr) {
         if (!arr || !arr.length) return arr;
@@ -3285,14 +3270,16 @@ function UHOM(Q) {
             else if (table === 'author') UATR(['author', item]);
             ids.push(item.id);
         });
-        SN[key + '_' + table] = Array.from(new Set(ids.map(String))).map(function(id) {
+        const uniqueIds = Array.from(new Set(ids.map(String))).map(function(id) {
             return ids.find(function(value) { return String(value) === id; });
         });
         if (key === 'lib') {
-            SN['top_' + table] = SN[key + '_' + table].filter(function(id) {
+            SN['top_' + table] = uniqueIds.filter(function(id) {
                 return SN[table][id] && SN[table][id].top === true;
             });
+            return uniqueIds;
         }
+        SN[key + '_' + table] = uniqueIds;
         return SN[key + '_' + table];
     }
 
@@ -3357,32 +3344,39 @@ function UHOM(Q) {
         return Object.assign({}, oldObj, newObj);
     }
 
-    function upsertLib(libName, entity) {
-        if (!entity || entity.id == null) return;
-        const type = libName.replace(/^lib_/, '');
-        if (!SN[libName]) SN[libName] = [];
-        const id = entity.id;
-        const index = SN[libName].findIndex(function(value) { return String(value) === String(id); });
-        if (index < 0) SN[libName].push(id);
-        if (type === 'book') UBOK(['book', entity]);
-        else if (type === 'song') USNG(['song', entity]);
-        else if (type === 'author') UATR(['author', entity]);
-    }
-
     function getRouteContext(LPS) {
         switch (LPS[1]) {
-            case 'book': return { type: 'book', lib: 'lib_book' };
-            case 'song': return { type: 'song', lib: 'lib_song' };
-            case 'author': return { type: 'author', lib: 'lib_author' };
-            case 'instrument': return { type: 'instrument' };
-            case 'account': return { type: 'account' };
-            case 'info': return { type: 'info' };
-            default: return null;
+            case 'book':
+            case 'song':
+            case 'author':
+            case 'instrument':
+            case 'account':
+            case 'info':
+                return { type: LPS[1] };
+            default:
+                return null;
         }
     }
 
     function getFromCache(id, ctx) {
         return ctx && SN[ctx.type] ? SN[ctx.type][id] || null : null;
+    }
+
+    function ensureEntityLibrary(type) {
+        var loadedKey = '_' + type + 'LibraryLoaded';
+        var loadingKey = '_' + type + 'LibraryLoading';
+        if (SN[loadedKey]) return Promise.resolve();
+        if (!SN[loadingKey]) {
+            SN[loadingKey] = gjs([type, 'lib']).then(function(result) {
+                SN[loadedKey] = true;
+                SN[loadingKey] = null;
+                return result;
+            }, function(error) {
+                SN[loadingKey] = null;
+                throw error;
+            });
+        }
+        return SN[loadingKey];
     }
 
     async function renderByRoute(type, ID) {
@@ -3442,14 +3436,9 @@ function UHOM(Q) {
         // -------- Home --------
         if (!pathParts[1]) {
             if (!SN._bookLibraryLoaded && !SN._bookLibraryLoading) {
-                SN._bookLibraryLoading = true;
-                gjs(['book', 'lib']).then(function() {
-                    SN._bookLibraryLoaded = true;
-                    SN._bookLibraryLoading = false;
+                ensureEntityLibrary('book').then(function() {
                     if (window.location.pathname === '/') chp();
-                }).catch(function() {
-                    SN._bookLibraryLoading = false;
-                });
+                }).catch(function() {});
             }
             CRHP();
             ADE();
@@ -3467,9 +3456,9 @@ function UHOM(Q) {
 
         // -------- Library/list route --------
         if (!routeId) {
-            if (route.lib && (!Array.isArray(SN[route.lib]) || !SN[route.lib].length || typeof SN[route.lib][0] === 'object')) {
+            if (route.type === 'book' || route.type === 'song' || route.type === 'author') {
                 try {
-                    await gjs([route.type, 'lib']);
+                    await ensureEntityLibrary(route.type);
                 } catch (error) {
                     // Render the local empty state when the library endpoint is unavailable.
                 }
@@ -3496,10 +3485,6 @@ function UHOM(Q) {
             const entity = SN[route.type] && SN[route.type][routeId];
             if (!entity) {
                 throw new Error('NOT_FOUND');
-            }
-
-            if (route.lib) {
-                upsertLib(route.lib, entity);
             }
 
             await renderByRoute(route.type, routeId);
@@ -3910,7 +3895,7 @@ function UHOM(Q) {
             var ict = OA(document.createElement("div"), {className: "item-container ls-container"});
             AC(lef,ict);
             
-            renderBookList((SN.lib_book || []).map(function(id) { return SN.book[id]; }).filter(Boolean),ict);
+            renderBookList(getEntityList('book'), ict);
         }
         
         var tsm = OA(document.createElement("div"), {className: "toast-layer", id:"toastMenu"});
@@ -4070,8 +4055,9 @@ function UHOM(Q) {
             var ict = OA(document.createElement("div"), {className: "item-container ls-container"});
             AC(lef, ict);
 
-            if (SN.lib_song && SN.lib_song.length) {
-                var song_list = sortSongsByName((SN.lib_song || []).map(function(id) { return SN.song[id]; }).filter(Boolean));
+            var allSongs = getEntityList('song');
+            if (allSongs.length) {
+                var song_list = sortSongsByName(allSongs);
                 var sct = OA(document.createElement("div"), {className: "sreach-container"});
                 var src = OA(document.createElement("input"), {className: "search-input", type: "text", placeholder: "Search"});
                 AC(sct, src);
@@ -4164,7 +4150,7 @@ function UHOM(Q) {
         AC(MCTR, root);
         var list = OA(document.createElement('div'), {className:'item-container ls-container'});
         AC(root, list);
-        renderAuthorList((SN.lib_author || []).map(function(id) { return SN.author[id]; }).filter(Boolean), list);
+        renderAuthorList(getEntityList('author'), list);
     }
 
     function CRAC(){
@@ -4263,19 +4249,15 @@ function UHOM(Q) {
 
     
     function buildAllTops() {
-        var k;
-    
-        for (k in SN) {    console.log('gjs :', k);
-            if (SN.hasOwnProperty(k) && k.indexOf('lib_') === 0) {
-                buildDerived(
-                    k,
-                    k.replace('lib_', 'top_'),
-                    function (o) {
-                        return o.top === true;
-                    }
-                );
-            }
-        }
+        ['book', 'song', 'author'].forEach(function(type) {
+            var topKey = 'top_' + type;
+            if (Array.isArray(SN[topKey])) return;
+            SN[topKey] = getEntityList(type).filter(function(item) {
+                return item.top === true;
+            }).map(function(item) {
+                return item.id;
+            });
+        });
     }
     
     HMAPI.SAP = function (arr, index, done) {
