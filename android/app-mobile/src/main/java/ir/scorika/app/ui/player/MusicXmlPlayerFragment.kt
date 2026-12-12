@@ -165,6 +165,7 @@ class MusicXmlPlayerFragment : Fragment() {
         }
         transportTime = TextView(context).apply {
             text = "00:00 / 00:00"
+            textDirection = View.TEXT_DIRECTION_LTR
             textSize = 11f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
@@ -343,7 +344,9 @@ class MusicXmlPlayerFragment : Fragment() {
 
     private fun formatTime(milliseconds: Long): String {
         val totalSeconds = (milliseconds / 1000L).coerceAtLeast(0L)
-        return "%02d:%02d".format(totalSeconds / 60L, totalSeconds % 60L)
+        return java.util.Locale.US.let {
+            String.format(it, "%02d:%02d", totalSeconds / 60L, totalSeconds % 60L)
+        }
     }
 
     private fun dp(value: Int): Int =
