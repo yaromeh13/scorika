@@ -3099,6 +3099,7 @@ window.HM_RemoveSplash = function () {
             if(!result||!result.user){if(callback)callback(false);return false;}
             var u=result.user;
             SN.user=Object.assign(SN.user||{},{id:u.id,name:u.name,first_name:u.url,last_name:u.other,email:u.email,act:u.act,photo:u.photo,meta:{join:u.join,tmb:u.tmb},loggedIn:true});
+            PersistUserSession(SN.user,SN.accessToken,localStorage.getItem('hm_rftk'));
             if(callback)callback(true);return true;
         }catch(error){if(callback)callback(false);return false;}
     }
@@ -3165,6 +3166,7 @@ window.HM_RemoveSplash = function () {
             if(done)done();return;
         }
         PersistUserSession({id:r.id_user,name:r.user_name,first_name:r.first_name,last_name:r.last_name,email:r.email,act:r.act,meta:r.meta,photo:r.photo},r.access_token,r.refresh_token||refresh);
+        await LoadUserFromAPI(SN.user.id);
         await Promise.all([SoftPullFavorites(),SoftPullHistory()]);await ManualSyncHistory();if(done)done();
     }
     async function LogoutUser(){var refresh=null;try{refresh=localStorage.getItem('hm_rftk');}catch(e){}if(refresh)await hmUal('logout',{refresh_token:refresh,did:GetOrCreateDeviceId()});SN.user={loggedIn:false};SN.accessToken=null;try{localStorage.removeItem('hm_rftk');localStorage.removeItem('hm_user');}catch(e){}}
@@ -3177,7 +3179,7 @@ window.HM_RemoveSplash = function () {
         b.addEventListener('click',async function(){var active=hmIsFavorite(type,item.id),f=hmReadFavorites();f[type]=active?f[type].filter(function(x){return Number(x)!==Number(item.id);}):f[type].concat([Number(item.id)]);SN.profile.favorite=f;hmSaveUserData();paint();if(SN.user&&SN.user.loggedIn){var r=await hmUac(active?'fav_remove':'fav_add',type,[Number(item.id)]);if(r&&r.error)console.warn('Favorite sync failed:',r.error);}});
         return b;
     }
-    async function AttemptPasswordLogin(username,password){var r=await hmUal('login_password',{username:username,password:password,did:GetOrCreateDeviceId(),device_type:'webapp'});if(!r||r.error||!r.access_token)return r||{error:'network_error'};PersistUserSession({id:r.id_user,name:r.user_name,first_name:r.first_name,last_name:r.last_name,email:r.email,act:r.act,meta:r.meta,photo:r.photo,devices:r.devices},r.access_token,r.refresh_token);await Promise.all([SoftPullFavorites(),SoftPullHistory()]);await ManualSyncHistory();return r;}
+    async function AttemptPasswordLogin(username,password){var r=await hmUal('login_password',{username:username,password:password,did:GetOrCreateDeviceId(),device_type:'webapp'});if(!r||r.error||!r.access_token)return r||{error:'network_error'};PersistUserSession({id:r.id_user,name:r.user_name,first_name:r.first_name,last_name:r.last_name,email:r.email,act:r.act,meta:r.meta,photo:r.photo,devices:r.devices},r.access_token,r.refresh_token);await LoadUserFromAPI(SN.user.id);await Promise.all([SoftPullFavorites(),SoftPullHistory()]);await ManualSyncHistory();return r;}
     function hmMsg(host,text,error){host.textContent=text||'';host.className='hm-account-message '+(text?(error?'is-error':'is-ok'):'');}
     function hmInput(type,placeholder,value){var x=OA(document.createElement('input'),{className:'input focusable',type:type,placeholder:placeholder});x.value=value||'';return x;}
     function RenderAuthForm(host){
