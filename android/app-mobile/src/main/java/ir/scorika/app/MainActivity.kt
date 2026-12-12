@@ -55,6 +55,7 @@ import ir.scorika.app.ui.artist.ArtistFragment
 import ir.scorika.app.ui.artist.ArtistSongsFragment
 import ir.scorika.app.ui.collection.CollectionDetailFragment
 import ir.scorika.app.ui.instruments.InstrumentsFragment
+import ir.scorika.app.ui.instruments.CPianoFragment
 import ir.scorika.tv.data.live.LiveItem
 import ir.scorika.app.ui.live.LiveDetailFragment
 import ir.scorika.app.ui.player.ArtworkAtmosphere
@@ -247,6 +248,13 @@ class MainActivity : AppCompatActivity() {
             .filter { it.isAdded }
             .forEach { instruments ->
                 instruments.onHostConfigurationChanged(newConfig)
+            }
+
+        supportFragmentManager.fragments
+            .filterIsInstance<CPianoFragment>()
+            .filter { it.isAdded }
+            .forEach { piano ->
+                piano.onHostConfigurationChanged(newConfig)
             }
 
         supportFragmentManager.fragments
