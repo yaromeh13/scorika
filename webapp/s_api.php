@@ -638,6 +638,7 @@ $HA_SMTP = [
         ];
     }
     
+    /** Scorika's canonical user-content IDs: Song=0, Book=1, Author=2. */
     function ContentTypeToInt($type) {
         static $map = ['song' => 0, 'book' => 1, 'author' => 2];
         $type = strtolower(trim((string)$type));
