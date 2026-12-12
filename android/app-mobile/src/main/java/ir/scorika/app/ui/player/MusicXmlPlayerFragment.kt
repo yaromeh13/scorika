@@ -288,8 +288,7 @@ class MusicXmlPlayerFragment : Fragment() {
                 stateJob = viewLifecycleOwner.lifecycleScope.launch {
                     playback?.state?.collect { state ->
                         scoreView.activeNoteIds = state.activeNoteIds
-                        playButton.isEnabled = state.status != ScorePlaybackStatus.PLAYING &&
-                            plan.events.isNotEmpty()
+                        playButton.isEnabled = plan.events.isNotEmpty()
                         pauseButton.isEnabled = state.status == ScorePlaybackStatus.PLAYING
                         playButton.text = getString(
                             if (state.status == ScorePlaybackStatus.PLAYING) R.string.musicxml_pause
