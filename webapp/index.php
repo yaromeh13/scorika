@@ -2811,8 +2811,13 @@ window.HM_RemoveSplash = function () {
     
         for (i = 0; i < src.length; i++) {
             if (!src[i]) continue;
-            if (!filterFn || filterFn(src[i]) === true) {
-                out.push(src[i]);
+            var entity = src[i];
+            if (typeof entity !== 'object') {
+                var type = srcKey.replace(/^lib_/, '');
+                entity = SN[type] && SN[type][src[i]];
+            }
+            if (entity && (!filterFn || filterFn(entity) === true)) {
+                out.push(typeof src[i] === 'object' ? src[i].id : src[i]);
             }
         }
     
