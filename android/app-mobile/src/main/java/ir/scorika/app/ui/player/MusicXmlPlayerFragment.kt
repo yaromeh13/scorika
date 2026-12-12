@@ -19,6 +19,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.color.MaterialColors
 import ir.scorika.app.R
 import ir.scorika.app.MainActivity
+import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.notation.ScoreCanvasView
 import ir.scorika.app.notation.TrackBarView
 import ir.scorika.app.playback.ScorePlaybackController
