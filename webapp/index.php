@@ -560,10 +560,30 @@ h1, h2, h3, h4, h5, h6,
     }
 
     /* Empty / loading text */
-    .search-results p {
-        opacity: 0.6;
-        font-size: 14px;
-    }
+    .search-results p { opacity:.6; font-size:14px; }
+    /* Unified search page: native Scorika rows and Hamrahang-style media cards. */
+    .scorika-search-page{display:block;width:100%;height:100%;overflow-y:auto;padding:18px 16px 90px}
+    .scorika-search-page .search-header{position:sticky;top:0;z-index:20;background:#000;padding:8px 0 14px}
+    .scorika-search-page .search-input{min-width:0}
+    .scorika-search-tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 0;white-space:nowrap;scrollbar-width:none}
+    .scorika-search-tabs .item{flex:0 0 auto;padding:8px 15px;border-radius:20px;color:rgba(255,255,255,.72);background:#171717;font-size:14px}
+    .scorika-search-tabs .item.active{color:#fff;background:#800000}
+    .scorika-search-page .page-header{margin:12px 0}
+    .search-result-section{margin-top:22px}
+    .search-result-section>.section-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
+    .search-result-section>.section-header .title{margin:0;font-size:17px}
+    .search-result-section>.section-header a{color:rgba(255,255,255,.65);font-size:13px}
+    .search-book-strip,.search-author-strip{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}
+    .search-book-card{display:block;flex:0 0 176px;min-width:0;color:#fff}
+    .search-book-thumb{width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:9px;background:#171717}
+    .search-book-thumb img{width:100%;height:100%;object-fit:cover}
+    .search-book-title{margin-top:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}
+    .search-author-card{display:flex;flex:0 0 84px;width:84px;flex-direction:column;align-items:center;color:#fff;text-align:center}
+    .search-author-thumb{width:64px;height:64px;overflow:hidden;border-radius:50%;background:#202020;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+    .search-author-thumb img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+    .search-author-name{width:100%;margin-top:7px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px}
+    .search-no-results{padding:24px 8px;color:rgba(255,255,255,.65);text-align:center}
+    @media(max-width:520px){.scorika-search-page{padding:8px 10px 80px}.scorika-search-page .search-header{gap:7px}.scorika-search-page .search-btn{padding:0 11px}.search-book-card{flex-basis:150px}}
 
 
     .p-top-6{
@@ -2932,15 +2952,8 @@ window.HM_RemoveSplash = function () {
             init();
             active = true;
             root.style.display = 'block';
-            if (lastSQ) {
-            input.value = lastSQ;
-                if (SN.search) {
-                    renderResults(SN.search);
-                }
-            } else {
-                input.value = '';
-                results.innerHTML = '';
-            }
+            input.value = lastSQ || '';
+            results.innerHTML = '';
             input.focus();
             
         }
@@ -2954,16 +2967,8 @@ window.HM_RemoveSplash = function () {
             var q = input.value.trim();
             if (!q) return;
             lastSQ = q;
-            results.innerHTML = '<p>Loading...</p>';
-        
-            gjs(['search', q], function (err, res) {
-                if (err) {
-                    results.innerHTML = '<p>Search error</p>';
-                    return;
-                }
-        
-                renderResults(SN.search);
-            });
+            close();
+            chp('/search/' + encodeURIComponent(q));
         }
 
         function renderResults(data) {
@@ -3342,9 +3347,21 @@ function UHOM(Q) {
                     return;
                 }
                 if (type === 'search') {
-                    const searchItems = Array.isArray(jd) ? jd : [];
-                    searchItems.forEach(function(item) { if (item) UBOK(['book', item]); });
-                    SN.search = searchItems.map(function(item) { return SN.book[item.id]; }).filter(Boolean);
+                    const payload = jd && typeof jd === 'object' && !Array.isArray(jd) ? jd : {};
+                    const searchData = { q: payload.q || key, songs: [], books: [], authors: [] };
+                    (Array.isArray(payload.songs) ? payload.songs : []).forEach(function(item) {
+                        const stored = item ? USNG(['song', item]) : null;
+                        if (stored) searchData.songs.push(stored);
+                    });
+                    (Array.isArray(payload.books) ? payload.books : (Array.isArray(jd) ? jd : [])).forEach(function(item) {
+                        const stored = item ? UBOK(['book', item]) : null;
+                        if (stored) searchData.books.push(stored);
+                    });
+                    (Array.isArray(payload.authors) ? payload.authors : []).forEach(function(item) {
+                        const stored = item ? UATR(['author', item]) : null;
+                        if (stored) searchData.authors.push(stored);
+                    });
+                    SN.search = searchData;
                     resolve(SN.search);
                     return;
                 }
@@ -3398,6 +3415,7 @@ function UHOM(Q) {
             case 'instrument':
             case 'account':
             case 'info':
+            case 'search':
                 return { type: LPS[1] };
             default:
                 return null;
@@ -3427,11 +3445,12 @@ function UHOM(Q) {
         return loadEntityPage(type, 1);
     }
 
-    async function renderByRoute(type, ID) {
+    async function renderByRoute(type, ID, tab) {
         switch (type) {
             case 'book': CRBP(ID); break;
             case 'song': await CRSP(ID); break;
             case 'author': CRAP(ID); break;
+            case 'search': await CRSR(ID, tab); break;
             case 'account': CRAC(); break;
             default: CRNF();
         }
@@ -3484,6 +3503,16 @@ function UHOM(Q) {
         // -------- Home --------
         if (!pathParts[1]) {
             CRHP();
+            ADE();
+            lazyLoad();
+            return;
+        }
+
+        // -------- Unified search route --------
+        if (route.type === 'search') {
+            const query = routeId ? decodeURIComponent(routeId) : '';
+            await renderByRoute('search', query, pathParts[3] || 'result');
+            if (navigationId !== chpSequence) return;
             ADE();
             lazyLoad();
             return;
@@ -4259,6 +4288,170 @@ function UHOM(Q) {
         var list = OA(document.createElement('div'), {className:'item-container ls-container'});
         AC(root, list);
         renderPaginatedList('author', list, renderAuthorList, getPagedEntityList('author'));
+    }
+
+    /**
+     * Unified search for Scorika's three content types.
+     * Results previews are capped at five per type; category tabs show all
+     * matches returned by the API, using each entity's established UI.
+     */
+    async function CRSR(query, selectedTab) {
+        query = String(query || '').trim();
+        selectedTab = selectedTab || 'result';
+        const root = OA(document.createElement('div'), {className:'content scorika-search-page'});
+        AC(MCTR, root);
+        const header = OA(document.createElement('div'), {className:'search-header'});
+        const input = OA(document.createElement('input'), {
+            className:'search-input', type:'text', maxlength:100,
+            placeholder:'Search songs, books, authors...', value:query,
+            autocorrect:'off', autocapitalize:'off', spellcheck:'false'
+        });
+        const button = OA(document.createElement('button'), {className:'search-btn', type:'button', innerHTML:'Search'});
+        header.append(input, button);
+        root.append(header);
+        const body = OA(document.createElement('div'), {className:'scorika-search-body'});
+        root.append(body);
+
+        function submitSearch() {
+            const value = input.value.trim();
+            if (value) chp('/search/' + encodeURIComponent(value));
+        }
+        button.addEventListener('click', submitSearch);
+        input.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter' || event.keyCode === 13) submitSearch();
+        });
+        if (!query) { input.focus(); return; }
+
+        body.innerHTML = '<p>Loading...</p>';
+        try {
+            const data = SN.search && SN.search.q === query ? SN.search : await gjs(['search', query]);
+            if (!root.isConnected) return;
+            const categories = [
+                {key:'songs', tab:'song', label:'Songs', items:data.songs || []},
+                {key:'books', tab:'book', label:'Books', items:data.books || []},
+                {key:'authors', tab:'author', label:'Authors', items:data.authors || []}
+            ];
+            const available = categories.filter(function(item) { return item.items.length > 0; });
+            const allowedTabs = ['result'].concat(available.map(function(item) { return item.tab; }));
+            if (allowedTabs.indexOf(selectedTab) < 0) selectedTab = 'result';
+            body.innerHTML = '';
+
+            const tabs = OA(document.createElement('div'), {className:'scorika-search-tabs'});
+            function addTab(key, label) {
+                const link = OA(document.createElement('a'), {
+                    className:'item' + (selectedTab === key ? ' active' : ''),
+                    href:'/search/' + encodeURIComponent(query) + (key === 'result' ? '' : '/' + key),
+                    innerHTML:label
+                });
+                link.addEventListener('click', function(event) {
+                    event.preventDefault();
+                    chp(link.href);
+                });
+                tabs.append(link);
+            }
+            addTab('result', 'Results');
+            available.forEach(function(item) { addTab(item.tab, item.label); });
+            body.append(tabs);
+
+            if (!available.length) {
+                body.append(OA(document.createElement('div'), {className:'search-no-results', innerHTML:'No results found'}));
+                return;
+            }
+
+            function makeSection(label, tab) {
+                const section = OA(document.createElement('section'), {className:'search-result-section'});
+                const row = OA(document.createElement('div'), {className:'section-header'});
+                const title = OA(document.createElement('h2'), {className:'title', innerHTML:label});
+                const more = OA(document.createElement('a'), {
+                    href:'/search/' + encodeURIComponent(query) + '/' + tab,
+                    innerHTML:'See all'
+                });
+                more.addEventListener('click', function(event) {
+                    event.preventDefault();
+                    chp(more.href);
+                });
+                row.append(title, more);
+                section.append(row);
+                return section;
+            }
+            function renderBookCards(items, section) {
+                const strip = OA(document.createElement('div'), {className:'search-book-strip'});
+                items.forEach(function(item) {
+                    const link = OA(document.createElement('a'), {className:'search-book-card', href:HB + item.id + '/' + item.url});
+                    const thumb = OA(document.createElement('div'), {className:'search-book-thumb'});
+                    const path = entityThumb(item);
+                    if (path) {
+                        const image = OA(document.createElement('img'), {className:'lazy'});
+                        image.setAttribute('data-src', HT + path);
+                        image.alt = item.name || '';
+                        thumb.append(image);
+                    }
+                    const title = OA(document.createElement('div'), {className:'search-book-title', textContent:item.name || ''});
+                    link.append(thumb, title);
+                    strip.append(link);
+                });
+                section.append(strip);
+            }
+            function renderAuthorCards(items, section) {
+                const strip = OA(document.createElement('div'), {className:'search-author-strip'});
+                items.forEach(function(item) {
+                    const link = OA(document.createElement('a'), {className:'search-author-card', href:HA + item.id + '/' + item.url});
+                    const thumb = OA(document.createElement('div'), {className:'search-author-thumb'});
+                    const path = entityThumb(item);
+                    if (path) {
+                        const image = OA(document.createElement('img'), {className:'lazy'});
+                        image.setAttribute('data-src', HT + path);
+                        image.alt = item.name || '';
+                        thumb.append(image);
+                    } else {
+                        thumb.textContent = (item.name || '?').charAt(0);
+                    }
+                    const name = OA(document.createElement('div'), {className:'search-author-name', textContent:item.name || ''});
+                    link.append(thumb, name);
+                    strip.append(link);
+                });
+                section.append(strip);
+            }
+
+            if (selectedTab === 'result') {
+                available.forEach(function(item) {
+                    const section = makeSection(item.label, item.tab);
+                    if (item.key === 'songs') {
+                        const list = OA(document.createElement('div'), {className:'search-song-preview'});
+                        renderSongList(item.items.slice(0, 5), list);
+                        section.append(list);
+                    } else if (item.key === 'books') {
+                        renderBookCards(item.items.slice(0, 5), section);
+                    } else {
+                        renderAuthorCards(item.items.slice(0, 5), section);
+                    }
+                    body.append(section);
+                });
+            } else {
+                const item = available.filter(function(category) { return category.tab === selectedTab; })[0];
+                if (item) {
+                    const section = makeSection(item.label, item.tab);
+                    if (item.key === 'songs') {
+                        const list = OA(document.createElement('div'), {className:'search-song-list'});
+                        renderSongList(item.items, list);
+                        section.append(list);
+                    } else if (item.key === 'books') {
+                        const list = OA(document.createElement('div'), {className:'item-container ls-container'});
+                        renderBookList(item.items, list);
+                        section.append(list);
+                    } else {
+                        renderAuthorCards(item.items, section);
+                    }
+                    body.append(section);
+                }
+            }
+            ADE();
+            lazyLoad();
+        } catch (error) {
+            if (!root.isConnected) return;
+            body.innerHTML = '<p class="search-no-results">Search failed. Please try again.</p>';
+            console.error('Scorika search failed:', error);
+        }
     }
 
     function CRAC() {
