@@ -316,4 +316,5 @@
     <string name="musicxml_track_bar">نوار ترک</string>
     <string name="musicxml_score">نت‌نگاری</string>
     <string name="musicxml_select_instrument">انتخاب ساز</string>
+    <string name="musicxml_tempo_settings">تنظیم سرعت پخش</string>
 </resources>
