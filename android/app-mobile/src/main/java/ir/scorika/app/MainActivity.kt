@@ -2,8 +2,6 @@ package ir.scorika.app
 
 import ir.scorika.app.R
 
-import android.animation.ObjectAnimator
-import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Intent
@@ -17,7 +15,6 @@ import android.view.VelocityTracker
 import android.view.ViewConfiguration
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
-import android.view.animation.LinearInterpolator
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import androidx.activity.SystemBarStyle
@@ -38,7 +35,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import com.bumptech.glide.Glide
 import com.google.android.material.color.MaterialColors
 import com.google.common.util.concurrent.ListenableFuture
 import ir.scorika.app.databinding.ActivityMainBinding
@@ -85,7 +81,6 @@ class MainActivity : AppCompatActivity() {
     private val directExecutor = Executor { command -> command.run() }
     private var currentTab = R.id.nav_home
     private var playerMenu = false
-    private var discAnimator: ObjectAnimator? = null
     private var miniPlayerWantsVisible = false
     private var playerUiOpen = false
     private var suppressNavCallback = false
@@ -185,7 +180,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         bindLandscapeBar()
-        binding.landDisc.setOnClickListener { openPlayerScreen() }
 
         if (savedInstanceState == null) {
             showTab(R.id.nav_home)
@@ -204,6 +198,7 @@ class MainActivity : AppCompatActivity() {
             }
             binding.root.post {
                 applyOrientationUi(animateMini = false)
+                refreshLandscapeIcons()
                 applyContentInsets()
             }
         }
@@ -313,8 +308,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        discAnimator?.cancel()
-        discAnimator = null
         super.onDestroy()
     }
 
@@ -368,36 +361,10 @@ class MainActivity : AppCompatActivity() {
             playerMenu = !playerMenu
             refreshLandscapeIcons()
         }
-        binding.landDevice.setOnClickListener { selectTab(R.id.nav_device) }
-        binding.landSongs.setOnClickListener { selectTab(R.id.nav_songs) }
-        binding.landSearch.setOnClickListener { selectTab(R.id.nav_search) }
         binding.landSettings.setOnClickListener { selectTab(R.id.nav_settings) }
-        binding.landSlot1.setOnClickListener { onLandSlot(1) }
-        binding.landSlot2.setOnClickListener { onLandSlot(2) }
-        binding.landSlot3.setOnClickListener { onLandSlot(3) }
-        binding.landSlot4.setOnClickListener { onLandSlot(4) }
-        binding.landSlot5.setOnClickListener { onLandSlot(5) }
-    }
-
-    private fun onLandSlot(slot: Int) {
-        if (playerMenu) {
-            when (slot) {
-                1 -> PlaybackManager.toggleRepeat()
-                2 -> PlaybackManager.previous()
-                3 -> togglePlayback()
-                4 -> PlaybackManager.next()
-                5 -> PlaybackManager.toggleShuffle()
-            }
-            refreshLandscapeIcons()
-            return
-        }
-        val tab = when (slot) {
-            1 -> R.id.nav_home
-            2 -> R.id.nav_live
-            4 -> R.id.nav_library
-            else -> return
-        }
-        selectTab(tab)
+        binding.menuHome.setOnClickListener { selectTab(R.id.nav_home) }
+        binding.menuInstruments.setOnClickListener { selectTab(R.id.nav_live) }
+        binding.menuSearch.setOnClickListener { selectTab(R.id.nav_search) }
     }
 
     /** Used by the Back button of tab screens. */
@@ -407,6 +374,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun selectTab(tabId: Int) {
         currentTab = tabId
+        playerMenu = false
         showTab(tabId)
         refreshLandscapeIcons()
         if (!isLandscape()) {
@@ -459,8 +427,6 @@ class MainActivity : AppCompatActivity() {
         val hasSession = miniPlayerWantsVisible || PlayerState.playbackInfo.value.visible
         if (landscape) {
             refreshLandscapeIcons()
-            updateDiscArtwork(PlayerState.playbackInfo.value.artwork, PlayerState.playbackInfo.value.visible)
-            syncDiscRotation(PlayerState.uiState.value.playbackState)
             setMiniPlayerVisible(false, animateMini)
         } else {
             if (binding.bottomNav.menu.findItem(currentTab) != null) {
@@ -471,7 +437,6 @@ class MainActivity : AppCompatActivity() {
                 suppressNavCallback = false
             }
             syncBottomNavChecked()
-            stopDiscRotation()
             if (!playerUiOpen) {
                 setMiniPlayerVisible(hasSession, animateMini)
             } else {
@@ -488,50 +453,19 @@ class MainActivity : AppCompatActivity() {
     private fun refreshLandscapeIcons() {
         if (!isLandscape()) return
         tintButton(binding.landMenu, R.drawable.ic_nav_menu, playerMenu)
-        tintButton(binding.landSearch, ir.scorika.core.R.drawable.ic_search, currentTab == R.id.nav_search)
         tintButton(binding.landSettings, R.drawable.ic_nav_settings, currentTab == R.id.nav_settings)
 
-        if (playerMenu) {
-            binding.landDevice.visibility = View.GONE
-            binding.landSongs.visibility = View.GONE
-            val state = PlayerState.uiState.value
-            val playing = state.playbackState == PlaybackState.PLAYING
-            listOf(
-                binding.landSlot1,
-                binding.landSlot2,
-                binding.landSlot3,
-                binding.landSlot4,
-                binding.landSlot5
-            ).forEach { it.visibility = View.VISIBLE }
-            tintButton(
-                binding.landSlot1,
-                if (state.repeatMode == Player.REPEAT_MODE_ONE) R.drawable.ic_player_repeat_one
-                else R.drawable.ic_player_repeat,
-                state.repeatMode != Player.REPEAT_MODE_OFF
-            )
-            tintButton(binding.landSlot2, R.drawable.ic_player_previous, true)
-            tintButton(binding.landSlot3, if (playing) R.drawable.ic_pause else R.drawable.ic_play, true)
-            tintButton(binding.landSlot4, R.drawable.ic_player_next, true)
-            tintButton(binding.landSlot5, R.drawable.ic_player_shuffle, state.shuffle)
-            binding.landSlot1.contentDescription = getString(R.string.nav_repeat)
-            binding.landSlot2.contentDescription = getString(R.string.nav_previous)
-            binding.landSlot3.contentDescription = getString(R.string.play_pause)
-            binding.landSlot4.contentDescription = getString(R.string.nav_next)
-            binding.landSlot5.contentDescription = getString(R.string.nav_shuffle)
-        } else {
-            binding.landDevice.visibility = View.VISIBLE
-            binding.landSongs.visibility = View.VISIBLE
-            binding.landSlot3.visibility = View.GONE
-            binding.landSlot5.visibility = View.GONE
-            tintButton(binding.landDevice, R.drawable.ic_nav_folder, currentTab == R.id.nav_device)
-            tintButton(binding.landSongs, R.drawable.ic_nav_song, currentTab == R.id.nav_songs)
-            tintButton(binding.landSlot1, R.drawable.ic_nav_home, currentTab == R.id.nav_home)
-            tintButton(binding.landSlot2, ir.scorika.core.R.drawable.ic_instrument, currentTab == R.id.nav_live)
-            tintButton(binding.landSlot4, ir.scorika.core.R.drawable.ic_library, currentTab == R.id.nav_library)
-            binding.landSlot1.contentDescription = getString(R.string.nav_home)
-            binding.landSlot2.contentDescription = getString(R.string.nav_live)
-            binding.landSlot4.contentDescription = getString(R.string.nav_library)
-        }
+        binding.landBack.visibility =
+            if (currentTab == R.id.nav_home && supportFragmentManager.backStackEntryCount == 0) {
+                View.GONE
+            } else {
+                View.VISIBLE
+            }
+
+        binding.menuShortcutPanel.visibility = if (playerMenu) View.VISIBLE else View.GONE
+        tintButton(binding.menuHome, R.drawable.ic_nav_home, currentTab == R.id.nav_home)
+        tintButton(binding.menuInstruments, ir.scorika.core.R.drawable.ic_instrument, currentTab == R.id.nav_live)
+        tintButton(binding.menuSearch, ir.scorika.core.R.drawable.ic_search, currentTab == R.id.nav_search)
     }
 
     private fun tintButton(button: ImageButton, icon: Int, active: Boolean) {
@@ -540,45 +474,6 @@ class MainActivity : AppCompatActivity() {
                 setTint(if (active) Color.WHITE else 0x80FFFFFF.toInt())
             }
         )
-    }
-
-    private fun updateDiscArtwork(artwork: Any?, hasSession: Boolean) {
-        if (!hasSession || artwork == null) {
-            binding.landDisc.setImageResource(R.mipmap.ic_launcher)
-            binding.landDisc.rotation = 0f
-            return
-        }
-        Glide.with(binding.landDisc)
-            .load(artwork)
-            .placeholder(R.mipmap.ic_launcher)
-            .error(R.mipmap.ic_launcher)
-            .circleCrop()
-            .into(binding.landDisc)
-    }
-
-    private fun syncDiscRotation(state: PlaybackState) {
-        if (!isLandscape()) {
-            stopDiscRotation()
-            return
-        }
-        if (state == PlaybackState.PLAYING) startDiscRotation() else stopDiscRotation()
-    }
-
-    private fun startDiscRotation() {
-        if (discAnimator == null) {
-            discAnimator = ObjectAnimator.ofFloat(binding.landDisc, View.ROTATION, 0f, 360f).apply {
-                duration = 12_000L
-                repeatCount = ValueAnimator.INFINITE
-                interpolator = LinearInterpolator()
-                start()
-                pause()
-            }
-        }
-        discAnimator?.resume()
-    }
-
-    private fun stopDiscRotation() {
-        discAnimator?.pause()
     }
 
     private fun setMiniPlayerVisible(show: Boolean, animate: Boolean) {
@@ -1065,6 +960,7 @@ class MainActivity : AppCompatActivity() {
         binding.content.setBackgroundColor(surface)
         binding.bottomNav.setBackgroundColor(surface)
         binding.landscapeBar.setBackgroundColor(surface)
+        binding.menuShortcutPanel.setBackgroundColor(surface)
     }
 
     companion object {
