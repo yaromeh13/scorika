@@ -618,32 +618,72 @@ INSERT INTO `tlgrm_message` (`id_msg`, `update_id`, `msg_id`, `user_id`, `msg_tx
 
 CREATE TABLE `user` (
   `id_user` int(11) NOT NULL,
-  `id_tlg` varchar(20) NOT NULL,
-  `u_name` varchar(50) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
-  `f_name` varchar(50) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
-  `l_name` varchar(50) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
+  `id_tlg` varchar(20) NOT NULL DEFAULT '0',
+  `u_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `u_pass` varchar(255) NOT NULL DEFAULT '',
+  `f_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `l_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `u_email` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `u_data` mediumtext NOT NULL,
   `user_token` int(11) NOT NULL DEFAULT 0,
-  `u_ref` varchar(50) NOT NULL,
+  `u_ref` varchar(50) NOT NULL DEFAULT '',
   `app_use` tinyint(4) NOT NULL DEFAULT 0,
   `user_log` text CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
   `tlg_photo` varchar(100) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
   `act` tinyint(4) NOT NULL DEFAULT 1
-) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- User account tables follow the same schema and token contracts as Hamrahang.
+-- Scorika content types: song=0, book=1, author=2. History is song-only.
+--
+CREATE TABLE `user_devices` (
+  `device_token` varchar(128) NOT NULL,
+  `id_user` int(11) NOT NULL,
+  `device_type` varchar(32) DEFAULT 'unknown',
+  `device_label` varchar(128) DEFAULT NULL,
+  `refresh_token_hash` char(64) NOT NULL,
+  `ip` varchar(45) DEFAULT NULL,
+  `created_at` int(11) NOT NULL,
+  `last_active_at` int(11) NOT NULL,
+  PRIMARY KEY (`device_token`),
+  KEY `idx_user` (`id_user`),
+  KEY `idx_refresh` (`refresh_token_hash`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `user_favorites` (
+  `id_user` int(11) NOT NULL,
+  `item_type` tinyint(4) NOT NULL,
+  `item_id` int(11) NOT NULL,
+  `created_at` int(11) NOT NULL,
+  PRIMARY KEY (`id_user`,`item_type`,`item_id`),
+  KEY `idx_item` (`item_type`,`item_id`),
+  KEY `idx_user_time` (`id_user`,`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `user_history` (
+  `id_user` int(11) NOT NULL,
+  `item_type` tinyint(4) NOT NULL DEFAULT 0,
+  `item_id` int(11) NOT NULL,
+  `played_at` int(11) NOT NULL,
+  PRIMARY KEY (`id_user`,`item_type`,`item_id`),
+  KEY `idx_user_time` (`id_user`,`played_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `user`
 --
 
-INSERT INTO `user` (`id_user`, `id_tlg`, `u_name`, `f_name`, `l_name`, `user_token`, `u_ref`, `app_use`, `user_log`, `tlg_photo`, `act`) VALUES
-(1, '5054762894', 'Yaromeh', 'Saeed', 'Yahyazadeh', 20000, '', 1, '{login:1734553873},{login:1734678359},{login:1734693668},{login:1734693668},{login:1734693668},{login:1734697755},{login:1734727986},{login:1734728154},{login:1734728968},{login:1734730257},{login:1734730283},{login:1734730842},{login:1734731068},{login:1734731201},{login:1734731422},{login:1734731435},{login:1734731596},{login:1734731792},{login:1734763218},{login:1734893125},{login:1734903252},{login:1734931298},{login:1734971297},{login:1734971582},{login:1734971721},{login:1734972694},{login:1735244740},{login:1735283338},{login:1735504989},{login:1735578803},{login:1735578803},{login:1735583862},{login:1735589910},{login:1735665404},{login:1735768157},{login:1735848721},{login:1735851779},{login:1735946868},{login:1736889541},{login:1737290344},{login:1737370938},{login:1737495291},{login:1737495415},{login:1737546593},{login:1737551765},{login:1737560201},{login:1737580078},{login:1737580798},{login:1737974731},{login:1740234245},{login:1740250470},{login:1744271589},{login:1746552534},{login:1749331299},{login:1749333454},{login:1749333619},', 'https://t.me/i/userpic/320/N5vHcLKXSC1sYVYJNAO2mOjt29a0pdcllqZBPr8okDSf4ddOrghHhIDZeuWYXIVi.svg', 1),
-(2, '7041591410', '', 'Y', '', 5000, '5054762894', 1, '{login:1734554169},{login:1735851806},{login:1735903857},', '', 1),
-(3, '5635567707', 'Sahel_la', 'Sahel', '', 2000, '5054762894', 1, '{login:1734627179},', '', 1),
-(4, '90022726', '', 'Maghsoud', '', 1000, '5054762894', 1, '{login:1734763437},', '', 1),
-(5, '101716276', 'niman0uri', 'Mr.', 'nouri', 1000, '5054762894', 1, '{login:1735028212},', '', 1),
-(6, '5747492698', '', 'Sodeyf', 'Hamidi', 1000, '5054762894', 1, '{login:1735283660},{login:1735473392},{login:1735719197},', '', 1),
-(7, '1181160584', '', 'Farshid', 'Hasani', 1000, '5054762894', 1, '{login:1735503424},', '', 1),
-(8, '299918276', 'Pouyanrb', 'PN', '', 1000, '5054762894', 1, '{login:1735848773},', 'https://t.me/i/userpic/320/OTMRICV5Ct_WgCzJd8MPJtBht8gBnAnwcVheBg6JCMY.svg', 1),
-(9, '105739818', 'hamidyahyazadeh', 'Hamid', 'Yahyazadeh', 1000, '', 1, '{login:1745151837},', 'https://t.me/i/userpic/320/EOgJDIb2GMnHtXSAvchnyy32N_Z1i80o7VkRMcHU4f0.svg', 1);
+INSERT INTO `user` (`id_user`, `id_tlg`, `u_name`, `u_pass`, `f_name`, `l_name`, `u_email`, `u_data`, `user_token`, `u_ref`, `app_use`, `user_log`, `tlg_photo`, `act`) VALUES
+(1, '5054762894', 'Yaromeh', '', 'Saeed', 'Yahyazadeh', NULL, '{}', 20000, '', 1, '{login:1734553873},{login:1734678359},{login:1734693668},{login:1734693668},{login:1734693668},{login:1734697755},{login:1734727986},{login:1734728154},{login:1734728968},{login:1734730257},{login:1734730283},{login:1734730842},{login:1734731068},{login:1734731201},{login:1734731422},{login:1734731435},{login:1734731596},{login:1734731792},{login:1734763218},{login:1734893125},{login:1734903252},{login:1734931298},{login:1734971297},{login:1734971582},{login:1734971721},{login:1734972694},{login:1735244740},{login:1735283338},{login:1735504989},{login:1735578803},{login:1735578803},{login:1735583862},{login:1735589910},{login:1735665404},{login:1735768157},{login:1735848721},{login:1735851779},{login:1735946868},{login:1736889541},{login:1737290344},{login:1737370938},{login:1737495291},{login:1737495415},{login:1737546593},{login:1737551765},{login:1737560201},{login:1737580078},{login:1737580798},{login:1737974731},{login:1740234245},{login:1740250470},{login:1744271589},{login:1746552534},{login:1749331299},{login:1749333454},{login:1749333619},', 'https://t.me/i/userpic/320/N5vHcLKXSC1sYVYJNAO2mOjt29a0pdcllqZBPr8okDSf4ddOrghHhIDZeuWYXIVi.svg', 1),
+(2, '7041591410', NULL, '', 'Y', '', NULL, '{}', 5000, '5054762894', 1, '{login:1734554169},{login:1735851806},{login:1735903857},', '', 1),
+(3, '5635567707', 'Sahel_la', '', 'Sahel', '', NULL, '{}', 2000, '5054762894', 1, '{login:1734627179},', '', 1),
+(4, '90022726', NULL, '', 'Maghsoud', '', NULL, '{}', 1000, '5054762894', 1, '{login:1734763437},', '', 1),
+(5, '101716276', 'niman0uri', '', 'Mr.', 'nouri', NULL, '{}', 1000, '5054762894', 1, '{login:1735028212},', '', 1),
+(6, '5747492698', NULL, '', 'Sodeyf', 'Hamidi', NULL, '{}', 1000, '5054762894', 1, '{login:1735283660},{login:1735473392},{login:1735719197},', '', 1),
+(7, '1181160584', NULL, '', 'Farshid', 'Hasani', NULL, '{}', 1000, '5054762894', 1, '{login:1735503424},', '', 1),
+(8, '299918276', 'Pouyanrb', '', 'PN', '', NULL, '{}', 1000, '5054762894', 1, '{login:1735848773},', 'https://t.me/i/userpic/320/OTMRICV5Ct_WgCzJd8MPJtBht8gBnAnwcVheBg6JCMY.svg', 1),
+(9, '105739818', 'hamidyahyazadeh', '', 'Hamid', 'Yahyazadeh', NULL, '{}', 1000, '', 1, '{login:1745151837},', 'https://t.me/i/userpic/320/EOgJDIb2GMnHtXSAvchnyy32N_Z1i80o7VkRMcHU4f0.svg', 1);
 
 --
 -- Indexes for dumped tables
@@ -703,7 +743,9 @@ ALTER TABLE `tlgrm_message`
 -- Indexes for table `user`
 --
 ALTER TABLE `user`
-  ADD PRIMARY KEY (`id_user`);
+  ADD PRIMARY KEY (`id_user`),
+  ADD UNIQUE KEY `uniq_u_name` (`u_name`),
+  ADD UNIQUE KEY `uniq_u_email` (`u_email`);
 
 --
 -- AUTO_INCREMENT for dumped tables
