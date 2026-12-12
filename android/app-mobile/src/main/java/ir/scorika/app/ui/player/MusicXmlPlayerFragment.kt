@@ -58,6 +58,7 @@ class MusicXmlPlayerFragment : Fragment() {
     private var selectedTempo = ScorePlaybackController.DEFAULT_TEMPO_BPM
     private var repeatEnabled = false
     private var playableBars: List<PlaybackBar> = emptyList()
+    private var transportMeasureOverlay: View? = null
     private var transportSubscription: AutoCloseable? = null
     private var playback: ScorePlaybackController? = null
     private var stateJob: Job? = null
@@ -321,6 +322,7 @@ class MusicXmlPlayerFragment : Fragment() {
                     }
                 }
             }
+            transportMeasureOverlay = measureOverlay
             addView(measureOverlay, android.widget.FrameLayout.LayoutParams(-1, -1))
             addView(transportTime, android.widget.FrameLayout.LayoutParams(
                 -1, -1
@@ -390,6 +392,7 @@ class MusicXmlPlayerFragment : Fragment() {
                 val plan = PlaybackPlanBuilder.build(score)
                 scoreView.score = score
                 playableBars = plan.playableBars
+                transportMeasureOverlay?.invalidate()
                 trackBarView.setContent(plan.tracks, playableBars)
                 trackBarToggle.visibility = View.VISIBLE
                 trackBarBody.visibility = if (trackBarExpanded) View.VISIBLE else View.GONE
