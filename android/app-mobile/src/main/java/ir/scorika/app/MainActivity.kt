@@ -83,6 +83,7 @@ class MainActivity : AppCompatActivity() {
     private var mediaController: MediaController? = null
     private val directExecutor = Executor { command -> command.run() }
     private var currentTab = R.id.nav_home
+    private var synthSettingsShortcutRequested = false
     private var miniPlayerWantsVisible = false
     private var playerUiOpen = false
     private var suppressNavCallback = false
@@ -367,6 +368,14 @@ class MainActivity : AppCompatActivity() {
         binding.landMenu.setOnClickListener {
             MoreSheetDialogFragment.showNavigationMenu(supportFragmentManager)
         }
+        binding.landSynthSettings.setOnClickListener {
+            MoreSheetDialogFragment.showInstrumentOptions(supportFragmentManager)
+        }
+    }
+
+    fun setSynthSettingsShortcutVisible(visible: Boolean) {
+        synthSettingsShortcutRequested = visible
+        binding.landSynthSettings.visibility = if (isLandscape() && visible) View.VISIBLE else View.GONE
     }
 
     /** Used by navigation actions hosted in the shared More bottom sheet. */
@@ -458,6 +467,8 @@ class MainActivity : AppCompatActivity() {
     private fun refreshLandscapeIcons() {
         if (!isLandscape()) return
         tintButton(binding.landMenu, R.drawable.ic_nav_menu, false)
+        binding.landSynthSettings.visibility =
+            if (synthSettingsShortcutRequested) View.VISIBLE else View.GONE
 
         binding.landBack.visibility =
             if (currentTab == R.id.nav_home && supportFragmentManager.backStackEntryCount == 0) {
