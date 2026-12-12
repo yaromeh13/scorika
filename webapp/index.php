@@ -3273,13 +3273,12 @@ function UHOM(Q) {
         const uniqueIds = Array.from(new Set(ids.map(String))).map(function(id) {
             return ids.find(function(value) { return String(value) === id; });
         });
-        if (key === 'lib') {
-            SN['top_' + table] = uniqueIds.filter(function(id) {
-                return SN[table][id] && SN[table][id].top === true;
-            });
-            return uniqueIds;
+        if (key === 'top' || key === 'promoted') {
+            SN[key + '_' + table] = uniqueIds;
+        } else {
+            SN[key + '_' + table] = uniqueIds;
         }
-        SN[key + '_' + table] = uniqueIds;
+        buildAllTops();
         return SN[key + '_' + table];
     }
 
@@ -3367,7 +3366,7 @@ function UHOM(Q) {
         var loadingKey = '_' + type + 'LibraryLoading';
         if (SN[loadedKey]) return Promise.resolve();
         if (!SN[loadingKey]) {
-            SN[loadingKey] = gjs([type, 'lib']).then(function(result) {
+            SN[loadingKey] = gjs([type, 'resq']).then(function(result) {
                 SN[loadedKey] = true;
                 SN[loadingKey] = null;
                 return result;
@@ -4250,10 +4249,14 @@ function UHOM(Q) {
     
     function buildAllTops() {
         ['book', 'song', 'author'].forEach(function(type) {
-            var topKey = 'top_' + type;
-            if (Array.isArray(SN[topKey])) return;
-            SN[topKey] = getEntityList(type).filter(function(item) {
-                return item.top === true;
+            var items = getEntityList(type);
+            SN['top_' + type] = items.filter(function(item) {
+                return item && item.meta && Number(item.meta.act) === 2;
+            }).map(function(item) {
+                return item.id;
+            });
+            SN['promoted_' + type] = items.filter(function(item) {
+                return item && item.meta && Number(item.meta.act) === 3;
             }).map(function(item) {
                 return item.id;
             });
