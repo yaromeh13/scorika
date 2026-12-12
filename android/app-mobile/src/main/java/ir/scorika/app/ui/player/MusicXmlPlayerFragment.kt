@@ -53,6 +53,7 @@ class MusicXmlPlayerFragment : Fragment() {
     private var headerBackButton: Button? = null
     private lateinit var trackBarView: TrackBarView
     private lateinit var trackBarBody: ScrollView
+    private lateinit var scoreScrollBody: ScrollView
     private lateinit var trackBarToggle: TextView
     private var trackBarExpanded = false
     private var selectedTempo = ScorePlaybackController.DEFAULT_TEMPO_BPM
@@ -144,13 +145,13 @@ class MusicXmlPlayerFragment : Fragment() {
             isFillViewport = false
             addView(scoreView, android.view.ViewGroup.LayoutParams(-2, -2))
         }
-        val vertical = ScrollView(context).apply {
+        scoreScrollBody = ScrollView(context).apply {
             isFillViewport = true
             addView(horizontal, android.view.ViewGroup.LayoutParams(-2, -2))
         }
         // Score and track-bar occupy the same layer, matching the web app's staff/track switch.
         val scoreLayer = android.widget.FrameLayout(context)
-        scoreLayer.addView(vertical, android.widget.FrameLayout.LayoutParams(
+        scoreLayer.addView(scoreScrollBody, android.widget.FrameLayout.LayoutParams(
             android.view.ViewGroup.LayoutParams.MATCH_PARENT,
             android.view.ViewGroup.LayoutParams.MATCH_PARENT
         ))
@@ -166,7 +167,7 @@ class MusicXmlPlayerFragment : Fragment() {
             setOnClickListener {
                 trackBarExpanded = !trackBarExpanded
                 trackBarBody.visibility = if (trackBarExpanded) View.VISIBLE else View.GONE
-                vertical.visibility = if (trackBarExpanded) View.GONE else View.VISIBLE
+                scoreScrollBody.visibility = if (trackBarExpanded) View.GONE else View.VISIBLE
                 trackBarToggle.text = getString(R.string.musicxml_track_bar) + if (trackBarExpanded) "  ▴" else "  ▾"
             }
         }
@@ -363,7 +364,7 @@ class MusicXmlPlayerFragment : Fragment() {
                 trackBarView.setContent(plan.tracks, plan.playableBars)
                 trackBarToggle.visibility = View.VISIBLE
                 trackBarBody.visibility = if (trackBarExpanded) View.VISIBLE else View.GONE
-                vertical.visibility = if (trackBarExpanded) View.GONE else View.VISIBLE
+                scoreScrollBody.visibility = if (trackBarExpanded) View.GONE else View.VISIBLE
                 progress.visibility = View.GONE
                 playButton.isEnabled = plan.events.isNotEmpty()
                 detailText.text = getString(
