@@ -146,6 +146,10 @@ function S_get_author($conn, $idOffset, $authorId = null) {
     $stmt->close();
 
     $output = [];
+    if ($authorId === null) {
+        foreach ($rows as $row) $output[] = S_author_summary($row, $idOffset);
+        return $output;
+    }
     foreach ($rows as $row) {
         $author = S_author_summary($row, $idOffset);
         $author['book'] = [];
