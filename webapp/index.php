@@ -1275,6 +1275,61 @@ h1, h2, h3, h4, h5, h6,
             border-radius:4px;
         }
         .transport-host > :not(.transport-panel){display:none !important;}
+        .transport-panel{
+            display:flex;
+            direction:ltr;
+            flex:1;
+            min-width:0;
+            width:100%;
+            height:32px;
+            align-items:center;
+            gap:5px;
+            white-space:nowrap;
+        }
+        .transport-panel #playBtn{
+            display:block;
+            flex:0 0 32px;
+            width:32px;
+            height:30px;
+            margin:0;
+            padding:0;
+        }
+        .transport-panel #progressContainer{
+            display:block;
+            order:1;
+            flex:1 1 auto;
+            min-width:35px;
+            height:30px;
+            direction:ltr;
+        }
+        .transport-panel .progress-info{
+            display:flex;
+            order:2;
+            align-items:center;
+            justify-content:center;
+            gap:5px;
+            padding:0;
+            color:#fff;
+            font-size:11px;
+            direction:ltr;
+            flex-shrink:0;
+        }
+        .transport-panel .tempo-display label,
+        .transport-panel .barbeat-display label{display:none;}
+        .transport-panel #PrsloopBtn{
+            display:block;
+            height:28px;
+            font-size:20px;
+        }
+        .transport-panel #progressTimer{
+            right:0;
+            left:auto;
+            padding:0 5px;
+            font-size:11px;
+            direction:ltr;
+            white-space:nowrap;
+        }
+        .rotate-warning{display:none;}
         .nav-top, .phone-home{display: block;}
         .navbar-m {
             position: fixed;
