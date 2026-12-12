@@ -351,6 +351,13 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             engine.isChorusEnabled(),
             engine::setChorusEnabled
         )
+        addEffectSwitchRow(
+            body,
+            getString(R.string.instrument_show_measure_lines),
+            SynthAudioPreferences.getShowMeasureLines(requireContext()),
+        ) { enabled ->
+            SynthAudioPreferences.setShowMeasureLines(requireContext(), enabled)
+        }
     }
 
 
