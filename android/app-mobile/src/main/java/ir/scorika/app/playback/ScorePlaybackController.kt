@@ -246,6 +246,7 @@ class ScorePlaybackController(
                 isPlaying = playing,
                 isPaused = paused,
                 positionMillis = tempo.millisAt(quarter).toLong().coerceAtLeast(0L),
+                positionQuarter = quarter,
                 durationMillis = tempo.millisAt(durationQuarter).toLong().coerceAtLeast(0L),
                 tempoBpm = tempo.defaultBpm.toInt(),
                 repeatEnabled = repeatEnabled,
