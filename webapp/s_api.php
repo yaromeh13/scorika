@@ -383,65 +383,91 @@ if ($QJS === 'ep') {
      */
     if ($Page === 'search') {
         $term = $Q1 !== '' ? $Q1 : $Q;
-        if ($term === '') S_json_response(['q' => '', 'songs' => [], 'books' => [], 'authors' => []]);
+        if ($term === '') S_json_response(['q' => '', 'songs' => [], 'books' => [], 'authors' => [], 'pagination' => []]);
 
-        $like = '%' . $term . '%';
-        $search = ['q' => $term, 'songs' => [], 'books' => [], 'authors' => []];
-
-        $stmt = $conn->prepare(
-            "SELECT id_song, song_name, song_data, song_act
-             FROM song
-             WHERE song_act <> 0
-               AND (song_name LIKE ?
-                    OR JSON_UNQUOTE(JSON_EXTRACT(song_data, '$.names.en')) LIKE ?
-                    OR JSON_UNQUOTE(JSON_EXTRACT(song_data, '$.names.fa')) LIKE ?)
-             ORDER BY song_act DESC, id_song ASC
-             LIMIT 20"
-        );
-        if (!$stmt) S_json_response(['error' => 'search_query_failed'], 500);
-        $stmt->bind_param('sss', $like, $like, $like);
-        if (!$stmt->execute()) { $stmt->close(); S_json_response(['error' => 'search_query_failed'], 500); }
-        $result = $stmt->get_result();
-        while ($row = $result->fetch_assoc()) {
-            $item = S_song_summary($row, $IDHM);
-            unset($item['xml'], $item['xmls'], $item['lrc'], $item['ins']);
-            $search['songs'][] = $item;
+        $searchCategory = isset($_REQUEST['category']) ? strtolower(trim((string)$_REQUEST['category'])) : '';
+        $validCategories = ['songs', 'books', 'authors'];
+        if ($searchCategory !== '' && !in_array($searchCategory, $validCategories, true)) {
+            S_json_response(['error' => 'invalid_search_category'], 400);
         }
-        $stmt->close();
+        $searchPage = $PageNumber !== null ? $PageNumber : 1;
+        $searchLimit = $PageSize + 1;
+        $searchOffset = ($searchPage - 1) * $PageSize;
+        $like = '%' . $term . '%';
+        $search = ['q' => $term, 'songs' => [], 'books' => [], 'authors' => [], 'pagination' => []];
+        $categoriesToFetch = $searchCategory !== '' ? [$searchCategory] : $validCategories;
 
-        $stmt = $conn->prepare(
-            "SELECT id_book, book_name, book_data, book_act
-             FROM book
-             WHERE book_act <> 0
-               AND (book_name LIKE ?
-                    OR JSON_UNQUOTE(JSON_EXTRACT(book_data, '$.names.en')) LIKE ?
-                    OR JSON_UNQUOTE(JSON_EXTRACT(book_data, '$.names.fa')) LIKE ?)
-             ORDER BY book_act DESC, id_book ASC
-             LIMIT 20"
-        );
-        if (!$stmt) S_json_response(['error' => 'search_query_failed'], 500);
-        $stmt->bind_param('sss', $like, $like, $like);
-        if (!$stmt->execute()) { $stmt->close(); S_json_response(['error' => 'search_query_failed'], 500); }
-        $result = $stmt->get_result();
-        while ($row = $result->fetch_assoc()) $search['books'][] = S_book_summary($row, $IDHM, $conn);
-        $stmt->close();
+        /*
+         * Search pages are independent per category. Each query fetches one
+         * extra row as a has-more sentinel; clients display 20 and request
+         * the next page for only the active category.
+         */
+        foreach ($categoriesToFetch as $category) {
+            if ($category === 'songs') {
+                $stmt = $conn->prepare(
+                    "SELECT id_song, song_name, song_data, song_act
+                     FROM song
+                     WHERE song_act <> 0
+                       AND (song_name LIKE ?
+                            OR JSON_UNQUOTE(JSON_EXTRACT(song_data, '$.names.en')) LIKE ?
+                            OR JSON_UNQUOTE(JSON_EXTRACT(song_data, '$.names.fa')) LIKE ?)
+                     ORDER BY song_act DESC, id_song ASC
+                     LIMIT ? OFFSET ?"
+                );
+            } elseif ($category === 'books') {
+                $stmt = $conn->prepare(
+                    "SELECT id_book, book_name, book_data, book_act
+                     FROM book
+                     WHERE book_act <> 0
+                       AND (book_name LIKE ?
+                            OR JSON_UNQUOTE(JSON_EXTRACT(book_data, '$.names.en')) LIKE ?
+                            OR JSON_UNQUOTE(JSON_EXTRACT(book_data, '$.names.fa')) LIKE ?)
+                     ORDER BY book_act DESC, id_book ASC
+                     LIMIT ? OFFSET ?"
+                );
+            } else {
+                $stmt = $conn->prepare(
+                    "SELECT id_author, author_name, author_data, author_act
+                     FROM author
+                     WHERE author_act <> 0
+                       AND (author_name LIKE ?
+                            OR JSON_UNQUOTE(JSON_EXTRACT(author_data, '$.names.en')) LIKE ?
+                            OR JSON_UNQUOTE(JSON_EXTRACT(author_data, '$.names.fa')) LIKE ?)
+                     ORDER BY author_act DESC, id_author ASC
+                     LIMIT ? OFFSET ?"
+                );
+            }
 
-        $stmt = $conn->prepare(
-            "SELECT id_author, author_name, author_data, author_act
-             FROM author
-             WHERE author_act <> 0
-               AND (author_name LIKE ?
-                    OR JSON_UNQUOTE(JSON_EXTRACT(author_data, '$.names.en')) LIKE ?
-                    OR JSON_UNQUOTE(JSON_EXTRACT(author_data, '$.names.fa')) LIKE ?)
-             ORDER BY author_act DESC, id_author ASC
-             LIMIT 20"
-        );
-        if (!$stmt) S_json_response(['error' => 'search_query_failed'], 500);
-        $stmt->bind_param('sss', $like, $like, $like);
-        if (!$stmt->execute()) { $stmt->close(); S_json_response(['error' => 'search_query_failed'], 500); }
-        $result = $stmt->get_result();
-        while ($row = $result->fetch_assoc()) $search['authors'][] = S_author_summary($row, $IDHM);
-        $stmt->close();
+            if (!$stmt) S_json_response(['error' => 'search_query_failed'], 500);
+            $stmt->bind_param('sssii', $like, $like, $like, $searchLimit, $searchOffset);
+            if (!$stmt->execute()) { $stmt->close(); S_json_response(['error' => 'search_query_failed'], 500); }
+
+            $result = $stmt->get_result();
+            $rows = [];
+            while ($row = $result->fetch_assoc()) $rows[] = $row;
+            $stmt->close();
+
+            $hasMore = count($rows) > $PageSize;
+            if ($hasMore) array_pop($rows);
+
+            foreach ($rows as $row) {
+                if ($category === 'songs') {
+                    $item = S_song_summary($row, $IDHM);
+                    unset($item['xml'], $item['xmls'], $item['lrc'], $item['ins']);
+                    $search['songs'][] = $item;
+                } elseif ($category === 'books') {
+                    $search['books'][] = S_book_summary($row, $IDHM, $conn);
+                } else {
+                    $search['authors'][] = S_author_summary($row, $IDHM);
+                }
+            }
+
+            $search['pagination'][$category] = [
+                'page' => $searchPage,
+                'per_page' => $PageSize,
+                'has_more' => $hasMore
+            ];
+        }
 
         S_json_response($search);
     }
