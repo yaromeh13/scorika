@@ -28,7 +28,7 @@ if ($Page === '') {
 }
 
 /* A readable slug may follow the numeric ID in detail URLs. */
-if (($Page === 'book' || $Page === 'song') && strpos($Q1, '/') !== false) {
+if (($Page === 'book' || $Page === 'song' || $Page === 'author') && strpos($Q1, '/') !== false) {
     $Q1 = explode('/', trim($Q1, '/'), 2)[0];
 }
 
@@ -74,6 +74,23 @@ function S_book_summary($row, $idOffset) {
         'data' => $data
     ];
     if ((int)$row['book_act'] === 2) $item['top'] = true;
+    $item['author'] = [];
+    $stmt = $GLOBALS['conn']->prepare(
+        "SELECT a.id_author, a.author_name, a.author_data, a.author_act
+         FROM book2author ba
+         INNER JOIN author a ON a.id_author = ba.id_author
+         WHERE ba.id_book = ? AND a.author_act <> 0
+         ORDER BY a.id_author ASC"
+    );
+    if ($stmt) {
+        $rawId = (int)$row['id_book'];
+        $stmt->bind_param('i', $rawId);
+        if ($stmt->execute()) {
+            $result = $stmt->get_result();
+            while ($authorRow = $result->fetch_assoc()) $item['author'][] = S_author_summary($authorRow, $idOffset);
+        }
+        $stmt->close();
+    }
     return $item;
 }
 
@@ -88,8 +105,6 @@ function S_song_summary($row, $idOffset) {
         'url' => S_slug($name),
         'name' => $name,
         'name_fa' => $nameFa,
-        // The current player expects xml as one filename. Keep that contract
-        // while exposing every attached MusicXML file through xmls.
         'xml' => isset($xml[0]) ? $xml[0] : '',
         'xmls' => $xml,
         'lrc' => $lrc,
@@ -215,17 +230,28 @@ if ($QJS === 'ep') {
             S_json_response(S_get_books($conn, $IDHM));
         }
         if (ctype_digit($Q1)) {
-            S_json_response(S_get_books($conn, $IDHM, ((int)$Q1) - $IDHM));
+            $items = S_get_books($conn, $IDHM, ((int)$Q1) - $IDHM);
+            S_json_response(isset($items[0]) ? ['book' => $items[0]] : []);
         }
         S_json_response([]);
     }
 
     if ($Page === 'song') {
+        if ($Q1 === '' || $Q1 === 'lib' || $Q1 === 'resq') S_json_response([]);
+        if (ctype_digit($Q1)) {
+            $items = S_get_song($conn, $IDHM, ((int)$Q1) - $IDHM);
+            S_json_response(isset($items[0]) ? ['song' => $items[0]] : []);
+        }
+        S_json_response([]);
+    }
+
+    if ($Page === 'author') {
         if ($Q1 === '' || $Q1 === 'lib' || $Q1 === 'resq') {
-            S_json_response([]);
+            S_json_response(S_get_author($conn, $IDHM));
         }
         if (ctype_digit($Q1)) {
-            S_json_response(S_get_song($conn, $IDHM, ((int)$Q1) - $IDHM));
+            $items = S_get_author($conn, $IDHM, ((int)$Q1) - $IDHM);
+            S_json_response(isset($items[0]) ? ['author' => $items[0]] : []);
         }
         S_json_response([]);
     }
