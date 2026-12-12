@@ -60,7 +60,7 @@ function S_names($data, $fallback) {
     return [$en, $fa];
 }
 
-function S_book_summary($row, $idOffset) {
+function S_book_summary($row, $idOffset, $conn) {
     $data = S_decode_data($row['book_data']);
     list($name, $nameFa) = S_names($data, $row['book_name']);
     $thumbs = isset($data['tmb']) && is_array($data['tmb']) ? array_values($data['tmb']) : [];
@@ -75,7 +75,7 @@ function S_book_summary($row, $idOffset) {
     ];
     if ((int)$row['book_act'] === 2) $item['top'] = true;
     $item['author'] = [];
-    $stmt = $GLOBALS['conn']->prepare(
+    $stmt = $conn->prepare(
         "SELECT a.id_author, a.author_name, a.author_data, a.author_act
          FROM book2author ba
          INNER JOIN author a ON a.id_author = ba.id_author
@@ -167,7 +167,7 @@ function S_get_author($conn, $idOffset, $authorId = null) {
             if ($stmtBooks->execute()) {
                 $bookResult = $stmtBooks->get_result();
                 while ($bookRow = $bookResult->fetch_assoc()) {
-                    $book = S_book_summary($bookRow, $idOffset);
+                    $book = S_book_summary($bookRow, $idOffset, $conn);
                     unset($book['thumb'], $book['pic']);
                     $author['book'][] = $book;
                 }
@@ -220,7 +220,7 @@ function S_get_books($conn, $idOffset, $bookId = null) {
 
     $output = [];
     foreach ($items as $row) {
-        $book = S_book_summary($row, $idOffset);
+        $book = S_book_summary($row, $idOffset, $conn);
         $book['song'] = [];
         $stmtSongs = $conn->prepare(
             "SELECT s.id_song, s.song_name, s.song_data, s.song_act
@@ -374,7 +374,7 @@ if ($QJS === 'ep') {
         if (!$stmt->execute()) { $stmt->close(); S_json_response(['error' => 'search_query_failed'], 500); }
         $result = $stmt->get_result();
         $items = [];
-        while ($row = $result->fetch_assoc()) $items[] = S_book_summary($row, $IDHM);
+        while ($row = $result->fetch_assoc()) $items[] = S_book_summary($row, $IDHM, $conn);
         $stmt->close();
         S_json_response($items);
     }
