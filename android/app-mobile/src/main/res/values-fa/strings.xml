@@ -313,4 +313,6 @@
     <string name="musicxml_completed">پخش به پایان رسید</string>
     <string name="musicxml_audio_unavailable">موتور صدا هنوز آماده نیست.</string>
 
+    <string name="musicxml_track_bar">نوار ترک</string>
+    <string name="musicxml_select_instrument">انتخاب ساز</string>
 </resources>
