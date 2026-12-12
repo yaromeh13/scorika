@@ -98,6 +98,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private var playbackSourcesMode = false
     private var instrumentMode = false
     private var soundFontMode = false
+    private var navigationMenuMode = false
     private var devices: List<AuthDevice> = emptyList()
     private var devicesList: LinearLayout? = null
     private var devicesRefreshButton: TextView? = null
@@ -132,8 +133,10 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             ?: requireArguments().getBoolean(ARG_INSTRUMENT_MODE)
         soundFontMode = savedInstanceState?.getBoolean(KEY_SOUNDFONT_MODE)
             ?: requireArguments().getBoolean(ARG_SOUNDFONT_MODE)
+        navigationMenuMode = savedInstanceState?.getBoolean(KEY_NAVIGATION_MENU)
+            ?: requireArguments().getBoolean(ARG_NAVIGATION_MENU)
         item = savedInstanceState?.getBundle(KEY_SAVED_ITEM)?.let(::readItem)
-            ?: if (clearOptionsMode || devicesMode || instrumentMode) null else readItem(requireArguments())
+            ?: if (clearOptionsMode || devicesMode || instrumentMode || navigationMenuMode) null else readItem(requireArguments())
         originQueueToken = savedInstanceState?.getString(KEY_QUEUE_TOKEN)
             ?: requireArguments().getString(ARG_QUEUE_TOKEN)
     }
@@ -164,6 +167,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         outState.putBoolean(KEY_PLAYBACK_SOURCES, playbackSourcesMode)
         outState.putBoolean(KEY_INSTRUMENT_MODE, instrumentMode)
         outState.putBoolean(KEY_SOUNDFONT_MODE, soundFontMode)
+        outState.putBoolean(KEY_NAVIGATION_MENU, navigationMenuMode)
         super.onSaveInstanceState(outState)
     }
 
@@ -200,6 +204,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         when {
             clearOptionsMode -> renderClearOptions(view)
             devicesMode -> renderDevices(view)
+            navigationMenuMode -> renderNavigationMenu(view)
             instrumentMode -> if (soundFontMode) renderSoundFonts(view) else renderInstrumentOptions(view)
             downloadMode -> renderDownload(view)
             else -> {
@@ -218,6 +223,76 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         showDownloadSources(data, body)
     }
 
+
+    private fun switchToNavigationMenu() {
+        navigationMenuMode = true
+        clearOptionsMode = false
+        devicesMode = false
+        downloadMode = false
+        playbackSourcesMode = false
+        instrumentMode = false
+        soundFontMode = false
+        item = null
+        detailJob?.cancel()
+        view?.let(::renderNavigationMenu)
+    }
+
+    private fun renderNavigationMenu(root: View) {
+        root.findViewById<ImageView>(R.id.moreSheetArtwork).visibility = View.GONE
+        root.findViewById<TextView>(R.id.moreSheetSubtitle).visibility = View.GONE
+        root.findViewById<TextView>(R.id.moreSheetTitle).apply {
+            text = getString(R.string.nav_menu)
+            gravity = android.view.Gravity.CENTER
+            (parent as? View)?.let { header ->
+                (header.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
+                    it.marginStart = 0
+                    header.layoutParams = it
+                }
+            }
+        }
+        setHeaderBackAction(null)
+        val body = content ?: return
+        body.removeAllViews()
+        body.orientation = LinearLayout.HORIZONTAL
+        body.layoutDirection = View.LAYOUT_DIRECTION_LTR
+        body.gravity = android.view.Gravity.CENTER
+        val options = listOf(
+            Triple(R.drawable.ic_nav_home, R.string.nav_home, R.id.nav_home),
+            Triple(ir.scorika.core.R.drawable.ic_instrument, R.string.nav_live, R.id.nav_live),
+            Triple(ir.scorika.core.R.drawable.ic_search, R.string.nav_search, R.id.nav_search),
+            Triple(R.drawable.ic_nav_settings, R.string.nav_settings, R.id.nav_settings)
+        )
+        options.forEach { (icon, label, tab) ->
+            val entry = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = android.view.Gravity.CENTER
+                isClickable = true
+                isFocusable = true
+                setPadding(dp(4), dp(12), dp(4), dp(12))
+                applyTouchRipple(this)
+                addView(ImageView(context).apply {
+                    setImageResource(icon)
+                    setColorFilter(0xFFF5F5F7.toInt())
+                    layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
+                })
+                addView(TextView(context).apply {
+                    text = getString(label)
+                    textSize = 12f
+                    setTextColor(0xFFF5F5F7.toInt())
+                    gravity = android.view.Gravity.CENTER
+                    maxLines = 1
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = dp(8) }
+                })
+                setOnClickListener {
+                    (activity as? MainActivity)?.openNavigationTab(tab)
+                    dismiss()
+                }
+            }
+            body.addView(entry, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+    }
 
     private fun switchToInstrumentOptions() {
         originQueueToken?.let(DetailPlaybackQueueStore::remove)
@@ -1496,12 +1571,14 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         private const val KEY_PLAYBACK_SOURCES = "saved_playback_sources_mode"
         private const val KEY_INSTRUMENT_MODE = "saved_instrument_mode"
         private const val KEY_SOUNDFONT_MODE = "saved_soundfont_mode"
+        private const val KEY_NAVIGATION_MENU = "saved_navigation_menu_mode"
         private const val ARG_CLEAR_OPTIONS = "clear_options"
         private const val ARG_DEVICES = "devices_mode"
         private const val ARG_DOWNLOAD = "download_mode"
         private const val ARG_PLAYBACK_SOURCES = "playback_sources_mode"
         private const val ARG_INSTRUMENT_MODE = "instrument_mode"
         private const val ARG_SOUNDFONT_MODE = "soundfont_mode"
+        private const val ARG_NAVIGATION_MENU = "navigation_menu_mode"
         private const val ARG_ID = "item_id"
         private const val ARG_TITLE = "item_title"
         private const val ARG_ARTWORK = "item_artwork"
@@ -1589,6 +1666,18 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 arguments = bundleFor(next).apply {
                     putString(ARG_QUEUE_TOKEN, queueToken)
                 }
+            }.show(manager, TAG)
+        }
+
+        fun showNavigationMenu(manager: FragmentManager) {
+            if (manager.isStateSaved) return
+            val current = manager.findFragmentByTag(TAG) as? MoreSheetDialogFragment
+            if (current != null && current.isAdded) {
+                if (current.navigationMenuMode) current.dismiss() else current.switchToNavigationMenu()
+                return
+            }
+            MoreSheetDialogFragment().apply {
+                arguments = bundleOf(ARG_NAVIGATION_MENU to true)
             }.show(manager, TAG)
         }
 
