@@ -271,8 +271,9 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
             0xFF3D9A55.toInt(),
             0xFFE58B32.toInt()
         )
+        val rowColor = colors.getOrNull(row) ?: 0xFF151515.toInt()
         return GradientDrawable().apply {
-            setColor(if (active) Color.RED else colors[row % colors.size])
+            setColor(if (active) Color.RED else rowColor)
             setStroke(dp(1), 0x55333333)
         }
     }
