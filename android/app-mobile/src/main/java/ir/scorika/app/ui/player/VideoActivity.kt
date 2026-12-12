@@ -1,6 +1,7 @@
 package ir.scorika.app.ui.player
 
 import android.content.ComponentName
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
@@ -30,7 +31,11 @@ class VideoActivity : AppCompatActivity() {
         WindowInsetsControllerCompat(window, binding.root).apply {
             systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsetsCompat.Type.systemBars())
+            if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                hide(WindowInsetsCompat.Type.systemBars())
+            } else {
+                show(WindowInsetsCompat.Type.systemBars())
+            }
         }
     }
 
