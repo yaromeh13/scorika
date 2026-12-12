@@ -164,10 +164,12 @@ class ScorePlaybackController(
             val elapsed = (SystemClock.elapsedRealtime() - startedAtElapsed).toDouble()
             positionQuarter = tempo.quarterAt(startedAtTimelineMs + elapsed)
                 .coerceIn(0.0, durationQuarter)
+            tempo.defaultBpm = safeBpm.toDouble()
             startedAtTimelineMs = tempo.millisAt(positionQuarter)
             startedAtElapsed = SystemClock.elapsedRealtime()
+        } else {
+            tempo.defaultBpm = safeBpm.toDouble()
         }
-        tempo.defaultBpm = safeBpm.toDouble()
         publishTransport(isReady = plan.events.isNotEmpty(), playing = mutableState.value.status == ScorePlaybackStatus.PLAYING, paused = mutableState.value.status == ScorePlaybackStatus.PAUSED)
     }
 
@@ -178,6 +180,7 @@ class ScorePlaybackController(
         } else positionQuarter
         CoreTransport.update(
             TransportSnapshot(
+                title = CoreTransport.current().title,
                 isReady = isReady,
                 isPlaying = playing,
                 isPaused = paused,
