@@ -7826,7 +7826,7 @@ async function startApp() {
                 if (sTrack.instrument && sTrack.instrument.midiProgram !== undefined) {
                     program = sTrack.instrument.midiProgram;
                     inst = getInstrumentByProgram(program);
-                    if (inst) instName = inst.normalized || inst.name;
+                    if (inst) instName = inst.slug || inst.name;
 
                     // Wait for each required SoundFont before preparing its track.
                     await new Promise(function(resolve, reject) {
