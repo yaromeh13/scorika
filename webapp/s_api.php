@@ -36,6 +36,12 @@
  *   /author/{id}     one full author, including related books/songs
  *   /search/{term}   book-name search
  *
+ * List pagination:
+ *   Add ?page=1&per_page=20 to a resq/top/promoted list route.
+ *   The API returns one extra summary row as a has-more sentinel; clients
+ *   display only per_page rows and request the next page explicitly.
+ *   Requests without page retain complete-list behavior for compatibility.
+ *
  * Instrument catalog (?_qjs=ins):
  *   Returns midi_instrument rows; the JSON in midi_instrument.data is
  *   decoded and exposed as the "data" object.
@@ -184,8 +190,9 @@ function S_author_summary($row, $idOffset) {
 
 /**
  * Fetch active authors, or one author by database ID.
- * A list can be filtered by act=2 (top) or act=3 (promoted). Detail mode
- * expands the author's active books and de-duplicated songs in book order.
+ * A list can be filtered by act=2 (top) or act=3 (promoted), and paged
+ * with page/perPage. One extra row indicates whether another page exists.
+ * Detail mode expands the author's active books and de-duplicated songs.
  */
 function S_get_author($conn, $idOffset, $authorId = null, $actFilter = null, $page = null, $perPage = 20) {
     if($authorId!==null){$stmt=$conn->prepare("SELECT id_author,author_name,author_data,author_act FROM author WHERE id_author=? AND author_act<>0 LIMIT 1");if(!$stmt)return[];$stmt->bind_param('i',$authorId);}
@@ -216,8 +223,8 @@ function S_get_author($conn, $idOffset, $authorId = null, $actFilter = null, $pa
 
 /**
  * Fetch active books, or one book by database ID.
- * List mode optionally filters top/promoted status. Detail mode adds the
- * book's active songs ordered by book2song.trk_num, then song ID.
+ * List mode optionally filters top/promoted status and supports page/perPage.
+ * Detail mode adds active songs ordered by book2song.trk_num, then song ID.
  */
 function S_get_books($conn, $idOffset, $bookId = null, $actFilter = null, $page = null, $perPage = 20) {
     if($bookId!==null){$stmt=$conn->prepare("SELECT id_book,book_name,book_data,book_act FROM book WHERE id_book=? AND book_act<>0 LIMIT 1");if(!$stmt)return[];$stmt->bind_param('i',$bookId);}
@@ -239,8 +246,8 @@ function S_get_books($conn, $idOffset, $bookId = null, $actFilter = null, $page 
 }
 
 /**
- * Fetch active song summaries, optionally filtered to top/promoted status.
- * Heavy score/lyric/instrument payload fields are omitted from list results;
+ * Fetch active song summaries, optionally filtered to top/promoted status and
+ * paged with page/perPage. Heavy score/lyric/instrument fields are omitted;
  * the detail endpoint returns the complete song payload.
  */
 function S_get_songs($conn, $idOffset, $actFilter = null, $page = null, $perPage = 20) {
@@ -317,8 +324,9 @@ if ($QJS === 'ins') {
 /* The remaining JSON routes use the current book/song schema. */
 /*
  * Entity endpoints.
- * "resq" means the complete active list; "top" and "promoted" are exact
- * act filters. Numeric q1 values resolve a single full entity. Keep these
+ * "resq" means all active records; "top" and "promoted" are exact act
+ * filters. List requests may pass page/per_page; numeric q1 values resolve
+ * a single full entity. Keep these
  * selectors consistent across books, songs, and authors.
  */
 if ($QJS === 'ep') {
