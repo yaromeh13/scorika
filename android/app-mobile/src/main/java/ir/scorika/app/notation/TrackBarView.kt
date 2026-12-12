@@ -90,6 +90,13 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
         rebuild()
     }
 
+    fun updateTrackProgram(trackId: String, program: Int) {
+        rows.firstOrNull { it.id == trackId }?.let {
+            it.program = program.coerceIn(0, 127)
+            rebuild()
+        }
+    }
+
     fun setPlaybackPosition(quarter: Double) {
         val next = bars.indexOfLast { bar ->
             quarter >= bar.startQuarter && quarter < bar.startQuarter + bar.durationQuarter
