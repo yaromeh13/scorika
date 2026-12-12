@@ -25,6 +25,7 @@ class CPianoFragment : Fragment() {
 
     private var pianoView: CPianoView? = null
     private var selectedOctave: Int = 4
+    private var backButton: ImageButton? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,7 +70,7 @@ class CPianoFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (40 * density).toInt())
             setOnClickListener {
                 parentFragmentManager.popBackStack()
-            }
+            }.also { backButton = it }
         }
 
         val title = TextView(ctx).apply {
@@ -170,13 +171,25 @@ class CPianoFragment : Fragment() {
         sliderRow.addView(labelEnd)
         root.addView(sliderRow)
 
+        updateBackNavigation(resources.configuration.orientation)
         return root
+    }
+
+    fun onHostConfigurationChanged(configuration: android.content.res.Configuration) {
+        updateBackNavigation(configuration.orientation)
+    }
+
+    private fun updateBackNavigation(orientation: Int) {
+        backButton?.visibility = if (
+            orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        ) View.GONE else View.VISIBLE
     }
 
     override fun onDestroyView() {
         // CPianoView releases only the notes it owns when detached. Do not send
         // allNotesOff here: that would also stop score playback on other channels.
         pianoView = null
+        backButton = null
         super.onDestroyView()
     }
 
