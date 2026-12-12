@@ -13,12 +13,14 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.color.MaterialColors
 import ir.scorika.app.R
 import ir.scorika.app.MainActivity
 import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.notation.ScoreCanvasView
+import ir.scorika.app.notation.TrackBarView
 import ir.scorika.app.playback.ScorePlaybackController
 import ir.scorika.app.playback.ScorePlaybackStatus
 import ir.scorika.core.audio.AudioEngineHolder
@@ -27,6 +29,7 @@ import ir.scorika.core.music.parser.MusicXmlImporter
 import ir.scorika.core.music.playback.CoreTransport
 import ir.scorika.core.music.playback.TransportSnapshot
 import ir.scorika.core.music.playback.PlaybackPlanBuilder
+import ir.scorika.core.music.playback.GeneralMidiInstruments
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -49,6 +52,10 @@ class MusicXmlPlayerFragment : Fragment() {
     private lateinit var tempoDownButton: Button
     private lateinit var tempoUpButton: Button
     private var headerBackButton: Button? = null
+    private lateinit var trackBarView: TrackBarView
+    private lateinit var trackBarBody: ScrollView
+    private lateinit var trackBarToggle: TextView
+    private var trackBarExpanded = true
     private var selectedTempo = ScorePlaybackController.DEFAULT_TEMPO_BPM
     private var repeatEnabled = false
     private var transportSubscription: AutoCloseable? = null
@@ -143,6 +150,47 @@ class MusicXmlPlayerFragment : Fragment() {
             addView(horizontal, android.view.ViewGroup.LayoutParams(-2, -2))
         }
         root.addView(vertical, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        // Collapsible track bar: fixed track actions + independently scrolling measure timeline.
+        trackBarToggle = TextView(context).apply {
+            text = "Tracks  ▾"
+            textSize = 13f
+            gravity = Gravity.CENTER_VERTICAL
+            setTextColor(Color.WHITE)
+            setPadding(dp(12), 0, dp(12), 0)
+            setBackgroundColor(Color.rgb(35, 35, 35))
+            visibility = View.GONE
+            setOnClickListener {
+                trackBarExpanded = !trackBarExpanded
+                trackBarBody.visibility = if (trackBarExpanded) View.VISIBLE else View.GONE
+                text = if (trackBarExpanded) "Tracks  ▾" else "Tracks  ▸"
+            }
+        }
+        root.addView(trackBarToggle, LinearLayout.LayoutParams(-1, dp(32)))
+
+        trackBarView = TrackBarView(context)
+        trackBarView.onSeekBar = { bar ->
+            playback?.seekToQuarter(bar.startQuarter)
+        }
+        trackBarView.onSelectTrack = { /* selection is reflected by the native track row */ }
+        trackBarView.onMuteChanged = { trackId, muted ->
+            playback?.setTrackMuted(trackId, muted)
+        }
+        trackBarView.onSoloChanged = { trackId, solo ->
+            playback?.setTrackSolo(trackId, solo)
+        }
+        trackBarView.onInstrumentClick = { trackId, program ->
+            showTrackInstrumentChooser(trackId, program)
+        }
+        trackBarBody = ScrollView(context).apply {
+            isFillViewport = false
+            visibility = View.GONE
+            addView(trackBarView, ScrollView.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        root.addView(trackBarBody, LinearLayout.LayoutParams(-1, 0))
 
         // Persistent, single-line transport: rendered before MusicXML parsing.
         val controls = LinearLayout(context).apply {
@@ -255,6 +303,9 @@ class MusicXmlPlayerFragment : Fragment() {
         updateTransportOrientation(newConfig.orientation)
         headerBackButton?.visibility =
             if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE) View.GONE else View.VISIBLE
+        if (::trackBarView.isInitialized) {
+            trackBarView.updateLayoutForOrientation(newConfig.orientation)
+        }
     }
 
     private fun updateTransportOrientation(orientation: Int) {
@@ -301,6 +352,12 @@ class MusicXmlPlayerFragment : Fragment() {
                 }
                 val plan = PlaybackPlanBuilder.build(score)
                 scoreView.score = score
+                trackBarView.setContent(plan.tracks, plan.playableBars)
+                trackBarToggle.visibility = View.VISIBLE
+                trackBarBody.visibility = if (trackBarExpanded) View.VISIBLE else View.GONE
+                trackBarBody.layoutParams = trackBarBody.layoutParams.apply {
+                    height = dp((plan.tracks.size * 32).coerceIn(32, 160))
+                }
                 progress.visibility = View.GONE
                 playButton.isEnabled = plan.events.isNotEmpty()
                 detailText.text = getString(
@@ -317,11 +374,6 @@ class MusicXmlPlayerFragment : Fragment() {
                 } else {
                     statusText.setText(R.string.musicxml_loaded)
                 }
-                if (score.repeats.isNotEmpty()) {
-                    detailText.append("\n")
-                    detailText.append(getString(R.string.musicxml_repeat_not_applied))
-                }
-
                 playback = ScorePlaybackController(
                     score = score,
                     plan = plan,
@@ -360,6 +412,9 @@ class MusicXmlPlayerFragment : Fragment() {
             ((position * 1000L) / duration).toInt().coerceIn(0, 1000)
         } else 0
         transportTime.text = "${formatTime(position)} / ${formatTime(duration)}"
+        if (::trackBarView.isInitialized) {
+            trackBarView.setPlaybackPosition(state.positionQuarter)
+        }
         if (::playButton.isInitialized) {
             playButton.setImageResource(
                 if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play
@@ -380,6 +435,19 @@ class MusicXmlPlayerFragment : Fragment() {
             selectedTempo = state.tempoBpm
             tempoText.text = "$selectedTempo BPM"
         }
+    }
+
+    private fun showTrackInstrumentChooser(trackId: String, selectedProgram: Int) {
+        val names = GeneralMidiInstruments.names
+        AlertDialog.Builder(requireContext())
+            .setTitle("Select instrument")
+            .setSingleChoiceItems(names.toTypedArray(), selectedProgram.coerceIn(0, 127)) { dialog, which ->
+                playback?.setTrackInstrument(trackId, which)
+                trackBarView.updateTrackProgram(trackId, which)
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun formatTime(milliseconds: Long): String {
