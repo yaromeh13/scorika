@@ -42,6 +42,7 @@ import ir.scorika.app.databinding.ActivityMainBinding
 import ir.scorika.app.playback.MobilePlaybackService
 import ir.scorika.app.ui.PlaceholderFragments
 import ir.scorika.app.ui.SettingsFragment
+import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.ui.LoginFragment
 import ir.scorika.app.ui.device.DeviceLibraryFragment
 import ir.scorika.app.ui.songs.SongsFragment
@@ -82,7 +83,6 @@ class MainActivity : AppCompatActivity() {
     private var mediaController: MediaController? = null
     private val directExecutor = Executor { command -> command.run() }
     private var currentTab = R.id.nav_home
-    private var playerMenu = false
     private var miniPlayerWantsVisible = false
     private var playerUiOpen = false
     private var suppressNavCallback = false
@@ -158,7 +158,6 @@ class MainActivity : AppCompatActivity() {
 
         currentTab = savedInstanceState?.getInt(KEY_TAB, R.id.nav_home)
             ?: intent.getIntExtra(EXTRA_OPEN_TAB, R.id.nav_home)
-        playerMenu = savedInstanceState?.getBoolean(KEY_PLAYER_MENU) == true && isLandscape()
 
         binding.bottomNav.setOnItemSelectedListener { item ->
             if (suppressNavCallback) return@setOnItemSelectedListener true
@@ -218,7 +217,6 @@ class MainActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_TAB, currentTab)
-        outState.putBoolean(KEY_PLAYER_MENU, playerMenu)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -367,13 +365,13 @@ class MainActivity : AppCompatActivity() {
     private fun bindLandscapeBar() {
         binding.landBack.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
         binding.landMenu.setOnClickListener {
-            playerMenu = !playerMenu
-            refreshLandscapeIcons()
+            MoreSheetDialogFragment.showNavigationMenu(supportFragmentManager)
         }
-        binding.landSettings.setOnClickListener { selectTab(R.id.nav_settings) }
-        binding.menuHome.setOnClickListener { selectTab(R.id.nav_home) }
-        binding.menuInstruments.setOnClickListener { selectTab(R.id.nav_live) }
-        binding.menuSearch.setOnClickListener { selectTab(R.id.nav_search) }
+    }
+
+    /** Used by navigation actions hosted in the shared More bottom sheet. */
+    fun openNavigationTab(tabId: Int) {
+        selectTab(tabId)
     }
 
     /** Used by the Back button of tab screens. */
@@ -383,7 +381,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun selectTab(tabId: Int) {
         currentTab = tabId
-        playerMenu = false
         showTab(tabId)
         refreshLandscapeIcons()
         if (!isLandscape()) {
@@ -428,7 +425,6 @@ class MainActivity : AppCompatActivity() {
         } else {
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0)
         }
-        if (!landscape) playerMenu = false
         // In landscape the app column and the fixed left rail are siblings;
         // the rail never overlays the page or its transport controls.
         binding.bottomNav.visibility = if (landscape) View.GONE else View.VISIBLE
@@ -461,8 +457,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshLandscapeIcons() {
         if (!isLandscape()) return
-        tintButton(binding.landMenu, R.drawable.ic_nav_menu, playerMenu)
-        tintButton(binding.landSettings, R.drawable.ic_nav_settings, currentTab == R.id.nav_settings)
+        tintButton(binding.landMenu, R.drawable.ic_nav_menu, false)
 
         binding.landBack.visibility =
             if (currentTab == R.id.nav_home && supportFragmentManager.backStackEntryCount == 0) {
@@ -471,10 +466,6 @@ class MainActivity : AppCompatActivity() {
                 View.VISIBLE
             }
 
-        binding.menuShortcutPanel.visibility = if (playerMenu) View.VISIBLE else View.GONE
-        tintButton(binding.menuHome, R.drawable.ic_nav_home, currentTab == R.id.nav_home)
-        tintButton(binding.menuInstruments, ir.scorika.core.R.drawable.ic_instrument, currentTab == R.id.nav_live)
-        tintButton(binding.menuSearch, ir.scorika.core.R.drawable.ic_search, currentTab == R.id.nav_search)
     }
 
     private fun tintButton(button: ImageButton, icon: Int, active: Boolean) {
@@ -855,9 +846,6 @@ class MainActivity : AppCompatActivity() {
                             if (playing) R.drawable.ic_pause else R.drawable.ic_play
                         )
                         updateProgressBar(state.position, state.duration)
-                        if (isLandscape() && playerMenu) {
-                            refreshLandscapeIcons()
-                        }
                     }
                 }
             }
@@ -965,13 +953,11 @@ class MainActivity : AppCompatActivity() {
         binding.content.setBackgroundColor(surface)
         binding.bottomNav.setBackgroundColor(surface)
         binding.landscapeBar.setBackgroundColor(surface)
-        binding.menuShortcutPanel.setBackgroundColor(surface)
     }
 
     companion object {
         const val EXTRA_OPEN_TAB = "ir.scorika.app.extra.OPEN_TAB"
         private const val KEY_TAB = "current_tab"
-        private const val KEY_PLAYER_MENU = "player_menu"
         private const val TAG_NOW_PLAYING = "now_playing"
         private const val TAG_MUSICXML_PLAYER = "musicxml_player"
     }
