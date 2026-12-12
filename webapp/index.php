@@ -3286,7 +3286,9 @@ window.HM_RemoveSplash = function () {
                     return;
                 }
                 if (type === 'search') {
-                    SN.search = Array.isArray(jd) ? jd : [];
+                    const searchItems = Array.isArray(jd) ? jd : [];
+                    UARDB('book', searchItems);
+                    SN.search = searchItems.map(function(item) { return SN.book[item.id]; }).filter(Boolean);
                     resolve(SN.search);
                     return;
                 }
