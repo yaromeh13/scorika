@@ -3434,6 +3434,13 @@ window.HM_RemoveSplash = function () {
 
         // -------- Library/list route --------
         if (!routeId) {
+            if (route.lib && (!Array.isArray(SN[route.lib]) || !SN[route.lib].length)) {
+                try {
+                    await gjs([route.type, 'lib']);
+                } catch (error) {
+                    // Render the local empty state when the library endpoint is unavailable.
+                }
+            }
             await renderByRoute(route.type);
             return;
         }
