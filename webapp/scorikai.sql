@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Dec 12, 2026 at 10:23 PM
+-- Generation Time: Dec 12, 2026 at 10:26 PM
 -- Server version: 11.4.14-MariaDB
 -- PHP Version: 8.4.28
 
@@ -623,7 +623,7 @@ CREATE TABLE `user` (
   `f_name` varchar(50) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
   `l_name` varchar(50) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
   `user_token` int(11) NOT NULL DEFAULT 0,
-  `frid` varchar(50) NOT NULL,
+  `u_ref` varchar(50) NOT NULL,
   `app_use` tinyint(4) NOT NULL DEFAULT 0,
   `user_log` text CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
   `tlg_photo` varchar(100) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
@@ -634,7 +634,7 @@ CREATE TABLE `user` (
 -- Dumping data for table `user`
 --
 
-INSERT INTO `user` (`id_user`, `id_tlg`, `u_name`, `f_name`, `l_name`, `user_token`, `frid`, `app_use`, `user_log`, `tlg_photo`, `act`) VALUES
+INSERT INTO `user` (`id_user`, `id_tlg`, `u_name`, `f_name`, `l_name`, `user_token`, `u_ref`, `app_use`, `user_log`, `tlg_photo`, `act`) VALUES
 (1, '5054762894', 'Yaromeh', 'Saeed', 'Yahyazadeh', 20000, '', 1, '{login:1734553873},{login:1734678359},{login:1734693668},{login:1734693668},{login:1734693668},{login:1734697755},{login:1734727986},{login:1734728154},{login:1734728968},{login:1734730257},{login:1734730283},{login:1734730842},{login:1734731068},{login:1734731201},{login:1734731422},{login:1734731435},{login:1734731596},{login:1734731792},{login:1734763218},{login:1734893125},{login:1734903252},{login:1734931298},{login:1734971297},{login:1734971582},{login:1734971721},{login:1734972694},{login:1735244740},{login:1735283338},{login:1735504989},{login:1735578803},{login:1735578803},{login:1735583862},{login:1735589910},{login:1735665404},{login:1735768157},{login:1735848721},{login:1735851779},{login:1735946868},{login:1736889541},{login:1737290344},{login:1737370938},{login:1737495291},{login:1737495415},{login:1737546593},{login:1737551765},{login:1737560201},{login:1737580078},{login:1737580798},{login:1737974731},{login:1740234245},{login:1740250470},{login:1744271589},{login:1746552534},{login:1749331299},{login:1749333454},{login:1749333619},', 'https://t.me/i/userpic/320/N5vHcLKXSC1sYVYJNAO2mOjt29a0pdcllqZBPr8okDSf4ddOrghHhIDZeuWYXIVi.svg', 1),
 (2, '7041591410', '', 'Y', '', 5000, '5054762894', 1, '{login:1734554169},{login:1735851806},{login:1735903857},', '', 1),
 (3, '5635567707', 'Sahel_la', 'Sahel', '', 2000, '5054762894', 1, '{login:1734627179},', '', 1),
