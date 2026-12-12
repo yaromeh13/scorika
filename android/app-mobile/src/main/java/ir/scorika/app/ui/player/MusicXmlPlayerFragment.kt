@@ -16,6 +16,8 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.color.MaterialColors
 import ir.scorika.app.R
+import ir.scorika.app.MainActivity
+import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.notation.ScoreCanvasView
 import ir.scorika.app.playback.ScorePlaybackController
 import ir.scorika.app.playback.ScorePlaybackStatus
@@ -53,6 +55,16 @@ class MusicXmlPlayerFragment : Fragment() {
     private var playback: ScorePlaybackController? = null
     private var stateJob: Job? = null
     private var loadJob: Job? = null
+
+    override fun onResume() {
+        super.onResume()
+        (activity as? MainActivity)?.setSynthSettingsShortcutVisible(true)
+    }
+
+    override fun onPause() {
+        (activity as? MainActivity)?.setSynthSettingsShortcutVisible(false)
+        super.onPause()
+    }
 
     override fun onCreateView(
         inflater: android.view.LayoutInflater,
