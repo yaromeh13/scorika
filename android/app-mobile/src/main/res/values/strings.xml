@@ -325,4 +325,5 @@
     <string name="musicxml_track_bar">Track Bar</string>
     <string name="musicxml_score">Score</string>
     <string name="musicxml_select_instrument">Select instrument</string>
+    <string name="musicxml_tempo_settings">Tempo</string>
 </resources>
