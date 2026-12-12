@@ -282,12 +282,32 @@ function S_get_song($conn, $idOffset, $songId) {
         if ($stmtBooks->execute()) {
             $bookResult = $stmtBooks->get_result();
             while ($bookRow = $bookResult->fetch_assoc()) {
-                $book = S_book_summary($bookRow, $idOffset);
+                $book = S_book_summary($bookRow, $idOffset, $conn);
                 unset($book['thumb'], $book['pic']);
                 $song['book'][] = $book;
             }
         }
         $stmtBooks->close();
+    }
+
+    $song['author'] = [];
+    $stmtAuthors = $conn->prepare(
+        "SELECT DISTINCT a.id_author, a.author_name, a.author_data, a.author_act
+         FROM book2song bs
+         INNER JOIN book2author ba ON ba.id_book = bs.id_book
+         INNER JOIN author a ON a.id_author = ba.id_author
+         WHERE bs.id_song = ? AND a.author_act <> 0
+         ORDER BY a.id_author ASC"
+    );
+    if ($stmtAuthors) {
+        $stmtAuthors->bind_param('i', $songId);
+        if ($stmtAuthors->execute()) {
+            $authorResult = $stmtAuthors->get_result();
+            while ($authorRow = $authorResult->fetch_assoc()) {
+                $song['author'][] = S_author_summary($authorRow, $idOffset);
+            }
+        }
+        $stmtAuthors->close();
     }
     return [$song];
 }
