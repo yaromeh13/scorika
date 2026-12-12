@@ -3086,6 +3086,22 @@ window.HM_RemoveSplash = function () {
         if(!v){v=hmReadJSON('scorika_settings',{})||{};hmWriteJSON('hm_settings',v);try{localStorage.removeItem('scorika_settings');}catch(e){}}
         return v||{};
     }
+    function LoadProfile(){
+        SN.profile=SN.profile||{};
+        SN.profile.favorite=SN.profile.favorite||hmReadFavorites();
+        SN.profile.history=SN.profile.history||hmReadHistory();
+        return SN.profile;
+    }
+    function SaveProfile(){hmSaveUserData();}
+    async function LoadUserFromAPI(userId,callback){
+        try{
+            var result=await gja({a:'get_user',id:userId});
+            if(!result||!result.user){if(callback)callback(false);return false;}
+            var u=result.user;
+            SN.user=Object.assign(SN.user||{},{id:u.id,name:u.name,first_name:u.url,last_name:u.other,email:u.email,act:u.act,photo:u.photo,meta:{join:u.join,tmb:u.tmb},loggedIn:true});
+            if(callback)callback(true);return true;
+        }catch(error){if(callback)callback(false);return false;}
+    }
     function hmReadFavorites(){var v=hmReadJSON('hm_favorites',{});return {song:Array.isArray(v.song)?v.song:[],book:Array.isArray(v.book)?v.book:[],author:Array.isArray(v.author)?v.author:[]};}
     function hmReadHistory(){var v=hmReadJSON('hm_history',[]);return Array.isArray(v)?v.filter(function(x){return x&&x.type==='song'&&Number(x.id)>0;}):[];}
     SN.profile=SN.profile||{};SN.profile.favorite=SN.profile.favorite||hmReadFavorites();SN.profile.history=SN.profile.history||hmReadHistory();
@@ -3097,8 +3113,28 @@ window.HM_RemoveSplash = function () {
         xhr.onreadystatechange=function(){if(xhr.readyState!==4)return;var data;try{data=JSON.parse(xhr.responseText||'{}');}catch(e){data={error:'invalid_response'};}resolve(data||{error:'empty_response'});};
         xhr.onerror=function(){resolve({error:'network_error'});};xhr.send(JSON.stringify(payload||{}));
     });}
-    function hmUal(action,fields){return hmPost('ual',Object.assign({a:action},fields||{}),!!SN.accessToken);}
-    function hmUac(action,type,ids,items){var q={a:action};if(type)q.p=type;if(Array.isArray(ids))q.q=ids;if(items!==undefined)q.items=items;return hmPost('uac',{q:q},true);}
+    function gjl(q,callback){
+        hmPost('ual',q,!!SN.accessToken).then(function(result){
+            if(typeof callback==='function')callback(!(result&&result.error),result||null);
+        });
+    }
+    async function gja(q,_retried){
+        if(!SN.accessToken)await EnsureAccessToken();
+        var result=await hmPost('uac',{q:q},true);
+        if(result&&result.error&& !_retried && (result.error==='unauthorized'||result.error==='invalid_session')){
+            SN.accessToken=null;
+            if(await EnsureAccessToken())return gja(q,true);
+        }
+        if(result&&result.error)throw new Error(result.error);
+        return result;
+    }
+    function hmUal(action,fields){
+        return new Promise(function(resolve){gjl(Object.assign({a:action},fields||{}),function(ok,result){resolve(result||{error:ok?'empty_response':'network_error'});});});
+    }
+    function hmUac(action,type,ids,items){
+        var q={a:action};if(type)q.p=type;if(Array.isArray(ids))q.q=ids;if(items!==undefined)q.items=items;
+        return gja(q).catch(function(error){return {error:error&&error.message?error.message:'request_failed'};});
+    }
     function GenerateRandomToken(bytes){var a=new Uint8Array(bytes);if(window.crypto&&window.crypto.getRandomValues)window.crypto.getRandomValues(a);else for(var i=0;i<bytes;i++)a[i]=Math.floor(Math.random()*256);var h='';for(var j=0;j<a.length;j++)h+=('0'+a[j].toString(16)).slice(-2);return h;}
     function GetOrCreateDeviceId(){var id=null;try{id=localStorage.getItem('did');}catch(e){}if(!id){id=GenerateRandomToken(32);try{localStorage.setItem('did',id);}catch(e){}}return id;}
     function PersistUserSession(d,access,refresh){
@@ -3163,13 +3199,13 @@ window.HM_RemoveSplash = function () {
         form.append(msg,username,email,newName,pass,confirm,submit,links);host.append(form);paint();
     }
     function hmRow(host,label,value){var row=OA(document.createElement('div'),{className:'hm-account-list-row'}),a=OA(document.createElement('span'),{}),b=OA(document.createElement('span'),{className:'hm-account-meta'});a.textContent=label;b.textContent=value;row.append(a,b);host.append(row);}
-    async function hmRenderDevices(host){
+    async function RenderDevicesTab(host){
         host.textContent='Loading devices...';if(!await EnsureAccessToken()){host.textContent='Log in to manage devices.';return;}
         var r=await hmUal('list_devices',{did:GetOrCreateDeviceId()});host.innerHTML='';if(!r||r.error){host.textContent='Unable to load devices.';return;}
         (r.devices||[]).forEach(function(d){var row=OA(document.createElement('div'),{className:'hm-account-list-row'}),info=OA(document.createElement('div'),{}),name=OA(document.createElement('div'),{}),meta=OA(document.createElement('div'),{className:'hm-account-meta'});name.textContent=d.device_label||d.device_type||'Device';meta.textContent=(d.is_current?'This device · ':'')+(d.ip||'')+(d.last_active?' · '+new Date(d.last_active*1000).toLocaleString():'');info.append(name,meta);row.append(info);if(!d.is_current){var btn=OA(document.createElement('button'),{className:'btn btn-model-3',type:'button',innerHTML:'Sign out'});btn.onclick=async function(){btn.disabled=true;var x=await hmUal('revoke_device',{did:d.did});if(x&&!x.error)row.remove();else btn.disabled=false;};row.append(btn);}host.append(row);});
         if(!(r.devices||[]).length)host.textContent='No registered devices.';
     }
-    async function hmRenderAccount(host){
+    async function RenderAccountTab(host){
         host.innerHTML='';
         if(!SN.user||!SN.user.loggedIn){var card=OA(document.createElement('section'),{className:'hm-account-card'});card.append(OA(document.createElement('h2'),{innerHTML:'Sign in to Scorika'}));RenderAuthForm(card);host.append(card);return;}
         var user=SN.user,profile=OA(document.createElement('section'),{className:'hm-account-card'}),title=OA(document.createElement('h2'),{});title.textContent=[user.first_name,user.last_name].filter(Boolean).join(' ')||user.name||'Account';profile.append(title);
@@ -3180,11 +3216,22 @@ window.HM_RemoveSplash = function () {
         save.onclick=async function(){save.disabled=true;var r=await hmUal('update_profile',{username:un.value.trim(),first_name:fn.value.trim(),last_name:ln.value.trim(),email:em.value.trim()});save.disabled=false;if(!r||r.error){hmMsg(emsg,r&&r.error?r.error:'Update failed.',true);return;}user.name=r.user_name||un.value;user.first_name=r.first_name||fn.value;user.last_name=r.last_name||ln.value;user.email=r.email||user.email;PersistUserSession(user,SN.accessToken,localStorage.getItem('hm_rftk'));hmMsg(emsg,r.email_status==='verification_sent'?'Verification link sent to the new email.':'Profile updated.',false);};
         var passBox=OA(document.createElement('section'),{className:'hm-account-card',style:'display:none'}),old=hmInput('password','Current password',''),next=hmInput('password','New password',''),again=hmInput('password','Confirm new password',''),pmsg=OA(document.createElement('div'),{className:'hm-account-message'}),savePass=OA(document.createElement('button'),{className:'btn btn-model-1',type:'button',innerHTML:'Update password'});passBox.append(OA(document.createElement('h3'),{innerHTML:'Change password'}),old,next,again,pmsg,savePass);host.append(passBox);change.onclick=function(){passBox.style.display=passBox.style.display==='none'?'':'none';};
         savePass.onclick=async function(){if(next.value.length<6||next.value!==again.value){hmMsg(pmsg,'Passwords must match and contain at least 6 characters.',true);return;}savePass.disabled=true;var r=await hmUal('change_password',{old_password:old.value,new_password:next.value});savePass.disabled=false;hmMsg(pmsg,r&&r.error?r.error:'Password updated.',!!(r&&r.error));};
-        logout.onclick=async function(){logout.disabled=true;await LogoutUser();hmRenderAccount(host);};
-        var devices=OA(document.createElement('section'),{className:'hm-account-card'}),devList=OA(document.createElement('div'),{className:'hm-account-list'});devices.append(OA(document.createElement('h3'),{innerHTML:'Devices'}),devList);host.append(devices);hmRenderDevices(devList);
-        var fav=OA(document.createElement('section'),{className:'hm-account-card'}),favList=OA(document.createElement('div'),{className:'hm-account-list'}),favBtn=OA(document.createElement('button'),{className:'btn btn-model-3',type:'button',innerHTML:'Sync favorites'});fav.append(OA(document.createElement('h3'),{innerHTML:'Favorites'}),favList,favBtn);host.append(fav);
-        ['song','book','author'].forEach(function(t){hmRow(favList,t.charAt(0).toUpperCase()+t.slice(1),String((SN.profile.favorite[t]||[]).length));});favBtn.onclick=async function(){favBtn.disabled=true;var ok=await ManualSyncFavorites();favBtn.disabled=false;favBtn.textContent=ok?'Synced':'Try again';};
-        var hist=OA(document.createElement('section'),{className:'hm-account-card'}),histList=OA(document.createElement('div'),{className:'hm-account-list'}),histBtn=OA(document.createElement('button'),{className:'btn btn-model-3',type:'button',innerHTML:'Sync history'});hist.append(OA(document.createElement('h3'),{innerHTML:'Playback history'}),histList,histBtn);host.append(hist);hmRow(histList,'Songs',String((SN.profile.history||[]).length));histBtn.onclick=async function(){histBtn.disabled=true;var ok=await ManualSyncHistory();histBtn.disabled=false;histBtn.textContent=ok?'Synced':'Try again';};
+        logout.onclick=async function(){logout.disabled=true;await LogoutUser();RenderAccountTab(host);};
+        var devices=OA(document.createElement('section'),{className:'hm-account-card'}),devList=OA(document.createElement('div'),{className:'hm-account-list'});devices.append(OA(document.createElement('h3'),{innerHTML:'Devices'}),devList);host.append(devices);RenderDevicesTab(devList);
+        RenderFavoriteTab(host);
+        RenderHistoryTab(host);
+    }
+    async function RenderFavoriteTab(host){
+        var card=OA(document.createElement('section'),{className:'hm-account-card'}),list=OA(document.createElement('div'),{className:'hm-account-list'}),btn=OA(document.createElement('button'),{className:'btn btn-model-3',type:'button',innerHTML:'Sync favorites'});
+        card.append(OA(document.createElement('h3'),{innerHTML:'Favorites'}),list,btn);host.append(card);
+        ['song','book','author'].forEach(function(t){hmRow(list,t.charAt(0).toUpperCase()+t.slice(1),String((SN.profile.favorite[t]||[]).length));});
+        btn.onclick=async function(){btn.disabled=true;var ok=await ManualSyncFavorites();btn.disabled=false;btn.textContent=ok?'Synced':'Try again';};
+    }
+    async function RenderHistoryTab(host){
+        var card=OA(document.createElement('section'),{className:'hm-account-card'}),list=OA(document.createElement('div'),{className:'hm-account-list'}),btn=OA(document.createElement('button'),{className:'btn btn-model-3',type:'button',innerHTML:'Sync history'});
+        card.append(OA(document.createElement('h3'),{innerHTML:'Playback history'}),list,btn);host.append(card);
+        hmRow(list,'Songs',String((SN.profile.history||[]).length));
+        btn.onclick=async function(){btn.disabled=true;var ok=await ManualSyncHistory();btn.disabled=false;btn.textContent=ok?'Synced':'Try again';};
     }
     function CRVerifyEmail(token){var root=OA(document.createElement('div'),{className:'content hm-account-shell'}),card=OA(document.createElement('section'),{className:'hm-account-card'}),msg=OA(document.createElement('div'),{className:'hm-account-message'});card.append(OA(document.createElement('h2'),{innerHTML:'Email verification'}),msg);root.append(card);AC(MCTR,root);hmUal('verify_email',{token:token}).then(async function(r){if(r&&r.error==='invalid_token')r=await hmUal('confirm_email_token',{token:token});hmMsg(msg,r&&r.error?r.error:'Email confirmed. You can now sign in.',!!(r&&r.error));});}
     function CRLinkEmail(token){var root=OA(document.createElement('div'),{className:'content hm-account-shell'}),card=OA(document.createElement('section'),{className:'hm-account-card'}),msg=OA(document.createElement('div'),{className:'hm-account-message'});card.append(OA(document.createElement('h2'),{innerHTML:'Link accounts'}),msg);root.append(card);AC(MCTR,root);hmUal('confirm_email_token',{token:token}).then(function(r){hmMsg(msg,r&&r.error?r.error:'Accounts linked. Sign in with the email account.',!!(r&&r.error));});}
@@ -4679,7 +4726,7 @@ function UHOM(Q) {
         const root=OA(document.createElement('div'),{className:'content account-settings-page'});
         const shell=OA(document.createElement('div'),{className:'hm-account-shell'});
         const account=OA(document.createElement('div'),{});
-        AC(shell,account);AC(root,shell);AC(MCTR,root);hmRenderAccount(account);
+        AC(shell,account);AC(root,shell);AC(MCTR,root);RenderAccountTab(account);
         const settings=OA(document.createElement('section'),{className:'hm-account-card'});
         const row=OA(document.createElement('div'),{className:'setting-item focusable',role:'switch',tabIndex:0});
         const label=OA(document.createElement('span'),{innerHTML:'Load next page on scroll'});
