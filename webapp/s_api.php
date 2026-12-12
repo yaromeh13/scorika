@@ -262,7 +262,11 @@ function S_get_songs($conn, $idOffset) {
     if (!$stmt->execute()) { $stmt->close(); return []; }
     $result = $stmt->get_result();
     $items = [];
-    while ($row = $result->fetch_assoc()) $items[] = S_song_summary($row, $idOffset);
+    while ($row = $result->fetch_assoc()) {
+        $song = S_song_summary($row, $idOffset);
+        unset($song['xml'], $song['xmls'], $song['lrc'], $song['ins'], $song['pic'], $song['data']);
+        $items[] = $song;
+    }
     $stmt->close();
     return $items;
 }
