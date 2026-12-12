@@ -60,10 +60,10 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
         setBackgroundColor(Color.rgb(17, 17, 17))
         addView(infoColumn, LayoutParams(dp(140), LayoutParams.WRAP_CONTENT))
         addView(timelineScroll, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        setOrientation(resources.configuration.orientation)
+        updateLayoutForOrientation(resources.configuration.orientation)
     }
 
-    fun setOrientation(orientation: Int) {
+    fun updateLayoutForOrientation(orientation: Int) {
         landscape = orientation == Configuration.ORIENTATION_LANDSCAPE
         infoColumn.layoutParams = infoColumn.layoutParams.apply {
             width = dp(if (landscape) 280 else 140)
@@ -102,7 +102,7 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        setOrientation(newConfig.orientation)
+        updateLayoutForOrientation(newConfig.orientation)
     }
 
     private fun rebuild() {
@@ -253,9 +253,9 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
     }
 
     private fun updateBarHighlights() {
-        barViews.forEach { row ->
+        barViews.forEachIndexed { rowIndex, row ->
             row.forEachIndexed { index, view ->
-                view.background = blockBackground(row.indexOf(view), index == activeBarIndex)
+                view.background = blockBackground(rowIndex, index == activeBarIndex)
             }
         }
     }
