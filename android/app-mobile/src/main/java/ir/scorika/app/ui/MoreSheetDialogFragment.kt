@@ -207,10 +207,23 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         val landscape = resources.configuration.orientation ==
             android.content.res.Configuration.ORIENTATION_LANDSCAPE
         if (landscape) {
+            val decor = activity?.window?.decorView
+            val screenWidth = decor?.width
+                ?.takeIf { it > 0 }
+                ?: resources.displayMetrics.widthPixels
+            val navigationRailWidth = activity
+                ?.findViewById<View>(R.id.landscapeBar)
+                ?.width
+                ?.takeIf { it > 0 }
+                ?: dp(64)
+            val contentWidth = (screenWidth - navigationRailWidth).coerceAtLeast(0)
+
             dialogWindow.setLayout(
-                (resources.displayMetrics.widthPixels - dp(64)).coerceAtLeast(0),
+                contentWidth,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
+            // The navigation rail is a sibling of mainColumn on the left.
+            // Keep the dialog window aligned with mainColumn's right edge.
             dialogWindow.setGravity(android.view.Gravity.RIGHT or android.view.Gravity.BOTTOM)
         } else {
             dialogWindow.setLayout(
