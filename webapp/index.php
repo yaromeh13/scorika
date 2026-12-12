@@ -3273,10 +3273,10 @@ function UHOM(Q) {
         const uniqueIds = Array.from(new Set(ids.map(String))).map(function(id) {
             return ids.find(function(value) { return String(value) === id; });
         });
-        if (key === 'top' || key === 'promoted') {
-            SN[key + '_' + table] = uniqueIds;
-        } else {
-            SN[key + '_' + table] = uniqueIds;
+        SN[key + '_' + table] = uniqueIds;
+        if (key === 'resq') {
+            SN['_' + table + 'LibraryLoaded'] = true;
+            SN['_' + table + 'LibraryLoading'] = null;
         }
         buildAllTops();
         return SN[key + '_' + table];
