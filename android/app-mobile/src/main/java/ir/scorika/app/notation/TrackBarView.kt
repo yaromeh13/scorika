@@ -125,7 +125,7 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
                 gravity = Gravity.CENTER_VERTICAL
                 layoutDirection = View.LAYOUT_DIRECTION_LTR
                 setPadding(dp(4), 0, dp(4), 0)
-                minimumHeight = dp(32)
+                minimumHeight = dp(28)
                 setBackgroundColor(if (track.id == activeTrackId) 0xFF252525.toInt() else 0xFF1B1B1B.toInt())
                 setOnClickListener {
                     activeTrackId = track.id
@@ -206,13 +206,13 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
                 }
                 info.addView(instrument, LayoutParams(dp(36), LayoutParams.MATCH_PARENT))
             }
-            infoColumn.addView(info, LayoutParams(LayoutParams.MATCH_PARENT, dp(32)))
+            infoColumn.addView(info, LayoutParams(LayoutParams.MATCH_PARENT, dp(28)))
             infoRows += info
 
             val timelineRow = LinearLayout(context).apply {
                 orientation = HORIZONTAL
                 layoutDirection = View.LAYOUT_DIRECTION_LTR
-                minimumHeight = dp(32)
+                minimumHeight = dp(28)
             }
             val rowBlocks = mutableListOf<View>()
             bars.forEach { bar ->
@@ -223,13 +223,13 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
                     contentDescription = "Measure ${bar.measureNumber}"
                     setOnClickListener { onSeekBar?.invoke(bar) }
                 }
-                timelineRow.addView(block, LayoutParams(dp(32), dp(32)).apply {
+                timelineRow.addView(block, LayoutParams(dp(32), dp(28)).apply {
                     rightMargin = dp(1)
                     bottomMargin = dp(1)
                 })
                 rowBlocks += block
             }
-            timelineRows.addView(timelineRow, LayoutParams(LayoutParams.WRAP_CONTENT, dp(32)))
+            timelineRows.addView(timelineRow, LayoutParams(LayoutParams.WRAP_CONTENT, dp(28)))
             barViews += rowBlocks
         }
         updateTrackSelection()
