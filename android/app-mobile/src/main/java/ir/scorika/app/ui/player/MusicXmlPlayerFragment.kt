@@ -20,6 +20,8 @@ import ir.scorika.app.playback.ScorePlaybackStatus
 import ir.scorika.core.audio.AudioEngineHolder
 import ir.scorika.core.audio.NoOpAudioEngine
 import ir.scorika.core.music.parser.MusicXmlImporter
+import ir.scorika.core.music.playback.CoreTransport
+import ir.scorika.core.music.playback.TransportSnapshot
 import ir.scorika.core.music.playback.PlaybackPlanBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +39,13 @@ class MusicXmlPlayerFragment : Fragment() {
     private lateinit var playButton: Button
     private lateinit var pauseButton: Button
     private lateinit var progress: ProgressBar
+    private lateinit var transportProgress: ProgressBar
+    private lateinit var transportTime: TextView
+    private lateinit var repeatButton: Button
+    private lateinit var tempoText: TextView
+    private var selectedTempo = ScorePlaybackController.DEFAULT_TEMPO_BPM
+    private var repeatEnabled = false
+    private var transportSubscription: AutoCloseable? = null
     private var playback: ScorePlaybackController? = null
     private var stateJob: Job? = null
     private var loadJob: Job? = null
@@ -116,10 +125,17 @@ class MusicXmlPlayerFragment : Fragment() {
         }
         root.addView(vertical, LinearLayout.LayoutParams(-1, 0, 1f))
 
+        // Persistent transport: rendered immediately, independently of MusicXML parsing.
         val controls = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            setPadding(dp(10), dp(6), dp(10), dp(8))
+            setBackgroundColor(Color.rgb(24, 35, 54))
+        }
+        val transportRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(dp(16), dp(10), dp(16), dp(16))
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
         }
         playButton = Button(context).apply {
             text = getString(R.string.musicxml_play)
@@ -129,34 +145,101 @@ class MusicXmlPlayerFragment : Fragment() {
                 if (engine === NoOpAudioEngine) {
                     statusText.setText(R.string.musicxml_audio_unavailable)
                 } else {
-                    val started = playback?.play() == true
-                    if (!started) statusText.setText(R.string.musicxml_load_failed)
+                    val current = playback
+                    if (current != null) {
+                        if (CoreTransport.current().isPlaying) current.pause()
+                        else if (!current.play()) statusText.setText(R.string.musicxml_load_failed)
+                    }
                 }
             }
         }
         pauseButton = Button(context).apply {
-            text = getString(R.string.musicxml_pause)
+            visibility = View.GONE
             isEnabled = false
-            setOnClickListener { playback?.pause() }
         }
-        controls.addView(playButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply {
-            marginEnd = dp(8)
-        })
-        controls.addView(pauseButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply {
+        transportProgress = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 1000
+            progress = 0
+            progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(55, 145, 255))
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x55777777)
+        }
+        transportTime = TextView(context).apply {
+            text = "00:00 / 00:00"
+            textSize = 11f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(dp(8), 0, dp(4), 0)
+        }
+        transportRow.addView(playButton, LinearLayout.LayoutParams(dp(64), dp(44)))
+        transportRow.addView(transportProgress, LinearLayout.LayoutParams(0, dp(6), 1f).apply {
             marginStart = dp(8)
         })
+        transportRow.addView(transportTime, LinearLayout.LayoutParams(dp(94), -2))
+        controls.addView(transportRow, LinearLayout.LayoutParams(-1, dp(48)))
+
+        val optionsRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+        }
+        repeatButton = Button(context).apply {
+            text = "Repeat: Off"
+            isAllCaps = false
+            setOnClickListener {
+                repeatEnabled = !repeatEnabled
+                text = if (repeatEnabled) "Repeat: On" else "Repeat: Off"
+                playback?.setRepeatEnabled(repeatEnabled)
+                CoreTransport.update(CoreTransport.current().copy(repeatEnabled = repeatEnabled))
+            }
+        }
+        val tempoDown = Button(context).apply {
+            text = "−"
+            setOnClickListener {
+                selectedTempo = (selectedTempo - 5).coerceIn(40, 240)
+                tempoText.text = "$selectedTempo BPM"
+                playback?.setTempoBpm(selectedTempo)
+                CoreTransport.update(CoreTransport.current().copy(tempoBpm = selectedTempo))
+            }
+        }
+        tempoText = TextView(context).apply {
+            text = "$selectedTempo BPM"
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            minWidth = dp(76)
+        }
+        val tempoUp = Button(context).apply {
+            text = "+"
+            setOnClickListener {
+                selectedTempo = (selectedTempo + 5).coerceIn(40, 240)
+                tempoText.text = "$selectedTempo BPM"
+                playback?.setTempoBpm(selectedTempo)
+                CoreTransport.update(CoreTransport.current().copy(tempoBpm = selectedTempo))
+            }
+        }
+        optionsRow.addView(repeatButton, LinearLayout.LayoutParams(0, dp(42), 1f))
+        optionsRow.addView(tempoDown, LinearLayout.LayoutParams(dp(44), dp(42)))
+        optionsRow.addView(tempoText, LinearLayout.LayoutParams(dp(80), dp(42)))
+        optionsRow.addView(tempoUp, LinearLayout.LayoutParams(dp(44), dp(42)))
+        controls.addView(optionsRow, LinearLayout.LayoutParams(-1, dp(42)))
         root.addView(controls, LinearLayout.LayoutParams(-1, -2))
         return root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        CoreTransport.update(
+            TransportSnapshot(title = requireArguments().getString(ARG_TITLE).orEmpty())
+        )
+        transportSubscription = CoreTransport.subscribe(::renderTransport)
         loadScore()
     }
 
     override fun onDestroyView() {
         loadJob?.cancel()
         stateJob?.cancel()
+        transportSubscription?.close()
+        transportSubscription = null
         playback?.close()
         playback = null
         super.onDestroyView()
@@ -199,7 +282,8 @@ class MusicXmlPlayerFragment : Fragment() {
                     score = score,
                     plan = plan,
                     engineProvider = { AudioEngineHolder.engine },
-                )
+                    defaultTempoBpm = selectedTempo,
+                ).also { it.setRepeatEnabled(repeatEnabled) }
                 stateJob = viewLifecycleOwner.lifecycleScope.launch {
                     playback?.state?.collect { state ->
                         scoreView.activeNoteIds = state.activeNoteIds
@@ -207,7 +291,8 @@ class MusicXmlPlayerFragment : Fragment() {
                             plan.events.isNotEmpty()
                         pauseButton.isEnabled = state.status == ScorePlaybackStatus.PLAYING
                         playButton.text = getString(
-                            if (state.status == ScorePlaybackStatus.PAUSED) R.string.musicxml_resume
+                            if (state.status == ScorePlaybackStatus.PLAYING) R.string.musicxml_pause
+                            else if (state.status == ScorePlaybackStatus.PAUSED) R.string.musicxml_resume
                             else R.string.musicxml_play
                         )
                         if (state.status == ScorePlaybackStatus.PLAYING) {
@@ -227,6 +312,38 @@ class MusicXmlPlayerFragment : Fragment() {
                 detailText.text = failure.message.orEmpty()
             }
         }
+    }
+
+
+    private fun renderTransport(state: TransportSnapshot) {
+        if (!::transportProgress.isInitialized || !::transportTime.isInitialized) return
+        val duration = state.durationMillis.coerceAtLeast(0L)
+        val position = state.positionMillis.coerceIn(0L, duration.coerceAtLeast(0L))
+        transportProgress.progress = if (duration > 0L) {
+            ((position * 1000L) / duration).toInt().coerceIn(0, 1000)
+        } else 0
+        transportTime.text = "${formatTime(position)} / ${formatTime(duration)}"
+        if (::playButton.isInitialized) {
+            playButton.text = getString(
+                if (state.isPlaying) R.string.musicxml_pause
+                else if (state.isPaused) R.string.musicxml_resume
+                else R.string.musicxml_play
+            )
+            playButton.isEnabled = state.isReady
+        }
+        if (::repeatButton.isInitialized) {
+            repeatEnabled = state.repeatEnabled
+            repeatButton.text = if (repeatEnabled) "Repeat: On" else "Repeat: Off"
+        }
+        if (::tempoText.isInitialized && selectedTempo != state.tempoBpm) {
+            selectedTempo = state.tempoBpm
+            tempoText.text = "$selectedTempo BPM"
+        }
+    }
+
+    private fun formatTime(milliseconds: Long): String {
+        val totalSeconds = (milliseconds / 1000L).coerceAtLeast(0L)
+        return "%02d:%02d".format(totalSeconds / 60L, totalSeconds % 60L)
     }
 
     private fun dp(value: Int): Int =
