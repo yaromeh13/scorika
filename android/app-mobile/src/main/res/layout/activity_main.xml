@@ -33,7 +33,7 @@
             android:id="@+id/landSongs"
             style="@style/LandNavButton"
             android:contentDescription="@string/nav_songs"
-            android:src="@drawable/ic_nav_folder" />
+            android:src="@drawable/ic_library" />
 
         <ImageButton
             android:id="@+id/landSynthSettings"
