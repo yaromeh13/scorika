@@ -224,14 +224,21 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                     ?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
                 sheet?.setBackgroundResource(R.drawable.bg_more_sheet)
                 sheet?.let {
+                    val landscape = resources.configuration.orientation ==
+                        android.content.res.Configuration.ORIENTATION_LANDSCAPE
                     it.layoutParams = it.layoutParams.apply {
-                        height = (resources.displayMetrics.heightPixels * 0.86f).toInt()
+                        height = if (landscape) {
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                        } else {
+                            (resources.displayMetrics.heightPixels * 0.86f).toInt()
+                        }
                     }
                     it.requestLayout()
                     val behavior = BottomSheetBehavior.from(it)
                     behavior.isDraggable = true
                     behavior.isHideable = true
                     behavior.skipCollapsed = true
+                    if (landscape) behavior.expandedOffset = 0
                     behavior.state = BottomSheetBehavior.STATE_EXPANDED
                 }
             }
