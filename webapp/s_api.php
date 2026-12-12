@@ -1109,18 +1109,20 @@ if ($QJS === 'ep') {
             $f_name = '';
             $l_name = '';
             $u_ref  = '';
+            $user_log = '';
+            $tlg_photo = '';
 
             $ins = $conn->prepare(
-                'INSERT INTO user (id_tlg, u_name, u_pass, f_name, l_name, u_email, u_data, u_ref, act)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO user (id_tlg, u_name, u_pass, f_name, l_name, u_email, u_data, u_ref, user_log, tlg_photo, act)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
             if (!$ins) {
                 echo json_encode(['error' => 'db_error', 'detail' => $conn->error]);
                 exit();
             }
             $ins->bind_param(
-                'isssssssi',
-                $id_tlg, $u_name, $hash, $f_name, $l_name, $email, $u_data, $u_ref, $act
+                'isssssssssi',
+                $id_tlg, $u_name, $hash, $f_name, $l_name, $email, $u_data, $u_ref, $user_log, $tlg_photo, $act
             );
             if (!$ins->execute()) {
                 echo json_encode(['error' => 'create_failed', 'detail' => $ins->error]);
