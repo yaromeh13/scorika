@@ -1255,6 +1255,26 @@ h1, h2, h3, h4, h5, h6,
     and (pointer: coarse) {
         /*.content{display: none;}*/
         .header-logo, .left-menu, .desk-home{display: none;}
+        .left-menu.transport-host{
+            display:flex;
+            position:fixed;
+            left:6px;
+            right:6px;
+            bottom:56px;
+            z-index:40;
+            width:auto;
+            min-width:0;
+            height:36px;
+            padding:2px 4px;
+            margin:0;
+            flex-direction:row;
+            align-items:center;
+            justify-content:flex-start;
+            gap:5px;
+            background:#171717;
+            border-radius:4px;
+        }
+        .transport-host > :not(.transport-panel){display:none !important;}
         .nav-top, .phone-home{display: block;}
         .navbar-m {
             position: fixed;
@@ -1366,6 +1386,34 @@ h1, h2, h3, h4, h5, h6,
     and (max-width: 900px)
     and (pointer: coarse) {
         .nav-top, .content-phone{display: none;}
+        .content{
+            flex-direction:column;
+            align-items:stretch;
+            justify-content:flex-start;
+        }
+        .left-menu.transport-host{
+            display:flex;
+            order:0;
+            width:100%;
+            min-width:0;
+            height:36px;
+            flex:0 0 36px;
+            padding:2px 6px;
+            margin:0;
+            flex-direction:row;
+            align-items:center;
+            justify-content:flex-start;
+            gap:6px;
+            background:#171717;
+        }
+        .transport-host > :not(.transport-panel){display:none !important;}
+        .rigth-content{
+            order:1;
+            width:100%;
+            min-height:0;
+            flex:1;
+            padding:0 6px;
+        }
         
         #TrackBarBtn{
             display: none;
@@ -1503,8 +1551,43 @@ h1, h2, h3, h4, h5, h6,
             text-align: right;
             right: 0;
         }
-        .progress-layer{    
-            display: flex;
+        .progress-layer{
+            display:flex;
+            direction:ltr;
+            flex:1;
+            min-width:0;
+            width:100%;
+            height:32px;
+            align-items:center;
+            gap:6px;
+            white-space:nowrap;
+        }
+        .progress-layer #playBtn{
+            display:block;
+            order:0;
+            flex:0 0 32px;
+            width:32px;
+            height:30px;
+            margin:0;
+            padding:0;
+        }
+        #progressContainer{
+            order:1;
+            flex:1 1 auto;
+            min-width:40px;
+            height:30px;
+            direction:ltr;
+        }
+        .progress-info{
+            order:2;
+            direction:ltr;
+        }
+        #progressTimer{
+            right:0;
+            left:auto;
+            padding:0 6px;
+            direction:ltr;
+            white-space:nowrap;
         }
         
         .progress-info{
@@ -1530,7 +1613,8 @@ h1, h2, h3, h4, h5, h6,
         }
         
         #progressContainer{
-            flex: 1;
+            flex:1 1 auto;
+            min-width:40px;
         }
         
         .b-piano{
@@ -3759,7 +3843,7 @@ window.HM_RemoveSplash = function () {
             const trb = OA(document.createElement("div"), {className: "track-bar collapsible", id: "track-bar"});
             AC(dst, stf, trb);
 
-            const dpl = OA(document.createElement("div"), {className: "progress-layer"});
+            const dpl = OA(document.createElement("div"), {className: "progress-layer transport-panel"});
             const prb = OA(document.createElement("div"), {className: "progress-info"});
             const bpm = OA(document.createElement("div"), {className: "tempo-display", innerHTML: '<label for="tempo">Tempo: </label><span id="tempoValue">60</span> BPM'});
             const psp = OA(document.createElement("span"), {innerHTML: "|"});
@@ -3773,10 +3857,15 @@ window.HM_RemoveSplash = function () {
             const prm = OA(document.createElement("div"), {id: "barMarkers"});
             const prt = OA(document.createElement("div"), {id: "progressTimer", innerHTML: '<span id="cur">00:00</span> / <span id="tot">00:00</span>'});
             AC(prc, prp, prl, prm, prt);
-            AC(dpl, prc, prb);
+
+            // The transport replaces the score-page menu on compact layouts.
+            const playControl = document.getElementById("playBtn");
+            AC(dpl, playControl, prc, prb);
+            ars.classList.add("transport-host");
+            AC(ars, dpl);
 
             const nsh = OA(document.createElement("div"), {id: "show_note"});
-            AC(lef, dst, dpl, nsh);
+            AC(lef, dst, nsh);
             AC(rct, lef);
 
             const rgt = OA(document.createElement("div"), {className: "right-box"});
