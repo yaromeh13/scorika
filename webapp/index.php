@@ -3423,6 +3423,16 @@ window.HM_RemoveSplash = function () {
 
         // -------- Home --------
         if (!pathParts[1]) {
+            if (!SN._bookLibraryLoaded && !SN._bookLibraryLoading) {
+                SN._bookLibraryLoading = true;
+                gjs(['book', 'lib']).then(function() {
+                    SN._bookLibraryLoaded = true;
+                    SN._bookLibraryLoading = false;
+                    if (window.location.pathname === '/') chp();
+                }).catch(function() {
+                    SN._bookLibraryLoading = false;
+                });
+            }
             CRHP();
             ADE();
             lazyLoad();
