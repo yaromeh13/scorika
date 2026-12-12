@@ -34,7 +34,7 @@
  *   /author/top      authors with act=2
  *   /author/promoted authors with act=3
  *   /author/{id}     one full author, including related books/songs
- *   /search/{term}   book-name search
+ *   /search/{term}   unified search across active songs, books, and authors
  *
  * List pagination:
  *   Add ?page=1&per_page=20 to a resq/top/promoted list route.
