@@ -2828,6 +2828,16 @@ window.HM_RemoveSplash = function () {
         });
     }
 
+    // Return only records requested through the paged resq list.
+    // Other cached records (for example Home's Top books) must not leak into page 1.
+    function getPagedEntityList(type) {
+        const ids = SN['resq_' + type];
+        if (!Array.isArray(ids)) return [];
+        return ids.map(function(id) {
+            return SN[type] ? SN[type][id] : null;
+        }).filter(Boolean);
+    }
+
 
     function sortSongsByName(arr) {
         if (!arr || !arr.length) return arr;
@@ -3677,7 +3687,7 @@ function UHOM(Q) {
     function bindSongSearch(src, arr, listContainer) {
         src.addEventListener('input', function () {
             var q = src.value.trim();
-            var currentSongs = getEntityList('song');
+            var currentSongs = getPagedEntityList('song');
             var filtered = q ? filterSongsByQuery(currentSongs, q) : sortSongsByName(currentSongs);
 
             if (q) renderSongList(filtered, listContainer);
@@ -3881,7 +3891,7 @@ function UHOM(Q) {
             button.innerHTML = 'Loading...';
         }
         container._pagingRequest = loadEntityPage(type, nextPage).then(function() {
-            const items = getEntityList(type);
+            const items = getPagedEntityList(type);
             const displayItems = type === 'song' ? sortSongsByName(items) : items;
             renderPaginatedList(type, container, renderer, displayItems);
         }).catch(function(error) {
@@ -3993,7 +4003,7 @@ function UHOM(Q) {
             var ict = OA(document.createElement("div"), {className: "item-container ls-container"});
             AC(lef,ict);
             
-            renderPaginatedList('book', ict, renderBookList, getEntityList('book'));
+            renderPaginatedList('book', ict, renderBookList, getPagedEntityList('book'));
         }
         
         var tsm = OA(document.createElement("div"), {className: "toast-layer", id:"toastMenu"});
@@ -4153,7 +4163,7 @@ function UHOM(Q) {
             var ict = OA(document.createElement("div"), {className: "item-container ls-container"});
             AC(lef, ict);
 
-            var allSongs = getEntityList('song');
+            var allSongs = getPagedEntityList('song');
             if (allSongs.length) {
                 var song_list = sortSongsByName(allSongs);
                 var sct = OA(document.createElement("div"), {className: "sreach-container"});
@@ -4248,7 +4258,7 @@ function UHOM(Q) {
         AC(MCTR, root);
         var list = OA(document.createElement('div'), {className:'item-container ls-container'});
         AC(root, list);
-        renderPaginatedList('author', list, renderAuthorList, getEntityList('author'));
+        renderPaginatedList('author', list, renderAuthorList, getPagedEntityList('author'));
     }
 
     function CRAC() {
