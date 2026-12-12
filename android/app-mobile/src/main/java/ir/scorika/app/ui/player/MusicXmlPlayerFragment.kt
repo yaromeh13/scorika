@@ -23,6 +23,7 @@ import ir.scorika.app.MainActivity
 import ir.scorika.app.notation.ScoreCanvasView
 import ir.scorika.app.notation.TrackBarView
 import ir.scorika.app.playback.ScorePlaybackController
+import ir.scorika.app.audio.SynthAudioPreferences
 import ir.scorika.app.playback.ScorePlaybackStatus
 import ir.scorika.core.audio.AudioEngineHolder
 import ir.scorika.core.audio.NoOpAudioEngine
@@ -59,10 +60,27 @@ class MusicXmlPlayerFragment : Fragment() {
     private var repeatEnabled = false
     private var playableBars: List<PlaybackBar> = emptyList()
     private var transportMeasureOverlay: View? = null
+    private val synthPreferences by lazy {
+        requireContext().applicationContext.getSharedPreferences("synth_audio_settings", android.content.Context.MODE_PRIVATE)
+    }
+    private val synthPreferencesListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "show_measure_lines") updateMeasureLineVisibility()
+    }
     private var transportSubscription: AutoCloseable? = null
     private var playback: ScorePlaybackController? = null
     private var stateJob: Job? = null
     private var loadJob: Job? = null
+
+    override fun onStart() {
+        super.onStart()
+        synthPreferences.registerOnSharedPreferenceChangeListener(synthPreferencesListener)
+        updateMeasureLineVisibility()
+    }
+
+    override fun onStop() {
+        synthPreferences.unregisterOnSharedPreferenceChangeListener(synthPreferencesListener)
+        super.onStop()
+    }
 
     override fun onResume() {
         super.onResume()
@@ -323,6 +341,7 @@ class MusicXmlPlayerFragment : Fragment() {
                 }
             }
             transportMeasureOverlay = measureOverlay
+            measureOverlay.visibility = if (SynthAudioPreferences.getShowMeasureLines(context)) View.VISIBLE else View.GONE
             addView(measureOverlay, android.widget.FrameLayout.LayoutParams(-1, -1))
             addView(transportTime, android.widget.FrameLayout.LayoutParams(
                 -1, -1
@@ -427,6 +446,11 @@ class MusicXmlPlayerFragment : Fragment() {
         }
     }
 
+
+    private fun updateMeasureLineVisibility() {
+        transportMeasureOverlay?.visibility =
+            if (SynthAudioPreferences.getShowMeasureLines(requireContext())) View.VISIBLE else View.GONE
+    }
 
     private fun renderTransport(state: TransportSnapshot) {
         if (!::transportProgress.isInitialized || !::transportTime.isInitialized) return
