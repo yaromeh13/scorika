@@ -2838,8 +2838,8 @@ window.HM_RemoveSplash = function () {
             if (!aIsExercise && bIsExercise) return -1;
     
             // نام قابل مقایسه
-            var aName = (a.name && a.name.trim()) || (a.name_fa && a.name_fa.trim()) || '';
-            var bName = (b.name && b.name.trim()) || (b.name_fa && b.name_fa.trim()) || '';
+            var aName = (entityName(a, 'fa') || a.name || '').trim();
+            var bName = (entityName(b, 'fa') || b.name || '').trim();
     
             aName = aName.toLowerCase();
             bName = bName.toLowerCase();
@@ -2966,7 +2966,7 @@ window.HM_RemoveSplash = function () {
                 var a = document.createElement('a');
                 a.href = '/book/' + e.id + '/' + e.url;
                 a.className = 'search-item';
-                a.innerHTML = e.name_fa || e.name;
+                a.innerHTML = entityName(e, 'fa') || e.name || '';
 
                 (function(el){
                     el.addEventListener('click', function(ev){
@@ -3177,97 +3177,99 @@ window.HM_RemoveSplash = function () {
 
     PMenu = buildPhoneMenu();
     
-    function UARDB(type, ar) {
-        if (!SN || typeof type !== 'string' || !type || !Array.isArray(ar)) return [];
-        if (!SN[type] || typeof SN[type] !== 'object' || Array.isArray(SN[type])) {
-            SN[type] = {};
-        } else if (SN[type].id != null) {
-            const legacyEntity = SN[type];
-            SN[type] = {};
-            SN[type][legacyEntity.id] = legacyEntity;
-        }
-        const ids = [];
-        const seen = new Set();
-        ar.forEach(function(item) {
-            const id = item && typeof item === 'object' ? item.id : item;
-            if (id === undefined || id === null || id === '') return;
-            const key = String(id);
-            if (!seen.has(key)) { seen.add(key); ids.push(id); }
-            if (!item || typeof item !== 'object') return;
-            const previous = SN[type][id] || {};
-            // A card/list summary must never downgrade or overwrite an already
-            // resolved full record. A later full payload can still replace it.
-            const keepFull = previous.full === true && item.full !== true;
-            const merged = keepFull
-                ? Object.assign({}, item, previous)
-                : Object.assign({}, previous, item);
-            if (Array.isArray(previous.artists) || Array.isArray(item.artists)) {
-                merged.artists = UARDB('author', (Array.isArray(previous.artists) ? previous.artists : [])
-                    .concat(Array.isArray(item.artists) ? item.artists : []));
-            }
-            SN[type][id] = merged;
-        });
-        return ids;
-    }
+    function entityName(item, language) {
+    if (!item) return '';
+    var names = item.names && typeof item.names === 'object' ? item.names : {};
+    if (language && names[language]) return names[language];
+    return item.name || '';
+}
 
-    function UBOK(Q) {
-        const input = Q && Q[1];
-        if (input && typeof input === 'object') {
-            const item = Object.assign({}, input);
-            if (item.id == null) return null;
-            if (Q[2] === true || item.full === true) item.full = true; else delete item.full;
-            if (Array.isArray(item.author)) item.author = UARDB('author', item.author);
-            if (Array.isArray(item.authors)) item.author = UARDB('author', item.authors);
-            if (Array.isArray(item.song)) item.song = UARDB('song', item.song);
-            if (Array.isArray(item.songs)) item.song = UARDB('song', item.songs);
-            UARDB('book', [item]);
-            return SN.book[item.id];
-        }
-        const id = input;
-        if (id == null) return null;
-        if (SN.book && SN.book[id] && SN.book[id].full) return SN.book[id];
-        return gjs(['book', id]).then(function() { return SN.book && SN.book[id] ? SN.book[id] : null; });
-    }
+function entityThumb(item) {
+    if (!item || !item.meta) return '';
+    var thumbs = item.meta.tmb;
+    if (Array.isArray(thumbs)) return thumbs.length ? thumbs[0] : '';
+    return typeof thumbs === 'string' ? thumbs : '';
+}
 
-    function USNG(Q) {
-        const input = Q && Q[1];
-        if (input && typeof input === 'object') {
-            const item = Object.assign({}, input);
-            if (item.id == null) return null;
-            if (Q[2] === true || item.full === true) item.full = true; else delete item.full;
-            if (Array.isArray(item.author)) item.author = UARDB('author', item.author);
-            if (Array.isArray(item.authors)) item.author = UARDB('author', item.authors);
-            if (Array.isArray(item.book)) item.book = UARDB('book', item.book);
-            if (Array.isArray(item.books)) item.book = UARDB('book', item.books);
-            UARDB('song', [item]);
-            return SN.song[item.id];
-        }
-        const id = input;
-        if (id == null) return null;
-        if (SN.song && SN.song[id] && SN.song[id].full) return SN.song[id];
-        return gjs(['song', id]).then(function() { return SN.song && SN.song[id] ? SN.song[id] : null; });
+function UARDB(type, ar) {
+    if (!SN || typeof type !== 'string' || !type || !Array.isArray(ar)) return [];
+    if (!SN[type] || typeof SN[type] !== 'object' || Array.isArray(SN[type])) {
+        SN[type] = {};
+    } else if (SN[type].id != null) {
+        var legacyEntity = SN[type];
+        SN[type] = {};
+        SN[type][legacyEntity.id] = legacyEntity;
     }
+    var ids = [];
+    var seen = {};
+    ar.forEach(function(item) {
+        var id = item && typeof item === 'object' ? item.id : item;
+        if (id === undefined || id === null || id === '') return;
+        var key = String(id);
+        if (!seen[key]) { seen[key] = true; ids.push(id); }
+        if (!item || typeof item !== 'object') return;
+        var previous = SN[type][id] || {};
+        var keepFull = previous.full === true && item.full !== true;
+        var merged = keepFull
+            ? Object.assign({}, item, previous)
+            : Object.assign({}, previous, item);
+        SN[type][id] = merged;
+    });
+    return ids;
+}
 
-    function UATR(Q) {
-        const input = Q && Q[1];
-        if (input && typeof input === 'object') {
-            const item = Object.assign({}, input);
-            if (item.id == null) return null;
-            item.full = true;
-            if (Array.isArray(item.book)) item.book = UARDB('book', item.book);
-            if (Array.isArray(item.books)) item.book = UARDB('book', item.books);
-            if (Array.isArray(item.song)) item.song = UARDB('song', item.song);
-            if (Array.isArray(item.songs)) item.song = UARDB('song', item.songs);
-            UARDB('author', [item]);
-            return SN.author[item.id];
-        }
-        const id = input;
-        if (id == null) return null;
-        if (SN.author && SN.author[id] && SN.author[id].full) return SN.author[id];
-        return gjs(['author', id]).then(function() { return SN.author && SN.author[id] ? SN.author[id] : null; });
+function UBOK(Q) {
+    var input = Q && Q[1];
+    if (input && typeof input === 'object') {
+        var item = Object.assign({}, input);
+        if (item.id == null) return null;
+        if (Q[2] === true || item.full === true) item.full = true; else delete item.full;
+        if (Array.isArray(item.authors)) item.authors = UARDB('author', item.authors);
+        if (Array.isArray(item.songs)) item.songs = UARDB('song', item.songs);
+        UARDB('book', [item]);
+        return SN.book[item.id];
     }
+    var id = input;
+    if (id == null) return null;
+    if (SN.book && SN.book[id] && SN.book[id].full) return SN.book[id];
+    return gjs(['book', id]).then(function() { return SN.book && SN.book[id] ? SN.book[id] : null; });
+}
 
-    function UHOM(Q) {
+function USNG(Q) {
+    var input = Q && Q[1];
+    if (input && typeof input === 'object') {
+        var item = Object.assign({}, input);
+        if (item.id == null) return null;
+        if (Q[2] === true || item.full === true) item.full = true; else delete item.full;
+        if (Array.isArray(item.authors)) item.authors = UARDB('author', item.authors);
+        if (Array.isArray(item.books)) item.books = UARDB('book', item.books);
+        UARDB('song', [item]);
+        return SN.song[item.id];
+    }
+    var id = input;
+    if (id == null) return null;
+    if (SN.song && SN.song[id] && SN.song[id].full) return SN.song[id];
+    return gjs(['song', id]).then(function() { return SN.song && SN.song[id] ? SN.song[id] : null; });
+}
+
+function UATR(Q) {
+    var input = Q && Q[1];
+    if (input && typeof input === 'object') {
+        var item = Object.assign({}, input);
+        if (item.id == null) return null;
+        if (Q[2] === true || item.full === true) item.full = true; else delete item.full;
+        if (Array.isArray(item.books)) item.books = UARDB('book', item.books);
+        if (Array.isArray(item.songs)) item.songs = UARDB('song', item.songs);
+        UARDB('author', [item]);
+        return SN.author[item.id];
+    }
+    var id = input;
+    if (id == null) return null;
+    if (SN.author && SN.author[id] && SN.author[id].full) return SN.author[id];
+    return gjs(['author', id]).then(function() { return SN.author && SN.author[id] ? SN.author[id] : null; });
+}
+
+function UHOM(Q) {
         const route = Q && Q[0] ? Q[0] : [];
         const type = route[0];
         const key = route[1];
@@ -3516,11 +3518,11 @@ window.HM_RemoveSplash = function () {
         function CHHD(q){
             var thumb;
             if(q=='a'){
-                document.title = SN.artist.name+(SN.artist.name_fa?' | '+SN.artist.name_fa:'');
-                thumb = SN.artist.thumb
+                document.title = SN.artist.name+(entityName(SN.artist, 'fa')?' | '+entityName(SN.artist, 'fa'):'');
+                thumb = entityThumb(SN.artist)
             } else if(q=='s'){
-                document.title = SN.song.name+' By '+SN.song.artist+(SN.song.name_fa?' | '+'آهنگ '+SN.song.name_fa+' '+SN.song.artist_fa:'');
-                thumb = SN.song.thumb
+                document.title = SN.song.name+' By '+SN.song.artist+(entityName(SN.song, 'fa')?' | '+'آهنگ '+entityName(SN.song, 'fa'):'');
+                thumb = entityThumb(SN.song)
             }
     
             var oldLink = document.querySelector('link[as="image"]');
@@ -3645,7 +3647,7 @@ window.HM_RemoveSplash = function () {
     
             if (
                 matchQuery(s.name, q) ||
-                matchQuery(s.name_fa, q)
+                matchQuery(entityName(s, 'fa'), q)
             ) {
                 result.push(s);
             }
@@ -3676,7 +3678,7 @@ window.HM_RemoveSplash = function () {
             var els = OA(document.createElement("a"), {className: "list-item",href: HS+es.id+'/'+es.url});
             var ela = OA(document.createElement("div"), {className: "item-inner"});
             var et1 = OA(document.createElement("div"), {className: "title1",innerHTML: es.name});
-            var et2 = OA(document.createElement("div"), {className: "title2",innerHTML: es.name_fa});
+            var et2 = OA(document.createElement("div"), {className: "title2",innerHTML: entityName(es, 'fa')});
             AC(ela,et1,et2);
             AC(els,ela);
             AC(dir,els);
@@ -3702,13 +3704,13 @@ window.HM_RemoveSplash = function () {
             
             var dth = OA(document.createElement("div"), {className: "thumb-book"});
             var epc = OA(document.createElement("img"), {className: "lazy"});
-            epc.setAttribute("data-src", HT + e.thumb);
+            epc.setAttribute("data-src", HT + entityThumb(e));
             AC(dth, epc);
             AC(art, dth);
             AC(ela,art);
             var tex = OA(document.createElement("div"), {className: "texts"});
             var et1 = OA(document.createElement("div"), {className: "title1",innerHTML: e.name});
-            var et2 = OA(document.createElement("div"), {className: "title2",innerHTML: e.name_fa});
+            var et2 = OA(document.createElement("div"), {className: "title2",innerHTML: entityName(e, 'fa')});
             AC(tex,et1,et2);
             AC(ela,tex);
             AC(els,ela);
@@ -3823,7 +3825,7 @@ window.HM_RemoveSplash = function () {
        
         AC(MCNT, cnt);
     
-        if (config.image && e.thumb) {
+        if (config.image && entityThumb(e)) {
             AC(cnt, OA(document.createElement("img"), {
                 src: HT + e.thumb,
                 className: "main-thumb"
@@ -3861,8 +3863,8 @@ window.HM_RemoveSplash = function () {
             var e = SN.book && SN.book[ID];
 
             var lef = OA(document.createElement("div"), {className: "left-box"});
-            if (e && e.song && e.song.length){
-                var song_list = sortSongsByName(e.song.map(function(id) { return SN.song[id]; }).filter(Boolean));
+            if (e && e.songs && e.songs.length){
+                var song_list = sortSongsByName(e.songs.map(function(id) { return SN.song[id]; }).filter(Boolean));
                 
                 var sct = OA(document.createElement("div"), {className: "sreach-container"});
                 var src = OA(document.createElement("input"), {className: "search-input",type: "text",placeholder: "Search"});
@@ -4107,7 +4109,7 @@ window.HM_RemoveSplash = function () {
             var inner = OA(document.createElement('div'), {className:'item-inner list-inner'});
             var art = OA(document.createElement('div'), {className:'artwork'});
             var thumb = OA(document.createElement('div'), {className:'thumb-book'});
-            if (e.thumb) {
+            if (entityThumb(e)) {
                 var image = OA(document.createElement('img'), {className:'lazy'});
                 image.setAttribute('data-src', HT + e.thumb);
                 AC(thumb, image);
@@ -4115,7 +4117,7 @@ window.HM_RemoveSplash = function () {
             AC(art, thumb);
             var texts = OA(document.createElement('div'), {className:'texts'});
             var name = OA(document.createElement('div'), {className:'title1', innerHTML:e.name || ''});
-            var nameFa = OA(document.createElement('div'), {className:'title2', innerHTML:e.name_fa || ''});
+            var nameFa = OA(document.createElement('div'), {className:'title2', innerHTML:entityName(e, 'fa')});
             AC(texts, name, nameFa);
             AC(inner, art, texts);
             AC(link, inner);
@@ -4133,14 +4135,14 @@ window.HM_RemoveSplash = function () {
             var body = OA(document.createElement('div'), {className:'content m-top-6'});
             AC(MCTR, root);
             AC(root, body);
-            if (e.thumb) AC(body, OA(document.createElement('img'), {
+            if (entityThumb(e)) AC(body, OA(document.createElement('img'), {
                 src:HT + e.thumb,
                 className:'main-thumb'
             }));
             AC(body, OA(document.createElement('h1'), {innerHTML:e.name || ''}));
-            if (e.name_fa) AC(body, OA(document.createElement('p'), {innerHTML:e.name_fa}));
+            if (entityName(e, 'fa')) AC(body, OA(document.createElement('p'), {innerHTML:entityName(e, 'fa')}));
 
-            var books = (e.book || []).map(function(id) { return SN.book[id]; }).filter(Boolean);
+            var books = (e.books || []).map(function(id) { return SN.book[id]; }).filter(Boolean);
             if (books.length) {
                 AC(body, OA(document.createElement('h2'), {innerHTML:'Books'}));
                 var bookList = OA(document.createElement('div'), {className:'item-container'});
@@ -4148,7 +4150,7 @@ window.HM_RemoveSplash = function () {
                 renderBookList(books, bookList);
             }
 
-            var songs = (e.song || []).map(function(id) { return SN.song[id]; }).filter(Boolean);
+            var songs = (e.songs || []).map(function(id) { return SN.song[id]; }).filter(Boolean);
             if (songs.length) {
                 AC(body, OA(document.createElement('h2'), {innerHTML:'Songs'}));
                 var songList = OA(document.createElement('div'), {className:'item-container'});
