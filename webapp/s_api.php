@@ -43,10 +43,11 @@
  *   display only per_page rows and request the next page explicitly.
  *   Requests without page retain complete-list behavior for compatibility.
  *
- * User authentication (?_qjs=ual): direct login/registration, email verification, password reset,
- *   profile, refresh/logout, and device management. QR/TV pairing is not supported.
- * User account content (?_qjs=uac): favorites song=0/book=1/author=2; playback history song=0 only.
- *   Playlists and non-Scorika content types are intentionally unsupported.
+ * User authentication (?_qjs=ual): direct login/register, email verification, password reset,
+ *   profile/email changes, session refresh/logout, and device listing/revocation. Requests use {a,...}.
+ * User account content (?_qjs=uac): requests use {q:{a,p,q,items}}. Favorite supports Song=0,
+ *   Book=1, Author=2; playback history is Song-only. get_user returns the public user profile.
+ *   Sync operations merge additively. QR pairing and TV login are excluded.
  *
  * Instrument catalog (?_qjs=ins):
  *   Returns midi_instrument rows; the JSON in midi_instrument.data is
@@ -158,8 +159,8 @@ function S_book_summary($row, $idOffset, $conn) {
 
 /**
  * Convert a database song row into the public song shape.
- * Scorika has one playback content type: Song. XML, lyrics, instrument IDs
- * and localized names are preserved for the full song record.
+ * Scorika has one playback content type: Song. XML, lyrics, instrument IDs and
+ * localized names are preserved for the full song record.
  */
 function S_song_summary($row, $idOffset) {
     $data=S_decode_data($row['song_data']); $name=(string)$row['song_name'];
@@ -302,7 +303,7 @@ function S_get_song($conn, $idOffset, $songId) {
  * Instrument IDs are database IDs (no content-ID offset); clients should
  * persist/reference these IDs rather than relying on instrument names.
  */
-/* SMTP credentials are read from server environment variables. */
+/* Credentials are supplied by the hosting environment, not committed to source control. */
 $HA_SMTP = [
  'enabled'=>(bool)getenv('SCORIKA_SMTP_HOST'),'host'=>(string)getenv('SCORIKA_SMTP_HOST'),
  'port'=>(int)(getenv('SCORIKA_SMTP_PORT')?:587),'user'=>(string)getenv('SCORIKA_SMTP_USER'),
@@ -527,20 +528,21 @@ $HA_SMTP = [
     }
 
     /**
-     * Merge belongings from $fromId into $toId (email owner keeps identity).
-     * Call BEFORE recycling $fromId.
+     * Merge user-owned Scorika data before recycling an account.
+     * Favorites support Song/Book/Author; playback history is Song-only.
      */
-    function HA_MergeUserBelongings($conn, $fromId, $toId) {
-        $fromId=(int)$fromId; $toId=(int)$toId;
-        if($fromId<=0||$toId<=0||$fromId===$toId)return false;
+    function HA_MergeUserBelongings($conn,$fromId,$toId){
+        $fromId=(int)$fromId;$toId=(int)$toId;if($fromId<=0||$toId<=0||$fromId===$toId)return false;
         $conn->query("INSERT IGNORE INTO user_favorites (id_user,item_type,item_id,created_at) SELECT {$toId},item_type,item_id,created_at FROM user_favorites WHERE id_user={$fromId}");
-        $st=$conn->prepare('DELETE FROM user_favorites WHERE id_user=?'); if($st){$st->bind_param('i',$fromId);$st->execute();}
+        $st=$conn->prepare('DELETE FROM user_favorites WHERE id_user=?');if($st){$st->bind_param('i',$fromId);$st->execute();}
         $conn->query("INSERT INTO user_history (id_user,item_type,item_id,played_at) SELECT {$toId},0,item_id,played_at FROM user_history WHERE id_user={$fromId} AND item_type=0 ON DUPLICATE KEY UPDATE played_at=GREATEST(user_history.played_at,VALUES(played_at))");
-        $st=$conn->prepare('DELETE FROM user_history WHERE id_user=?'); if($st){$st->bind_param('i',$fromId);$st->execute();}
+        $st=$conn->prepare('DELETE FROM user_history WHERE id_user=?');if($st){$st->bind_param('i',$fromId);$st->execute();}
         $conn->query("UPDATE IGNORE user_devices SET id_user={$toId} WHERE id_user={$fromId}");
-        $st=$conn->prepare('DELETE FROM user_devices WHERE id_user=?'); if($st){$st->bind_param('i',$fromId);$st->execute();}
+        $st=$conn->prepare('DELETE FROM user_devices WHERE id_user=?');if($st){$st->bind_param('i',$fromId);$st->execute();}
         $st=$conn->prepare('SELECT id_tlg,tlg_photo,u_data FROM user WHERE id_user=? LIMIT 1');
-        if($st){$st->bind_param('i',$fromId);$st->execute();$from=$st->get_result()->fetch_assoc();$st->bind_param('i',$toId);$st->execute();$to=$st->get_result()->fetch_assoc();
+        if($st){
+            $st->bind_param('i',$fromId);$st->execute();$from=$st->get_result()->fetch_assoc();
+            $st->bind_param('i',$toId);$st->execute();$to=$st->get_result()->fetch_assoc();
             if($from&&$to){
                 $ft=trim((string)($from['id_tlg']??'0'));$tt=trim((string)($to['id_tlg']??'0'));
                 if($ft!==''&&$ft!=='0'&&($tt===''||$tt==='0')){$u=$conn->prepare('UPDATE user SET id_tlg=? WHERE id_user=?');if($u){$u->bind_param('si',$ft,$toId);$u->execute();}}
@@ -553,23 +555,11 @@ $HA_SMTP = [
         }
         return true;
     }
-
     /** Recycle a merged account after its user-owned data has been transferred. */
-    function HA_RecycleUser($conn, $id_user) {
-        $id_user = (int)$id_user;
-        if ($id_user <= 0) return false;
-        $uname = 'DlT' . $id_user;
-        $act = 5;
-        $empty = '';
-        $zero = '0';
-        $json = '{}';
-        $st = $conn->prepare(
-            'UPDATE user SET act = ?, u_name = ?, u_email = NULL, u_pass = ?, f_name = ?, l_name = ?,
-             id_tlg = ?, u_data = ?, tlg_photo = ? WHERE id_user = ?'
-        );
-        if (!$st) return false;
-        $st->bind_param('isssssssi', $act, $uname, $empty, $empty, $empty, $zero, $json, $empty, $id_user);
-        return $st->execute();
+    function HA_RecycleUser($conn,$id_user){
+        $id_user=(int)$id_user;if($id_user<=0)return false;$uname='DlT'.$id_user;$act=5;$empty='';$zero='0';$json='{}';
+        $st=$conn->prepare('UPDATE user SET act=?,u_name=?,u_email=NULL,u_pass=?,f_name=?,l_name=?,id_tlg=?,u_data=?,tlg_photo=? WHERE id_user=?');
+        if(!$st)return false;$st->bind_param('isssssssi',$act,$uname,$empty,$empty,$empty,$zero,$json,$empty,$id_user);return $st->execute();
     }
 
     function HA_StartEmailFlow($conn, $me, $emailIn) {
@@ -632,15 +622,14 @@ $HA_SMTP = [
         ];
     }
     
-    /** Scorika's canonical user-content IDs: Song=0, Book=1, Author=2. */
     function ContentTypeToInt($type) {
-        static $map = ['song' => 0, 'book' => 1, 'author' => 2];
+        static $map = ['song'=>0,'book'=>1,'author'=>2];
         $type = strtolower(trim((string)$type));
         return isset($map[$type]) ? $map[$type] : null;
     }
     
     function ContentTypeToString($int) {
-        static $map = [0 => 'song', 1 => 'book', 2 => 'author'];
+        static $map = [0=>'song',1=>'book',2=>'author'];
         $int = (int)$int;
         return isset($map[$int]) ? $map[$int] : null;
     }
@@ -1019,7 +1008,6 @@ if ($QJS === 'ep') {
         }
 
         // ---- ثبت‌نام با ایمیل ----
-
         if ($ACT == 'register_email') {
             if (!HA_RateLimit('register_email', 5, 3600)) {
                 echo json_encode(['error' => 'rate_limited']);
@@ -1140,7 +1128,6 @@ if ($QJS === 'ep') {
         }
 
         // ---- تأیید ایمیل ----
-
         if ($ACT == 'verify_email') {
             $token = isset($JSD->token) ? trim((string)$JSD->token) : '';
             if ($token === '' || strlen($token) < 16) {
@@ -1192,7 +1179,6 @@ if ($QJS === 'ep') {
         }
 
         // ---- ارسال دوباره ایمیل تأیید ----
-
         if ($ACT == 'resend_verify_email') {
             if (!HA_RateLimit('resend_verify_email', 5, 3600)) {
                 echo json_encode(['error' => 'rate_limited']);
@@ -1238,7 +1224,6 @@ if ($QJS === 'ep') {
         }
 
         // ---- درخواست بازیابی رمز ----
-
         if ($ACT == 'request_password_reset') {
             if (!HA_RateLimit('request_password_reset', 5, 3600)) {
                 echo json_encode(['error' => 'rate_limited']);
@@ -1277,7 +1262,6 @@ if ($QJS === 'ep') {
         }
 
         // ---- اعمال رمز جدید با توکن ----
-
         if ($ACT == 'reset_password') {
             if (!HA_RateLimit('reset_password', 10, 3600)) {
                 echo json_encode(['error' => 'rate_limited']);
@@ -1334,7 +1318,6 @@ if ($QJS === 'ep') {
         }
 
         // ---- تغییر پسورد وقتی لاگین است ----
-
         if ($ACT == 'change_password') {
             if (!HA_RateLimit('change_password', 10, 3600)) {
                 echo json_encode(['error' => 'rate_limited']);
@@ -1567,7 +1550,6 @@ if ($QJS === 'ep') {
         }
 
         // ---- به‌روزرسانی پروفایل (بدون اعمال مستقیم ایمیل) ----
-
         if ($ACT == 'update_profile') {
             if (!HA_RateLimit('update_profile', 30, 600)) {
                 echo json_encode(['error' => 'rate_limited']);
@@ -1643,7 +1625,6 @@ if ($QJS === 'ep') {
         }
 
         // ---- درخواست ایمیل (افزودن / تغییر) — همیشه لینک توکن ----
-
         if ($ACT == 'request_email_change' || $ACT == 'request_email_add') {
             if (!HA_RateLimit('request_email_change', 5, 3600)) {
                 echo json_encode(['error' => 'rate_limited']);
@@ -1673,7 +1654,6 @@ if ($QJS === 'ep') {
         }
 
         // ---- تأیید توکن ایمیل / لینک مرج ----
-
         if ($ACT == 'confirm_email_token') {
             if (!HA_RateLimit('confirm_email_token', 20, 600)) {
                 echo json_encode(['error' => 'rate_limited']);
@@ -1780,7 +1760,6 @@ if ($QJS === 'ep') {
             exit();
         }
         
-
         if ($ACT == 'logout') {
             $refreshToken = isset($JSD->refresh_token) ? (string)$JSD->refresh_token : '';
             $deviceToken  = isset($JSD->did) ? (string)$JSD->did : '';
@@ -1808,8 +1787,7 @@ if ($QJS === 'ep') {
             exit();
         }
 
-
-        if ($ACT == 'refresh_session') {
+         if ($ACT == 'refresh_session') {
             if (!IsJWTSecretConfigured()) { echo json_encode(['error' => 'auth_not_configured']); exit(); }
         
             $refreshToken = isset($JSD->refresh_token) ? $JSD->refresh_token : '';
@@ -1902,8 +1880,7 @@ if ($QJS === 'ep') {
             exit();
         }
         
-
-        if ($ACT == 'list_devices') {
+         if ($ACT == 'list_devices') {
         
             $id_user = GetUserIdFromAccessToken();
             if (!$id_user) {
@@ -1940,7 +1917,6 @@ if ($QJS === 'ep') {
             exit();
         }
         
-
         if ($ACT == 'revoke_device') {
         
             $id_user = GetUserIdFromAccessToken();
@@ -1971,7 +1947,7 @@ if ($QJS === 'ep') {
 }
 
 
-/* Same uac action names and envelopes as Hamrahang, limited to Scorika's three types. */
+/* Shared user-content actions: Song=0, Book=1, Author=2; playback History is Song-only. */
 if($QJS==='uac'){
  header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store, private, max-age=0');
  if(!isset($conn)||!($conn instanceof mysqli)){echo json_encode(['error'=>'database_unavailable']);exit();}
@@ -1981,25 +1957,16 @@ if($QJS==='uac'){
  $ACT=(string)$qObj->a;$type=isset($qObj->p)?(string)$qObj->p:'';$ids=(isset($qObj->q)&&is_array($qObj->q))?$qObj->q:[];
  if($ACT==='get_user'){
   $publicId=isset($qObj->id)?(int)$qObj->id:(isset($qObj->id_user)?(int)$qObj->id_user:(isset($JSD->id)?(int)$JSD->id:0));
-  $realId=PublicIdToReal($publicId,$IDHM);
-  if($realId<=0){echo json_encode(['error'=>'invalid_id']);exit();}
+  $realId=PublicIdToReal($publicId,$IDHM);if($realId<=0){echo json_encode(['error'=>'invalid_id']);exit();}
   $st=$conn->prepare('SELECT id_user,id_tlg,u_name,f_name,l_name,u_email,u_data,u_ref,act,tlg_photo FROM user WHERE id_user=? LIMIT 1');
-  if(!$st){echo json_encode(['error'=>'db_error']);exit();}
-  $st->bind_param('i',$realId);$st->execute();$row=$st->get_result()->fetch_assoc();$st->close();
+  if(!$st){echo json_encode(['error'=>'db_error']);exit();}$st->bind_param('i',$realId);$st->execute();$row=$st->get_result()->fetch_assoc();$st->close();
   if(!$row){echo json_encode(['error'=>'not_found']);exit();}
   $data=HA_UserDataArray($row);$username=trim((string)($row['u_name']??''));$email=trim((string)($row['u_email']??''));$telegram=trim((string)($row['id_tlg']??'0'));
   if($username==='')$username=$email!==''?$email:($telegram!=='0'?$telegram:'');
-  $user=[
-   'id'=>(int)$row['id_user']+(int)$IDHM,'name'=>$username,
-   'url'=>(string)($row['f_name']??''),'other'=>(string)($row['l_name']??''),
-   'email'=>$email,'tlg'=>$telegram!=='0'?$telegram:'',
-   'ref'=>(string)($row['u_ref']??''),'act'=>(int)$row['act'],
-   'join'=>isset($data['join'])?(int)$data['join']:0,
-   'tmb'=>!empty($data['tmb'])?(string)$data['tmb']:'',
-   'ico'=>!empty($data['ico'])?(string)$data['ico']:'',
-   'photo'=>!empty($data['photo'])?(string)$data['photo']:(string)($row['tlg_photo']??''),
-   'des'=>!empty($data['des'])?(string)$data['des']:''
-  ];
+  $user=['id'=>(int)$row['id_user']+(int)$IDHM,'name'=>$username,'url'=>(string)($row['f_name']??''),'other'=>(string)($row['l_name']??''),'email'=>$email,'tlg'=>$telegram!=='0'?$telegram:'',
+   'ref'=>(string)($row['u_ref']??''),'act'=>(int)$row['act'],'join'=>isset($data['join'])?(int)$data['join']:0,
+   'tmb'=>!empty($data['tmb'])?(string)$data['tmb']:'','ico'=>!empty($data['ico'])?(string)$data['ico']:'',
+   'photo'=>!empty($data['photo'])?(string)$data['photo']:(string)($row['tlg_photo']??''),'des'=>!empty($data['des'])?(string)$data['des']:''];
   echo json_encode(['ok'=>true,'user'=>$user],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit();
  }
  if($ACT==='get_favorites'){
