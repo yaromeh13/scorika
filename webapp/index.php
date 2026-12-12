@@ -3312,7 +3312,7 @@ function UHOM(Q) {
             SN[key + '_' + table] = uniqueIds;
         }
 
-        buildAllTops();
+        if (key !== 'resq') buildAllTops();
         return SN[key + '_' + table];
     }
 
@@ -3401,7 +3401,7 @@ function UHOM(Q) {
     function loadEntityPage(type, page) {
         const loadingKey = '_' + type + 'LibraryLoading';
         if (SN[loadingKey]) return SN[loadingKey];
-        SN[loadingKey] = gjs([type, 'resq', page, 20]).then(function(result) {
+        SN[loadingKey] = gjs([type, 'resq', page, LIST_PAGE_SIZE]).then(function(result) {
             SN[loadingKey] = null;
             return result;
         }, function(error) {
@@ -3675,15 +3675,13 @@ function UHOM(Q) {
     }
 
     function bindSongSearch(src, arr, listContainer) {
-    
         src.addEventListener('input', function () {
             var q = src.value.trim();
-    
-            var filtered = q
-                ? filterSongsByQuery(arr, q)
-                : arr;
-    
-            renderSongList(filtered, listContainer);
+            var currentSongs = getEntityList('song');
+            var filtered = q ? filterSongsByQuery(currentSongs, q) : sortSongsByName(currentSongs);
+
+            if (q) renderSongList(filtered, listContainer);
+            else renderPaginatedList('song', listContainer, renderSongList, filtered);
         });
     }
 
