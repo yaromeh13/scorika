@@ -6,7 +6,10 @@ ALTER TABLE `user`
   MODIFY `u_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   ADD COLUMN `u_pass` varchar(255) NOT NULL DEFAULT '' AFTER `u_name`,
   ADD COLUMN `u_email` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL AFTER `l_name`,
-  ADD COLUMN `u_data` mediumtext NOT NULL AFTER `u_email`;
+  ADD COLUMN `u_data` mediumtext NULL AFTER `u_email`;
+
+UPDATE `user` SET `u_data` = '{}' WHERE `u_data` IS NULL OR `u_data` = '';
+ALTER TABLE `user` MODIFY `u_data` mediumtext NOT NULL;
 
 -- Empty Telegram usernames are not login names; NULL allows multiple such users.
 UPDATE `user` SET `u_name` = NULL WHERE TRIM(COALESCE(`u_name`, '')) = '';
