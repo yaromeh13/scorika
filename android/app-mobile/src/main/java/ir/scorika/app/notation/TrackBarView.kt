@@ -98,9 +98,12 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
     }
 
     fun setPlaybackPosition(quarter: Double) {
-        val next = bars.indexOfLast { bar ->
+        val matched = bars.indexOfLast { bar ->
             quarter >= bar.startQuarter && quarter < bar.startQuarter + bar.durationQuarter
         }
+        val next = if (matched < 0 && bars.isNotEmpty() &&
+            quarter >= bars.last().startQuarter + bars.last().durationQuarter
+        ) bars.lastIndex else matched
         if (next != activeBarIndex) {
             activeBarIndex = next
             updateBarHighlights()
