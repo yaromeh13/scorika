@@ -44,7 +44,7 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
         isFillViewport = false
         isHorizontalScrollBarEnabled = true
         overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
-        addView(timelineRows, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        addView(timelineRows, android.widget.FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
     }
     private val rows = mutableListOf<TrackRow>()
     private var bars: List<PlaybackBar> = emptyList()
@@ -113,6 +113,7 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
     }
 
     private fun rebuild() {
+        val previousScrollX = timelineScroll.scrollX
         infoColumn.removeAllViews()
         timelineRows.removeAllViews()
         infoRows.clear()
@@ -214,6 +215,7 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
             barViews += rowBlocks
         }
         updateTrackSelection()
+        timelineScroll.post { timelineScroll.scrollTo(previousScrollX, 0) }
     }
 
     private fun actionButton(label: String, enabled: Boolean, activeColor: Int, click: () -> Unit): TextView =
