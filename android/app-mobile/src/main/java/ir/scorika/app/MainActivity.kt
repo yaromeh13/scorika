@@ -33,6 +33,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.Player
+import com.bumptech.glide.Glide
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.android.material.color.MaterialColors
