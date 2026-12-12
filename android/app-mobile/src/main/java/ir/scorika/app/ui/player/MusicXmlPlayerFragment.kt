@@ -18,7 +18,6 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.color.MaterialColors
 import ir.scorika.app.R
 import ir.scorika.app.MainActivity
-import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.notation.ScoreCanvasView
 import ir.scorika.app.notation.TrackBarView
 import ir.scorika.app.playback.ScorePlaybackController
@@ -163,7 +162,7 @@ class MusicXmlPlayerFragment : Fragment() {
             setOnClickListener {
                 trackBarExpanded = !trackBarExpanded
                 trackBarBody.visibility = if (trackBarExpanded) View.VISIBLE else View.GONE
-                text = if (trackBarExpanded) "Tracks  ▾" else "Tracks  ▸"
+                trackBarToggle.text = if (trackBarExpanded) "Tracks  ▾" else "Tracks  ▸"
             }
         }
         root.addView(trackBarToggle, LinearLayout.LayoutParams(-1, dp(32)))
@@ -382,7 +381,7 @@ class MusicXmlPlayerFragment : Fragment() {
                 ).also { it.setRepeatEnabled(repeatEnabled) }
                 stateJob = viewLifecycleOwner.lifecycleScope.launch {
                     playback?.state?.collect { state ->
-                        scoreView.activeNoteIds = state.activeNoteIds
+                        scoreView.activeNoteIds = state.activeNoteIds.map { it.substringBefore("@play:") }.toSet()
                         playButton.isEnabled = plan.events.isNotEmpty()
                         if (state.status == ScorePlaybackStatus.PLAYING) {
                             statusText.setText(R.string.musicxml_playing)
