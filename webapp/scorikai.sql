@@ -628,8 +628,8 @@ CREATE TABLE `user` (
   `user_token` int(11) NOT NULL DEFAULT 0,
   `u_ref` varchar(255) NOT NULL DEFAULT '0',
   `app_use` tinyint(4) NOT NULL DEFAULT 0,
-  `user_log` text CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
-  `tlg_photo` varchar(100) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
+  `user_log` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `tlg_photo` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `act` tinyint(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
