@@ -574,6 +574,9 @@ h1, h2, h3, h4, h5, h6,
     .search-result-section>.section-header .title{margin:0;font-size:17px}
     .search-result-section>.section-header a{color:rgba(255,255,255,.65);font-size:13px}
     .search-book-strip,.search-author-strip{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}
+    .search-author-strip.search-author-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:18px 12px;overflow:visible}
+    .search-author-grid .search-author-card{width:100%;min-width:0;flex:auto}
+    .search-author-grid .search-author-thumb{width:88px;height:88px;max-width:100%}
     .search-book-card{display:block;flex:0 0 176px;min-width:0;color:#fff}
     .search-book-thumb{width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:9px;background:#171717}
     .search-book-thumb img{width:100%;height:100%;object-fit:cover}
@@ -4349,7 +4352,7 @@ function UHOM(Q) {
                 });
                 tabs.append(link);
             }
-            addTab('result', 'Results');
+            addTab('result', 'Result');
             available.forEach(function(item) { addTab(item.tab, item.label); });
             body.append(tabs);
 
@@ -4396,8 +4399,8 @@ function UHOM(Q) {
                 });
                 section.append(strip);
             }
-            function renderAuthorCards(items, section) {
-                const strip = OA(document.createElement('div'), {className:'search-author-strip'});
+            function renderAuthorCards(items, section, isGrid) {
+                const strip = OA(document.createElement('div'), {className:'search-author-strip' + (isGrid ? ' search-author-grid' : '')});
                 items.forEach(function(item) {
                     const link = OA(document.createElement('a'), {className:'search-author-card', href:HA + item.id + '/' + item.url});
                     const thumb = OA(document.createElement('div'), {className:'search-author-thumb'});
@@ -4427,7 +4430,7 @@ function UHOM(Q) {
                     } else if (item.key === 'books') {
                         renderBookCards(item.items.slice(0, 5), section);
                     } else {
-                        renderAuthorCards(item.items.slice(0, 5), section);
+                        renderAuthorCards(item.items.slice(0, 5), section, false);
                     }
                     body.append(section);
                 });
@@ -4444,7 +4447,7 @@ function UHOM(Q) {
                         renderBookList(item.items, list);
                         section.append(list);
                     } else {
-                        renderAuthorCards(item.items, section);
+                        renderAuthorCards(item.items, section, true);
                     }
                     body.append(section);
                 }
