@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
-import android.widget.Button
 import android.widget.ImageButton
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
@@ -50,7 +49,8 @@ class MusicXmlPlayerFragment : Fragment() {
     private lateinit var transportTime: TextView
     private lateinit var repeatButton: ImageButton
     private lateinit var tempoText: TextView
-    private var headerBackButton: Button? = null
+    private var headerBackButton: ImageButton? = null
+    private var headerSettingsButton: ImageButton? = null
     private lateinit var trackBarView: TrackBarView
     private lateinit var trackBarBody: ScrollView
     private lateinit var scoreScrollBody: ScrollView
@@ -127,25 +127,41 @@ class MusicXmlPlayerFragment : Fragment() {
         val header = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(8), dp(16), dp(8))
+            setPadding(dp(12), dp(12), dp(12), dp(12))
         }
-        val back = Button(context).apply {
-            text = "‹"
-            textSize = 28f
+        val back = ImageButton(context).apply {
+            setImageResource(R.drawable.ic_back_chevron)
+            setBackgroundColor(Color.TRANSPARENT)
             contentDescription = getString(R.string.back)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
             setOnClickListener { parentFragmentManager.popBackStack() }
         }.also { button ->
             headerBackButton = button
             button.visibility = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) View.GONE else View.VISIBLE
         }
-        header.addView(back, LinearLayout.LayoutParams(dp(48), dp(48)))
+        header.addView(back, LinearLayout.LayoutParams(dp(40), dp(40)))
         header.addView(TextView(context).apply {
             text = requireArguments().getString(ARG_TITLE).orEmpty()
-            textSize = 15f
-            setTextColor(onSurface)
-            maxLines = 2
-            setPadding(dp(8), 0, 0, 0)
+            textSize = 18f
+            setTextColor(0xFFEEEEEE.toInt())
+            maxLines = 1
+            gravity = Gravity.CENTER
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
         }, LinearLayout.LayoutParams(0, -2, 1f))
+        val settings = ImageButton(context).apply {
+            setImageResource(ir.scorika.core.R.drawable.ic_general)
+            imageTintList = android.content.res.ColorStateList.valueOf(0xFFF1F1F4.toInt())
+            setBackgroundColor(Color.TRANSPARENT)
+            contentDescription = getString(R.string.instrument_select)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setOnClickListener {
+                MoreSheetDialogFragment.showInstrumentOptions(parentFragmentManager)
+            }
+        }.also { button ->
+            headerSettingsButton = button
+            button.visibility = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) View.GONE else View.VISIBLE
+        }
+        header.addView(settings, LinearLayout.LayoutParams(dp(40), dp(40)))
         root.addView(header, LinearLayout.LayoutParams(-1, -2))
 
         progress = ProgressBar(context).apply { isIndeterminate = true }
@@ -376,8 +392,9 @@ class MusicXmlPlayerFragment : Fragment() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         updateTransportOrientation(newConfig.orientation)
-        headerBackButton?.visibility =
-            if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE) View.GONE else View.VISIBLE
+        val headerVisibility = if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE) View.GONE else View.VISIBLE
+        headerBackButton?.visibility = headerVisibility
+        headerSettingsButton?.visibility = headerVisibility
         if (::trackBarView.isInitialized) {
             trackBarView.updateLayoutForOrientation(newConfig.orientation)
         }
