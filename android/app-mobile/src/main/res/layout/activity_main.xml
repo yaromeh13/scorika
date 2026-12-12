@@ -107,7 +107,6 @@
         android:gravity="top|center_horizontal"
         android:layoutDirection="ltr"
         android:orientation="vertical"
-        android:paddingTop="4dp"
         android:visibility="gone">
 
         <ImageButton
@@ -122,39 +121,89 @@
             android:contentDescription="@string/nav_player"
             android:src="@drawable/ic_nav_menu" />
 
-        <!-- Context-sensitive navigation/actions occupy the middle of the rail. -->
-        <ImageButton
-            android:id="@+id/landDevice"
-            style="@style/LandNavButton"
-            android:contentDescription="@string/nav_device"
-            android:src="@drawable/ic_nav_folder" />
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="false"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/sidebarDynamicItems"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="top|center_horizontal"
+                android:orientation="vertical">
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp">
+
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/landDisc"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/now_playing"
+                        android:scaleType="centerCrop"
+                        android:src="@mipmap/ic_launcher"
+                        app:shapeAppearanceOverlay="@style/CircleImage"
+                        app:strokeColor="#40FFFFFF"
+                        app:strokeWidth="1dp" />
+                </FrameLayout>
+
+                <ImageButton
+                    android:id="@+id/landDevice"
+                    style="@style/LandNavButton"
+                    android:contentDescription="@string/nav_device"
+                    android:src="@drawable/ic_nav_folder" />
+
+                <ImageButton
+                    android:id="@+id/landSongs"
+                    style="@style/LandNavButton"
+                    android:contentDescription="@string/nav_songs"
+                    android:src="@drawable/ic_nav_song" />
+
+                <ImageButton
+                    android:id="@+id/landSlot1"
+                    style="@style/LandNavButton"
+                    android:contentDescription="@string/nav_home"
+                    android:src="@drawable/ic_nav_home" />
+
+                <ImageButton
+                    android:id="@+id/landSlot2"
+                    style="@style/LandNavButton"
+                    android:contentDescription="@string/nav_live"
+                    android:src="@drawable/ic_instrument" />
+
+                <ImageButton
+                    android:id="@+id/landSlot3"
+                    style="@style/LandNavButton"
+                    android:contentDescription="@string/nav_repeat"
+                    android:src="@drawable/ic_player_repeat" />
+
+                <ImageButton
+                    android:id="@+id/landSlot4"
+                    style="@style/LandNavButton"
+                    android:contentDescription="@string/nav_library"
+                    android:src="@drawable/ic_library" />
+
+                <ImageButton
+                    android:id="@+id/landSlot5"
+                    style="@style/LandNavButton"
+                    android:contentDescription="@string/nav_shuffle"
+                    android:src="@drawable/ic_player_shuffle" />
+            </LinearLayout>
+        </ScrollView>
 
         <ImageButton
-            android:id="@+id/landSlot1"
-            style="@style/LandNavButton"
-            android:contentDescription="@string/nav_home"
-            android:src="@drawable/ic_nav_home" />
-
-        <ImageButton
-            android:id="@+id/landSlot2"
-            style="@style/LandNavButton"
-            android:contentDescription="@string/nav_live"
-            android:src="@drawable/ic_instrument" />
-
-        <ImageButton
-            android:id="@+id/landSlot4"
-            style="@style/LandNavButton"
-            android:contentDescription="@string/nav_library"
-            android:src="@drawable/ic_library" />
-
-        <ImageButton
-            android:id="@+id/landSlot3"
+            android:id="@+id/landSearch"
             style="@style/LandNavButton"
             android:contentDescription="@string/nav_search"
             android:src="@drawable/ic_search" />
 
         <ImageButton
-            android:id="@+id/landSlot5"
+            android:id="@+id/landSettings"
             style="@style/LandNavButton"
             android:contentDescription="@string/nav_settings"
             android:src="@drawable/ic_nav_settings" />
