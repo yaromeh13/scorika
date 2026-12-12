@@ -618,19 +618,19 @@ INSERT INTO `tlgrm_message` (`id_msg`, `update_id`, `msg_id`, `user_id`, `msg_tx
 
 CREATE TABLE `user` (
   `id_user` int(11) NOT NULL,
-  `id_tlg` varchar(20) NOT NULL DEFAULT '0',
-  `u_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `u_pass` varchar(255) NOT NULL DEFAULT '',
-  `f_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
-  `l_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
-  `u_email` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `id_tlg` bigint(20) NOT NULL DEFAULT 0,
+  `u_name` varchar(100) DEFAULT NULL,
+  `u_pass` varchar(255) NOT NULL,
+  `f_name` varchar(100) NOT NULL,
+  `l_name` varchar(100) NOT NULL,
+  `u_email` varchar(100) DEFAULT NULL,
   `u_data` mediumtext NOT NULL,
   `user_token` int(11) NOT NULL DEFAULT 0,
-  `u_ref` varchar(50) NOT NULL DEFAULT '',
+  `u_ref` varchar(255) NOT NULL DEFAULT '0',
   `app_use` tinyint(4) NOT NULL DEFAULT 0,
   `user_log` text CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
   `tlg_photo` varchar(100) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
-  `act` tinyint(4) NOT NULL DEFAULT 1
+  `act` tinyint(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -649,7 +649,7 @@ CREATE TABLE `user_devices` (
   PRIMARY KEY (`device_token`),
   KEY `idx_user` (`id_user`),
   KEY `idx_refresh` (`refresh_token_hash`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 CREATE TABLE `user_favorites` (
   `id_user` int(11) NOT NULL,
@@ -663,7 +663,7 @@ CREATE TABLE `user_favorites` (
 
 CREATE TABLE `user_history` (
   `id_user` int(11) NOT NULL,
-  `item_type` tinyint(4) NOT NULL DEFAULT 0,
+  `item_type` tinyint(4) NOT NULL,
   `item_id` int(11) NOT NULL,
   `played_at` int(11) NOT NULL,
   PRIMARY KEY (`id_user`,`item_type`,`item_id`),
