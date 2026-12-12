@@ -131,7 +131,7 @@ function S_get_books($conn, $idOffset, $bookId = null) {
                 $songResult = $stmtSongs->get_result();
                 while ($songRow = $songResult->fetch_assoc()) {
                     $song = S_song_summary($songRow, $idOffset);
-                    unset($song['xml'], $song['lrc'], $song['ins'], $song['pic']);
+                    unset($song['xml'], $song['xmls'], $song['lrc'], $song['ins'], $song['pic']);
                     $book['song'][] = $song;
                 }
             }
