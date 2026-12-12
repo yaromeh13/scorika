@@ -61,7 +61,10 @@ class InstrumentsFragment : Fragment() {
                     0xFF121212.toInt()
                 )
             )
-            updateBackNavigation(resources.configuration.orientation)
+            setNavigationIcon(
+                if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) null
+                else ir.scorika.app.R.drawable.ic_back_chevron
+            )
             navigationContentDescription = getString(ir.scorika.app.R.string.back)
             setNavigationOnClickListener {
                 parentFragmentManager.popBackStack()
@@ -85,6 +88,7 @@ class InstrumentsFragment : Fragment() {
             )
         }
         root.addView(toolbar)
+        updateBackNavigation(resources.configuration.orientation)
         return root
     }
 
