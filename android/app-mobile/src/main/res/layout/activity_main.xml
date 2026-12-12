@@ -30,6 +30,12 @@
             android:src="@drawable/ic_nav_menu" />
 
         <ImageButton
+            android:id="@+id/landSongs"
+            style="@style/LandNavButton"
+            android:contentDescription="@string/nav_songs"
+            android:src="@drawable/ic_nav_folder" />
+
+        <ImageButton
             android:id="@+id/landSynthSettings"
             style="@style/LandNavButton"
             android:contentDescription="@string/instrument_synth_settings_title"
