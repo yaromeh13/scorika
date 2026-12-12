@@ -38,7 +38,7 @@ class MusicXmlPlayerFragment : Fragment() {
     private lateinit var scoreView: ScoreCanvasView
     private lateinit var statusText: TextView
     private lateinit var detailText: TextView
-    private lateinit var playButton: Button
+    private lateinit var playButton: ImageButton
     private lateinit var progress: ProgressBar
     private lateinit var transportProgress: ProgressBar
     private lateinit var transportTime: TextView
@@ -181,13 +181,13 @@ class MusicXmlPlayerFragment : Fragment() {
             visibility = repeatButton.visibility
             setOnClickListener {
                 selectedTempo = (selectedTempo - 5).coerceIn(40, 240)
-                tempoText.text = "$selectedTempo"
+                tempoText.text = "$selectedTempo BPM"
                 playback?.setTempoBpm(selectedTempo)
                 CoreTransport.update(CoreTransport.current().copy(tempoBpm = selectedTempo))
             }
         }
         tempoText = TextView(context).apply {
-            text = "$selectedTempo"
+            text = "$selectedTempo BPM"
             textDirection = View.TEXT_DIRECTION_LTR
             textSize = 13f
             setTextColor(Color.WHITE)
@@ -202,7 +202,7 @@ class MusicXmlPlayerFragment : Fragment() {
             visibility = repeatButton.visibility
             setOnClickListener {
                 selectedTempo = (selectedTempo + 5).coerceIn(40, 240)
-                tempoText.text = "$selectedTempo"
+                tempoText.text = "$selectedTempo BPM"
                 playback?.setTempoBpm(selectedTempo)
                 CoreTransport.update(CoreTransport.current().copy(tempoBpm = selectedTempo))
             }
