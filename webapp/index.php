@@ -103,6 +103,25 @@ h1, h2, h3, h4, h5, h6,
     opacity: 0;
     visibility: hidden;
 }
+
+/* Account settings — visual language aligned with Hamrahang settings. */
+.account-settings-page { display:block; width:100%; overflow:auto; padding:24px 16px 90px; }
+.account-settings-page .section-carousel-container { width:100%; }
+.account-settings-page .setting-tabs { display:block; width:100%; padding:0 16px; white-space:nowrap; }
+.account-settings-page .setting-tabs .item { display:inline-block; vertical-align:middle; width:100px; height:100px; margin:0 20px 0 0; padding:7px; color:#fff; background:#000; text-align:center; }
+.account-settings-page .setting-tabs .item.active { background:#800000; color:#fff; }
+.account-settings-page .setting-tabs .item .icon { height:60px; line-height:60px; font-size:28px; }
+.account-settings-page .setting-content { width:100%; padding:16px 32px; }
+.account-settings-page .setting-title { font-size:16px; font-weight:bold; color:#fff; padding:10px 0 15px; border-bottom:1px solid #444; }
+.account-settings-page .setting-item { position:relative; min-height:45px; line-height:45px; padding:0 10px; margin-top:5px; color:#fff; border-radius:4px; cursor:pointer; }
+.account-settings-page .setting-item:hover, .account-settings-page .setting-item:focus { background:#a70007; outline:none; }
+.account-settings-page .setting-toggle { position:absolute; right:10px; top:9px; width:50px; height:26px; background:#555; border-radius:13px; transition:background .2s ease; }
+.account-settings-page .setting-toggle > span { position:absolute; top:3px; left:3px; width:20px; height:20px; background:#fff; border-radius:50%; transition:left .2s ease; }
+.account-settings-page .setting-toggle.on { background:#0078D4; }
+.account-settings-page .setting-toggle.on > span { left:27px; }
+.account-setting-description { max-width:680px; padding:8px 10px; color:#999; font-size:14px; line-height:1.6; }
+.paging-button { display:block; width:calc(100% - 10px); min-height:44px; margin:12px 5px 18px; padding:8px 16px; border:0; border-radius:6px; background:#800000; color:#fff; font:inherit; cursor:pointer; }
+.paging-button:disabled { opacity:.6; cursor:default; }
 </style>
 	<meta id="viewport" name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, minimum-scale=1, maximum-scale=1">
     <meta name="theme-color" content="#070707"/>
@@ -3258,12 +3277,17 @@ function UHOM(Q) {
         const route = Q && Q[0] ? Q[0] : [];
         const type = route[0];
         const key = route[1];
+        const page = route[2] == null ? null : Math.max(1, Number(route[2]) || 1);
+        const pageSize = route[3] == null ? 20 : Math.max(1, Number(route[3]) || 20);
         const items = Q && Q[1];
         if (!Array.isArray(items) || !type || !key) return [];
         const table = type === 'book' ? 'book' : type === 'song' ? 'song' : type === 'author' ? 'author' : null;
         if (!table) return [];
+
+        const hasMore = page !== null && items.length > pageSize;
+        const pageItems = hasMore ? items.slice(0, pageSize) : items;
         const ids = [];
-        items.forEach(function(item) {
+        pageItems.forEach(function(item) {
             if (!item || item.id == null) return;
             if (table === 'book') UBOK(['book', item]);
             else if (table === 'song') USNG(['song', item]);
@@ -3273,11 +3297,21 @@ function UHOM(Q) {
         const uniqueIds = Array.from(new Set(ids.map(String))).map(function(id) {
             return ids.find(function(value) { return String(value) === id; });
         });
-        SN[key + '_' + table] = uniqueIds;
-        if (key === 'resq') {
+
+        if (key === 'resq' && page !== null) {
+            const listKey = key + '_' + table;
+            const previous = page === 1 || !Array.isArray(SN[listKey]) ? [] : SN[listKey];
+            const merged = previous.concat(uniqueIds);
+            SN[listKey] = Array.from(new Map(merged.map(function(id) {
+                return [String(id), id];
+            })).values());
+            SN['_' + table + 'LibraryPage'] = page;
+            SN['_' + table + 'LibraryHasMore'] = hasMore;
             SN['_' + table + 'LibraryLoaded'] = true;
-            SN['_' + table + 'LibraryLoading'] = null;
+        } else {
+            SN[key + '_' + table] = uniqueIds;
         }
+
         buildAllTops();
         return SN[key + '_' + table];
     }
@@ -3287,7 +3321,10 @@ function UHOM(Q) {
             if (!Array.isArray(U) || U.length < 2) { reject(new Error('Invalid gjs args')); return; }
             const type = String(U[0]);
             const key = String(U[1]);
-            const url = '/' + encodeURIComponent(type) + '/' + encodeURIComponent(key) + '?_qjs=ep';
+            let url = '/' + encodeURIComponent(type) + '/' + encodeURIComponent(key) + '?_qjs=ep';
+            if (U[2] != null) {
+                url += '&page=' + encodeURIComponent(U[2]) + '&per_page=' + encodeURIComponent(U[3] || 20);
+            }
             getJSON(url, function(err, jd) {
                 if (err) { reject(err); return; }
                 if (!jd || (typeof jd === 'object' && !Array.isArray(jd) && jd.error)) {
@@ -3361,21 +3398,23 @@ function UHOM(Q) {
         return ctx && SN[ctx.type] ? SN[ctx.type][id] || null : null;
     }
 
-    function ensureEntityLibrary(type) {
-        var loadedKey = '_' + type + 'LibraryLoaded';
-        var loadingKey = '_' + type + 'LibraryLoading';
-        if (SN[loadedKey]) return Promise.resolve();
-        if (!SN[loadingKey]) {
-            SN[loadingKey] = gjs([type, 'resq']).then(function(result) {
-                SN[loadedKey] = true;
-                SN[loadingKey] = null;
-                return result;
-            }, function(error) {
-                SN[loadingKey] = null;
-                throw error;
-            });
-        }
+    function loadEntityPage(type, page) {
+        const loadingKey = '_' + type + 'LibraryLoading';
+        if (SN[loadingKey]) return SN[loadingKey];
+        SN[loadingKey] = gjs([type, 'resq', page, 20]).then(function(result) {
+            SN[loadingKey] = null;
+            return result;
+        }, function(error) {
+            SN[loadingKey] = null;
+            throw error;
+        });
         return SN[loadingKey];
+    }
+
+    function ensureEntityLibrary(type) {
+        const pageKey = '_' + type + 'LibraryPage';
+        if (Number(SN[pageKey]) >= 1) return Promise.resolve(getEntityList(type));
+        return loadEntityPage(type, 1);
     }
 
     async function renderByRoute(type, ID) {
@@ -3434,11 +3473,6 @@ function UHOM(Q) {
 
         // -------- Home --------
         if (!pathParts[1]) {
-            if (!SN._bookLibraryLoaded && !SN._bookLibraryLoading) {
-                ensureEntityLibrary('book').then(function() {
-                    if (window.location.pathname === '/') chp();
-                }).catch(function() {});
-            }
             CRHP();
             ADE();
             lazyLoad();
@@ -3825,6 +3859,73 @@ function UHOM(Q) {
     
     }
     
+    const LIST_PAGE_SIZE = 20;
+
+    function isScrollPagingEnabled() {
+        try {
+            const settings = JSON.parse(localStorage.getItem('scorika_settings') || '{}');
+            return settings && settings.scrollPaging === true;
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function requestNextListPage(type, container, renderer, button) {
+        if (!container || container._pagingRequest) return;
+        const hasMore = SN['_' + type + 'LibraryHasMore'] === true;
+        if (!hasMore) {
+            if (button && button.parentNode) button.parentNode.removeChild(button);
+            return;
+        }
+        const nextPage = (Number(SN['_' + type + 'LibraryPage']) || 1) + 1;
+        if (button) {
+            button.disabled = true;
+            button.innerHTML = 'Loading...';
+        }
+        container._pagingRequest = loadEntityPage(type, nextPage).then(function() {
+            const items = getEntityList(type);
+            const displayItems = type === 'song' ? sortSongsByName(items) : items;
+            renderPaginatedList(type, container, renderer, displayItems);
+        }).catch(function(error) {
+            console.error('Unable to load the next ' + type + ' page:', error);
+            if (button) {
+                button.disabled = false;
+                button.innerHTML = 'Retry';
+            }
+        }).then(function() {
+            container._pagingRequest = null;
+        });
+    }
+
+    function renderPaginatedList(type, container, renderer, items) {
+        if (!container) return;
+        renderer(items || [], container);
+        container._pagingType = type;
+        container._pagingRenderer = renderer;
+
+        if (!container._pagingScrollBound) {
+            container._pagingScrollBound = true;
+            container.addEventListener('scroll', function() {
+                if (!isScrollPagingEnabled() || container._pagingRequest) return;
+                if (container.scrollTop + container.clientHeight >= container.scrollHeight - 80) {
+                    const button = container.querySelector('.paging-button');
+                    requestNextListPage(container._pagingType, container, container._pagingRenderer, button);
+                }
+            });
+        }
+
+        if (SN['_' + type + 'LibraryHasMore'] !== true) return;
+        const button = OA(document.createElement('button'), {
+            className: 'paging-button',
+            type: 'button',
+            innerHTML: 'Load more'
+        });
+        button.addEventListener('click', function() {
+            requestNextListPage(type, container, renderer, button);
+        });
+        container.appendChild(button);
+    }
+
     function CRBP(ID){
         // book page
         var MCNT = OA(document.createElement("div"), {className: "content"});
@@ -3894,7 +3995,7 @@ function UHOM(Q) {
             var ict = OA(document.createElement("div"), {className: "item-container ls-container"});
             AC(lef,ict);
             
-            renderBookList(getEntityList('book'), ict);
+            renderPaginatedList('book', ict, renderBookList, getEntityList('book'));
         }
         
         var tsm = OA(document.createElement("div"), {className: "toast-layer", id:"toastMenu"});
@@ -4064,7 +4165,7 @@ function UHOM(Q) {
 
                 var ict = OA(document.createElement("div"), {className: "item-container"});
                 AC(lef, ict);
-                renderSongList(song_list, ict);
+                renderPaginatedList('song', ict, renderSongList, song_list);
                 bindSongSearch(src, song_list, ict);
                 aru.onclick = function() { scrollSongList(ict, -1); };
                 ard.onclick = function() { scrollSongList(ict, 1); };
@@ -4149,14 +4250,65 @@ function UHOM(Q) {
         AC(MCTR, root);
         var list = OA(document.createElement('div'), {className:'item-container ls-container'});
         AC(root, list);
-        renderAuthorList(getEntityList('author'), list);
+        renderPaginatedList('author', list, renderAuthorList, getEntityList('author'));
     }
 
-    function CRAC(){
-        var e = SN.author;
-        if (!e) return CRNF();
-        
-        CRPage(e, { image:true, title:true });
+    function CRAC() {
+        const root = OA(document.createElement('div'), {className: 'content account-settings-page'});
+        AC(MCTR, root);
+
+        const section = OA(document.createElement('div'), {className: 'section-carousel-container p-top-2'});
+        const tabs = OA(document.createElement('div'), {className: 'setting-tabs'});
+        const tab = OA(document.createElement('a'), {className: 'item active', href: '/account'});
+        const tabIcon = OA(document.createElement('div'), {className: 'icon', innerHTML: '⚙'});
+        const tabLabel = OA(document.createElement('span'), {innerHTML: 'Account'});
+        AC(tab, tabIcon, tabLabel);
+        AC(tabs, tab);
+        AC(section, tabs);
+        AC(root, section);
+
+        const content = OA(document.createElement('div'), {className: 'setting-content p-top-1'});
+        const title = OA(document.createElement('div'), {className: 'setting-title', innerHTML: 'Settings'});
+        const row = OA(document.createElement('div'), {className: 'setting-item focusable', role: 'switch', tabIndex: 0});
+        const label = OA(document.createElement('span'), {innerHTML: 'Load next page on scroll'});
+        const toggle = OA(document.createElement('span'), {className: 'setting-toggle'});
+        const knob = OA(document.createElement('span'));
+        const description = OA(document.createElement('p'), {
+            className: 'account-setting-description',
+            innerHTML: 'When enabled, the next 20 items load automatically near the end of a Books, Songs, or Authors list. Otherwise, use the Load more button.'
+        });
+        AC(toggle, knob);
+        AC(row, label, toggle);
+        AC(content, title, row, description);
+        AC(root, content);
+
+        function readSettings() {
+            try { return JSON.parse(localStorage.getItem('scorika_settings') || '{}') || {}; }
+            catch (error) { return {}; }
+        }
+        function applyValue(enabled) {
+            toggle.classList.toggle('on', enabled);
+            row.setAttribute('aria-checked', enabled ? 'true' : 'false');
+        }
+        function saveValue(enabled) {
+            const settings = readSettings();
+            settings.scrollPaging = enabled;
+            try { localStorage.setItem('scorika_settings', JSON.stringify(settings)); }
+            catch (error) { console.error('Unable to save Scorika settings:', error); }
+            applyValue(enabled);
+        }
+        function toggleValue() {
+            saveValue(row.getAttribute('aria-checked') !== 'true');
+        }
+        const initialSettings = readSettings();
+        applyValue(initialSettings.scrollPaging === true);
+        row.addEventListener('click', toggleValue);
+        row.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                toggleValue();
+            }
+        });
     }    
     function CRNF(){
         // not found page
@@ -7751,7 +7903,7 @@ function detectDeviceAdvanced() {
 // 🔹 send To SAP
 // ------------------------- 
 async function sendToSAP(deviceInfo) {
-    var Arr_st = [['book','resq'],];
+    var Arr_st = [['book','top']];
     await HMAPI.SAP(Arr_st);
 
     HMAPI.SAPREADY(deviceInfo);
