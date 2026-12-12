@@ -62,196 +62,97 @@ function S_names($data, $fallback) {
 
 function S_book_summary($row, $idOffset, $conn) {
     $data = S_decode_data($row['book_data']);
-    list($name, $nameFa) = S_names($data, $row['book_name']);
-    $thumbs = isset($data['tmb']) && is_array($data['tmb']) ? array_values($data['tmb']) : [];
-    $item = [
-        'id' => (int)$row['id_book'] + $idOffset,
-        'url' => S_slug($name),
-        'name' => $name,
-        'name_fa' => $nameFa,
-        'thumb' => isset($thumbs[0]) ? $thumbs[0] : null,
-        'pic' => $thumbs,
-        'data' => $data
-    ];
-    if ((int)$row['book_act'] === 2) $item['top'] = true;
-    $item['author'] = [];
-    $stmt = $conn->prepare(
-        "SELECT a.id_author, a.author_name, a.author_data, a.author_act
-         FROM book2author ba
-         INNER JOIN author a ON a.id_author = ba.id_author
-         WHERE ba.id_book = ? AND a.author_act <> 0
-         ORDER BY a.id_author ASC"
-    );
+    $name = (string)$row['book_name'];
+    $names = isset($data['names']) && is_array($data['names']) ? $data['names'] : [];
+    $meta = ['act' => (int)$row['book_act']];
+    if (!empty($data['des'])) $meta['des'] = (string)$data['des'];
+    if (!empty($data['tmb'])) {
+        $thumbs = is_array($data['tmb']) ? array_values($data['tmb']) : [$data['tmb']];
+        if (!empty($thumbs[0])) $meta['tmb'] = $thumbs[0];
+    }
+    if (isset($data['ins']) && is_array($data['ins'])) $meta['ins'] = array_values(array_map('intval', $data['ins']));
+    $item = ['id'=>(int)$row['id_book']+$idOffset, 'name'=>$name, 'url'=>S_slug($name), 'meta'=>$meta];
+    if ($names) $item['names'] = $names;
+    $item['authors'] = [];
+    $stmt = $conn->prepare("SELECT a.id_author,a.author_name,a.author_data,a.author_act FROM book2author ba INNER JOIN author a ON a.id_author=ba.id_author WHERE ba.id_book=? AND a.author_act<>0 ORDER BY a.id_author ASC");
     if ($stmt) {
-        $rawId = (int)$row['id_book'];
-        $stmt->bind_param('i', $rawId);
-        if ($stmt->execute()) {
-            $result = $stmt->get_result();
-            while ($authorRow = $result->fetch_assoc()) $item['author'][] = S_author_summary($authorRow, $idOffset);
-        }
+        $rawId=(int)$row['id_book']; $stmt->bind_param('i',$rawId);
+        if ($stmt->execute()) { $result=$stmt->get_result(); while($authorRow=$result->fetch_assoc()) $item['authors'][]=S_author_summary($authorRow,$idOffset); }
         $stmt->close();
     }
     return $item;
 }
 
 function S_song_summary($row, $idOffset) {
-    $data = S_decode_data($row['song_data']);
-    list($name, $nameFa) = S_names($data, $row['song_name']);
-    $xml = isset($data['xml']) && is_array($data['xml']) ? array_values($data['xml']) : [];
-    $lrc = isset($data['lrc']) && is_array($data['lrc']) ? array_values($data['lrc']) : [];
-    $ins = isset($data['ins']) && is_array($data['ins']) ? array_values($data['ins']) : [];
-    return [
-        'id' => (int)$row['id_song'] + $idOffset,
-        'url' => S_slug($name),
-        'name' => $name,
-        'name_fa' => $nameFa,
-        'xml' => isset($xml[0]) ? $xml[0] : '',
-        'xmls' => $xml,
-        'lrc' => $lrc,
-        'ins' => $ins,
-        'thumb' => isset($data['tmb'][0]) ? $data['tmb'][0] : null,
-        'data' => $data,
-        'pic' => isset($data['tmb']) && is_array($data['tmb']) ? array_values($data['tmb']) : []
-    ];
+    $data=S_decode_data($row['song_data']); $name=(string)$row['song_name'];
+    $names=isset($data['names'])&&is_array($data['names'])?$data['names']:[];
+    $xml=isset($data['xml'])&&is_array($data['xml'])?array_values($data['xml']):[];
+    $lrc=isset($data['lrc'])&&is_array($data['lrc'])?array_values($data['lrc']):[];
+    $ins=isset($data['ins'])&&is_array($data['ins'])?array_values(array_map('intval',$data['ins'])):[];
+    $meta=['act'=>(int)$row['song_act'],'type'=>(isset($data['typ'])&&(int)$data['typ']===2)?'podcast':'song'];
+    if(!empty($data['des'])) $meta['des']=(string)$data['des'];
+    if(!empty($data['dur'])) $meta['dur']=(int)$data['dur'];
+    if(!empty($data['tmb'])) { $thumbs=is_array($data['tmb'])?array_values($data['tmb']):[$data['tmb']]; if(!empty($thumbs[0])) $meta['tmb']=$thumbs[0]; }
+    $item=['id'=>(int)$row['id_song']+$idOffset,'name'=>$name,'url'=>S_slug($name),'meta'=>$meta,
+        'xml'=>isset($xml[0])?$xml[0]:'','xmls'=>$xml,'lrc'=>$lrc,'ins'=>$ins];
+    if($names) $item['names']=$names;
+    return $item;
 }
 
 function S_author_summary($row, $idOffset) {
-    $data = S_decode_data($row['author_data']);
-    list($name, $nameFa) = S_names($data, $row['author_name']);
-    $thumbs = isset($data['tmb']) && is_array($data['tmb']) ? array_values($data['tmb']) : [];
-    return [
-        'id' => (int)$row['id_author'] + $idOffset,
-        'url' => S_slug($name),
-        'name' => $name,
-        'name_fa' => $nameFa,
-        'thumb' => isset($thumbs[0]) ? $thumbs[0] : null,
-        'pic' => $thumbs,
-        'data' => $data
-    ];
+    $data=S_decode_data($row['author_data']); $name=(string)$row['author_name'];
+    $names=isset($data['names'])&&is_array($data['names'])?$data['names']:[];
+    $meta=['act'=>(int)$row['author_act']];
+    if(!empty($data['des'])) $meta['des']=(string)$data['des'];
+    foreach(['tmb','tmv','cvr','art','ytm','ins','tlg'] as $key) if(isset($data[$key])&&$data[$key]!==''&&$data[$key]!==[]) $meta[$key]=$data[$key];
+    if(!empty($data['gal'])) $meta['gal']=array_values((array)$data['gal']);
+    $item=['id'=>(int)$row['id_author']+$idOffset,'name'=>$name,'url'=>S_slug($name),'meta'=>$meta];
+    if($names) $item['names']=$names;
+    return $item;
 }
 
 function S_get_author($conn, $idOffset, $authorId = null) {
-    if ($authorId !== null) {
-        $stmt = $conn->prepare("SELECT id_author, author_name, author_data, author_act FROM author WHERE id_author = ? AND author_act <> 0 LIMIT 1");
-        if (!$stmt) return [];
-        $stmt->bind_param('i', $authorId);
-    } else {
-        $stmt = $conn->prepare("SELECT id_author, author_name, author_data, author_act FROM author WHERE author_act <> 0 ORDER BY id_author ASC");
-        if (!$stmt) return [];
-    }
-    if (!$stmt->execute()) { $stmt->close(); return []; }
-    $result = $stmt->get_result();
-    $rows = [];
-    while ($row = $result->fetch_assoc()) $rows[] = $row;
-    $stmt->close();
-
-    $output = [];
-    if ($authorId === null) {
-        foreach ($rows as $row) $output[] = S_author_summary($row, $idOffset);
-        return $output;
-    }
-    foreach ($rows as $row) {
-        $author = S_author_summary($row, $idOffset);
-        $author['book'] = [];
-        $author['song'] = [];
-        $stmtBooks = $conn->prepare(
-            "SELECT b.id_book, b.book_name, b.book_data, b.book_act
-             FROM book2author ba
-             INNER JOIN book b ON b.id_book = ba.id_book
-             WHERE ba.id_author = ? AND b.book_act <> 0
-             ORDER BY b.id_book ASC"
-        );
-        if ($stmtBooks) {
-            $rawId = (int)$row['id_author'];
-            $stmtBooks->bind_param('i', $rawId);
-            if ($stmtBooks->execute()) {
-                $bookResult = $stmtBooks->get_result();
-                while ($bookRow = $bookResult->fetch_assoc()) {
-                    $book = S_book_summary($bookRow, $idOffset, $conn);
-                    unset($book['thumb'], $book['pic'], $book['author']);
-                    $author['book'][] = $book;
-                }
-            }
-            $stmtBooks->close();
-        }
-        $songSeen = [];
-        foreach ($author['book'] as $book) {
-            $stmtSongs = $conn->prepare(
-                "SELECT s.id_song, s.song_name, s.song_data, s.song_act
-                 FROM book2song bs
-                 INNER JOIN song s ON s.id_song = bs.id_song
-                 WHERE bs.id_book = ? AND s.song_act <> 0
-                 ORDER BY bs.trk_num ASC, s.id_song ASC"
-            );
-            if ($stmtSongs) {
-                $rawBookId = (int)$book['id'] - $idOffset;
-                $stmtSongs->bind_param('i', $rawBookId);
-                if ($stmtSongs->execute()) {
-                    $songResult = $stmtSongs->get_result();
-                    while ($songRow = $songResult->fetch_assoc()) {
-                        $songId = (int)$songRow['id_song'];
-                        if (isset($songSeen[$songId])) continue;
-                        $songSeen[$songId] = true;
-                        $song = S_song_summary($songRow, $idOffset);
-                        unset($song['xml'], $song['xmls'], $song['lrc'], $song['ins'], $song['pic'], $song['data']);
-                        $author['song'][] = $song;
-                    }
-                }
+    if($authorId!==null){$stmt=$conn->prepare("SELECT id_author,author_name,author_data,author_act FROM author WHERE id_author=? AND author_act<>0 LIMIT 1");if(!$stmt)return[];$stmt->bind_param('i',$authorId);}
+    else{$stmt=$conn->prepare("SELECT id_author,author_name,author_data,author_act FROM author WHERE author_act<>0 ORDER BY id_author ASC");if(!$stmt)return[];}
+    if(!$stmt->execute()){$stmt->close();return[];}
+    $result=$stmt->get_result();$rows=[];while($row=$result->fetch_assoc())$rows[]=$row;$stmt->close();
+    $output=[];
+    foreach($rows as $row){
+        $author=S_author_summary($row,$idOffset);
+        if($authorId!==null){
+            $rawAuthorId=(int)$row['id_author'];$author['books']=[];$author['songs']=[];
+            $stmtBooks=$conn->prepare("SELECT b.id_book,b.book_name,b.book_data,b.book_act FROM book2author ba INNER JOIN book b ON b.id_book=ba.id_book WHERE ba.id_author=? AND b.book_act<>0 ORDER BY b.id_book ASC");
+            if($stmtBooks){$stmtBooks->bind_param('i',$rawAuthorId);if($stmtBooks->execute()){$br=$stmtBooks->get_result();while($bookRow=$br->fetch_assoc()){$book=S_book_summary($bookRow,$idOffset,$conn);unset($book['authors']);$author['books'][]=$book;}}$stmtBooks->close();}
+            $seen=[];
+            foreach($author['books'] as $book){
+                $rawBookId=(int)$book['id']-$idOffset;
+                $stmtSongs=$conn->prepare("SELECT s.id_song,s.song_name,s.song_data,s.song_act FROM book2song bs INNER JOIN song s ON s.id_song=bs.id_song WHERE bs.id_book=? AND s.song_act<>0 ORDER BY bs.trk_num ASC,s.id_song ASC");
+                if(!$stmtSongs)continue;$stmtSongs->bind_param('i',$rawBookId);
+                if($stmtSongs->execute()){$sr=$stmtSongs->get_result();while($songRow=$sr->fetch_assoc()){$sid=(int)$songRow['id_song'];if(isset($seen[$sid]))continue;$seen[$sid]=true;$song=S_song_summary($songRow,$idOffset);unset($song['xml'],$song['xmls'],$song['lrc'],$song['ins']);$author['songs'][]=$song;}}
                 $stmtSongs->close();
             }
+            $author['full']=true;
         }
-        $author['book'] = array_values($author['book']);
-        $author['song'] = array_values($author['song']);
-        $output[] = $author;
+        $output[]=$author;
     }
     return $output;
 }
 
 function S_get_books($conn, $idOffset, $bookId = null) {
-    $items = [];
-    if ($bookId !== null) {
-        $stmt = $conn->prepare("SELECT id_book, book_name, book_data, book_act FROM book WHERE id_book = ? AND book_act <> 0 LIMIT 1");
-        if (!$stmt) return [];
-        $stmt->bind_param('i', $bookId);
-    } else {
-        $stmt = $conn->prepare("SELECT id_book, book_name, book_data, book_act FROM book WHERE book_act <> 0 ORDER BY id_book ASC");
-        if (!$stmt) return [];
-    }
-    if (!$stmt->execute()) { $stmt->close(); return []; }
-    $result = $stmt->get_result();
-    while ($row = $result->fetch_assoc()) $items[] = $row;
-    $stmt->close();
-
-    $output = [];
-    foreach ($items as $row) {
-        $book = S_book_summary($row, $idOffset, $conn);
-
-        // Library cards need only the Book record. The detail route owns its
-        // ordered Song relation, avoiding a full nested catalog on /book/lib.
-        if ($bookId !== null) {
-            $book['song'] = [];
-            $stmtSongs = $conn->prepare(
-                "SELECT s.id_song, s.song_name, s.song_data, s.song_act
-                 FROM book2song bs
-                 INNER JOIN song s ON s.id_song = bs.id_song
-                 WHERE bs.id_book = ? AND s.song_act <> 0
-                 ORDER BY bs.trk_num ASC, s.id_song ASC"
-            );
-            if ($stmtSongs) {
-                $rawBookId = (int)$row['id_book'];
-                $stmtSongs->bind_param('i', $rawBookId);
-                if ($stmtSongs->execute()) {
-                    $songResult = $stmtSongs->get_result();
-                    while ($songRow = $songResult->fetch_assoc()) {
-                        $song = S_song_summary($songRow, $idOffset);
-                        unset($song['xml'], $song['xmls'], $song['lrc'], $song['ins'], $song['pic'], $song['data']);
-                        $book['song'][] = $song;
-                    }
-                }
-                $stmtSongs->close();
-            }
+    if($bookId!==null){$stmt=$conn->prepare("SELECT id_book,book_name,book_data,book_act FROM book WHERE id_book=? AND book_act<>0 LIMIT 1");if(!$stmt)return[];$stmt->bind_param('i',$bookId);}
+    else{$stmt=$conn->prepare("SELECT id_book,book_name,book_data,book_act FROM book WHERE book_act<>0 ORDER BY id_book ASC");if(!$stmt)return[];}
+    if(!$stmt->execute()){$stmt->close();return[];}
+    $result=$stmt->get_result();$rows=[];while($row=$result->fetch_assoc())$rows[]=$row;$stmt->close();
+    $output=[];
+    foreach($rows as $row){
+        $book=S_book_summary($row,$idOffset,$conn);
+        if($bookId!==null){
+            $book['songs']=[];
+            $stmtSongs=$conn->prepare("SELECT s.id_song,s.song_name,s.song_data,s.song_act FROM book2song bs INNER JOIN song s ON s.id_song=bs.id_song WHERE bs.id_book=? AND s.song_act<>0 ORDER BY bs.trk_num ASC,s.id_song ASC");
+            if($stmtSongs){$rawBookId=(int)$row['id_book'];$stmtSongs->bind_param('i',$rawBookId);if($stmtSongs->execute()){$sr=$stmtSongs->get_result();while($songRow=$sr->fetch_assoc()){$song=S_song_summary($songRow,$idOffset);unset($song['xml'],$song['xmls'],$song['lrc'],$song['ins']);$book['songs'][]=$song;}}$stmtSongs->close();}
+            $book['full']=true;
         }
-        $output[] = $book;
+        $output[]=$book;
     }
     return $output;
 }
@@ -272,57 +173,16 @@ function S_get_songs($conn, $idOffset) {
 }
 
 function S_get_song($conn, $idOffset, $songId) {
-    $stmt = $conn->prepare("SELECT id_song, song_name, song_data, song_act FROM song WHERE id_song = ? AND song_act <> 0 LIMIT 1");
-    if (!$stmt) return [];
-    $stmt->bind_param('i', $songId);
-    if (!$stmt->execute()) { $stmt->close(); return []; }
-    $result = $stmt->get_result();
-    $row = $result->fetch_assoc();
-    $stmt->close();
-    if (!$row) return [];
-
-    $song = S_song_summary($row, $idOffset);
-    $stmtBooks = $conn->prepare(
-        "SELECT b.id_book, b.book_name, b.book_data, b.book_act
-         FROM book2song bs
-         INNER JOIN book b ON b.id_book = bs.id_book
-         WHERE bs.id_song = ? AND b.book_act <> 0
-         ORDER BY b.id_book ASC"
-    );
-    $song['book'] = [];
-    if ($stmtBooks) {
-        $stmtBooks->bind_param('i', $songId);
-        if ($stmtBooks->execute()) {
-            $bookResult = $stmtBooks->get_result();
-            while ($bookRow = $bookResult->fetch_assoc()) {
-                $book = S_book_summary($bookRow, $idOffset, $conn);
-                unset($book['thumb'], $book['pic'], $book['author']);
-                $song['book'][] = $book;
-            }
-        }
-        $stmtBooks->close();
-    }
-
-    $song['author'] = [];
-    $stmtAuthors = $conn->prepare(
-        "SELECT DISTINCT a.id_author, a.author_name, a.author_data, a.author_act
-         FROM book2song bs
-         INNER JOIN book2author ba ON ba.id_book = bs.id_book
-         INNER JOIN author a ON a.id_author = ba.id_author
-         WHERE bs.id_song = ? AND a.author_act <> 0
-         ORDER BY a.id_author ASC"
-    );
-    if ($stmtAuthors) {
-        $stmtAuthors->bind_param('i', $songId);
-        if ($stmtAuthors->execute()) {
-            $authorResult = $stmtAuthors->get_result();
-            while ($authorRow = $authorResult->fetch_assoc()) {
-                $song['author'][] = S_author_summary($authorRow, $idOffset);
-            }
-        }
-        $stmtAuthors->close();
-    }
-    return [$song];
+    $stmt=$conn->prepare("SELECT id_song,song_name,song_data,song_act FROM song WHERE id_song=? AND song_act<>0 LIMIT 1");
+    if(!$stmt)return[];$stmt->bind_param('i',$songId);if(!$stmt->execute()){$stmt->close();return[];}
+    $result=$stmt->get_result();$row=$result->fetch_assoc();$stmt->close();if(!$row)return[];
+    $song=S_song_summary($row,$idOffset);$song['books']=[];$song['authors']=[];
+    $stmtBooks=$conn->prepare("SELECT b.id_book,b.book_name,b.book_data,b.book_act FROM book2song bs INNER JOIN book b ON b.id_book=bs.id_book WHERE bs.id_song=? AND b.book_act<>0 ORDER BY bs.trk_num ASC,b.id_book ASC");
+    if($stmtBooks){$stmtBooks->bind_param('i',$songId);if($stmtBooks->execute()){$br=$stmtBooks->get_result();while($bookRow=$br->fetch_assoc()){$book=S_book_summary($bookRow,$idOffset,$conn);unset($book['authors']);$song['books'][]=$book;}}$stmtBooks->close();}
+    $stmtAuthors=$conn->prepare("SELECT DISTINCT a.id_author,a.author_name,a.author_data,a.author_act FROM book2song bs INNER JOIN book2author ba ON ba.id_book=bs.id_book INNER JOIN author a ON a.id_author=ba.id_author WHERE bs.id_song=? AND a.author_act<>0 ORDER BY a.id_author ASC");
+    if($stmtAuthors){$stmtAuthors->bind_param('i',$songId);if($stmtAuthors->execute()){$ar=$stmtAuthors->get_result();while($authorRow=$ar->fetch_assoc())$song['authors'][]=S_author_summary($authorRow,$idOffset);}$stmtAuthors->close();}
+    $song['full']=true;
+    return[$song];
 }
 
 /* Instrument catalog: JSON stored in midi_instrument.data is returned as an object. */
