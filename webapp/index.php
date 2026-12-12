@@ -3097,7 +3097,7 @@ window.HM_RemoveSplash = function () {
         xhr.onreadystatechange=function(){if(xhr.readyState!==4)return;var data;try{data=JSON.parse(xhr.responseText||'{}');}catch(e){data={error:'invalid_response'};}resolve(data||{error:'empty_response'});};
         xhr.onerror=function(){resolve({error:'network_error'});};xhr.send(JSON.stringify(payload||{}));
     });}
-    function hmUal(action,fields){return hmPost('ual',Object.assign({a:action},fields||{}),false);}
+    function hmUal(action,fields){return hmPost('ual',Object.assign({a:action},fields||{}),!!SN.accessToken);}
     function hmUac(action,type,ids,items){var q={a:action};if(type)q.p=type;if(Array.isArray(ids))q.q=ids;if(items!==undefined)q.items=items;return hmPost('uac',{q:q},true);}
     function GenerateRandomToken(bytes){var a=new Uint8Array(bytes);if(window.crypto&&window.crypto.getRandomValues)window.crypto.getRandomValues(a);else for(var i=0;i<bytes;i++)a[i]=Math.floor(Math.random()*256);var h='';for(var j=0;j<a.length;j++)h+=('0'+a[j].toString(16)).slice(-2);return h;}
     function GetOrCreateDeviceId(){var id=null;try{id=localStorage.getItem('did');}catch(e){}if(!id){id=GenerateRandomToken(32);try{localStorage.setItem('did',id);}catch(e){}}return id;}
