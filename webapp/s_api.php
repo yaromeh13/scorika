@@ -535,7 +535,7 @@ $HA_SMTP = [
         if($fromId<=0||$toId<=0||$fromId===$toId)return false;
         $conn->query("INSERT IGNORE INTO user_favorites (id_user,item_type,item_id,created_at) SELECT {$toId},item_type,item_id,created_at FROM user_favorites WHERE id_user={$fromId}");
         $st=$conn->prepare('DELETE FROM user_favorites WHERE id_user=?'); if($st){$st->bind_param('i',$fromId);$st->execute();}
-        $conn->query("INSERT INTO user_history (id_user,item_type,item_id,played_at) SELECT {$toId},item_type,item_id,played_at FROM user_history WHERE id_user={$fromId} ON DUPLICATE KEY UPDATE played_at=GREATEST(user_history.played_at,VALUES(played_at))");
+        $conn->query("INSERT INTO user_history (id_user,item_type,item_id,played_at) SELECT {$toId},0,item_id,played_at FROM user_history WHERE id_user={$fromId} AND item_type=0 ON DUPLICATE KEY UPDATE played_at=GREATEST(user_history.played_at,VALUES(played_at))");
         $st=$conn->prepare('DELETE FROM user_history WHERE id_user=?'); if($st){$st->bind_param('i',$fromId);$st->execute();}
         $conn->query("UPDATE IGNORE user_devices SET id_user={$toId} WHERE id_user={$fromId}");
         $st=$conn->prepare('DELETE FROM user_devices WHERE id_user=?'); if($st){$st->bind_param('i',$fromId);$st->execute();}
@@ -554,13 +554,7 @@ $HA_SMTP = [
         return true;
     }
 
-    /** Recycle a merged account while preserving its historical Telegram audit fields. */
-    
-
-    /**
-
-    /** Mark user row as recycled pool (act=5, u_name=DlT{id}) */
-    /** Recycle a merged account while preserving its historical Telegram audit fields. */
+    /** Recycle a merged account after its user-owned data has been transferred. */
     function HA_RecycleUser($conn, $id_user) {
         $id_user = (int)$id_user;
         if ($id_user <= 0) return false;
