@@ -296,6 +296,7 @@
     <string name="instrument_sample_rate_failed">تغییر نرخ نمونه‌برداری صدا انجام نشد.</string>
     <string name="instrument_reverb">ریورب (Reverb)</string>
     <string name="instrument_chorus">کورس (Chorus)</string>
+    <string name="instrument_show_measure_lines">نمایش خط میزان</string>
 
     <string name="nav_songs">آهنگ‌ها</string>
     <string name="songs_test_score_subtitle">فایل MusicXML آزمایشی</string>
