@@ -4675,6 +4675,7 @@ function UHOM(Q) {
     }
 
     function CRAC() {
+        MCTR.innerHTML='';
         const root=OA(document.createElement('div'),{className:'content account-settings-page'});
         const shell=OA(document.createElement('div'),{className:'hm-account-shell'});
         const account=OA(document.createElement('div'),{});
