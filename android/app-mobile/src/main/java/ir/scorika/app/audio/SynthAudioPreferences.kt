@@ -11,6 +11,7 @@ object SynthAudioPreferences {
     private const val PREF_NAME = "synth_audio_settings"
     private const val KEY_SAMPLE_RATE = "sample_rate"
     private const val KEY_INTERPOLATION = "interpolation"
+    private const val KEY_SHOW_MEASURE_LINES = "show_measure_lines"
 
     fun getSampleRate(context: Context): Int {
         val stored = prefs(context).getInt(KEY_SAMPLE_RATE, DEFAULT_SAMPLE_RATE)
@@ -39,10 +40,18 @@ object SynthAudioPreferences {
         prefs(context).edit().putInt(KEY_INTERPOLATION, interpolation).apply()
     }
 
+    fun getShowMeasureLines(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SHOW_MEASURE_LINES, false)
+
+    fun setShowMeasureLines(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SHOW_MEASURE_LINES, enabled).apply()
+    }
+
     fun reset(context: Context) {
         prefs(context).edit()
             .remove(KEY_SAMPLE_RATE)
             .remove(KEY_INTERPOLATION)
+            .remove(KEY_SHOW_MEASURE_LINES)
             .apply()
     }
 
