@@ -198,7 +198,10 @@ class MainActivity : AppCompatActivity() {
                 playerUiOpen = false
                 restoreChrome()
             }
-            binding.root.post { applyContentInsets() }
+            binding.root.post {
+                applyOrientationUi(animateMini = false)
+                applyContentInsets()
+            }
         }
     }
 
@@ -400,7 +403,10 @@ class MainActivity : AppCompatActivity() {
         // Portrait menu must fully leave the hierarchy in landscape so it cannot
         // sit on top of content; landscape bar is the only bottom chrome then.
         binding.bottomNav.visibility = if (landscape) View.GONE else View.VISIBLE
-        binding.landscapeBar.visibility = if (landscape) View.VISIBLE else View.GONE
+        val musicXmlTransportOpen =
+            supportFragmentManager.findFragmentByTag(TAG_MUSICXML_PLAYER)?.isVisible == true
+        binding.landscapeBar.visibility =
+            if (landscape && !musicXmlTransportOpen) View.VISIBLE else View.GONE
         val hasSession = miniPlayerWantsVisible || PlayerState.playbackInfo.value.visible
         if (landscape) {
             refreshLandscapeIcons()
@@ -774,7 +780,10 @@ class MainActivity : AppCompatActivity() {
             )
             .addToBackStack(TAG_MUSICXML_PLAYER)
             .commit()
-        binding.root.post { applyContentInsets() }
+        binding.root.post {
+            applyOrientationUi(animateMini = false)
+            applyContentInsets()
+        }
     }
 
     private fun openCollectionDetail(fragment: Fragment, tag: String) {
