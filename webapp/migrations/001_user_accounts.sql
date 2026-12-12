@@ -3,13 +3,20 @@
 -- Existing Telegram columns and records are retained.
 
 ALTER TABLE `user`
-  MODIFY `u_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  MODIFY `id_tlg` bigint(20) NOT NULL DEFAULT 0,
+  MODIFY `u_name` varchar(100) DEFAULT NULL,
   ADD COLUMN `u_pass` varchar(255) NOT NULL DEFAULT '' AFTER `u_name`,
-  ADD COLUMN `u_email` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL AFTER `l_name`,
-  ADD COLUMN `u_data` mediumtext NULL AFTER `u_email`;
+  MODIFY `f_name` varchar(100) NOT NULL,
+  MODIFY `l_name` varchar(100) NOT NULL,
+  ADD COLUMN `u_email` varchar(100) DEFAULT NULL AFTER `l_name`,
+  ADD COLUMN `u_data` mediumtext NULL AFTER `u_email`,
+  MODIFY `u_ref` varchar(255) NOT NULL DEFAULT '0',
+  MODIFY `act` tinyint(1) NOT NULL DEFAULT 1;
 
+ALTER TABLE `user` MODIFY `u_pass` varchar(255) NOT NULL;
 UPDATE `user` SET `u_data` = '{}' WHERE `u_data` IS NULL OR `u_data` = '';
 ALTER TABLE `user` MODIFY `u_data` mediumtext NOT NULL;
+ALTER TABLE `user` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- Empty Telegram usernames are not login names; NULL allows multiple such users.
 UPDATE `user` SET `u_name` = NULL WHERE TRIM(COALESCE(`u_name`, '')) = '';
@@ -38,7 +45,7 @@ CREATE TABLE IF NOT EXISTS `user_devices` (
   PRIMARY KEY (`device_token`),
   KEY `idx_user` (`id_user`),
   KEY `idx_refresh` (`refresh_token_hash`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 CREATE TABLE IF NOT EXISTS `user_favorites` (
   `id_user` int(11) NOT NULL,
@@ -52,7 +59,7 @@ CREATE TABLE IF NOT EXISTS `user_favorites` (
 
 CREATE TABLE IF NOT EXISTS `user_history` (
   `id_user` int(11) NOT NULL,
-  `item_type` tinyint(4) NOT NULL DEFAULT 0,
+  `item_type` tinyint(4) NOT NULL,
   `item_id` int(11) NOT NULL,
   `played_at` int(11) NOT NULL,
   PRIMARY KEY (`id_user`,`item_type`,`item_id`),
