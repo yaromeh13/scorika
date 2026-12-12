@@ -3827,7 +3827,7 @@ function UHOM(Q) {
     
         if (config.image && entityThumb(e)) {
             AC(cnt, OA(document.createElement("img"), {
-                src: HT + e.thumb,
+                src: HT + entityThumb(e),
                 className: "main-thumb"
             }));
         }
@@ -3896,7 +3896,7 @@ function UHOM(Q) {
             
             var dth = OA(document.createElement("div"), {className: "thumb-book"});
             var epc = OA(document.createElement("img"), {className: "lazy"});
-            epc.setAttribute("data-src", HT + e.thumb);
+            epc.setAttribute("data-src", HT + entityThumb(e));
             AC(dth, epc);
             AC(rii,dth);
 
@@ -3979,7 +3979,7 @@ function UHOM(Q) {
             const ict = OA(document.createElement("div"), {className: "score-container"});
             const dtt = OA(document.createElement("div"), {className: "title"});
             const dt1 = OA(document.createElement("div"), {className: "text1", innerHTML: e.name});
-            const dt2 = OA(document.createElement("div"), {className: "text2", innerHTML: e.name_fa});
+            const dt2 = OA(document.createElement("div"), {className: "text2", innerHTML: entityName(e, 'fa')});
             AC(dtt, dt1, dt2);
             AC(ict, dtt);
             AC(lef, ict);
@@ -4111,7 +4111,7 @@ function UHOM(Q) {
             var thumb = OA(document.createElement('div'), {className:'thumb-book'});
             if (entityThumb(e)) {
                 var image = OA(document.createElement('img'), {className:'lazy'});
-                image.setAttribute('data-src', HT + e.thumb);
+                image.setAttribute('data-src', HT + entityThumb(e));
                 AC(thumb, image);
             }
             AC(art, thumb);
@@ -4136,7 +4136,7 @@ function UHOM(Q) {
             AC(MCTR, root);
             AC(root, body);
             if (entityThumb(e)) AC(body, OA(document.createElement('img'), {
-                src:HT + e.thumb,
+                src:HT + entityThumb(e),
                 className:'main-thumb'
             }));
             AC(body, OA(document.createElement('h1'), {innerHTML:e.name || ''}));
@@ -4213,7 +4213,7 @@ function UHOM(Q) {
             var elb = OA(document.createElement("div"), {className: "box ratio ratio-3x4"});
             var sep = OA(document.createElement("span"), {className: "placeholder"});
             var epc = OA(document.createElement("img"), {className: "lazy"});
-            epc.setAttribute("data-src", HT + e.thumb);
+            epc.setAttribute("data-src", HT + entityThumb(e));
             AC(elb,sep,epc);
             AC(ela,elb);
             var et1 = OA(document.createElement("div"), {className: "text1"});
@@ -4243,7 +4243,7 @@ function UHOM(Q) {
             var elb = OA(document.createElement("div"), {className: "box ratio ratio-3x4"});
             var sep = OA(document.createElement("span"), {className: "placeholder"});
             var epc = OA(document.createElement("img"), {className: "lazy"});
-            epc.setAttribute("data-src", HT + e.thumb);
+            epc.setAttribute("data-src", HT + entityThumb(e));
             AC(elb,sep,epc);
             AC(ela,elb);
             var et1 = OA(document.createElement("div"), {className: "text1"});
