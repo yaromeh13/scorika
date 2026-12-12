@@ -168,7 +168,7 @@ function S_get_author($conn, $idOffset, $authorId = null) {
                 $bookResult = $stmtBooks->get_result();
                 while ($bookRow = $bookResult->fetch_assoc()) {
                     $book = S_book_summary($bookRow, $idOffset, $conn);
-                    unset($book['thumb'], $book['pic']);
+                    unset($book['thumb'], $book['pic'], $book['author']);
                     $author['book'][] = $book;
                 }
             }
@@ -221,26 +221,31 @@ function S_get_books($conn, $idOffset, $bookId = null) {
     $output = [];
     foreach ($items as $row) {
         $book = S_book_summary($row, $idOffset, $conn);
-        $book['song'] = [];
-        $stmtSongs = $conn->prepare(
-            "SELECT s.id_song, s.song_name, s.song_data, s.song_act
-             FROM book2song bs
-             INNER JOIN song s ON s.id_song = bs.id_song
-             WHERE bs.id_book = ? AND s.song_act <> 0
-             ORDER BY bs.trk_num ASC, s.id_song ASC"
-        );
-        if ($stmtSongs) {
-            $rawBookId = (int)$row['id_book'];
-            $stmtSongs->bind_param('i', $rawBookId);
-            if ($stmtSongs->execute()) {
-                $songResult = $stmtSongs->get_result();
-                while ($songRow = $songResult->fetch_assoc()) {
-                    $song = S_song_summary($songRow, $idOffset);
-                    unset($song['xml'], $song['xmls'], $song['lrc'], $song['ins'], $song['pic'], $song['data']);
-                    $book['song'][] = $song;
+
+        // Library cards need only the Book record. The detail route owns its
+        // ordered Song relation, avoiding a full nested catalog on /book/lib.
+        if ($bookId !== null) {
+            $book['song'] = [];
+            $stmtSongs = $conn->prepare(
+                "SELECT s.id_song, s.song_name, s.song_data, s.song_act
+                 FROM book2song bs
+                 INNER JOIN song s ON s.id_song = bs.id_song
+                 WHERE bs.id_book = ? AND s.song_act <> 0
+                 ORDER BY bs.trk_num ASC, s.id_song ASC"
+            );
+            if ($stmtSongs) {
+                $rawBookId = (int)$row['id_book'];
+                $stmtSongs->bind_param('i', $rawBookId);
+                if ($stmtSongs->execute()) {
+                    $songResult = $stmtSongs->get_result();
+                    while ($songRow = $songResult->fetch_assoc()) {
+                        $song = S_song_summary($songRow, $idOffset);
+                        unset($song['xml'], $song['xmls'], $song['lrc'], $song['ins'], $song['pic'], $song['data']);
+                        $book['song'][] = $song;
+                    }
                 }
+                $stmtSongs->close();
             }
-            $stmtSongs->close();
         }
         $output[] = $book;
     }
@@ -283,7 +288,7 @@ function S_get_song($conn, $idOffset, $songId) {
             $bookResult = $stmtBooks->get_result();
             while ($bookRow = $bookResult->fetch_assoc()) {
                 $book = S_book_summary($bookRow, $idOffset, $conn);
-                unset($book['thumb'], $book['pic']);
+                unset($book['thumb'], $book['pic'], $book['author']);
                 $song['book'][] = $book;
             }
         }
