@@ -3223,16 +3223,37 @@ window.HM_RemoveSplash = function () {
         RenderFavoriteTab(host);
         RenderHistoryTab(host);
     }
+    function hmRenderUserItemList(container,type,ids){
+        if(!Array.isArray(ids)||!ids.length){
+            var empty=OA(document.createElement('div'),{className:'hm-account-meta'});empty.textContent='No '+type+' items yet.';container.append(empty);return;
+        }
+        ids.slice(0,20).forEach(function(id){
+            var row=OA(document.createElement('div'),{className:'hm-account-list-row'});
+            var link=OA(document.createElement('a'),{href:'/'+type+'/'+id});
+            var group=SN[type]||{},item=group[id]||null;
+            var label=item?(item.name||item.title||item[type+'_name']||''):'';
+            if(!label&&item&&typeof entityName==='function')label=entityName(item,'fa')||entityName(item,'en');
+            link.textContent=label||type.charAt(0).toUpperCase()+type.slice(1)+' #'+id;
+            row.append(link);container.append(row);
+        });
+        if(ids.length>20){var more=OA(document.createElement('div'),{className:'hm-account-meta'});more.textContent='Showing 20 of '+ids.length;container.append(more);}
+    }
     async function RenderFavoriteTab(host){
-        var card=OA(document.createElement('section'),{className:'hm-account-card'}),list=OA(document.createElement('div'),{className:'hm-account-list'}),btn=OA(document.createElement('button'),{className:'btn btn-model-3',type:'button',innerHTML:'Sync favorites'});
-        card.append(OA(document.createElement('h3'),{innerHTML:'Favorites'}),list,btn);host.append(card);
-        ['song','book','author'].forEach(function(t){hmRow(list,t.charAt(0).toUpperCase()+t.slice(1),String((SN.profile.favorite[t]||[]).length));});
+        var card=OA(document.createElement('section'),{className:'hm-account-card'}),btn=OA(document.createElement('button'),{className:'btn btn-model-3',type:'button',innerHTML:'Sync favorites'});
+        card.append(OA(document.createElement('h3'),{innerHTML:'Favorites'}));
+        ['song','book','author'].forEach(function(type){
+            var section=OA(document.createElement('div'),{}),heading=OA(document.createElement('h4'),{}),list=OA(document.createElement('div'),{className:'hm-account-list'});
+            heading.textContent=type.charAt(0).toUpperCase()+type.slice(1)+' ('+(SN.profile.favorite[type]||[]).length+')';
+            section.append(heading);hmRenderUserItemList(list,type,SN.profile.favorite[type]||[]);section.append(list);card.append(section);
+        });
+        card.append(btn);host.append(card);
         btn.onclick=async function(){btn.disabled=true;var ok=await ManualSyncFavorites();btn.disabled=false;btn.textContent=ok?'Synced':'Try again';};
     }
     async function RenderHistoryTab(host){
         var card=OA(document.createElement('section'),{className:'hm-account-card'}),list=OA(document.createElement('div'),{className:'hm-account-list'}),btn=OA(document.createElement('button'),{className:'btn btn-model-3',type:'button',innerHTML:'Sync history'});
-        card.append(OA(document.createElement('h3'),{innerHTML:'Playback history'}),list,btn);host.append(card);
-        hmRow(list,'Songs',String((SN.profile.history||[]).length));
+        card.append(OA(document.createElement('h3'),{innerHTML:'Playback history'}));
+        hmRenderUserItemList(list,'song',(SN.profile.history||[]).map(function(x){return x.id;}));
+        card.append(list,btn);host.append(card);
         btn.onclick=async function(){btn.disabled=true;var ok=await ManualSyncHistory();btn.disabled=false;btn.textContent=ok?'Synced':'Try again';};
     }
     function CRVerifyEmail(token){var root=OA(document.createElement('div'),{className:'content hm-account-shell'}),card=OA(document.createElement('section'),{className:'hm-account-card'}),msg=OA(document.createElement('div'),{className:'hm-account-message'});card.append(OA(document.createElement('h2'),{innerHTML:'Email verification'}),msg);root.append(card);AC(MCTR,root);hmUal('verify_email',{token:token}).then(async function(r){if(r&&r.error==='invalid_token')r=await hmUal('confirm_email_token',{token:token});hmMsg(msg,r&&r.error?r.error:'Email confirmed. You can now sign in.',!!(r&&r.error));});}
