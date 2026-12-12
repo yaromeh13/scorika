@@ -156,7 +156,7 @@ class MusicXmlPlayerFragment : Fragment() {
         ))
 
         trackBarToggle = TextView(context).apply {
-            text = "Track Bar  ▾"
+            text = getString(R.string.musicxml_track_bar) + "  ▾"
             textSize = 13f
             gravity = Gravity.CENTER_VERTICAL
             setTextColor(Color.WHITE)
@@ -167,7 +167,7 @@ class MusicXmlPlayerFragment : Fragment() {
                 trackBarExpanded = !trackBarExpanded
                 trackBarBody.visibility = if (trackBarExpanded) View.VISIBLE else View.GONE
                 vertical.visibility = if (trackBarExpanded) View.GONE else View.VISIBLE
-                trackBarToggle.text = if (trackBarExpanded) "Track Bar  ▴" else "Track Bar  ▾"
+                trackBarToggle.text = getString(R.string.musicxml_track_bar) + if (trackBarExpanded) "  ▴" else "  ▾"
             }
         }
         root.addView(trackBarToggle, LinearLayout.LayoutParams(-1, dp(32)))
@@ -446,7 +446,7 @@ class MusicXmlPlayerFragment : Fragment() {
     private fun showTrackInstrumentChooser(trackId: String, selectedProgram: Int) {
         val names = GeneralMidiInstruments.names
         AlertDialog.Builder(requireContext())
-            .setTitle("Select instrument")
+            .setTitle(R.string.musicxml_select_instrument)
             .setSingleChoiceItems(names.toTypedArray(), selectedProgram.coerceIn(0, 127)) { dialog, which ->
                 playback?.setTrackInstrument(trackId, which)
                 trackBarView.updateTrackProgram(trackId, which)
