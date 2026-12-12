@@ -3440,7 +3440,6 @@ window.HM_RemoveSplash = function () {
         const cachedEntity = getFromCache(routeId, route);
 
         if (cachedEntity && isFullEntity(cachedEntity, route.type)) {
-            SN[route.type] = JSON.parse(JSON.stringify(cachedEntity));
             await renderByRoute(route.type, routeId);
             return;
         }
@@ -3452,7 +3451,7 @@ window.HM_RemoveSplash = function () {
             // A newer navigation may have started while this request was pending.
             if (navigationId !== chpSequence) return;
 
-            const entity = SN[route.type];
+            const entity = SN[route.type] && SN[route.type][routeId];
             if (!entity) {
                 throw new Error('NOT_FOUND');
             }
@@ -3822,8 +3821,8 @@ window.HM_RemoveSplash = function () {
             var e = SN.book && SN.book[ID];
 
             var lef = OA(document.createElement("div"), {className: "left-box"});
-            if (SN.book.song && SN.book.song.length){
-                var song_list = sortSongsByName(SN.book.song);
+            if (e && e.song && e.song.length){
+                var song_list = sortSongsByName(e.song.map(function(id) { return SN.song[id]; }).filter(Boolean));
                 
                 var sct = OA(document.createElement("div"), {className: "sreach-container"});
                 var src = OA(document.createElement("input"), {className: "search-input",type: "text",placeholder: "Search"});
@@ -3919,7 +3918,7 @@ window.HM_RemoveSplash = function () {
     async function CRSP(ID) {
         
         if (ID) {
-            const e = SN.song;
+            const e = SN.song && SN.song[ID];
             const rtw = OA(document.createElement("div"), {className: "rotate-warning", innerHTML: '<div><div style="font-size:32px">🔄</div><div>لطفاً گوشی را افقی کنید</div></div>'});
             AC(MCTR, rtw);
 
@@ -4067,7 +4066,7 @@ window.HM_RemoveSplash = function () {
     }
     
     function CRAC(){
-        var e = SN.author && SN.author[ID];
+        var e = SN.author;
         if (!e) return CRNF();
         
         CRPage(e, { image:true, title:true });
