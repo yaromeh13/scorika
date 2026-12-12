@@ -189,7 +189,7 @@ class MusicXmlPlayerFragment : Fragment() {
         trackBarBody = ScrollView(context).apply {
             isFillViewport = false
             visibility = View.GONE
-            addView(trackBarView, ScrollView.LayoutParams(
+            addView(trackBarView, android.widget.FrameLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT
             ))
