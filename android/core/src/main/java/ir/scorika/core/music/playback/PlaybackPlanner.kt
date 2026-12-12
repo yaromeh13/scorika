@@ -59,33 +59,21 @@ data class PlaybackBar(
 )
 
 object PlaybackRouter {
+    /** The web player creates one independent playback track for every MusicXML staff. */
     fun createDefaultTracks(score: Score): List<PlaybackTrack> = buildList {
+        var trackNumber = 1
         score.parts.forEach { part ->
             val sourceInstrument = part.instruments.firstOrNull()
-            val isPiano = part.name.contains("piano", true) || part.instruments.any {
-                (it.name?.contains("piano", true) == true) || (it.sound?.contains("piano", true) == true)
-            }
-            if (isPiano && part.staves.size >= 2) {
-                part.staves.forEach { staff ->
-                    val label = when (staff.number) {
-                        1 -> "Upper staff"
-                        2 -> "Lower staff"
-                        else -> "Staff " + staff.number
-                    }
-                    add(PlaybackTrack(
-                        part.id + ":staff:" + staff.number,
-                        part.name + " — " + label,
-                        listOf(TrackSource(part.id, setOf(staff.number))),
-                        sourceInstrument
-                    ))
-                }
-            } else {
-                add(PlaybackTrack(
-                    part.id + ":all",
-                    part.name,
-                    listOf(TrackSource(part.id, part.staves.map { it.number }.toSet())),
-                    sourceInstrument
-                ))
+            part.staves.forEach { staff ->
+                add(
+                    PlaybackTrack(
+                        id = part.id + ":staff:" + staff.number,
+                        name = "Track " + trackNumber,
+                        sources = listOf(TrackSource(part.id, setOf(staff.number))),
+                        sourceInstrument = sourceInstrument
+                    )
+                )
+                trackNumber++
             }
         }
     }
@@ -226,7 +214,6 @@ object PlaybackPlanBuilder {
                     continue
                 }
                 passes.remove(repeatStart)
-                repeatStart = 0
             }
             index++
         }
