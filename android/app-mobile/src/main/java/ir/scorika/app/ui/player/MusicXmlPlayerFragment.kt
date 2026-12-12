@@ -12,6 +12,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
@@ -40,8 +41,6 @@ import kotlinx.coroutines.withContext
 class MusicXmlPlayerFragment : Fragment() {
 
     private lateinit var scoreView: ScoreCanvasView
-    private lateinit var statusText: TextView
-    private lateinit var detailText: TextView
     private lateinit var playButton: ImageButton
     private lateinit var progress: ProgressBar
     private lateinit var transportProgress: ProgressBar
@@ -115,21 +114,6 @@ class MusicXmlPlayerFragment : Fragment() {
             setPadding(dp(8), 0, 0, 0)
         }, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(header, LinearLayout.LayoutParams(-1, -2))
-
-        statusText = TextView(context).apply {
-            text = getString(R.string.musicxml_loading)
-            textSize = 13f
-            setTextColor(onSurface)
-            setPadding(dp(16), dp(4), dp(16), dp(4))
-        }
-        root.addView(statusText, LinearLayout.LayoutParams(-1, -2))
-        detailText = TextView(context).apply {
-            textSize = 12f
-            setTextColor(onSurface)
-            alpha = 0.72f
-            setPadding(dp(16), 0, dp(16), dp(8))
-        }
-        root.addView(detailText, LinearLayout.LayoutParams(-1, -2))
 
         progress = ProgressBar(context).apply { isIndeterminate = true }
         root.addView(progress, LinearLayout.LayoutParams(-2, -2).apply {
@@ -219,12 +203,18 @@ class MusicXmlPlayerFragment : Fragment() {
             setOnClickListener {
                 val engine = AudioEngineHolder.engine
                 if (engine === NoOpAudioEngine) {
-                    statusText.setText(R.string.musicxml_audio_unavailable)
+                    showToast(R.string.musicxml_audio_unavailable)
                 } else {
                     val current = playback
                     if (current != null) {
-                        if (CoreTransport.current().isPlaying) current.pause()
-                        else if (!current.play()) statusText.setText(R.string.musicxml_load_failed)
+                        if (CoreTransport.current().isPlaying) {
+                            current.pause()
+                            showToast(R.string.musicxml_pause)
+                        } else if (current.play()) {
+                            showToast(R.string.musicxml_play)
+                        } else {
+                            showToast(R.string.musicxml_load_failed)
+                        }
                     }
                 }
             }
@@ -367,20 +357,6 @@ class MusicXmlPlayerFragment : Fragment() {
                 scoreScrollBody.visibility = if (trackBarExpanded) View.GONE else View.VISIBLE
                 progress.visibility = View.GONE
                 playButton.isEnabled = plan.events.isNotEmpty()
-                detailText.text = getString(
-                    R.string.musicxml_ready_summary,
-                    plan.notes.size,
-                    plan.tracks.size,
-                    selectedTempo
-                )
-                if (score.tempoChanges.isEmpty()) {
-                    statusText.text = getString(
-                        R.string.musicxml_tempo_default,
-                        selectedTempo
-                    )
-                } else {
-                    statusText.setText(R.string.musicxml_loaded)
-                }
                 playback = ScorePlaybackController(
                     score = score,
                     plan = plan,
@@ -388,24 +364,23 @@ class MusicXmlPlayerFragment : Fragment() {
                     defaultTempoBpm = selectedTempo,
                 ).also { it.setRepeatEnabled(repeatEnabled) }
                 stateJob = viewLifecycleOwner.lifecycleScope.launch {
+                    var previousStatus = ScorePlaybackStatus.READY
                     playback?.state?.collect { state ->
                         scoreView.activeNoteIds = state.activeNoteIds.map { it.substringBefore("@play:") }.toSet()
                         playButton.isEnabled = plan.events.isNotEmpty()
-                        if (state.status == ScorePlaybackStatus.PLAYING) {
-                            statusText.setText(R.string.musicxml_playing)
-                        } else if (state.status == ScorePlaybackStatus.PAUSED) {
-                            statusText.setText(R.string.musicxml_paused)
-                        } else if (state.status == ScorePlaybackStatus.COMPLETED) {
-                            statusText.setText(R.string.musicxml_completed)
+                        if (state.status == ScorePlaybackStatus.COMPLETED &&
+                            previousStatus != ScorePlaybackStatus.COMPLETED
+                        ) {
+                            showToast(R.string.musicxml_completed)
                         }
+                        previousStatus = state.status
                     }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Throwable) {
                 progress.visibility = View.GONE
-                statusText.setText(R.string.musicxml_load_failed)
-                detailText.text = failure.message.orEmpty()
+                showToast(R.string.musicxml_load_failed)
             }
         }
     }
@@ -455,6 +430,10 @@ class MusicXmlPlayerFragment : Fragment() {
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    private fun showToast(messageRes: Int) {
+        Toast.makeText(requireContext(), getString(messageRes), Toast.LENGTH_SHORT).show()
     }
 
     private fun formatTime(milliseconds: Long): String {
