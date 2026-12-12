@@ -224,7 +224,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing) {
 
         listOf(R.id.nowPlayingCast, R.id.nowPlayingCastLand).forEach { id ->
             view.findViewById<ImageButton>(id).setOnClickListener {
-                ir.scorika.app.cast.RemotePicker.show(requireActivity())
+                ir.scorika.app.cast.CastPicker.show(requireActivity())
             }
         }
         // Highlight the cast buttons while a Cast device or Scorika TV is connected.
