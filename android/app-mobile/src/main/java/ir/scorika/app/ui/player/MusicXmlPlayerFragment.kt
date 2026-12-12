@@ -15,7 +15,6 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.color.MaterialColors
 import ir.scorika.app.R
@@ -90,6 +89,19 @@ class MusicXmlPlayerFragment : Fragment() {
     override fun onPause() {
         (activity as? MainActivity)?.setSynthSettingsShortcutVisible(false)
         super.onPause()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        parentFragmentManager.setFragmentResultListener(
+            MoreSheetDialogFragment.RESULT_TRACK_INSTRUMENT,
+            this
+        ) { _, result ->
+            val trackId = result.getString(MoreSheetDialogFragment.RESULT_TRACK_ID) ?: return@setFragmentResultListener
+            val program = result.getInt(MoreSheetDialogFragment.RESULT_TRACK_PROGRAM)
+            playback?.setTrackInstrument(trackId, program)
+            if (::trackBarView.isInitialized) trackBarView.updateTrackProgram(trackId, program)
+        }
     }
 
     override fun onCreateView(
@@ -532,16 +544,11 @@ class MusicXmlPlayerFragment : Fragment() {
     }
 
     private fun showTrackInstrumentChooser(trackId: String, selectedProgram: Int) {
-        val names = GeneralMidiInstruments.names
-        AlertDialog.Builder(requireContext())
-            .setTitle(R.string.musicxml_select_instrument)
-            .setSingleChoiceItems(names.toTypedArray(), selectedProgram.coerceIn(0, 127)) { dialog, which ->
-                playback?.setTrackInstrument(trackId, which)
-                trackBarView.updateTrackProgram(trackId, which)
-                dialog.dismiss()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        MoreSheetDialogFragment.showTrackInstrumentPicker(
+            parentFragmentManager,
+            trackId,
+            selectedProgram
+        )
     }
 
     private fun showToast(messageRes: Int) {
