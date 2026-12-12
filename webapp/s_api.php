@@ -665,6 +665,7 @@ $HA_SMTP = [
     
     
     function IssueSessionForDevice($conn, $id_user, $device_token, $device_type) {
+        if (!IsJWTSecretConfigured()) return ['error' => 'auth_not_configured'];
 
         $refreshToken = bin2hex(random_bytes(48));
         $refreshHash  = hash('sha256', $refreshToken);
@@ -974,6 +975,7 @@ if ($QJS === 'ep') {
             }
         
             $session = IssueSessionForDevice($conn, $row['id_user'], $deviceToken, $deviceType);
+            if (!$session || !empty($session['error'])) { echo json_encode(['error' => 'auth_not_configured']); exit(); }
         
             // لیست دستگاه‌های فعال این کاربر
             $devStmt = $conn->prepare("
@@ -1811,6 +1813,7 @@ if ($QJS === 'ep') {
 
 
         if ($ACT == 'refresh_session') {
+            if (!IsJWTSecretConfigured()) { echo json_encode(['error' => 'auth_not_configured']); exit(); }
         
             $refreshToken = isset($JSD->refresh_token) ? $JSD->refresh_token : '';
             $deviceToken  = isset($JSD->did) ? $JSD->did : '';
