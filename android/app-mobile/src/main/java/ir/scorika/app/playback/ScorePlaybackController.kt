@@ -33,22 +33,30 @@ class ScorePlaybackController(
     private val engineProvider: () -> AudioEngine,
     private val defaultTempoBpm: Int = DEFAULT_TEMPO_BPM,
 ) {
-    private data class ActiveNote(val channel: Int, val key: Int)
+    private data class ActiveNote(val trackId: String, val channel: Int, val key: Int)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mutableState = MutableStateFlow(ScorePlaybackState())
     val state: StateFlow<ScorePlaybackState> = mutableState
 
-    private val tempo = TempoTimeline(score, defaultTempoBpm.toDouble())
+    private val tempo = TempoTimeline(plan.tempoChanges.ifEmpty { score.tempoChanges }, defaultTempoBpm.toDouble())
     private var repeatEnabled = false
-    private val durationQuarter = plan.notes.maxOfOrNull {
-        it.position.quarterNotes.toDouble() + it.duration.quarterNotes.toDouble()
-    } ?: 0.0
+    private val durationQuarter = maxOf(
+        plan.notes.maxOfOrNull {
+            it.position.quarterNotes.toDouble() + it.duration.quarterNotes.toDouble()
+        } ?: 0.0,
+        plan.playableBars.maxOfOrNull { it.startQuarter + it.durationQuarter } ?: 0.0,
+    )
     private val channelByTrack = plan.tracks.mapIndexed { index, track ->
         track.track.id to index.coerceIn(0, 15)
     }.toMap()
 
     private val activeNotes = linkedMapOf<String, ActiveNote>()
+    private val trackMuted = plan.tracks.associate { it.track.id to it.settings.muted }.toMutableMap()
+    private val trackSolo = plan.tracks.associate { it.track.id to it.settings.solo }.toMutableMap()
+    private val trackPrograms = plan.tracks.associate {
+        it.track.id to (it.resolvedInstrument?.program ?: 0)
+    }.toMutableMap()
     private var playbackJob: Job? = null
     private var engine: AudioEngine? = null
     private var positionQuarter = 0.0
@@ -72,7 +80,7 @@ class ScorePlaybackController(
         plan.tracks.forEachIndexed { index, planned ->
             selectedEngine.setProgram(
                 channel = index.coerceIn(0, 15),
-                program = planned.resolvedInstrument?.program ?: 0,
+                program = trackPrograms[planned.track.id] ?: planned.resolvedInstrument?.program ?: 0,
             )
         }
 
@@ -153,6 +161,59 @@ class ScorePlaybackController(
         publishTransport(isReady = true, playing = false)
     }
 
+    fun seekToQuarter(quarter: Double) {
+        val wasPlaying = mutableState.value.status == ScorePlaybackStatus.PLAYING
+        playbackJob?.cancel()
+        playbackJob = null
+        releaseActiveNotes()
+        positionQuarter = quarter.coerceIn(0.0, durationQuarter)
+        mutableState.value = ScorePlaybackState(
+            if (wasPlaying) ScorePlaybackStatus.READY else ScorePlaybackStatus.PAUSED
+        )
+        publishTransport(isReady = plan.events.isNotEmpty(), playing = false, paused = !wasPlaying)
+        if (wasPlaying) play()
+    }
+
+    fun setTrackMuted(trackId: String, muted: Boolean) {
+        if (trackId !in trackMuted) return
+        trackMuted[trackId] = muted
+        if (!isTrackAudible(trackId)) releaseTrackNotes(trackId)
+    }
+
+    fun setTrackSolo(trackId: String, solo: Boolean) {
+        if (trackId !in trackSolo) return
+        trackSolo[trackId] = solo
+        activeNotes.values.map { it.trackId }.distinct()
+            .filterNot(::isTrackAudible)
+            .forEach(::releaseTrackNotes)
+    }
+
+    fun setTrackInstrument(trackId: String, program: Int) {
+        val channel = channelByTrack[trackId] ?: return
+        val safeProgram = program.coerceIn(0, 127)
+        trackPrograms[trackId] = safeProgram
+        engine?.setProgram(channel, safeProgram)
+    }
+
+    private fun isTrackAudible(trackId: String): Boolean {
+        if (trackMuted[trackId] == true) return false
+        val hasSolo = trackSolo.values.any { it }
+        return !hasSolo || trackSolo[trackId] == true
+    }
+
+    private fun releaseTrackNotes(trackId: String) {
+        val target = engine ?: return
+        val iterator = activeNotes.iterator()
+        while (iterator.hasNext()) {
+            val entry = iterator.next()
+            if (entry.value.trackId == trackId) {
+                target.noteOff(entry.value.channel, entry.value.key)
+                iterator.remove()
+            }
+        }
+        mutableState.value = mutableState.value.copy(activeNoteIds = activeNotes.keys.toSet())
+    }
+
     fun setRepeatEnabled(enabled: Boolean) {
         repeatEnabled = enabled
         publishTransport(isReady = plan.events.isNotEmpty(), playing = mutableState.value.status == ScorePlaybackStatus.PLAYING, paused = mutableState.value.status == ScorePlaybackStatus.PAUSED)
@@ -201,11 +262,12 @@ class ScorePlaybackController(
     private fun dispatch(target: AudioEngine, event: PlaybackEvent) {
         when (event) {
             is PlaybackEvent.NoteOn -> {
+                if (!isTrackAudible(event.trackId)) return
                 val key = event.pitch?.midiKey() ?: return
                 val channel = channelByTrack[event.trackId] ?: return
                 val velocity = event.velocity16?.let { it / 65535f } ?: DEFAULT_VELOCITY
                 target.noteOn(channel, key, velocity.coerceIn(0f, 1f))
-                activeNotes[event.noteId] = ActiveNote(channel, key)
+                activeNotes[event.noteId] = ActiveNote(event.trackId, channel, key)
             }
             is PlaybackEvent.NoteOff -> {
                 val active = activeNotes.remove(event.noteId) ?: return
@@ -215,11 +277,12 @@ class ScorePlaybackController(
     }
 
     private fun startNote(target: AudioEngine, note: PlannedNote) {
+        if (!isTrackAudible(note.trackId)) return
         val key = note.pitch?.midiKey() ?: return
         val channel = channelByTrack[note.trackId] ?: return
         val velocity = note.velocity16?.let { it / 65535f } ?: DEFAULT_VELOCITY
         target.noteOn(channel, key, velocity.coerceIn(0f, 1f))
-        activeNotes[note.noteId] = ActiveNote(channel, key)
+        activeNotes[note.noteId] = ActiveNote(note.trackId, channel, key)
     }
 
     private fun noteEnd(note: PlannedNote): Double =
