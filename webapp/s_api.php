@@ -560,28 +560,24 @@ $HA_SMTP = [
     /**
 
     /** Mark user row as recycled pool (act=5, u_name=DlT{id}) */
+    /** Recycle a merged account while preserving its historical Telegram audit fields. */
     function HA_RecycleUser($conn, $id_user) {
         $id_user = (int)$id_user;
         if ($id_user <= 0) return false;
         $uname = 'DlT' . $id_user;
         $act = 5;
         $empty = '';
-        $zero = 0;
-        // clear sensitive + free unique email
-        $sql = 'UPDATE user SET act = ?, u_name = ?, u_email = NULL, u_pass = ?, f_name = ?, l_name = ?,
-                id_tlg = ?, u_data = NULL, u_photo = ? WHERE id_user = ?';
-        $st = $conn->prepare($sql);
+        $zero = '0';
+        $json = '{}';
+        $st = $conn->prepare(
+            'UPDATE user SET act = ?, u_name = ?, u_email = NULL, u_pass = ?, f_name = ?, l_name = ?,
+             id_tlg = ?, u_data = ?, tlg_photo = ? WHERE id_user = ?'
+        );
         if (!$st) return false;
-        // i s s s s i s i
-        $st->bind_param('isssissi', $act, $uname, $empty, $empty, $empty, $zero, $empty, $id_user);
+        $st->bind_param('isssssssi', $act, $uname, $empty, $empty, $empty, $zero, $json, $empty, $id_user);
         return $st->execute();
     }
 
-    /**
-     * Start add/change/link email flow for $me row with target $emailIn.
-     * Never writes u_email directly — always token mail.
-     * @return array status fields for JSON
-     */
     function HA_StartEmailFlow($conn, $me, $emailIn) {
         $emailIn = strtolower(trim((string)$emailIn));
         $id_user = (int)$me['id_user'];
