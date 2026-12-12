@@ -70,6 +70,7 @@ import ir.scorika.tv.util.displayTitle
 import ir.scorika.tv.util.ImageResolver
 import ir.scorika.core.audio.SoundFontPickerView
 import ir.scorika.core.audio.AudioEngineHolder
+import ir.scorika.core.music.playback.GeneralMidiInstruments
 
 /**
  * One shared More surface for list rows, queue entries and the now-playing screen.
@@ -98,6 +99,9 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private var playbackSourcesMode = false
     private var instrumentMode = false
     private var soundFontMode = false
+    private var trackInstrumentMode = false
+    private var instrumentTrackId: String? = null
+    private var selectedTrackProgram = 0
     private var navigationMenuMode = false
     private var devices: List<AuthDevice> = emptyList()
     private var devicesList: LinearLayout? = null
@@ -133,10 +137,16 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             ?: requireArguments().getBoolean(ARG_INSTRUMENT_MODE)
         soundFontMode = savedInstanceState?.getBoolean(KEY_SOUNDFONT_MODE)
             ?: requireArguments().getBoolean(ARG_SOUNDFONT_MODE)
+        trackInstrumentMode = savedInstanceState?.getBoolean(KEY_TRACK_INSTRUMENT_MODE)
+            ?: requireArguments().getBoolean(ARG_TRACK_INSTRUMENT_MODE)
+        instrumentTrackId = savedInstanceState?.getString(KEY_INSTRUMENT_TRACK_ID)
+            ?: requireArguments().getString(ARG_INSTRUMENT_TRACK_ID)
+        selectedTrackProgram = savedInstanceState?.getInt(KEY_SELECTED_TRACK_PROGRAM, 0)
+            ?: requireArguments().getInt(ARG_SELECTED_TRACK_PROGRAM, 0)
         navigationMenuMode = savedInstanceState?.getBoolean(KEY_NAVIGATION_MENU)
             ?: requireArguments().getBoolean(ARG_NAVIGATION_MENU)
         item = savedInstanceState?.getBundle(KEY_SAVED_ITEM)?.let(::readItem)
-            ?: if (clearOptionsMode || devicesMode || instrumentMode || navigationMenuMode) null else readItem(requireArguments())
+            ?: if (clearOptionsMode || devicesMode || instrumentMode || navigationMenuMode || trackInstrumentMode) null else readItem(requireArguments())
         originQueueToken = savedInstanceState?.getString(KEY_QUEUE_TOKEN)
             ?: requireArguments().getString(ARG_QUEUE_TOKEN)
     }
@@ -167,6 +177,9 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         outState.putBoolean(KEY_PLAYBACK_SOURCES, playbackSourcesMode)
         outState.putBoolean(KEY_INSTRUMENT_MODE, instrumentMode)
         outState.putBoolean(KEY_SOUNDFONT_MODE, soundFontMode)
+        outState.putBoolean(KEY_TRACK_INSTRUMENT_MODE, trackInstrumentMode)
+        outState.putString(KEY_INSTRUMENT_TRACK_ID, instrumentTrackId)
+        outState.putInt(KEY_SELECTED_TRACK_PROGRAM, selectedTrackProgram)
         outState.putBoolean(KEY_NAVIGATION_MENU, navigationMenuMode)
         super.onSaveInstanceState(outState)
     }
@@ -205,6 +218,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             clearOptionsMode -> renderClearOptions(view)
             devicesMode -> renderDevices(view)
             navigationMenuMode -> renderNavigationMenu(view)
+            trackInstrumentMode -> renderTrackInstrumentPicker(view)
             instrumentMode -> if (soundFontMode) renderSoundFonts(view) else renderInstrumentOptions(view)
             downloadMode -> renderDownload(view)
             else -> {
@@ -310,6 +324,62 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         loadedSources = null
         detailJob?.cancel()
         view?.let(::renderInstrumentOptions)
+    }
+
+    private fun switchToTrackInstrumentPicker(trackId: String, selectedProgram: Int) {
+        originQueueToken?.let(DetailPlaybackQueueStore::remove)
+        originQueueToken = null
+        trackInstrumentMode = true
+        instrumentMode = false
+        soundFontMode = false
+        navigationMenuMode = false
+        clearOptionsMode = false
+        devicesMode = false
+        downloadMode = false
+        playbackSourcesMode = false
+        instrumentTrackId = trackId
+        selectedTrackProgram = selectedProgram.coerceIn(0, 127)
+        item = null
+        detailJob?.cancel()
+        view?.let(::renderTrackInstrumentPicker)
+    }
+
+    private fun renderTrackInstrumentPicker(root: View) {
+        root.findViewById<ImageView>(R.id.moreSheetArtwork).visibility = View.GONE
+        root.findViewById<TextView>(R.id.moreSheetSubtitle).visibility = View.GONE
+        root.findViewById<TextView>(R.id.moreSheetTitle).apply {
+            text = getString(R.string.musicxml_select_instrument)
+            gravity = android.view.Gravity.CENTER
+            (parent as? View)?.let { header ->
+                (header.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
+                    it.marginStart = 0
+                    header.layoutParams = it
+                }
+            }
+        }
+        setHeaderBackAction(null)
+        val body = content ?: return
+        body.orientation = LinearLayout.VERTICAL
+        body.removeAllViews()
+        GeneralMidiInstruments.names.forEachIndexed { program, name ->
+            val row = addActionRow(
+                body,
+                ir.scorika.core.R.drawable.ic_instrument,
+                name
+            ) {
+                parentFragmentManager.setFragmentResult(
+                    RESULT_TRACK_INSTRUMENT,
+                    bundleOf(
+                        RESULT_TRACK_ID to instrumentTrackId,
+                        RESULT_TRACK_PROGRAM to program
+                    )
+                )
+                dismiss()
+            }
+            if (program == selectedTrackProgram) {
+                (row.getChildAt(1) as? TextView)?.setTextColor(0xFF3991FF.toInt())
+            }
+        }
     }
 
     private fun renderInstrumentOptions(root: View) {
@@ -1573,6 +1643,9 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     companion object {
         private const val TAG = "scorika_more_sheet"
         const val RESULT_FOLLOWED = "followed"
+        const val RESULT_TRACK_INSTRUMENT = "track_instrument_selected"
+        const val RESULT_TRACK_ID = "track_id"
+        const val RESULT_TRACK_PROGRAM = "track_program"
 
         fun followResultKey(artistId: String) = "artist_follow_$artistId"
         private const val KEY_SAVED_ITEM = "saved_more_item"
@@ -1584,6 +1657,9 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         private const val KEY_PLAYBACK_SOURCES = "saved_playback_sources_mode"
         private const val KEY_INSTRUMENT_MODE = "saved_instrument_mode"
         private const val KEY_SOUNDFONT_MODE = "saved_soundfont_mode"
+        private const val KEY_TRACK_INSTRUMENT_MODE = "saved_track_instrument_mode"
+        private const val KEY_INSTRUMENT_TRACK_ID = "saved_instrument_track_id"
+        private const val KEY_SELECTED_TRACK_PROGRAM = "saved_selected_track_program"
         private const val KEY_NAVIGATION_MENU = "saved_navigation_menu_mode"
         private const val ARG_CLEAR_OPTIONS = "clear_options"
         private const val ARG_DEVICES = "devices_mode"
@@ -1591,6 +1667,9 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         private const val ARG_PLAYBACK_SOURCES = "playback_sources_mode"
         private const val ARG_INSTRUMENT_MODE = "instrument_mode"
         private const val ARG_SOUNDFONT_MODE = "soundfont_mode"
+        private const val ARG_TRACK_INSTRUMENT_MODE = "track_instrument_mode"
+        private const val ARG_INSTRUMENT_TRACK_ID = "instrument_track_id"
+        private const val ARG_SELECTED_TRACK_PROGRAM = "selected_track_program"
         private const val ARG_NAVIGATION_MENU = "navigation_menu_mode"
         private const val ARG_ID = "item_id"
         private const val ARG_TITLE = "item_title"
@@ -1691,6 +1770,26 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             }
             MoreSheetDialogFragment().apply {
                 arguments = bundleOf(ARG_NAVIGATION_MENU to true)
+            }.show(manager, TAG)
+        }
+
+        fun showTrackInstrumentPicker(
+            manager: FragmentManager,
+            trackId: String,
+            selectedProgram: Int
+        ) {
+            if (manager.isStateSaved) return
+            val current = manager.findFragmentByTag(TAG) as? MoreSheetDialogFragment
+            if (current != null && current.isAdded) {
+                current.switchToTrackInstrumentPicker(trackId, selectedProgram)
+                return
+            }
+            MoreSheetDialogFragment().apply {
+                arguments = bundleOf(
+                    ARG_TRACK_INSTRUMENT_MODE to true,
+                    ARG_INSTRUMENT_TRACK_ID to trackId,
+                    ARG_SELECTED_TRACK_PROGRAM to selectedProgram
+                )
             }.show(manager, TAG)
         }
 
