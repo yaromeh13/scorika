@@ -3270,6 +3270,11 @@ window.HM_RemoveSplash = function () {
         SN[key + '_' + table] = Array.from(new Set(ids.map(String))).map(function(id) {
             return ids.find(function(value) { return String(value) === id; });
         });
+        if (key === 'lib') {
+            SN['top_' + table] = SN[key + '_' + table].filter(function(id) {
+                return SN[table][id] && SN[table][id].top === true;
+            });
+        }
         return SN[key + '_' + table];
     }
 
@@ -3287,7 +3292,7 @@ window.HM_RemoveSplash = function () {
                 }
                 if (type === 'search') {
                     const searchItems = Array.isArray(jd) ? jd : [];
-                    UARDB('book', searchItems);
+                    searchItems.forEach(function(item) { if (item) UBOK(['book', item]); });
                     SN.search = searchItems.map(function(item) { return SN.book[item.id]; }).filter(Boolean);
                     resolve(SN.search);
                     return;
