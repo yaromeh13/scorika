@@ -11,6 +11,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.ViewConfiguration
@@ -18,6 +19,7 @@ import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import android.widget.ImageButton
+import android.widget.LinearLayout
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -136,11 +138,11 @@ class MainActivity : AppCompatActivity() {
             systemLeftInset = bars.left
             systemRightInset = bars.right
             applyContentInsets()
-            // Keep system nav from covering our bottom chrome in landscape.
+            // Keep the fixed left rail inside display-cutout/system safe areas.
             binding.landscapeBar.setPadding(
-                binding.landscapeBar.paddingLeft,
-                binding.landscapeBar.paddingTop,
-                binding.landscapeBar.paddingRight,
+                bars.left,
+                bars.top,
+                bars.right,
                 bars.bottom
             )
             // Keep a compact 56dp navigation content area and add the
@@ -351,11 +353,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindLandscapeBar() {
-        binding.landDevice.setOnClickListener { selectTab(R.id.nav_device) }
+        binding.landBack.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
         binding.landMenu.setOnClickListener {
             playerMenu = !playerMenu
             refreshLandscapeIcons()
         }
+        binding.landDevice.setOnClickListener { selectTab(R.id.nav_device) }
+        binding.landSongs.setOnClickListener { selectTab(R.id.nav_songs) }
+        binding.landSearch.setOnClickListener { selectTab(R.id.nav_search) }
+        binding.landSettings.setOnClickListener { selectTab(R.id.nav_settings) }
         binding.landSlot1.setOnClickListener { onLandSlot(1) }
         binding.landSlot2.setOnClickListener { onLandSlot(2) }
         binding.landSlot3.setOnClickListener { onLandSlot(3) }
@@ -378,9 +384,8 @@ class MainActivity : AppCompatActivity() {
         val tab = when (slot) {
             1 -> R.id.nav_home
             2 -> R.id.nav_live
-            3 -> R.id.nav_search
             4 -> R.id.nav_library
-            else -> R.id.nav_settings
+            else -> return
         }
         selectTab(tab)
     }
@@ -419,14 +424,28 @@ class MainActivity : AppCompatActivity() {
     private fun applyOrientationUi(animateMini: Boolean = true) {
         val landscape = isLandscape()
         updateSystemBarsForOrientation()
+        binding.root.orientation =
+            if (landscape) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        val railWidth = (64 * resources.displayMetrics.density).toInt()
+        binding.mainColumn.layoutParams = if (landscape) {
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+        } else {
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+        }
+        binding.landscapeBar.layoutParams = if (landscape) {
+            LinearLayout.LayoutParams(railWidth, ViewGroup.LayoutParams.MATCH_PARENT)
+        } else {
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0)
+        }
         if (!landscape) playerMenu = false
-        // Portrait menu must fully leave the hierarchy in landscape so it cannot
-        // sit on top of content; landscape bar is the only bottom chrome then.
+        // In landscape the app column and the fixed left rail are siblings;
+        // the rail never overlays the page or its transport controls.
         binding.bottomNav.visibility = if (landscape) View.GONE else View.VISIBLE
-        val musicXmlTransportOpen =
-            supportFragmentManager.findFragmentByTag(TAG_MUSICXML_PLAYER)?.isVisible == true
-        binding.landscapeBar.visibility =
-            if (landscape && !musicXmlTransportOpen) View.VISIBLE else View.GONE
+        binding.landscapeBar.visibility = if (landscape) View.VISIBLE else View.GONE
         val hasSession = miniPlayerWantsVisible || PlayerState.playbackInfo.value.visible
         if (landscape) {
             refreshLandscapeIcons()
@@ -458,12 +477,22 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshLandscapeIcons() {
         if (!isLandscape()) return
-        tintButton(binding.landDevice, R.drawable.ic_nav_folder, currentTab == R.id.nav_device)
         tintButton(binding.landMenu, R.drawable.ic_nav_menu, playerMenu)
+        tintButton(binding.landSearch, ir.scorika.core.R.drawable.ic_search, currentTab == R.id.nav_search)
+        tintButton(binding.landSettings, R.drawable.ic_nav_settings, currentTab == R.id.nav_settings)
 
         if (playerMenu) {
+            binding.landDevice.visibility = View.GONE
+            binding.landSongs.visibility = View.GONE
             val state = PlayerState.uiState.value
             val playing = state.playbackState == PlaybackState.PLAYING
+            listOf(
+                binding.landSlot1,
+                binding.landSlot2,
+                binding.landSlot3,
+                binding.landSlot4,
+                binding.landSlot5
+            ).forEach { it.visibility = View.VISIBLE }
             tintButton(
                 binding.landSlot1,
                 if (state.repeatMode == Player.REPEAT_MODE_ONE) R.drawable.ic_player_repeat_one
@@ -480,16 +509,18 @@ class MainActivity : AppCompatActivity() {
             binding.landSlot4.contentDescription = getString(R.string.nav_next)
             binding.landSlot5.contentDescription = getString(R.string.nav_shuffle)
         } else {
+            binding.landDevice.visibility = View.VISIBLE
+            binding.landSongs.visibility = View.VISIBLE
+            binding.landSlot3.visibility = View.GONE
+            binding.landSlot5.visibility = View.GONE
+            tintButton(binding.landDevice, R.drawable.ic_nav_folder, currentTab == R.id.nav_device)
+            tintButton(binding.landSongs, R.drawable.ic_nav_song, currentTab == R.id.nav_songs)
             tintButton(binding.landSlot1, R.drawable.ic_nav_home, currentTab == R.id.nav_home)
             tintButton(binding.landSlot2, ir.scorika.core.R.drawable.ic_instrument, currentTab == R.id.nav_live)
-            tintButton(binding.landSlot3, ir.scorika.core.R.drawable.ic_search, currentTab == R.id.nav_search)
             tintButton(binding.landSlot4, ir.scorika.core.R.drawable.ic_library, currentTab == R.id.nav_library)
-            tintButton(binding.landSlot5, R.drawable.ic_nav_settings, currentTab == R.id.nav_settings)
             binding.landSlot1.contentDescription = getString(R.string.nav_home)
             binding.landSlot2.contentDescription = getString(R.string.nav_live)
-            binding.landSlot3.contentDescription = getString(R.string.nav_search)
             binding.landSlot4.contentDescription = getString(R.string.nav_library)
-            binding.landSlot5.contentDescription = getString(R.string.nav_settings)
         }
     }
 
