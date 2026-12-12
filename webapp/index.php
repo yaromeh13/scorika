@@ -4497,21 +4497,39 @@ function performTvSearch(query) {
 <!-- ====== HELPER ====== -->
 var MIDIInstruments = ["Acoustic Grand Piano","Bright Acoustic Piano","Electric Grand Piano","Honky-tonk Piano","Electric Piano 1","Electric Piano 2","Harpsichord","Clavinet","Celesta","Glockenspiel","Music Box","Vibraphone","Marimba","Xylophone","Tubular Bells","Dulcimer","Drawbar Organ","Percussive Organ","Rock Organ","Church Organ","Reed Organ","Accordion","Harmonica","Tango Accordion","Acoustic Guitar (nylon)","Acoustic Guitar (steel)","Electric Guitar (jazz)","Electric Guitar (clean)","Electric Guitar (muted)","Overdriven Guitar","Distortion Guitar","Guitar Harmonics","Acoustic Bass","Electric Bass (finger)","Electric Bass (pick)","Fretless Bass","Slap Bass 1","Slap Bass 2","Synth Bass 1","Synth Bass 2","Violin","Viola","Cello","Contrabass","Tremolo Strings","Pizzicato Strings","Orchestral Harp","Timpani","String Ensemble 1","String Ensemble 2","SynthStrings 1","SynthStrings 2","Choir Aahs","Voice Oohs","Synth Voice","Orchestra Hit","Trumpet","Trombone","Tuba","Muted Trumpet","French Horn","Brass Section","SynthBrass 1","SynthBrass 2","Soprano Sax","Alto Sax","Tenor Sax","Baritone Sax","Oboe","English Horn","Bassoon","Clarinet","Piccolo","Flute","Recorder","Pan Flute","Blown Bottle","Shakuhachi","Whistle","Ocarina","Lead 1 (square)","Lead 2 (sawtooth)","Lead 3 (calliope)","Lead 4 (chiff)","Lead 5 (charang)","Lead 6 (voice)","Lead 7 (fifths)","Lead 8 (bass + lead)","Pad 1 (new age)","Pad 2 (warm)","Pad 3 (polysynth)","Pad 4 (choir)","Pad 5 (bowed)","Pad 6 (metallic)","Pad 7 (halo)","Pad 8 (sweep)","FX 1 (rain)","FX 2 (soundtrack)","FX 3 (crystal)","FX 4 (atmosphere)","FX 5 (brightness)","FX 6 (goblins)","FX 7 (echoes)","FX 8 (sci-fi)","Sitar","Banjo","Shamisen","Koto","Kalimba","Bag Pipe","Fiddle","Shanai","Tinkle Bell","Agogo","Steel Drums","Woodblock","Taiko Drum","Melodic Tom","Synth Drum","Reverse Cymbal","Guitar Fret Noise","Breath Noise","Seashore","Bird Tweet","Telephone Ring","Helicopter","Applause","Gunshot"];
 
-// تابع برای گرفتن نام ساز از شماره MIDI برنامه (1–128)
+// Resolve a 1-based MusicXML MIDI program through the database catalog.
+// Keep the legacy list as a temporary fallback until the live API is verified.
 function getInstrumentByProgram(midiProgram) {
-    if (midiProgram < 1 || midiProgram > 128) {
+    var programNumber = parseInt(midiProgram, 10);
+    if (!isFinite(programNumber) || programNumber < 1 || programNumber > 128) {
         return null;
     }
-    
+
+    if (typeof SN !== "undefined" && SN.instrumentReady && SN.instrument) {
+        for (var i = 0; i < SN.instrument.length; i++) {
+            var item = SN.instrument[i];
+            var program = item && item.data && item.data.program;
+            if (program && Number(program.display_number) === programNumber) {
+                return {
+                    id: item.id,
+                    slug: item.slug,
+                    name: item.name,
+                    normalized: item.slug,
+                    data: item.data
+                };
+            }
+        }
+    }
+
     function normalizeInstrumentName(name) {
         if (!name || typeof name !== "string") return null;
         return name.toLowerCase().replace(/\s+/g, "_");
     }
-    var name = MIDIInstruments[midiProgram - 1];
 
+    var legacyName = MIDIInstruments[programNumber - 1];
     return {
-        name: name,
-        normalized: normalizeInstrumentName(name)
+        name: legacyName,
+        normalized: normalizeInstrumentName(legacyName)
     };
 }
 <!-- ====== بارگذاری HMAPI ====== -->
