@@ -174,6 +174,7 @@ function S_get_author($conn, $idOffset, $authorId = null) {
             }
             $stmtBooks->close();
         }
+        $songSeen = [];
         foreach ($author['book'] as $book) {
             $stmtSongs = $conn->prepare(
                 "SELECT s.id_song, s.song_name, s.song_data, s.song_act
@@ -188,6 +189,9 @@ function S_get_author($conn, $idOffset, $authorId = null) {
                 if ($stmtSongs->execute()) {
                     $songResult = $stmtSongs->get_result();
                     while ($songRow = $songResult->fetch_assoc()) {
+                        $songId = (int)$songRow['id_song'];
+                        if (isset($songSeen[$songId])) continue;
+                        $songSeen[$songId] = true;
                         $song = S_song_summary($songRow, $idOffset);
                         unset($song['xml'], $song['xmls'], $song['lrc'], $song['ins'], $song['pic'], $song['data']);
                         $author['song'][] = $song;
