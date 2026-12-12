@@ -3174,7 +3174,13 @@ window.HM_RemoveSplash = function () {
     
     function UARDB(type, ar) {
         if (!SN || typeof type !== 'string' || !type || !Array.isArray(ar)) return [];
-        if (!SN[type] || typeof SN[type] !== 'object' || Array.isArray(SN[type])) SN[type] = {};
+        if (!SN[type] || typeof SN[type] !== 'object' || Array.isArray(SN[type])) {
+            SN[type] = {};
+        } else if (SN[type].id != null) {
+            const legacyEntity = SN[type];
+            SN[type] = {};
+            SN[type][legacyEntity.id] = legacyEntity;
+        }
         const ids = [];
         const seen = new Set();
         ar.forEach(function(item) {
@@ -3449,7 +3455,7 @@ window.HM_RemoveSplash = function () {
 
         // -------- Library/list route --------
         if (!routeId) {
-            if (route.lib && (!Array.isArray(SN[route.lib]) || !SN[route.lib].length)) {
+            if (route.lib && (!Array.isArray(SN[route.lib]) || !SN[route.lib].length || typeof SN[route.lib][0] === 'object')) {
                 try {
                     await gjs([route.type, 'lib']);
                 } catch (error) {
