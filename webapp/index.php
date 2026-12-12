@@ -563,8 +563,9 @@ h1, h2, h3, h4, h5, h6,
     .search-results p { opacity:.6; font-size:14px; }
     /* Unified search page: native Scorika rows and Hamrahang-style media cards. */
     .content.scorika-search-page{position:fixed;inset:0;display:block;box-sizing:border-box;width:100%;height:100%;overflow-y:auto;padding:18px 16px 90px;align-items:initial;justify-content:initial}
-    .content.scorika-search-page .search-header{position:sticky;top:0;z-index:20;background:#000;padding:8px 0 14px}
+    .content.scorika-search-page .search-header{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-content:flex-start;background:#000;padding:8px 0 14px}
     .scorika-search-page .search-input{min-width:0}
+    .scorika-search-page .search-header>.page-header,.scorika-search-page .search-header>.scorika-search-tabs{width:100%;flex:0 0 100%}
     .scorika-search-tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 0;white-space:nowrap;scrollbar-width:none}
     .scorika-search-tabs .item{flex:0 0 auto;padding:8px 15px;border-radius:20px;color:rgba(255,255,255,.72);background:#171717;font-size:14px}
     .scorika-search-tabs .item.active{color:#fff;background:#800000}
@@ -4361,7 +4362,7 @@ function UHOM(Q) {
                 textContent:'Search results for "' + query + '"'
             });
             pageHeading.append(pageTitle);
-            body.append(pageHeading);
+            header.append(pageHeading);
 
             const tabs = OA(document.createElement('div'), {className:'scorika-search-tabs'});
             function addTab(key, label) {
@@ -4378,7 +4379,7 @@ function UHOM(Q) {
             }
             addTab('result', 'Result');
             available.forEach(function(item) { addTab(item.tab, item.label); });
-            body.append(tabs);
+            header.append(tabs);
 
             if (!available.length) {
                 body.append(OA(document.createElement('div'), {className:'search-no-results', innerHTML:'No results found'}));
