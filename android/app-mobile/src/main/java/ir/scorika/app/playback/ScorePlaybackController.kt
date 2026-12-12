@@ -297,8 +297,11 @@ class ScorePlaybackController(
         activeNotes.clear()
     }
 
-    private class TempoTimeline(score: Score, var defaultBpm: Double) {
-        private val changes = score.tempoChanges.sortedBy { it.position.quarterNotes }
+    private class TempoTimeline(
+        changes: List<ir.scorika.core.music.model.TempoChange>,
+        var defaultBpm: Double,
+    ) {
+        private val changes = changes.sortedBy { it.position.quarterNotes }
 
         fun millisAt(position: Double): Double {
             val target = position.coerceAtLeast(0.0)
