@@ -1982,6 +1982,29 @@ if($QJS==='uac'){
  $INPUT=file_get_contents('php://input');$JSD=json_decode($INPUT);$qObj=is_object($JSD)&&isset($JSD->q)?$JSD->q:null;
  if(!$qObj||!isset($qObj->a)){echo json_encode(['error'=>'invalid_payload']);exit();}
  $ACT=(string)$qObj->a;$type=isset($qObj->p)?(string)$qObj->p:'';$ids=(isset($qObj->q)&&is_array($qObj->q))?$qObj->q:[];
+ if($ACT==='get_user'){
+  $publicId=isset($qObj->id)?(int)$qObj->id:(isset($qObj->id_user)?(int)$qObj->id_user:(isset($JSD->id)?(int)$JSD->id:0));
+  $realId=PublicIdToReal($publicId,$IDHM);
+  if($realId<=0){echo json_encode(['error'=>'invalid_id']);exit();}
+  $st=$conn->prepare('SELECT id_user,id_tlg,u_name,f_name,l_name,u_email,u_data,u_ref,act,tlg_photo FROM user WHERE id_user=? LIMIT 1');
+  if(!$st){echo json_encode(['error'=>'db_error']);exit();}
+  $st->bind_param('i',$realId);$st->execute();$row=$st->get_result()->fetch_assoc();$st->close();
+  if(!$row){echo json_encode(['error'=>'not_found']);exit();}
+  $data=HA_UserDataArray($row);$username=trim((string)($row['u_name']??''));$email=trim((string)($row['u_email']??''));$telegram=trim((string)($row['id_tlg']??'0'));
+  if($username==='')$username=$email!==''?$email:($telegram!=='0'?$telegram:'');
+  $user=[
+   'id'=>(int)$row['id_user']+(int)$IDHM,'name'=>$username,
+   'url'=>(string)($row['f_name']??''),'other'=>(string)($row['l_name']??''),
+   'email'=>$email,'tlg'=>$telegram!=='0'?$telegram:'',
+   'ref'=>(string)($row['u_ref']??''),'act'=>(int)$row['act'],
+   'join'=>isset($data['join'])?(int)$data['join']:0,
+   'tmb'=>!empty($data['tmb'])?(string)$data['tmb']:'',
+   'ico'=>!empty($data['ico'])?(string)$data['ico']:'',
+   'photo'=>!empty($data['photo'])?(string)$data['photo']:(string)($row['tlg_photo']??''),
+   'des'=>!empty($data['des'])?(string)$data['des']:''
+  ];
+  echo json_encode(['ok'=>true,'user'=>$user],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit();
+ }
  if($ACT==='get_favorites'){
   $st=$conn->prepare('SELECT item_type,item_id FROM user_favorites WHERE id_user=? ORDER BY created_at DESC');$st->bind_param('i',$id_user);$st->execute();$rs=$st->get_result();$out=['song'=>[],'book'=>[],'author'=>[]];
   while($r=$rs->fetch_assoc()){$k=ContentTypeToString((int)$r['item_type']);if($k!==null)$out[$k][]=RealIdToPublic((int)$r['item_id'],$IDHM);}
