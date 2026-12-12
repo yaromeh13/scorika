@@ -54,7 +54,7 @@ class MusicXmlPlayerFragment : Fragment() {
     private lateinit var trackBarView: TrackBarView
     private lateinit var trackBarBody: ScrollView
     private lateinit var trackBarToggle: TextView
-    private var trackBarExpanded = true
+    private var trackBarExpanded = false
     private var selectedTempo = ScorePlaybackController.DEFAULT_TEMPO_BPM
     private var repeatEnabled = false
     private var transportSubscription: AutoCloseable? = null
@@ -148,11 +148,15 @@ class MusicXmlPlayerFragment : Fragment() {
             isFillViewport = true
             addView(horizontal, android.view.ViewGroup.LayoutParams(-2, -2))
         }
-        root.addView(vertical, LinearLayout.LayoutParams(-1, 0, 1f))
+        // Score and track-bar occupy the same layer, matching the web app's staff/track switch.
+        val scoreLayer = android.widget.FrameLayout(context)
+        scoreLayer.addView(vertical, android.widget.FrameLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT
+        ))
 
-        // Collapsible track bar: fixed track actions + independently scrolling measure timeline.
         trackBarToggle = TextView(context).apply {
-            text = "Tracks  ▾"
+            text = "Track Bar  ▾"
             textSize = 13f
             gravity = Gravity.CENTER_VERTICAL
             setTextColor(Color.WHITE)
@@ -162,7 +166,8 @@ class MusicXmlPlayerFragment : Fragment() {
             setOnClickListener {
                 trackBarExpanded = !trackBarExpanded
                 trackBarBody.visibility = if (trackBarExpanded) View.VISIBLE else View.GONE
-                trackBarToggle.text = if (trackBarExpanded) "Tracks  ▾" else "Tracks  ▸"
+                vertical.visibility = if (trackBarExpanded) View.GONE else View.VISIBLE
+                trackBarToggle.text = if (trackBarExpanded) "Track Bar  ▴" else "Track Bar  ▾"
             }
         }
         root.addView(trackBarToggle, LinearLayout.LayoutParams(-1, dp(32)))
@@ -189,7 +194,11 @@ class MusicXmlPlayerFragment : Fragment() {
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT
             ))
         }
-        root.addView(trackBarBody, LinearLayout.LayoutParams(-1, 0))
+        scoreLayer.addView(trackBarBody, android.widget.FrameLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        root.addView(scoreLayer, LinearLayout.LayoutParams(-1, 0, 1f))
 
         // Persistent, single-line transport: rendered before MusicXML parsing.
         val controls = LinearLayout(context).apply {
@@ -354,9 +363,7 @@ class MusicXmlPlayerFragment : Fragment() {
                 trackBarView.setContent(plan.tracks, plan.playableBars)
                 trackBarToggle.visibility = View.VISIBLE
                 trackBarBody.visibility = if (trackBarExpanded) View.VISIBLE else View.GONE
-                trackBarBody.layoutParams = trackBarBody.layoutParams.apply {
-                    height = dp((plan.tracks.size * 32).coerceIn(32, 160))
-                }
+                vertical.visibility = if (trackBarExpanded) View.GONE else View.VISIBLE
                 progress.visibility = View.GONE
                 playButton.isEnabled = plan.events.isNotEmpty()
                 detailText.text = getString(
