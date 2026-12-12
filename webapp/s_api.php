@@ -247,6 +247,17 @@ function S_get_books($conn, $idOffset, $bookId = null) {
     return $output;
 }
 
+function S_get_songs($conn, $idOffset) {
+    $stmt = $conn->prepare("SELECT id_song, song_name, song_data, song_act FROM song WHERE song_act <> 0 ORDER BY id_song ASC");
+    if (!$stmt) return [];
+    if (!$stmt->execute()) { $stmt->close(); return []; }
+    $result = $stmt->get_result();
+    $items = [];
+    while ($row = $result->fetch_assoc()) $items[] = S_song_summary($row, $idOffset);
+    $stmt->close();
+    return $items;
+}
+
 function S_get_song($conn, $idOffset, $songId) {
     $stmt = $conn->prepare("SELECT id_song, song_name, song_data, song_act FROM song WHERE id_song = ? AND song_act <> 0 LIMIT 1");
     if (!$stmt) return [];
@@ -325,7 +336,7 @@ if ($QJS === 'ep') {
     }
 
     if ($Page === 'song') {
-        if ($Q1 === '' || $Q1 === 'lib' || $Q1 === 'resq') S_json_response([]);
+        if ($Q1 === '' || $Q1 === 'lib' || $Q1 === 'resq') S_json_response(S_get_songs($conn, $IDHM));
         if (ctype_digit($Q1)) {
             $items = S_get_song($conn, $IDHM, ((int)$Q1) - $IDHM);
             S_json_response(isset($items[0]) ? ['song' => $items[0]] : []);
