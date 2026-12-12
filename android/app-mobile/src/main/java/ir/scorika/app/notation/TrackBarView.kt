@@ -198,7 +198,11 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
                     imageTintList = android.content.res.ColorStateList.valueOf(0xFFBBBBBB.toInt())
                     scaleType = ImageView.ScaleType.CENTER_INSIDE
                     contentDescription = GeneralMidiInstruments.name(track.program)
-                    setOnClickListener { onInstrumentClick?.invoke(track.id, track.program) }
+                    setOnClickListener {
+                        activeTrackId = track.id
+                        updateTrackSelection()
+                        onInstrumentClick?.invoke(track.id, track.program)
+                    }
                 }
                 info.addView(instrument, LayoutParams(dp(36), LayoutParams.MATCH_PARENT))
             }
