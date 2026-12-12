@@ -3920,6 +3920,7 @@ window.HM_RemoveSplash = function () {
     async function CRSP(ID) {
         
         if (ID) {
+            HMAPI.SN.currentSongId = ID;
             const e = SN.song && SN.song[ID];
             const rtw = OA(document.createElement("div"), {className: "rotate-warning", innerHTML: '<div><div style="font-size:32px">🔄</div><div>لطفاً گوشی را افقی کنید</div></div>'});
             AC(MCTR, rtw);
@@ -4060,11 +4061,43 @@ window.HM_RemoveSplash = function () {
         }
     }
     
-    function CRAP(ID){
-        var e = SN.author && SN.author[ID];
-        if (!e) return CRNF();
-        
-        CRPage(e, { image:true, title:true });
+    function renderAuthorList(items, dir) {
+        dir.innerHTML = '';
+        (items || []).forEach(function(e) {
+            if (!e) return;
+            var link = OA(document.createElement('a'), {className:'list-item book-item', href:HA + e.id + '/' + e.url});
+            var inner = OA(document.createElement('div'), {className:'item-inner list-inner'});
+            var art = OA(document.createElement('div'), {className:'artwork'});
+            var thumb = OA(document.createElement('div'), {className:'thumb-book'});
+            if (e.thumb) {
+                var image = OA(document.createElement('img'), {className:'lazy'});
+                image.setAttribute('data-src', HT + e.thumb);
+                AC(thumb, image);
+            }
+            AC(art, thumb);
+            var texts = OA(document.createElement('div'), {className:'texts'});
+            var name = OA(document.createElement('div'), {className:'title1', innerHTML:e.name || ''});
+            var nameFa = OA(document.createElement('div'), {className:'title2', innerHTML:e.name_fa || ''});
+            AC(texts, name, nameFa);
+            AC(inner, art, texts);
+            AC(link, inner);
+            AC(dir, link);
+        });
+        ADE();
+    }
+
+    function CRAP(ID) {
+        if (ID) {
+            var e = SN.author && SN.author[ID];
+            if (!e) return CRNF();
+            CRPage(e, { image:true, title:true });
+            return;
+        }
+        var root = OA(document.createElement('div'), {className:'content'});
+        AC(MCTR, root);
+        var list = OA(document.createElement('div'), {className:'item-container ls-container'});
+        AC(root, list);
+        renderAuthorList((SN.lib_author || []).map(function(id) { return SN.author[id]; }).filter(Boolean), list);
     }
     
     function CRAC(){
@@ -7803,7 +7836,7 @@ async function startApp() {
 
         const HSA = '/audio/';
         const tmp = HMAPI.tmp;
-        const TMPS = HMAPI.SN.song;
+        const TMPS = HMAPI.SN.song && HMAPI.SN.song[HMAPI.SN.currentSongId];
 
         if (!TMPS || !TMPS.id) return null;
 
