@@ -4,6 +4,8 @@ import android.os.SystemClock
 import ir.scorika.core.audio.AudioEngine
 import ir.scorika.core.audio.NoOpAudioEngine
 import ir.scorika.core.music.model.Score
+import ir.scorika.core.music.playback.CoreTransport
+import ir.scorika.core.music.playback.TransportSnapshot
 import ir.scorika.core.music.playback.PlaybackEvent
 import ir.scorika.core.music.playback.PlaybackPlan
 import ir.scorika.core.music.playback.PlannedNote
@@ -16,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
 
 enum class ScorePlaybackStatus { READY, PLAYING, PAUSED, COMPLETED }
 
@@ -37,6 +40,7 @@ class ScorePlaybackController(
     val state: StateFlow<ScorePlaybackState> = mutableState
 
     private val tempo = TempoTimeline(score, defaultTempoBpm.toDouble())
+    private var repeatEnabled = false
     private val durationQuarter = plan.notes.maxOfOrNull {
         it.position.quarterNotes.toDouble() + it.duration.quarterNotes.toDouble()
     } ?: 0.0
@@ -88,11 +92,18 @@ class ScorePlaybackController(
             ScorePlaybackStatus.PLAYING,
             activeNotes.keys.toSet(),
         )
+        publishTransport(isReady = true, playing = true)
 
         val futureEvents = plan.events.filter {
             it.position.quarterNotes.toDouble() >= startPosition
         }
         playbackJob = scope.launch {
+            val progressJob = launch {
+                while (isActive) {
+                    publishTransport(isReady = true, playing = true)
+                    delay(50L)
+                }
+            }
             for (event in futureEvents) {
                 val targetMs = tempo.millisAt(event.position.quarterNotes.toDouble()) -
                     startedAtTimelineMs
@@ -105,9 +116,18 @@ class ScorePlaybackController(
                     activeNotes.keys.toSet(),
                 )
             }
+            progressJob.cancel()
             releaseActiveNotes()
-            positionQuarter = durationQuarter
-            mutableState.value = ScorePlaybackState(ScorePlaybackStatus.COMPLETED)
+            if (repeatEnabled) {
+                positionQuarter = 0.0
+                mutableState.value = ScorePlaybackState(ScorePlaybackStatus.READY)
+                publishTransport(isReady = true, playing = false)
+                play()
+            } else {
+                positionQuarter = durationQuarter
+                mutableState.value = ScorePlaybackState(ScorePlaybackStatus.COMPLETED)
+                publishTransport(isReady = true, playing = false)
+            }
         }
         return true
     }
@@ -121,6 +141,7 @@ class ScorePlaybackController(
         playbackJob = null
         releaseActiveNotes()
         mutableState.value = ScorePlaybackState(ScorePlaybackStatus.PAUSED)
+        publishTransport(isReady = true, playing = false, paused = true)
     }
 
     fun stop() {
@@ -129,6 +150,43 @@ class ScorePlaybackController(
         releaseActiveNotes()
         positionQuarter = 0.0
         mutableState.value = ScorePlaybackState(ScorePlaybackStatus.READY)
+        publishTransport(isReady = true, playing = false)
+    }
+
+    fun setRepeatEnabled(enabled: Boolean) {
+        repeatEnabled = enabled
+        publishTransport(isReady = plan.events.isNotEmpty(), playing = mutableState.value.status == ScorePlaybackStatus.PLAYING, paused = mutableState.value.status == ScorePlaybackStatus.PAUSED)
+    }
+
+    fun setTempoBpm(bpm: Int) {
+        val safeBpm = bpm.coerceIn(40, 240)
+        if (mutableState.value.status == ScorePlaybackStatus.PLAYING) {
+            val elapsed = (SystemClock.elapsedRealtime() - startedAtElapsed).toDouble()
+            positionQuarter = tempo.quarterAt(startedAtTimelineMs + elapsed)
+                .coerceIn(0.0, durationQuarter)
+            startedAtTimelineMs = tempo.millisAt(positionQuarter)
+            startedAtElapsed = SystemClock.elapsedRealtime()
+        }
+        tempo.defaultBpm = safeBpm.toDouble()
+        publishTransport(isReady = plan.events.isNotEmpty(), playing = mutableState.value.status == ScorePlaybackStatus.PLAYING, paused = mutableState.value.status == ScorePlaybackStatus.PAUSED)
+    }
+
+    private fun publishTransport(isReady: Boolean, playing: Boolean, paused: Boolean = false) {
+        val quarter = if (playing) {
+            tempo.quarterAt(startedAtTimelineMs + (SystemClock.elapsedRealtime() - startedAtElapsed))
+                .coerceIn(0.0, durationQuarter)
+        } else positionQuarter
+        CoreTransport.update(
+            TransportSnapshot(
+                isReady = isReady,
+                isPlaying = playing,
+                isPaused = paused,
+                positionMillis = tempo.millisAt(quarter).toLong().coerceAtLeast(0L),
+                durationMillis = tempo.millisAt(durationQuarter).toLong().coerceAtLeast(0L),
+                tempoBpm = tempo.defaultBpm.toInt(),
+                repeatEnabled = repeatEnabled,
+            )
+        )
     }
 
     fun close() {
@@ -172,7 +230,7 @@ class ScorePlaybackController(
         activeNotes.clear()
     }
 
-    private class TempoTimeline(score: Score, private val defaultBpm: Double) {
+    private class TempoTimeline(score: Score, var defaultBpm: Double) {
         private val changes = score.tempoChanges.sortedBy { it.position.quarterNotes }
 
         fun millisAt(position: Double): Double {
