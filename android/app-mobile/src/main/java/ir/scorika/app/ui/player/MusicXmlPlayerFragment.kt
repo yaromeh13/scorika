@@ -264,12 +264,12 @@ class MusicXmlPlayerFragment : Fragment() {
                     R.string.musicxml_ready_summary,
                     plan.notes.size,
                     plan.tracks.size,
-                    ScorePlaybackController.DEFAULT_TEMPO_BPM
+                    selectedTempo
                 )
                 if (score.tempoChanges.isEmpty()) {
                     statusText.text = getString(
                         R.string.musicxml_tempo_default,
-                        ScorePlaybackController.DEFAULT_TEMPO_BPM
+                        selectedTempo
                     )
                 } else {
                     statusText.setText(R.string.musicxml_loaded)
