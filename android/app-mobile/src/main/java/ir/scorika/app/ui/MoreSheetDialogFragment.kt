@@ -225,6 +225,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
 
     private fun switchToNavigationMenu() {
+        originQueueToken?.let(DetailPlaybackQueueStore::remove)
+        originQueueToken = null
         navigationMenuMode = true
         clearOptionsMode = false
         devicesMode = false
@@ -297,6 +299,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private fun switchToInstrumentOptions() {
         originQueueToken?.let(DetailPlaybackQueueStore::remove)
         originQueueToken = null
+        navigationMenuMode = false
         instrumentMode = true
         soundFontMode = false
         clearOptionsMode = false
@@ -324,6 +327,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         }
         setHeaderBackAction(null)
         val body = content ?: return
+        body.orientation = LinearLayout.VERTICAL
         body.removeAllViews()
         addSampleRateSelector(body)
         addActionRow(
@@ -537,6 +541,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             }
         }
         val body = content ?: return
+        body.orientation = LinearLayout.VERTICAL
         body.removeAllViews()
         setHeaderBackAction {
             soundFontMode = false
@@ -889,6 +894,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
         setHeaderBackAction(null)
         val body = content ?: return
+        body.orientation = LinearLayout.VERTICAL
         body.removeAllViews()
 
         renderMenu(body, data)
