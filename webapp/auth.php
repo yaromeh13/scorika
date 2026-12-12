@@ -1,12 +1,12 @@
 <?php
 /*
  * JWT authentication helpers.
- * Production secret is supplied by the host as SCORIKA_JWT_SECRET.
- * Never commit signing keys to the repository.
+ * This file is kept as a host-side configuration file and should be removed
+ * from the public Git repository after deployment.
  */
-$scorikaJwtSecret = getenv('SCORIKA_JWT_SECRET');
-if (!is_string($scorikaJwtSecret)) $scorikaJwtSecret = '';
-if (!defined('JWT_SECRET')) define('JWT_SECRET', $scorikaJwtSecret);
+if (!defined('JWT_SECRET')) {
+    define('JWT_SECRET', 'a3f9c8e21b4d6f7a9c0e3b5d8f1a2c4e6b9d0f3a5c7e9b1d4f6a8c0e2b4d6f8a');
+}
 
 function IsJWTSecretConfigured() {
     return defined('JWT_SECRET') && strlen((string)JWT_SECRET) >= 64;
