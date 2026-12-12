@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
 import android.widget.ImageButton
@@ -29,6 +30,7 @@ import ir.scorika.core.music.parser.MusicXmlImporter
 import ir.scorika.core.music.playback.CoreTransport
 import ir.scorika.core.music.playback.TransportSnapshot
 import ir.scorika.core.music.playback.PlaybackPlanBuilder
+import ir.scorika.core.music.playback.PlaybackBar
 import ir.scorika.core.music.playback.GeneralMidiInstruments
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -55,6 +57,7 @@ class MusicXmlPlayerFragment : Fragment() {
     private var trackBarExpanded = false
     private var selectedTempo = ScorePlaybackController.DEFAULT_TEMPO_BPM
     private var repeatEnabled = false
+    private var playableBars: List<PlaybackBar> = emptyList()
     private var transportSubscription: AutoCloseable? = null
     private var playback: ScorePlaybackController? = null
     private var stateJob: Job? = null
@@ -282,6 +285,43 @@ class MusicXmlPlayerFragment : Fragment() {
             addView(transportProgress, android.widget.FrameLayout.LayoutParams(
                 -1, -1
             ))
+            val measureOverlay = object : View(context) {
+                private val dividerPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = 0x88777777.toInt()
+                    strokeWidth = dp(1).toFloat()
+                }
+
+                override fun onDraw(canvas: android.graphics.Canvas) {
+                    super.onDraw(canvas)
+                    val count = playableBars.size
+                    if (count < 2 || width <= 0) return
+                    for (index in 1 until count) {
+                        val x = width * index.toFloat() / count
+                        canvas.drawLine(x, 0f, x, height.toFloat(), dividerPaint)
+                    }
+                }
+            }.apply {
+                isClickable = true
+                contentDescription = "Seek by measure"
+                setOnTouchListener { view, event ->
+                    when (event.action) {
+                        MotionEvent.ACTION_DOWN -> true
+                        MotionEvent.ACTION_UP -> {
+                            val bars = playableBars
+                            if (bars.isNotEmpty() && view.width > 0) {
+                                val fraction = (event.x / view.width).coerceIn(0f, 0.999999f)
+                                val index = (fraction * bars.size).toInt().coerceIn(0, bars.lastIndex)
+                                playback?.seekToQuarter(bars[index].startQuarter)
+                            }
+                            view.performClick()
+                            true
+                        }
+                        MotionEvent.ACTION_CANCEL -> true
+                        else -> true
+                    }
+                }
+            }
+            addView(measureOverlay, android.widget.FrameLayout.LayoutParams(-1, -1))
             addView(transportTime, android.widget.FrameLayout.LayoutParams(
                 -1, -1
             ))
@@ -294,7 +334,7 @@ class MusicXmlPlayerFragment : Fragment() {
         })
         controls.addView(tempoText, LinearLayout.LayoutParams(dp(68), -1))
         controls.addView(repeatButton, LinearLayout.LayoutParams(dp(44), -1))
-        root.addView(controls, LinearLayout.LayoutParams(-1, dp(56)))
+        root.addView(controls, LinearLayout.LayoutParams(-1, dp(44)))
         updateTransportOrientation(resources.configuration.orientation)
         return root
     }
@@ -349,7 +389,8 @@ class MusicXmlPlayerFragment : Fragment() {
                 }
                 val plan = PlaybackPlanBuilder.build(score)
                 scoreView.score = score
-                trackBarView.setContent(plan.tracks, plan.playableBars)
+                playableBars = plan.playableBars
+                trackBarView.setContent(plan.tracks, playableBars)
                 trackBarToggle.visibility = View.VISIBLE
                 trackBarBody.visibility = if (trackBarExpanded) View.VISIBLE else View.GONE
                 scoreScrollBody.visibility = if (trackBarExpanded) View.GONE else View.VISIBLE
