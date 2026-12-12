@@ -190,7 +190,7 @@ class MusicXmlPlayerFragment : Fragment() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_LTR
-            setPadding(dp(8), dp(6), dp(8), dp(8))
+            setPadding(dp(4), 0, dp(4), 0)
             setBackgroundColor(Color.rgb(24, 35, 54))
         }
         playButton = ImageButton(context).apply {
@@ -247,29 +247,54 @@ class MusicXmlPlayerFragment : Fragment() {
             isFocusable = true
             setOnClickListener { showTempoOptions() }
         }
+        val progressBackground = android.graphics.drawable.GradientDrawable().apply {
+            setColor(0x55777777)
+            cornerRadius = 0f
+        }
+        val progressFill = android.graphics.drawable.GradientDrawable().apply {
+            setColor(Color.rgb(55, 145, 255))
+            cornerRadius = 0f
+        }
         transportProgress = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 1000
             progress = 0
-            progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(55, 145, 255))
-            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x55777777)
+            minHeight = 0
+            progressDrawable = android.graphics.drawable.LayerDrawable(arrayOf(
+                progressBackground,
+                android.graphics.drawable.ClipDrawable(
+                    progressFill, Gravity.LEFT, android.view.animation.Animation.RELATIVE_TO_SELF
+                )
+            )).apply {
+                setId(0, android.R.id.background)
+                setId(1, android.R.id.progress)
+            }
         }
         transportTime = TextView(context).apply {
             text = "00:00 / 00:00"
             textDirection = View.TEXT_DIRECTION_LTR
             textSize = 11f
             setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(dp(6), 0, dp(2), 0)
+            gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
+            setPadding(0, 0, dp(8), 0)
+            setShadowLayer(dp(2).toFloat(), 0f, 0f, Color.BLACK)
+        }
+        val progressPanel = android.widget.FrameLayout(context).apply {
+            addView(transportProgress, android.widget.FrameLayout.LayoutParams(
+                -1, -1
+            ))
+            addView(transportTime, android.widget.FrameLayout.LayoutParams(
+                -1, -1
+            ))
         }
 
-        controls.addView(playButton, LinearLayout.LayoutParams(dp(44), dp(44)))
-        controls.addView(repeatButton, LinearLayout.LayoutParams(dp(40), dp(44)))
-        controls.addView(tempoText, LinearLayout.LayoutParams(dp(76), dp(40)))
-        controls.addView(transportProgress, LinearLayout.LayoutParams(0, dp(6), 1f).apply {
-            marginStart = dp(6)
+        controls.addView(playButton, LinearLayout.LayoutParams(dp(44), -1))
+        controls.addView(progressPanel, LinearLayout.LayoutParams(0, -1, 1f).apply {
+            marginStart = dp(4)
+            marginEnd = dp(4)
         })
-        controls.addView(transportTime, LinearLayout.LayoutParams(dp(92), -2))
-        root.addView(controls, LinearLayout.LayoutParams(-1, -2))
+        controls.addView(tempoText, LinearLayout.LayoutParams(dp(68), -1))
+        controls.addView(repeatButton, LinearLayout.LayoutParams(dp(44), -1))
+        root.addView(controls, LinearLayout.LayoutParams(-1, dp(56)))
         updateTransportOrientation(resources.configuration.orientation)
         return root
     }
