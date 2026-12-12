@@ -70,7 +70,8 @@ function S_book_summary($row, $idOffset) {
         'name' => $name,
         'name_fa' => $nameFa,
         'thumb' => isset($thumbs[0]) ? $thumbs[0] : null,
-        'pic' => $thumbs
+        'pic' => $thumbs,
+        'data' => $data
     ];
     if ((int)$row['book_act'] === 2) $item['top'] = true;
     return $item;
@@ -94,6 +95,7 @@ function S_song_summary($row, $idOffset) {
         'lrc' => $lrc,
         'ins' => $ins,
         'thumb' => isset($data['tmb'][0]) ? $data['tmb'][0] : null,
+        'data' => $data,
         'pic' => isset($data['tmb']) && is_array($data['tmb']) ? array_values($data['tmb']) : []
     ];
 }
@@ -131,7 +133,7 @@ function S_get_books($conn, $idOffset, $bookId = null) {
                 $songResult = $stmtSongs->get_result();
                 while ($songRow = $songResult->fetch_assoc()) {
                     $song = S_song_summary($songRow, $idOffset);
-                    unset($song['xml'], $song['xmls'], $song['lrc'], $song['ins'], $song['pic']);
+                    unset($song['xml'], $song['xmls'], $song['lrc'], $song['ins'], $song['pic'], $song['data']);
                     $book['song'][] = $song;
                 }
             }
