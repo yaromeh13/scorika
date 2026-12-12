@@ -3218,7 +3218,7 @@ window.HM_RemoveSplash = function () {
         if (input && typeof input === 'object') {
             const item = Object.assign({}, input);
             if (item.id == null) return null;
-            item.full = true;
+            item.full = Q[2] === true || item.full === true;
             if (Array.isArray(item.author)) item.author = UARDB('author', item.author);
             if (Array.isArray(item.authors)) item.author = UARDB('author', item.authors);
             if (Array.isArray(item.book)) item.book = UARDB('book', item.book);
