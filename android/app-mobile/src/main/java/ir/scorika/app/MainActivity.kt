@@ -201,6 +201,7 @@ class MainActivity : AppCompatActivity() {
             binding.root.post {
                 applyOrientationUi(animateMini = false)
                 refreshLandscapeIcons()
+                refreshSynthSettingsShortcut()
                 applyContentInsets()
             }
         }
@@ -332,6 +333,7 @@ class MainActivity : AppCompatActivity() {
             transaction.add(R.id.fragmentContainer, createTab(itemId), tag)
         }
         transaction.commitNow()
+        refreshSynthSettingsShortcut()
     }
 
     private fun createTab(itemId: Int): Fragment = when (itemId) {
@@ -376,6 +378,20 @@ class MainActivity : AppCompatActivity() {
     fun setSynthSettingsShortcutVisible(visible: Boolean) {
         synthSettingsShortcutRequested = visible
         binding.landSynthSettings.visibility = if (isLandscape() && visible) View.VISIBLE else View.GONE
+    }
+
+    private fun refreshSynthSettingsShortcut() {
+        val visibleRoot = supportFragmentManager.fragments.firstOrNull {
+            it.isAdded && !it.isHidden && it.id == R.id.fragmentContainer
+        }
+        val show = when (visibleRoot) {
+            is CPianoFragment, is MusicXmlPlayerFragment -> true
+            is InstrumentsFragment -> visibleRoot.childFragmentManager.fragments.any {
+                it is CPianoFragment && it.isAdded && !it.isHidden
+            }
+            else -> false
+        }
+        setSynthSettingsShortcutVisible(show)
     }
 
     /** Used by navigation actions hosted in the shared More bottom sheet. */
