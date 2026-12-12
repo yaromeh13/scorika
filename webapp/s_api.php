@@ -3,6 +3,42 @@
  * Scorika JSON API
  * Database schema: scorikai.sql
  * This file is loaded by index.php after db.php and auth.php.
+ *
+ * Maintenance rules:
+ * - scorikai.sql is the canonical schema. Check it before changing SQL,
+ *   relation queries, or the JSON stored in *_data columns.
+ * - Keep the API field names and response envelopes aligned with the web
+ *   client and the Android data layer. The API response is their shared
+ *   data contract; do not make client-only assumptions here.
+ * - Public item IDs use the fixed ID offset below. Convert to database IDs
+ *   only when querying, and convert database IDs back before returning JSON.
+ *
+ * Content status contract (book_act, song_act, author_act):
+ *   0 = inactive; excluded from public lists, details, and relations.
+ *   1 = normal active content.
+ *   2 = top content.
+ *   3 = promoted content.
+ * Keep these numeric values in sync with the clients. Do not replace them
+ * with separate boolean flags or introduce a "lib" route.
+ *
+ * Main JSON routes (?_qjs=ep):
+ *   /book/resq       all active books
+ *   /book/top        books with act=2
+ *   /book/promoted   books with act=3
+ *   /book/{id}       one full book, including its ordered songs
+ *   /song/resq       all active songs (summary records)
+ *   /song/top        songs with act=2
+ *   /song/promoted   songs with act=3
+ *   /song/{id}       one full song, including related books/authors
+ *   /author/resq     all active authors
+ *   /author/top      authors with act=2
+ *   /author/promoted authors with act=3
+ *   /author/{id}     one full author, including related books/songs
+ *   /search/{term}   book-name search
+ *
+ * Instrument catalog (?_qjs=ins):
+ *   Returns midi_instrument rows; the JSON in midi_instrument.data is
+ *   decoded and exposed as the "data" object.
  */
 if (!defined('S_BOOT')) {
     http_response_code(403);
@@ -32,6 +68,11 @@ if (($Page === 'book' || $Page === 'song' || $Page === 'author') && strpos($Q1, 
     $Q1 = explode('/', trim($Q1, '/'), 2)[0];
 }
 
+/**
+ * Send a JSON response and terminate the API request.
+ * All JSON endpoints use this helper so status and response headers stay
+ * consistent.
+ */
 function S_json_response($payload, $status = 200) {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
@@ -40,12 +81,20 @@ function S_json_response($payload, $status = 200) {
     exit;
 }
 
+/**
+ * Decode a *_data JSON column into an associative PHP array.
+ * Empty, invalid, or non-string values safely become an empty array.
+ */
 function S_decode_data($raw) {
     if (!is_string($raw) || $raw === '') return [];
     $decoded = json_decode($raw, true);
     return is_array($decoded) ? $decoded : [];
 }
 
+/**
+ * Build the readable URL suffix used beside public numeric item IDs.
+ * The slug is descriptive only; numeric IDs remain the lookup key.
+ */
 function S_slug($value) {
     $value = trim((string)$value);
     $value = strtolower($value);
@@ -53,6 +102,11 @@ function S_slug($value) {
     return trim($value, '_');
 }
 
+/**
+ * Read localized names from the "names" object in an item's data JSON.
+ * Returns [English name, Persian name], with the database name as the
+ * English fallback.
+ */
 function S_names($data, $fallback) {
     $names = isset($data['names']) && is_array($data['names']) ? $data['names'] : [];
     $en = isset($names['en']) && $names['en'] !== '' ? $names['en'] : $fallback;
@@ -60,6 +114,11 @@ function S_names($data, $fallback) {
     return [$en, $fa];
 }
 
+/**
+ * Convert a database book row into the public book-card shape.
+ * The public ID is offset; metadata is read from book_data; active linked
+ * authors are included as compact author summaries.
+ */
 function S_book_summary($row, $idOffset, $conn) {
     $data = S_decode_data($row['book_data']);
     $name = (string)$row['book_name'];
@@ -83,6 +142,11 @@ function S_book_summary($row, $idOffset, $conn) {
     return $item;
 }
 
+/**
+ * Convert a database song row into the public song shape.
+ * song_data.typ=2 is exposed as podcast; XML, lyrics, instrument IDs and
+ * localized names are preserved for the full song record.
+ */
 function S_song_summary($row, $idOffset) {
     $data=S_decode_data($row['song_data']); $name=(string)$row['song_name'];
     $names=isset($data['names'])&&is_array($data['names'])?$data['names']:[];
@@ -99,6 +163,11 @@ function S_song_summary($row, $idOffset) {
     return $item;
 }
 
+/**
+ * Convert a database author row into the public author-card shape.
+ * Media references and descriptive fields are read from author_data and
+ * returned under meta; status is always exposed as numeric meta.act.
+ */
 function S_author_summary($row, $idOffset) {
     $data=S_decode_data($row['author_data']); $name=(string)$row['author_name'];
     $names=isset($data['names'])&&is_array($data['names'])?$data['names']:[];
@@ -111,6 +180,11 @@ function S_author_summary($row, $idOffset) {
     return $item;
 }
 
+/**
+ * Fetch active authors, or one author by database ID.
+ * A list can be filtered by act=2 (top) or act=3 (promoted). Detail mode
+ * expands the author's active books and de-duplicated songs in book order.
+ */
 function S_get_author($conn, $idOffset, $authorId = null, $actFilter = null) {
     if($authorId!==null){$stmt=$conn->prepare("SELECT id_author,author_name,author_data,author_act FROM author WHERE id_author=? AND author_act<>0 LIMIT 1");if(!$stmt)return[];$stmt->bind_param('i',$authorId);}
     else{$actSql=($actFilter===2)?'author_act=2':(($actFilter===3)?'author_act=3':'author_act<>0');$stmt=$conn->prepare("SELECT id_author,author_name,author_data,author_act FROM author WHERE $actSql ORDER BY id_author ASC");if(!$stmt)return[];}
@@ -138,6 +212,11 @@ function S_get_author($conn, $idOffset, $authorId = null, $actFilter = null) {
     return $output;
 }
 
+/**
+ * Fetch active books, or one book by database ID.
+ * List mode optionally filters top/promoted status. Detail mode adds the
+ * book's active songs ordered by book2song.trk_num, then song ID.
+ */
 function S_get_books($conn, $idOffset, $bookId = null, $actFilter = null) {
     if($bookId!==null){$stmt=$conn->prepare("SELECT id_book,book_name,book_data,book_act FROM book WHERE id_book=? AND book_act<>0 LIMIT 1");if(!$stmt)return[];$stmt->bind_param('i',$bookId);}
     else{$actSql=($actFilter===2)?'book_act=2':(($actFilter===3)?'book_act=3':'book_act<>0');$stmt=$conn->prepare("SELECT id_book,book_name,book_data,book_act FROM book WHERE $actSql ORDER BY id_book ASC");if(!$stmt)return[];}
@@ -157,6 +236,11 @@ function S_get_books($conn, $idOffset, $bookId = null, $actFilter = null) {
     return $output;
 }
 
+/**
+ * Fetch active song summaries, optionally filtered to top/promoted status.
+ * Heavy score/lyric/instrument payload fields are omitted from list results;
+ * the detail endpoint returns the complete song payload.
+ */
 function S_get_songs($conn, $idOffset, $actFilter = null) {
     $actSql = ($actFilter === 2) ? 'song_act=2' : (($actFilter === 3) ? 'song_act=3' : 'song_act<>0');
     $stmt = $conn->prepare("SELECT id_song, song_name, song_data, song_act FROM song WHERE $actSql ORDER BY id_song ASC");
@@ -173,6 +257,11 @@ function S_get_songs($conn, $idOffset, $actFilter = null) {
     return $items;
 }
 
+/**
+ * Fetch one active song by database ID and expand its active book and
+ * author relations. Related records remain summaries to avoid duplicating
+ * the song's full XML/lyrics payload.
+ */
 function S_get_song($conn, $idOffset, $songId) {
     $stmt=$conn->prepare("SELECT id_song,song_name,song_data,song_act FROM song WHERE id_song=? AND song_act<>0 LIMIT 1");
     if(!$stmt)return[];$stmt->bind_param('i',$songId);if(!$stmt->execute()){$stmt->close();return[];}
@@ -187,6 +276,11 @@ function S_get_song($conn, $idOffset, $songId) {
 }
 
 /* Instrument catalog: JSON stored in midi_instrument.data is returned as an object. */
+/*
+ * Instrument catalog endpoint.
+ * Instrument IDs are database IDs (no content-ID offset); clients should
+ * persist/reference these IDs rather than relying on instrument names.
+ */
 if ($QJS === 'ins') {
     if (!isset($conn) || !($conn instanceof mysqli)) {
         S_json_response(['error' => 'database_unavailable'], 503);
@@ -213,6 +307,12 @@ if ($QJS === 'ins') {
 }
 
 /* The remaining JSON routes use the current book/song schema. */
+/*
+ * Entity endpoints.
+ * "resq" means the complete active list; "top" and "promoted" are exact
+ * act filters. Numeric q1 values resolve a single full entity. Keep these
+ * selectors consistent across books, songs, and authors.
+ */
 if ($QJS === 'ep') {
     if (!isset($conn) || !($conn instanceof mysqli)) {
         S_json_response(['error' => 'database_unavailable'], 503);
@@ -258,6 +358,11 @@ if ($QJS === 'ep') {
         S_json_response([]);
     }
 
+    /*
+     * Search currently covers books only. Match the canonical database name
+     * and localized names stored in book_data.names; promoted/top records
+     * rank first, while ID provides a stable tie-breaker.
+     */
     if ($Page === 'search') {
         $term = $Q1 !== '' ? $Q1 : $Q;
         if ($term === '') S_json_response([]);
@@ -283,4 +388,8 @@ if ($QJS === 'ep') {
     }
 }
 
+/*
+ * Unknown/non-JSON requests are intentionally not handled here.
+ * Control returns to index.php so its normal web-app shell can be rendered.
+ */
 /* Non-JSON page requests continue into the HTML shell in index.php. */
