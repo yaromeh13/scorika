@@ -4458,7 +4458,7 @@ function UHOM(Q) {
             }
 
             function addSearchPaging(section, category, item) {
-                const pageInfo = data.pagination && data.pagination[category];
+                const pageInfo = SN.search && SN.search.pagination && SN.search.pagination[category];
                 if (!pageInfo || pageInfo.has_more !== true) return;
                 const button = OA(document.createElement('button'), {
                     className:'paging-button', type:'button', innerHTML:'Load more'
