@@ -3343,6 +3343,9 @@ function UHOM(Q) {
             if (U[2] != null) {
                 url += '&page=' + encodeURIComponent(U[2]) + '&per_page=' + encodeURIComponent(U[3] || 20);
             }
+            if (type === 'search' && U[4]) {
+                url += '&category=' + encodeURIComponent(U[4]);
+            }
             getJSON(url, function(err, jd) {
                 if (err) { reject(err); return; }
                 if (!jd || (typeof jd === 'object' && !Array.isArray(jd) && jd.error)) {
@@ -3351,19 +3354,33 @@ function UHOM(Q) {
                 }
                 if (type === 'search') {
                     const payload = jd && typeof jd === 'object' && !Array.isArray(jd) ? jd : {};
-                    const searchData = { q: payload.q || key, songs: [], books: [], authors: [] };
-                    (Array.isArray(payload.songs) ? payload.songs : []).forEach(function(item) {
-                        const stored = item ? USNG(['song', item]) : null;
-                        if (stored) searchData.songs.push(stored);
+                    const sameQuery = SN.search && SN.search.q === (payload.q || key);
+                    const searchData = sameQuery
+                        ? SN.search
+                        : { q: payload.q || key, songs: [], books: [], authors: [], pagination: {} };
+                    ['songs', 'books', 'authors'].forEach(function(category) {
+                        const incoming = Array.isArray(payload[category]) ? payload[category] : [];
+                        const storedItems = incoming.map(function(item) {
+                            if (!item) return null;
+                            if (category === 'songs') return USNG(['song', item]);
+                            if (category === 'books') return UBOK(['book', item]);
+                            return UATR(['author', item]);
+                        }).filter(Boolean);
+                        if (U[4] === category) {
+                            const merged = (searchData[category] || []).concat(storedItems);
+                            const seen = {};
+                            searchData[category] = merged.filter(function(item) {
+                                const id = String(item.id);
+                                if (seen[id]) return false;
+                                seen[id] = true;
+                                return true;
+                            });
+                        } else if (!U[4]) {
+                            searchData[category] = storedItems;
+                        }
                     });
-                    (Array.isArray(payload.books) ? payload.books : (Array.isArray(jd) ? jd : [])).forEach(function(item) {
-                        const stored = item ? UBOK(['book', item]) : null;
-                        if (stored) searchData.books.push(stored);
-                    });
-                    (Array.isArray(payload.authors) ? payload.authors : []).forEach(function(item) {
-                        const stored = item ? UATR(['author', item]) : null;
-                        if (stored) searchData.authors.push(stored);
-                    });
+                    searchData.pagination = Object.assign({}, searchData.pagination || {}, payload.pagination || {});
+                    searchData.q = payload.q || key;
                     SN.search = searchData;
                     resolve(SN.search);
                     return;
@@ -4327,7 +4344,7 @@ function UHOM(Q) {
 
         body.innerHTML = '<p>Loading...</p>';
         try {
-            const data = SN.search && SN.search.q === query ? SN.search : await gjs(['search', query]);
+            const data = SN.search && SN.search.q === query ? SN.search : await gjs(['search', query, 1, LIST_PAGE_SIZE]);
             if (!root.isConnected) return;
             const categories = [
                 {key:'songs', tab:'song', label:'Songs', items:data.songs || []},
@@ -4427,6 +4444,49 @@ function UHOM(Q) {
                 section.append(strip);
             }
 
+            function appendSearchPage(category, section, items) {
+                const chunk = OA(document.createElement('div'), {className:'search-page-chunk'});
+                if (category === 'songs') {
+                    renderSongList(items, chunk);
+                } else if (category === 'books') {
+                    renderBookList(items, chunk);
+                } else {
+                    renderAuthorCards(items, chunk, true);
+                }
+                section.append(chunk);
+                lazyLoad();
+            }
+
+            function addSearchPaging(section, category, item) {
+                const pageInfo = data.pagination && data.pagination[category];
+                if (!pageInfo || pageInfo.has_more !== true) return;
+                const button = OA(document.createElement('button'), {
+                    className:'paging-button', type:'button', innerHTML:'Load more'
+                });
+                button.addEventListener('click', function() {
+                    if (section._searchPagingRequest) return;
+                    const nextPage = (Number((SN.search.pagination[category] || {}).page) || 1) + 1;
+                    button.disabled = true;
+                    button.innerHTML = 'Loading...';
+                    section._searchPagingRequest = gjs(['search', query, nextPage, LIST_PAGE_SIZE, category]).then(function(updated) {
+                        if (!root.isConnected) return;
+                        const latest = updated.pagination && updated.pagination[category];
+                        const newItems = updated[category] || [];
+                        appendSearchPage(category, section, newItems.slice(item.items.length));
+                        item.items = newItems;
+                        if (button.parentNode) button.parentNode.removeChild(button);
+                        if (latest && latest.has_more === true) addSearchPaging(section, category, item);
+                    }).catch(function(error) {
+                        console.error('Unable to load the next search page:', error);
+                        button.disabled = false;
+                        button.innerHTML = 'Retry';
+                    }).then(function() {
+                        section._searchPagingRequest = null;
+                    });
+                });
+                section.append(button);
+            }
+
             if (selectedTab === 'result') {
                 available.forEach(function(item) {
                     const section = makeSection(item.label, item.tab);
@@ -4445,19 +4505,19 @@ function UHOM(Q) {
                 const item = available.filter(function(category) { return category.tab === selectedTab; })[0];
                 if (item) {
                     const section = makeSection(item.label, item.tab);
-                    if (item.key === 'songs') {
-                        const list = OA(document.createElement('div'), {className:'search-song-list'});
-                        renderSongList(item.items, list);
-                        section.append(list);
-                    } else if (item.key === 'books') {
-                        const list = OA(document.createElement('div'), {className:'item-container ls-container'});
-                        renderBookList(item.items, list);
-                        section.append(list);
-                    } else {
-                        renderAuthorCards(item.items, section, true);
-                    }
+                    appendSearchPage(item.key, section, item.items);
                     body.append(section);
+                    addSearchPaging(section, item.key, item);
                 }
+            }
+            if (selectedTab !== 'result') {
+                root.addEventListener('scroll', function() {
+                    if (!isScrollPagingEnabled()) return;
+                    if (root.scrollTop + root.clientHeight < root.scrollHeight - 80) return;
+                    const activeSection = body.querySelector('.search-result-section');
+                    const nextButton = activeSection && activeSection.querySelector('.paging-button');
+                    if (nextButton && !nextButton.disabled) nextButton.click();
+                });
             }
             ADE();
             lazyLoad();
