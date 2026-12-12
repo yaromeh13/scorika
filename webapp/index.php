@@ -3190,7 +3190,12 @@ window.HM_RemoveSplash = function () {
             if (!seen.has(key)) { seen.add(key); ids.push(id); }
             if (!item || typeof item !== 'object') return;
             const previous = SN[type][id] || {};
-            const merged = Object.assign({}, previous, item);
+            // A card/list summary must never downgrade or overwrite an already
+            // resolved full record. A later full payload can still replace it.
+            const keepFull = previous.full === true && item.full !== true;
+            const merged = keepFull
+                ? Object.assign({}, item, previous)
+                : Object.assign({}, previous, item);
             if (Array.isArray(previous.artists) || Array.isArray(item.artists)) {
                 merged.artists = UARDB('author', (Array.isArray(previous.artists) ? previous.artists : [])
                     .concat(Array.isArray(item.artists) ? item.artists : []));
