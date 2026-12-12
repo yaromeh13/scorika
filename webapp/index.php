@@ -3114,8 +3114,12 @@ window.HM_RemoveSplash = function () {
         xhr.onreadystatechange=function(){if(xhr.readyState!==4)return;var data;try{data=JSON.parse(xhr.responseText||'{}');}catch(e){data={error:'invalid_response'};}resolve(data||{error:'empty_response'});};
         xhr.onerror=function(){resolve({error:'network_error'});};xhr.send(JSON.stringify(payload||{}));
     });}
-    function gjl(q,callback){
-        hmPost('ual',q,!!SN.accessToken).then(function(result){
+    function gjl(q,callback,_retried){
+        hmPost('ual',q,!!SN.accessToken).then(async function(result){
+            if(result&&result.error==='unauthorized'&&!_retried&&q&&q.a!=='refresh_session'){
+                SN.accessToken=null;
+                if(await EnsureAccessToken()){gjl(q,callback,true);return;}
+            }
             if(typeof callback==='function')callback(!(result&&result.error),result||null);
         });
     }
