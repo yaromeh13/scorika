@@ -3040,6 +3040,46 @@ window.HM_RemoveSplash = function () {
         xhr.send();
     }
 
+    /*
+     * Load the canonical instrument catalog from Scorika's database.
+     * Keep the legacy UI arrays temporarily; they will be replaced after
+     * the database-backed catalog has been verified in the running app.
+     */
+    SN.instrument = SN.instrument || [];
+    SN.instrumentById = SN.instrumentById || {};
+    SN.instrumentBySlug = SN.instrumentBySlug || {};
+    SN.instrumentReady = false;
+
+    SN.loadInstruments = function (done) {
+        getJSON('/?_qjs=ins', function (err, response) {
+            if (err || !response || !Array.isArray(response.ins)) {
+                console.error('Unable to load Scorika instruments', err || response);
+                if (typeof done === 'function') done(err || new Error('Invalid instrument response'));
+                return;
+            }
+
+            var byId = {};
+            var bySlug = {};
+            var items = response.ins;
+
+            for (var i = 0; i < items.length; i++) {
+                var item = items[i];
+                if (!item || item.id == null || !item.slug) continue;
+                byId[String(item.id)] = item;
+                bySlug[String(item.slug)] = item;
+            }
+
+            SN.instrument = items;
+            SN.instrumentById = byId;
+            SN.instrumentBySlug = bySlug;
+            SN.instrumentReady = true;
+
+            if (typeof done === 'function') done(null, items);
+        });
+    };
+
+    SN.loadInstruments();
+
     
     var e,a={},l={};
     var MCLN = $(".ln");
