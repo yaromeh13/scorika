@@ -3190,13 +3190,13 @@ window.HM_RemoveSplash = function () {
         function show(el,on){el.style.display=on?'':'none';}
         function paint(){hmMsg(msg,'',false);show(username,mode==='login');show(email,mode!=='login');show(newName,mode==='register');show(pass,mode!=='forgot');show(confirm,mode==='register');show(forgot,mode==='login');show(resend,mode!=='forgot');submit.textContent=mode==='login'?'Log in':mode==='register'?'Create account':'Send reset link';switcher.textContent=mode==='login'?'Create account':'Back to login';}
         switcher.onclick=function(){mode=mode==='login'?'register':'login';paint();};forgot.onclick=function(){mode='forgot';paint();};
-        resend.onclick=async function(){var address=(mode==='register'?email.value:username.value).trim();if(address.indexOf('@')<1){hmMsg(msg,'Enter your email address first.',true);return;}var r=await hmUal('resend_verify_email',{email:address});hmMsg(msg,r&&r.error?r.error:'If verification is pending, a new email has been sent.',!!(r&&r.error));};
+        resend.onclick=async function(){var address=(mode==='register'?email.value:username.value).trim();if(address.indexOf('@')<1){hmMsg(msg,'Enter your email address first.',true);return;}var r=await hmUal('resend_verify_email',{email:address});var text=r&&r.error?r.error:(r&&r.mail_sent===false?'Email could not be sent. Configure SMTP on the server and try again.':'If verification is pending, a new email has been sent.');hmMsg(msg,text,!!(r&&r.error)||(r&&r.mail_sent===false));};
         submit.onclick=async function(){
             hmMsg(msg,'',false);submit.disabled=true;var r;
             if(mode==='login'){r=await AttemptPasswordLogin(username.value.trim(),pass.value);if(r&&!r.error&&r.access_token){CRAC();return;}}
             else if(mode==='register'){if(pass.value.length<6||pass.value!==confirm.value){hmMsg(msg,'Passwords must match and contain at least 6 characters.',true);submit.disabled=false;return;}r=await hmUal('register_email',{email:email.value.trim(),password:pass.value,username:newName.value.trim()});}
             else r=await hmUal('request_password_reset',{email:email.value.trim()});
-            submit.disabled=false;if(r&&r.error)hmMsg(msg,r.error,true);else hmMsg(msg,mode==='register'?'Account created. Check your email to verify it before logging in.':'If the email is registered, a reset link has been sent.',false);
+            submit.disabled=false;if(r&&r.error)hmMsg(msg,r.error,true);else if(mode==='register'&&r.mail_sent===false)hmMsg(msg,'Account created, but the verification email could not be sent. Configure SMTP on the server, then use Resend verification email.',true);else hmMsg(msg,mode==='register'?'Account created. Check your email to verify it before logging in.':'If the email is registered, a reset link has been sent.',false);
         };
         form.append(msg,username,email,newName,pass,confirm,submit,links);host.append(form);paint();
     }
