@@ -4338,6 +4338,13 @@ function UHOM(Q) {
             const allowedTabs = ['result'].concat(available.map(function(item) { return item.tab; }));
             if (allowedTabs.indexOf(selectedTab) < 0) selectedTab = 'result';
             body.innerHTML = '';
+            const pageHeading = OA(document.createElement('div'), {className:'page-header m-top-1'});
+            const pageTitle = OA(document.createElement('h1'), {
+                className:'title',
+                textContent:'Search results for "' + query + '"'
+            });
+            pageHeading.append(pageTitle);
+            body.append(pageHeading);
 
             const tabs = OA(document.createElement('div'), {className:'scorika-search-tabs'});
             function addTab(key, label) {
