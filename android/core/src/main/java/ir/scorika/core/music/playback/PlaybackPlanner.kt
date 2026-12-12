@@ -4,6 +4,7 @@ import ir.scorika.core.music.model.MusicalDuration
 import ir.scorika.core.music.model.MusicalPosition
 import ir.scorika.core.music.model.Note
 import ir.scorika.core.music.model.Pitch
+import ir.scorika.core.music.model.Rational
 import ir.scorika.core.music.model.Score
 import ir.scorika.core.music.model.ScoreDiagnostic
 import ir.scorika.core.music.model.TempoChange
@@ -140,7 +141,7 @@ object PlaybackPlanBuilder {
                             notes += PlannedNote(
                                 noteId = note.id + "@play:" + occurrenceIndex,
                                 trackId = matches.single().id,
-                                position = MusicalPosition.fromDecimal(start + relative),
+                                position = MusicalPosition(Rational.fromDecimal((start + relative).toString())),
                                 duration = note.duration,
                                 pitch = note.pitch,
                                 velocity16 = null
@@ -160,7 +161,7 @@ object PlaybackPlanBuilder {
             }.forEach { change ->
                 val relative = (change.position.quarterNotes - measure.start.quarterNotes).toDouble()
                 expandedTempos += TempoChange(
-                    MusicalPosition.fromDecimal(start + relative),
+                    MusicalPosition(Rational.fromDecimal((start + relative).toString())),
                     change.beatsPerMinute
                 )
             }
@@ -172,7 +173,7 @@ object PlaybackPlanBuilder {
             score.tempoChanges.filter { it.position.quarterNotes >= lastMeasure.start.quarterNotes + lastMeasure.duration.quarterNotes }
                 .forEach { change ->
                     expandedTempos += TempoChange(
-                        MusicalPosition.fromDecimal(timelineEnd),
+                        MusicalPosition(Rational.fromDecimal(timelineEnd.toString())),
                         change.beatsPerMinute
                     )
                 }
