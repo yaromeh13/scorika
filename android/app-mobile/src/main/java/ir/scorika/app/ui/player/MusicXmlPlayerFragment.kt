@@ -44,6 +44,8 @@ class MusicXmlPlayerFragment : Fragment() {
     private lateinit var transportTime: TextView
     private lateinit var repeatButton: ImageButton
     private lateinit var tempoText: TextView
+    private lateinit var tempoDownButton: Button
+    private lateinit var tempoUpButton: Button
     private var selectedTempo = ScorePlaybackController.DEFAULT_TEMPO_BPM
     private var repeatEnabled = false
     private var transportSubscription: AutoCloseable? = null
@@ -160,11 +162,7 @@ class MusicXmlPlayerFragment : Fragment() {
             contentDescription = "Repeat"
             setBackgroundColor(Color.TRANSPARENT)
             scaleType = android.widget.ImageView.ScaleType.CENTER
-            visibility = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-                View.VISIBLE
-            } else {
-                View.GONE
-            }
+            visibility = View.GONE
             setOnClickListener {
                 repeatEnabled = !repeatEnabled
                 imageTintList = android.content.res.ColorStateList.valueOf(
@@ -174,11 +172,11 @@ class MusicXmlPlayerFragment : Fragment() {
                 CoreTransport.update(CoreTransport.current().copy(repeatEnabled = repeatEnabled))
             }
         }
-        val tempoDown = Button(context).apply {
+        tempoDownButton = Button(context).apply {
             text = "−"
             minWidth = 0
             isAllCaps = false
-            visibility = repeatButton.visibility
+            visibility = View.GONE
             setOnClickListener {
                 selectedTempo = (selectedTempo - 5).coerceIn(40, 240)
                 tempoText.text = "$selectedTempo BPM"
@@ -195,7 +193,7 @@ class MusicXmlPlayerFragment : Fragment() {
             minWidth = dp(34)
             visibility = repeatButton.visibility
         }
-        val tempoUp = Button(context).apply {
+        tempoUpButton = Button(context).apply {
             text = "+"
             minWidth = 0
             isAllCaps = false
@@ -224,15 +222,33 @@ class MusicXmlPlayerFragment : Fragment() {
 
         controls.addView(playButton, LinearLayout.LayoutParams(dp(44), dp(44)))
         controls.addView(repeatButton, LinearLayout.LayoutParams(dp(40), dp(44)))
-        controls.addView(tempoDown, LinearLayout.LayoutParams(dp(32), dp(40)))
+        controls.addView(tempoDownButton, LinearLayout.LayoutParams(dp(32), dp(40)))
         controls.addView(tempoText, LinearLayout.LayoutParams(dp(36), dp(40)))
-        controls.addView(tempoUp, LinearLayout.LayoutParams(dp(32), dp(40)))
+        controls.addView(tempoUpButton, LinearLayout.LayoutParams(dp(32), dp(40)))
         controls.addView(transportProgress, LinearLayout.LayoutParams(0, dp(6), 1f).apply {
             marginStart = dp(6)
         })
         controls.addView(transportTime, LinearLayout.LayoutParams(dp(92), -2))
         root.addView(controls, LinearLayout.LayoutParams(-1, -2))
+        updateTransportOrientation(resources.configuration.orientation)
         return root
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        updateTransportOrientation(newConfig.orientation)
+    }
+
+    private fun updateTransportOrientation(orientation: Int) {
+        if (!::repeatButton.isInitialized || !::tempoDownButton.isInitialized ||
+            !::tempoText.isInitialized || !::tempoUpButton.isInitialized
+        ) return
+        val showAdvancedControls = orientation == Configuration.ORIENTATION_LANDSCAPE
+        val visibility = if (showAdvancedControls) View.VISIBLE else View.GONE
+        repeatButton.visibility = visibility
+        tempoDownButton.visibility = visibility
+        tempoText.visibility = visibility
+        tempoUpButton.visibility = visibility
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
