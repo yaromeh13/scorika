@@ -25,6 +25,7 @@ import ir.scorika.core.instruments.InstrumentCatalog
 class InstrumentsFragment : Fragment() {
 
     private var instrumentRoot: FrameLayout? = null
+    private var toolbar: MaterialToolbar? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -47,7 +48,7 @@ class InstrumentsFragment : Fragment() {
         renderContent(content, resources.configuration)
         root.addView(content)
 
-        val toolbar = MaterialToolbar(ctx).apply {
+        toolbar = MaterialToolbar(ctx).apply {
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 (56 * density).toInt(),
@@ -60,7 +61,7 @@ class InstrumentsFragment : Fragment() {
                     0xFF121212.toInt()
                 )
             )
-            setNavigationIcon(ir.scorika.app.R.drawable.ic_back_chevron)
+            updateBackNavigation(resources.configuration.orientation)
             navigationContentDescription = getString(ir.scorika.app.R.string.back)
             setNavigationOnClickListener {
                 parentFragmentManager.popBackStack()
@@ -189,14 +190,27 @@ class InstrumentsFragment : Fragment() {
     }
 
     fun onHostConfigurationChanged(newConfig: Configuration) {
+        updateBackNavigation(newConfig.orientation)
         instrumentRoot?.let { root ->
             val content = root.getChildAt(0) as? FrameLayout ?: return
             renderContent(content, newConfig)
         }
     }
 
+    private fun updateBackNavigation(orientation: Int) {
+        toolbar?.navigationIcon = if (orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            null
+        } else {
+            androidx.appcompat.content.res.AppCompatResources.getDrawable(
+                requireContext(),
+                ir.scorika.app.R.drawable.ic_back_chevron
+            )
+        }
+    }
+
     override fun onDestroyView() {
         instrumentRoot = null
+        toolbar = null
         super.onDestroyView()
     }
 
