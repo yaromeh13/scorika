@@ -323,5 +323,6 @@
     <string name="musicxml_audio_unavailable">The audio engine is not ready yet.</string>
 
     <string name="musicxml_track_bar">Track Bar</string>
+    <string name="musicxml_score">Score</string>
     <string name="musicxml_select_instrument">Select instrument</string>
 </resources>
