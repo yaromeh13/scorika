@@ -207,7 +207,7 @@ object PlaybackPlanBuilder {
             val backward = measureMarkers.firstOrNull { it.direction.equals("backward", true) }
             if (backward != null) {
                 val count = passes[repeatStart] ?: 1
-                val totalPasses = (backward.times ?: 2).coerceIn(2, 8)
+                val totalPasses = (backward.times?.takeIf { it > 0 } ?: 2).coerceAtMost(MAX_PLAYBACK_MEASURES)
                 if (count < totalPasses) {
                     passes[repeatStart] = count + 1
                     index = repeatStart
