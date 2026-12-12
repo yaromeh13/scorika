@@ -262,7 +262,7 @@ class MusicXmlPlayerFragment : Fragment() {
             progressDrawable = android.graphics.drawable.LayerDrawable(arrayOf(
                 progressBackground,
                 android.graphics.drawable.ClipDrawable(
-                    progressFill, Gravity.LEFT, android.view.animation.Animation.RELATIVE_TO_SELF
+                    progressFill, Gravity.LEFT, android.graphics.drawable.ClipDrawable.HORIZONTAL
                 )
             )).apply {
                 setId(0, android.R.id.background)
