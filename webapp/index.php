@@ -3199,7 +3199,7 @@ window.HM_RemoveSplash = function () {
         if (input && typeof input === 'object') {
             const item = Object.assign({}, input);
             if (item.id == null) return null;
-            item.full = true;
+            item.full = Q[2] === true || item.full === true;
             if (Array.isArray(item.author)) item.author = UARDB('author', item.author);
             if (Array.isArray(item.authors)) item.author = UARDB('author', item.authors);
             if (Array.isArray(item.song)) item.song = UARDB('song', item.song);
@@ -3298,9 +3298,9 @@ window.HM_RemoveSplash = function () {
                 const entity = jd[type] || null;
                 if (!entity) { reject(new Error('Missing ' + type + ' payload')); return; }
                 let stored = null;
-                if (type === 'book') stored = UBOK(['book', entity]);
-                else if (type === 'song') stored = USNG(['song', entity]);
-                else if (type === 'author') stored = UATR(['author', entity]);
+                if (type === 'book') stored = UBOK(['book', entity, true]);
+                else if (type === 'song') stored = USNG(['song', entity, true]);
+                else if (type === 'author') stored = UATR(['author', entity, true]);
                 else { SN[type] = entity; stored = entity; }
                 resolve(stored);
             });
@@ -3520,7 +3520,7 @@ window.HM_RemoveSplash = function () {
         var lgo = OA(document.createElement("img"), {className: "logo", src:Logo});
         AC(dlg, lgo);
         AC(cnt, dlg);
-        CRCS(SN.top_book,null,HB,cnt);
+        CRCS((SN.top_book || []).map(function(id) { return SN.book[id]; }).filter(Boolean),null,HB,cnt);
 
         var xpn = OA(document.createElement("div"), {className: "b-piano x-piano-vis", id:"PianoLayer"});
         AC(xpn,PIANO);
