@@ -35,7 +35,7 @@
  *   /author/promoted authors with act=3
  *   /author/{id}     one full author, including related books/songs
  *   /search/{term}   unified search across active songs, books, and authors
- *   Response: {q, songs[], books[], authors[]}; up to 50 summaries per type.
+ *   Response: {q, songs[], books[], authors[]}; up to 20 summaries per type.
  *
  * List pagination:
  *   Add ?page=1&per_page=20 to a resq/top/promoted list route.
@@ -396,7 +396,7 @@ if ($QJS === 'ep') {
                     OR JSON_UNQUOTE(JSON_EXTRACT(song_data, '$.names.en')) LIKE ?
                     OR JSON_UNQUOTE(JSON_EXTRACT(song_data, '$.names.fa')) LIKE ?)
              ORDER BY song_act DESC, id_song ASC
-             LIMIT 50"
+             LIMIT 20"
         );
         if (!$stmt) S_json_response(['error' => 'search_query_failed'], 500);
         $stmt->bind_param('sss', $like, $like, $like);
@@ -417,7 +417,7 @@ if ($QJS === 'ep') {
                     OR JSON_UNQUOTE(JSON_EXTRACT(book_data, '$.names.en')) LIKE ?
                     OR JSON_UNQUOTE(JSON_EXTRACT(book_data, '$.names.fa')) LIKE ?)
              ORDER BY book_act DESC, id_book ASC
-             LIMIT 50"
+             LIMIT 20"
         );
         if (!$stmt) S_json_response(['error' => 'search_query_failed'], 500);
         $stmt->bind_param('sss', $like, $like, $like);
@@ -434,7 +434,7 @@ if ($QJS === 'ep') {
                     OR JSON_UNQUOTE(JSON_EXTRACT(author_data, '$.names.en')) LIKE ?
                     OR JSON_UNQUOTE(JSON_EXTRACT(author_data, '$.names.fa')) LIKE ?)
              ORDER BY author_act DESC, id_author ASC
-             LIMIT 50"
+             LIMIT 20"
         );
         if (!$stmt) S_json_response(['error' => 'search_query_failed'], 500);
         $stmt->bind_param('sss', $like, $like, $like);
