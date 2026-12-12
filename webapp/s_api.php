@@ -158,8 +158,8 @@ function S_book_summary($row, $idOffset, $conn) {
 
 /**
  * Convert a database song row into the public song shape.
- * song_data.typ=2 is exposed as podcast; XML, lyrics, instrument IDs and
- * localized names are preserved for the full song record.
+ * Scorika has one playback content type: Song. XML, lyrics, instrument IDs
+ * and localized names are preserved for the full song record.
  */
 function S_song_summary($row, $idOffset) {
     $data=S_decode_data($row['song_data']); $name=(string)$row['song_name'];
@@ -167,7 +167,7 @@ function S_song_summary($row, $idOffset) {
     $xml=isset($data['xml'])&&is_array($data['xml'])?array_values($data['xml']):[];
     $lrc=isset($data['lrc'])&&is_array($data['lrc'])?array_values($data['lrc']):[];
     $ins=isset($data['ins'])&&is_array($data['ins'])?array_values(array_map('intval',$data['ins'])):[];
-    $meta=['act'=>(int)$row['song_act'],'type'=>(isset($data['typ'])&&(int)$data['typ']===2)?'podcast':'song'];
+    $meta=['act'=>(int)$row['song_act'],'type'=>'song'];
     if(!empty($data['des'])) $meta['des']=(string)$data['des'];
     if(!empty($data['dur'])) $meta['dur']=(int)$data['dur'];
     if(!empty($data['tmb'])) { $thumbs=is_array($data['tmb'])?array_values($data['tmb']):[$data['tmb']]; if(!empty($thumbs[0])) $meta['tmb']=$thumbs[0]; }
