@@ -159,7 +159,8 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        currentTab = savedInstanceState?.getInt(KEY_TAB, R.id.nav_home) ?: R.id.nav_home
+        currentTab = savedInstanceState?.getInt(KEY_TAB, R.id.nav_home)
+            ?: intent.getIntExtra(EXTRA_OPEN_TAB, R.id.nav_home)
         playerMenu = savedInstanceState?.getBoolean(KEY_PLAYER_MENU) == true && isLandscape()
 
         binding.bottomNav.setOnItemSelectedListener { item ->
@@ -205,6 +206,15 @@ class MainActivity : AppCompatActivity() {
                 applyOrientationUi(animateMini = false)
                 applyContentInsets()
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val requestedTab = intent.getIntExtra(EXTRA_OPEN_TAB, 0)
+        if (requestedTab != 0) {
+            selectTab(requestedTab)
         }
     }
 
@@ -1057,10 +1067,11 @@ class MainActivity : AppCompatActivity() {
         binding.landscapeBar.setBackgroundColor(surface)
     }
 
-    private companion object {
-        const val KEY_TAB = "current_tab"
-        const val KEY_PLAYER_MENU = "player_menu"
-        const val TAG_NOW_PLAYING = "now_playing"
-        const val TAG_MUSICXML_PLAYER = "musicxml_player"
+    companion object {
+        const val EXTRA_OPEN_TAB = "ir.scorika.app.extra.OPEN_TAB"
+        private const val KEY_TAB = "current_tab"
+        private const val KEY_PLAYER_MENU = "player_menu"
+        private const val TAG_NOW_PLAYING = "now_playing"
+        private const val TAG_MUSICXML_PLAYER = "musicxml_player"
     }
 }
