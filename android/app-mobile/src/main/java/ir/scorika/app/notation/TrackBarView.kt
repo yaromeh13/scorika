@@ -185,7 +185,11 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
                     gravity = Gravity.CENTER_VERTICAL
                     setPadding(dp(6), 0, dp(2), 0)
                     setTextColor(0xFFBBBBBB.toInt())
-                    setOnClickListener { onInstrumentClick?.invoke(track.id, track.program) }
+                    setOnClickListener {
+                        activeTrackId = track.id
+                        updateTrackSelection()
+                        onInstrumentClick?.invoke(track.id, track.program)
+                    }
                 }
                 info.addView(instrument, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
             } else {
