@@ -262,7 +262,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             Triple(R.drawable.ic_nav_home, R.string.nav_home, R.id.nav_home),
             Triple(ir.scorika.core.R.drawable.ic_instrument, R.string.nav_live, R.id.nav_live),
             Triple(ir.scorika.core.R.drawable.ic_search, R.string.nav_search, R.id.nav_search),
-            Triple(R.drawable.ic_nav_settings, R.string.nav_settings, R.id.nav_settings)
+            Triple(ir.scorika.core.R.drawable.ic_setting, R.string.nav_settings, R.id.nav_settings)
         )
         options.forEach { (icon, label, tab) ->
             val entry = LinearLayout(requireContext()).apply {
