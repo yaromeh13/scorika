@@ -141,9 +141,9 @@ class MusicXmlPlayerFragment : Fragment() {
         ))
 
         trackBarToggle = TextView(context).apply {
-            text = getString(R.string.musicxml_track_bar) + "  ▾"
+            text = getString(R.string.musicxml_track_bar)
             textSize = 13f
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL
             setTextColor(Color.WHITE)
             setPadding(dp(12), 0, dp(12), 0)
             setBackgroundColor(Color.rgb(35, 35, 35))
@@ -152,7 +152,9 @@ class MusicXmlPlayerFragment : Fragment() {
                 trackBarExpanded = !trackBarExpanded
                 trackBarBody.visibility = if (trackBarExpanded) View.VISIBLE else View.GONE
                 scoreScrollBody.visibility = if (trackBarExpanded) View.GONE else View.VISIBLE
-                trackBarToggle.text = getString(R.string.musicxml_track_bar) + if (trackBarExpanded) "  ▴" else "  ▾"
+                trackBarToggle.text = getString(
+                    if (trackBarExpanded) R.string.musicxml_score else R.string.musicxml_track_bar
+                )
             }
         }
         root.addView(trackBarToggle, LinearLayout.LayoutParams(-1, dp(32)))
