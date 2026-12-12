@@ -195,9 +195,9 @@ class CPianoFragment : Fragment() {
     }
 
     private fun updateBackNavigation(orientation: Int) {
-        backButton?.visibility = if (
-            orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        ) View.GONE else View.VISIBLE
+        val landscape = orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        backButton?.visibility = if (landscape) View.GONE else View.VISIBLE
+        synthSettingsButton?.visibility = if (landscape) View.GONE else View.VISIBLE
     }
 
     override fun onDestroyView() {
