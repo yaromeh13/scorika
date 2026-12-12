@@ -1,15 +1,21 @@
 package ir.scorika.app.ui.player
 
 import android.content.ComponentName
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import ir.scorika.app.MainActivity
+import ir.scorika.app.R
 import ir.scorika.app.databinding.ActivityVideoBinding
 import ir.scorika.app.playback.MobilePlaybackService
 import java.util.concurrent.Executor
@@ -28,15 +34,50 @@ class VideoActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        binding.videoBack.setOnClickListener { finish() }
+        binding.videoMenu.setOnClickListener { binding.playerView.showController() }
+        binding.videoSearch.setOnClickListener { openMainTab(R.id.nav_search) }
+        binding.videoSettings.setOnClickListener { openMainTab(R.id.nav_settings) }
+        applyOrientationLayout()
+    }
+
+    private fun applyOrientationLayout() {
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        binding.root.orientation =
+            if (landscape) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        binding.videoSidebar.visibility = if (landscape) View.VISIBLE else View.GONE
+        binding.videoSidebar.layoutParams = if (landscape) {
+            LinearLayout.LayoutParams(
+                (64 * resources.displayMetrics.density).toInt(),
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        } else {
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0)
+        }
+        binding.playerView.layoutParams = if (landscape) {
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+        } else {
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
         WindowInsetsControllerCompat(window, binding.root).apply {
             systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-                hide(WindowInsetsCompat.Type.systemBars())
-            } else {
-                show(WindowInsetsCompat.Type.systemBars())
-            }
+            if (landscape) hide(WindowInsetsCompat.Type.systemBars())
+            else show(WindowInsetsCompat.Type.systemBars())
         }
+    }
+
+    private fun openMainTab(tabId: Int) {
+        startActivity(
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(MainActivity.EXTRA_OPEN_TAB, tabId)
+            }
+        )
+        finish()
     }
 
     override fun onStart() {
