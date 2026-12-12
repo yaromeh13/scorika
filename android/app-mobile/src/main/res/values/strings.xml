@@ -305,6 +305,7 @@
     <string name="instrument_sample_rate_failed">Could not change the audio sample rate.</string>
     <string name="instrument_reverb">Reverb</string>
     <string name="instrument_chorus">Chorus</string>
+    <string name="instrument_show_measure_lines">Show measure lines</string>
 
     <string name="nav_songs">Songs</string>
     <string name="songs_test_score_subtitle">MusicXML · Test score</string>
