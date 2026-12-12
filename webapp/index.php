@@ -3172,196 +3172,210 @@ window.HM_RemoveSplash = function () {
 
     PMenu = buildPhoneMenu();
     
-    function gjs(U, done) {
-        var promise = new Promise(function(resolve, reject) {
-            if (!U || !U.length) {
-                reject(new Error("Invalid gjs args"));
-                return;
+    function UARDB(type, ar) {
+        if (!SN || typeof type !== 'string' || !type || !Array.isArray(ar)) return [];
+        if (!SN[type] || typeof SN[type] !== 'object' || Array.isArray(SN[type])) SN[type] = {};
+        const ids = [];
+        const seen = new Set();
+        ar.forEach(function(item) {
+            const id = item && typeof item === 'object' ? item.id : item;
+            if (id === undefined || id === null || id === '') return;
+            const key = String(id);
+            if (!seen.has(key)) { seen.add(key); ids.push(id); }
+            if (!item || typeof item !== 'object') return;
+            const previous = SN[type][id] || {};
+            const merged = Object.assign({}, previous, item);
+            if (Array.isArray(previous.artists) || Array.isArray(item.artists)) {
+                merged.artists = UARDB('author', (Array.isArray(previous.artists) ? previous.artists : [])
+                    .concat(Array.isArray(item.artists) ? item.artists : []));
             }
+            SN[type][id] = merged;
+        });
+        return ids;
+    }
 
-            var type = U[0];   // book | song | author | search
-            var key  = U[1];   // id | lib | query
-            var url = '/' + type + '/' + encodeURIComponent(key) + '?_qjs=ep';
+    function UBOK(Q) {
+        const input = Q && Q[1];
+        if (input && typeof input === 'object') {
+            const item = Object.assign({}, input);
+            if (item.id == null) return null;
+            item.full = true;
+            if (Array.isArray(item.author)) item.author = UARDB('author', item.author);
+            if (Array.isArray(item.authors)) item.author = UARDB('author', item.authors);
+            if (Array.isArray(item.song)) item.song = UARDB('song', item.song);
+            if (Array.isArray(item.songs)) item.song = UARDB('song', item.songs);
+            UARDB('book', [item]);
+            return SN.book[item.id];
+        }
+        const id = input;
+        if (id == null) return null;
+        if (SN.book && SN.book[id] && SN.book[id].full) return SN.book[id];
+        return gjs(['book', id]).then(function() { return SN.book && SN.book[id] ? SN.book[id] : null; });
+    }
 
+    function USNG(Q) {
+        const input = Q && Q[1];
+        if (input && typeof input === 'object') {
+            const item = Object.assign({}, input);
+            if (item.id == null) return null;
+            item.full = true;
+            if (Array.isArray(item.author)) item.author = UARDB('author', item.author);
+            if (Array.isArray(item.authors)) item.author = UARDB('author', item.authors);
+            if (Array.isArray(item.book)) item.book = UARDB('book', item.book);
+            if (Array.isArray(item.books)) item.book = UARDB('book', item.books);
+            UARDB('song', [item]);
+            return SN.song[item.id];
+        }
+        const id = input;
+        if (id == null) return null;
+        if (SN.song && SN.song[id] && SN.song[id].full) return SN.song[id];
+        return gjs(['song', id]).then(function() { return SN.song && SN.song[id] ? SN.song[id] : null; });
+    }
+
+    function UATR(Q) {
+        const input = Q && Q[1];
+        if (input && typeof input === 'object') {
+            const item = Object.assign({}, input);
+            if (item.id == null) return null;
+            item.full = true;
+            if (Array.isArray(item.book)) item.book = UARDB('book', item.book);
+            if (Array.isArray(item.books)) item.book = UARDB('book', item.books);
+            if (Array.isArray(item.song)) item.song = UARDB('song', item.song);
+            if (Array.isArray(item.songs)) item.song = UARDB('song', item.songs);
+            UARDB('author', [item]);
+            return SN.author[item.id];
+        }
+        const id = input;
+        if (id == null) return null;
+        if (SN.author && SN.author[id] && SN.author[id].full) return SN.author[id];
+        return gjs(['author', id]).then(function() { return SN.author && SN.author[id] ? SN.author[id] : null; });
+    }
+
+    function UHOM(Q) {
+        const route = Q && Q[0] ? Q[0] : [];
+        const type = route[0];
+        const key = route[1];
+        const items = Q && Q[1];
+        if (!Array.isArray(items) || !type || !key) return [];
+        const table = type === 'book' ? 'book' : type === 'song' ? 'song' : type === 'author' ? 'author' : null;
+        if (!table) return [];
+        const ids = [];
+        items.forEach(function(item) {
+            if (!item || item.id == null) return;
+            if (table === 'book') UBOK(['book', item]);
+            else if (table === 'song') USNG(['song', item]);
+            else if (table === 'author') UATR(['author', item]);
+            ids.push(item.id);
+        });
+        SN[key + '_' + table] = Array.from(new Set(ids.map(String))).map(function(id) {
+            return ids.find(function(value) { return String(value) === id; });
+        });
+        return SN[key + '_' + table];
+    }
+
+    function gjs(U, done) {
+        const promise = new Promise(function(resolve, reject) {
+            if (!Array.isArray(U) || U.length < 2) { reject(new Error('Invalid gjs args')); return; }
+            const type = String(U[0]);
+            const key = String(U[1]);
+            const url = '/' + encodeURIComponent(type) + '/' + encodeURIComponent(key) + '?_qjs=ep';
             getJSON(url, function(err, jd) {
-                if (err) {
-                    reject(err);
+                if (err) { reject(err); return; }
+                if (!jd || (typeof jd === 'object' && !Array.isArray(jd) && jd.error)) {
+                    reject(new Error(jd && jd.error ? jd.error : 'NOT_FOUND'));
                     return;
                 }
-
-                if (!jd) {
-                    SN[type] = null;
-                    reject(new Error('NOT_FOUND'));
-                    return;
-                }
-
-                // ===== SEARCH RESULT =====
                 if (type === 'search') {
                     SN.search = Array.isArray(jd) ? jd : [];
                     resolve(SN.search);
                     return;
                 }
-
-                // ===== ENTITY BY ID =====
-                if (/^\d+$/.test(key)) {
-                    if (Array.isArray(jd)) {
-                        SN[type] = jd.length ? jd[0] : null;
-                    } else {
-                        SN[type] = jd;
-                    }
-                    resolve(SN[type]);
+                if (Array.isArray(jd)) {
+                    resolve(UHOM([U, jd]));
                     return;
                 }
-
-                // ===== LIBRARY =====
-                SN[key + '_' + type] = Array.isArray(jd) ? jd : [];
-                resolve(SN[type] || SN[key + '_' + type]);
+                if (typeof jd !== 'object') { reject(new Error('Invalid API response')); return; }
+                const entity = jd[type] || null;
+                if (!entity) { reject(new Error('Missing ' + type + ' payload')); return; }
+                let stored = null;
+                if (type === 'book') stored = UBOK(['book', entity]);
+                else if (type === 'song') stored = USNG(['song', entity]);
+                else if (type === 'author') stored = UATR(['author', entity]);
+                else { SN[type] = entity; stored = entity; }
+                resolve(stored);
             });
         });
-
-        // Keep the callback form working for existing search and route callers.
         if (typeof done === 'function') {
-            promise.then(
-                function(data) { done(null, data); },
-                function(err) { done(err); }
-            );
-            return;
+            promise.then(function(data) { done(null, data); }, function(err) { done(err); });
+            return promise;
         }
-
         return promise;
     }
 
-
     function findById(arr, id) {
-        if (!arr || !arr.length) return null;
-    
-        var i;
-        for (i = 0; i < arr.length; i++) {
-            if (String(arr[i].id) === String(id)) {
-                return arr[i];
-            }
+        if (!arr) return null;
+        if (!Array.isArray(arr)) return arr[id] || null;
+        for (var i = 0; i < arr.length; i++) {
+            if (String(arr[i].id) === String(id)) return arr[i];
         }
         return null;
     }
-  
+
     function isFullEntity(obj, type) {
         if (!obj) return false;
-    
-        switch (type) {
-            case 'book':
-                return obj.hasOwnProperty('song'); 
-            case 'song':
-                return obj.hasOwnProperty('book');
-            case 'author':
-                return obj.hasOwnProperty('book');
-            default:
-                return false;
-        }
+        return obj.full === true;
     }
-    
+
     function mergeEntity(oldObj, newObj) {
         if (!oldObj) return newObj;
         if (!newObj) return oldObj;
-    
-        var out = {};
-        var k;
-    
-        for (k in oldObj) {
-            if (oldObj.hasOwnProperty(k)) {
-                out[k] = oldObj[k];
-            }
-        }
-    
-
-        for (k in newObj) {
-            if (newObj.hasOwnProperty(k)) {
-    
-    
-                if (Array.isArray(newObj[k])) {
-                    out[k] = newObj[k];
-    
-   
-                } else if (typeof newObj[k] === 'object' && newObj[k] !== null) {
-                    out[k] = newObj[k];
-    
-
-                } else {
-                    out[k] = newObj[k];
-                }
-            }
-        }
-    
-        return out;
+        return Object.assign({}, oldObj, newObj);
     }
-    
-    function upsertLib(libName, entity) {console.log("upsertLib run",libName, entity);
+
+    function upsertLib(libName, entity) {
+        if (!entity || entity.id == null) return;
+        const type = libName.replace(/^lib_/, '');
         if (!SN[libName]) SN[libName] = [];
-    
-        var lib = SN[libName];
-        var i;
-    
-        for (i = 0; i < lib.length; i++) {
-            if (String(lib[i].id) === String(entity.id)) {
-                lib[i] = mergeEntity(lib[i], entity);
-                return;
-            }
-        }
-    
-        lib.push(entity);
+        const id = entity.id;
+        const index = SN[libName].findIndex(function(value) { return String(value) === String(id); });
+        if (index < 0) SN[libName].push(id);
+        if (type === 'book') UBOK(['book', entity]);
+        else if (type === 'song') USNG(['song', entity]);
+        else if (type === 'author') UATR(['author', entity]);
     }
 
-    function getRouteContext(LPS){
+    function getRouteContext(LPS) {
         switch (LPS[1]) {
-            case 'book':
-                return { type: 'book', lib: 'lib_book' };
-            case 'song':
-                return { type: 'song', lib: 'lib_song' };
-            case 'author':
-                return { type: 'author', lib: 'lib_author' };
-            case 'instrument':
-                return { type: 'instrument' };
-            case 'account':
-                return { type: 'account' };
-            case 'info':
-                return { type: 'info' };
-            default:
-                return null;
+            case 'book': return { type: 'book', lib: 'lib_book' };
+            case 'song': return { type: 'song', lib: 'lib_song' };
+            case 'author': return { type: 'author', lib: 'lib_author' };
+            case 'instrument': return { type: 'instrument' };
+            case 'account': return { type: 'account' };
+            case 'info': return { type: 'info' };
+            default: return null;
         }
     }
-    
+
     function getFromCache(id, ctx) {
-        if (!ctx || !SN[ctx.lib]) return null;
-        return findById(SN[ctx.lib], id);
+        return ctx && SN[ctx.type] ? SN[ctx.type][id] || null : null;
     }
-    
+
     async function renderByRoute(type, ID) {
         switch (type) {
-            case 'book':
-                CRBP(ID);
-                break;
-            case 'song':
-                await CRSP(ID);
-                break;
-            case 'author':
-                CRAP(ID);
-                break;
-            case 'account':
-                CRAC();
-                break;
-            default:
-                CRNF();
+            case 'book': CRBP(ID); break;
+            case 'song': await CRSP(ID); break;
+            case 'author': CRAP(ID); break;
+            case 'account': CRAC(); break;
+            default: CRNF();
         }
         ADE();
         lazyLoad();
     }
-    
-    function isValidNumericId(id){
-        return id !== undefined &&
-               id !== null &&
-               id !== '' &&
-               !isNaN(Number(id));
+
+    function isValidNumericId(id) {
+        return id !== undefined && id !== null && id !== '' && !isNaN(Number(id));
     }
-    
+
     let chpSequence = 0;
 
     async function chp(u) {
@@ -3444,7 +3458,7 @@ window.HM_RemoveSplash = function () {
             }
 
             if (route.lib) {
-                upsertLib(route.lib, JSON.parse(JSON.stringify(entity)));
+                upsertLib(route.lib, entity);
             }
 
             await renderByRoute(route.type, routeId);
@@ -3805,7 +3819,7 @@ window.HM_RemoveSplash = function () {
         AC(MCNT, rct);
             
         if (ID){   
-            var e = SN.book;
+            var e = SN.book && SN.book[ID];
 
             var lef = OA(document.createElement("div"), {className: "left-box"});
             if (SN.book.song && SN.book.song.length){
@@ -3855,7 +3869,7 @@ window.HM_RemoveSplash = function () {
             var ict = OA(document.createElement("div"), {className: "item-container ls-container"});
             AC(lef,ict);
             
-            renderBookList(SN.lib_book,ict);
+            renderBookList((SN.lib_book || []).map(function(id) { return SN.book[id]; }).filter(Boolean),ict);
         }
         
         var tsm = OA(document.createElement("div"), {className: "toast-layer", id:"toastMenu"});
@@ -4015,7 +4029,7 @@ window.HM_RemoveSplash = function () {
             AC(lef, ict);
 
             if (SN.lib_song && SN.lib_song.length) {
-                var song_list = sortSongsByName(SN.lib_song);
+                var song_list = sortSongsByName((SN.lib_song || []).map(function(id) { return SN.song[id]; }).filter(Boolean));
                 var sct = OA(document.createElement("div"), {className: "sreach-container"});
                 var src = OA(document.createElement("input"), {className: "search-input", type: "text", placeholder: "Search"});
                 AC(sct, src);
@@ -4046,14 +4060,14 @@ window.HM_RemoveSplash = function () {
     }
     
     function CRAP(ID){
-        var e = SN.author;
+        var e = SN.author && SN.author[ID];
         if (!e) return CRNF();
         
         CRPage(e, { image:true, title:true });
     }
     
     function CRAC(){
-        var e = SN.author;
+        var e = SN.author && SN.author[ID];
         if (!e) return CRNF();
         
         CRPage(e, { image:true, title:true });
