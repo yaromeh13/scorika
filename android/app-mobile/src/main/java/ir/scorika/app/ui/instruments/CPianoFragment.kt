@@ -16,6 +16,7 @@ import androidx.fragment.app.Fragment
 import ir.scorika.core.audio.AudioEngineHolder
 import ir.scorika.core.instruments.CPianoView
 import ir.scorika.app.ui.MoreSheetDialogFragment
+import ir.scorika.app.MainActivity
 
 /**
  * Full-screen host for the reusable [CPianoView] widget + octave slider.
@@ -26,6 +27,7 @@ class CPianoFragment : Fragment() {
     private var pianoView: CPianoView? = null
     private var selectedOctave: Int = 4
     private var backButton: ImageButton? = null
+    private var synthSettingsButton: ImageButton? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -97,7 +99,7 @@ class CPianoFragment : Fragment() {
             setOnClickListener {
                 MoreSheetDialogFragment.showInstrumentOptions(parentFragmentManager)
             }
-        }
+        }.also { synthSettingsButton = it }
 
         toolbar.addView(back)
         toolbar.addView(title)
@@ -175,8 +177,21 @@ class CPianoFragment : Fragment() {
         return root
     }
 
+    override fun onResume() {
+        super.onResume()
+        (activity as? MainActivity)?.setSynthSettingsShortcutVisible(true)
+    }
+
+    override fun onPause() {
+        (activity as? MainActivity)?.setSynthSettingsShortcutVisible(false)
+        super.onPause()
+    }
+
     fun onHostConfigurationChanged(configuration: android.content.res.Configuration) {
         updateBackNavigation(configuration.orientation)
+        synthSettingsButton?.visibility = if (
+            configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        ) View.GONE else View.VISIBLE
     }
 
     private fun updateBackNavigation(orientation: Int) {
@@ -190,6 +205,7 @@ class CPianoFragment : Fragment() {
         // allNotesOff here: that would also stop score playback on other channels.
         pianoView = null
         backButton = null
+        synthSettingsButton = null
         super.onDestroyView()
     }
 
