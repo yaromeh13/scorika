@@ -154,12 +154,22 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
                 orientation = HORIZONTAL
                 gravity = Gravity.CENTER
             }
-            actions.addView(actionButton("S", track.solo, 0xFF2D8CFF.toInt()) {
-                track.solo = !track.solo
-                onSoloChanged?.invoke(track.id, track.solo)
+            val visual = visualButtonStates(track)
+            actions.addView(actionButton("S", visual.first, 0xFF2D8CFF.toInt()) {
+                if (track.muted) {
+                    track.muted = false
+                    track.solo = true
+                } else {
+                    track.solo = !track.solo
+                }
+                if (rows.isNotEmpty() && rows.all { it.solo } && rows.none { it.muted }) {
+                    rows.forEach { it.solo = false }
+                }
+                rows.forEach { onSoloChanged?.invoke(it.id, it.solo) }
+                rows.forEach { onMuteChanged?.invoke(it.id, it.muted) }
                 rebuild()
             })
-            actions.addView(actionButton("M", track.muted, 0xFFE74C3C.toInt()) {
+            actions.addView(actionButton("M", visual.second, 0xFFE74C3C.toInt()) {
                 track.muted = !track.muted
                 onMuteChanged?.invoke(track.id, track.muted)
                 rebuild()
@@ -216,6 +226,14 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
         }
         updateTrackSelection()
         timelineScroll.post { timelineScroll.scrollTo(previousScrollX, 0) }
+    }
+
+    private fun visualButtonStates(track: TrackRow): Pair<Boolean, Boolean> {
+        if (track.muted) return false to true
+        if (track.solo) return true to false
+        if (rows.any { it.solo }) return false to true
+        if (rows.any { it.muted }) return true to false
+        return false to false
     }
 
     private fun actionButton(label: String, enabled: Boolean, activeColor: Int, click: () -> Unit): TextView =
