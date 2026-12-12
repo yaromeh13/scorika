@@ -375,14 +375,39 @@ if ($QJS === 'ep') {
     }
 
     /*
-     * Search currently covers books only. Match the canonical database name
-     * and localized names stored in book_data.names; promoted/top records
-     * rank first, while ID provides a stable tie-breaker.
+     * Unified search returns independent song, book, and author arrays.
+     * Each category matches its canonical database name and localized names
+     * in the corresponding *_data.names object. Active promoted/top records
+     * rank first, then database ID provides a stable tie-breaker.
      */
     if ($Page === 'search') {
         $term = $Q1 !== '' ? $Q1 : $Q;
-        if ($term === '') S_json_response([]);
+        if ($term === '') S_json_response(['q' => '', 'songs' => [], 'books' => [], 'authors' => []]);
+
         $like = '%' . $term . '%';
+        $search = ['q' => $term, 'songs' => [], 'books' => [], 'authors' => []];
+
+        $stmt = $conn->prepare(
+            "SELECT id_song, song_name, song_data, song_act
+             FROM song
+             WHERE song_act <> 0
+               AND (song_name LIKE ?
+                    OR JSON_UNQUOTE(JSON_EXTRACT(song_data, '$.names.en')) LIKE ?
+                    OR JSON_UNQUOTE(JSON_EXTRACT(song_data, '$.names.fa')) LIKE ?)
+             ORDER BY song_act DESC, id_song ASC
+             LIMIT 50"
+        );
+        if (!$stmt) S_json_response(['error' => 'search_query_failed'], 500);
+        $stmt->bind_param('sss', $like, $like, $like);
+        if (!$stmt->execute()) { $stmt->close(); S_json_response(['error' => 'search_query_failed'], 500); }
+        $result = $stmt->get_result();
+        while ($row = $result->fetch_assoc()) {
+            $item = S_song_summary($row, $IDHM);
+            unset($item['xml'], $item['xmls'], $item['lrc'], $item['ins']);
+            $search['songs'][] = $item;
+        }
+        $stmt->close();
+
         $stmt = $conn->prepare(
             "SELECT id_book, book_name, book_data, book_act
              FROM book
@@ -397,10 +422,27 @@ if ($QJS === 'ep') {
         $stmt->bind_param('sss', $like, $like, $like);
         if (!$stmt->execute()) { $stmt->close(); S_json_response(['error' => 'search_query_failed'], 500); }
         $result = $stmt->get_result();
-        $items = [];
-        while ($row = $result->fetch_assoc()) $items[] = S_book_summary($row, $IDHM, $conn);
+        while ($row = $result->fetch_assoc()) $search['books'][] = S_book_summary($row, $IDHM, $conn);
         $stmt->close();
-        S_json_response($items);
+
+        $stmt = $conn->prepare(
+            "SELECT id_author, author_name, author_data, author_act
+             FROM author
+             WHERE author_act <> 0
+               AND (author_name LIKE ?
+                    OR JSON_UNQUOTE(JSON_EXTRACT(author_data, '$.names.en')) LIKE ?
+                    OR JSON_UNQUOTE(JSON_EXTRACT(author_data, '$.names.fa')) LIKE ?)
+             ORDER BY author_act DESC, id_author ASC
+             LIMIT 50"
+        );
+        if (!$stmt) S_json_response(['error' => 'search_query_failed'], 500);
+        $stmt->bind_param('sss', $like, $like, $like);
+        if (!$stmt->execute()) { $stmt->close(); S_json_response(['error' => 'search_query_failed'], 500); }
+        $result = $stmt->get_result();
+        while ($row = $result->fetch_assoc()) $search['authors'][] = S_author_summary($row, $IDHM);
+        $stmt->close();
+
+        S_json_response($search);
     }
 }
 
