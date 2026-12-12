@@ -70,8 +70,8 @@ class CPianoFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (40 * density).toInt())
             setOnClickListener {
                 parentFragmentManager.popBackStack()
-            }.also { backButton = it }
-        }
+            }
+        }.also { backButton = it }
 
         val title = TextView(ctx).apply {
             text = getString(ir.scorika.core.R.string.instrument_cpiano_name)
