@@ -19,7 +19,8 @@ UPDATE `user` newer
 INNER JOIN `user` older
   ON older.`u_name` = newer.`u_name`
  AND older.`id_user` < newer.`id_user`
-SET newer.`u_name` = NULL;
+SET newer.`u_data` = JSON_SET(COALESCE(NULLIF(newer.`u_data`, ''), '{}'), '$.legacy_u_name', newer.`u_name`),
+    newer.`u_name` = NULL;
 
 ALTER TABLE `user`
   ADD UNIQUE KEY `uniq_u_name` (`u_name`),
