@@ -26,6 +26,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -265,6 +266,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        updateSystemBarsForOrientation()
+        ViewCompat.requestApplyInsets(binding.root)
         // Returning from VideoActivity or after player UI closed.
         val playerOpen = supportFragmentManager.findFragmentByTag(TAG_NOW_PLAYING) != null ||
             supportFragmentManager.findFragmentByTag(TAG_MUSICXML_PLAYER) != null
@@ -330,6 +333,22 @@ class MainActivity : AppCompatActivity() {
 
     private fun isLandscape(): Boolean =
         resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    /**
+     * Scorika uses the whole device display in landscape. System bars are
+     * available in portrait, but stay hidden in landscape and can be revealed
+     * temporarily with an edge swipe.
+     */
+    private fun updateSystemBarsForOrientation() {
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (isLandscape()) {
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
 
     private fun bindLandscapeBar() {
         binding.landDevice.setOnClickListener { selectTab(R.id.nav_device) }
@@ -399,6 +418,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyOrientationUi(animateMini: Boolean = true) {
         val landscape = isLandscape()
+        updateSystemBarsForOrientation()
         if (!landscape) playerMenu = false
         // Portrait menu must fully leave the hierarchy in landscape so it cannot
         // sit on top of content; landscape bar is the only bottom chrome then.
@@ -838,7 +858,7 @@ class MainActivity : AppCompatActivity() {
         }
         binding.content.setPadding(
             systemLeftInset,
-            if (immersiveArtist || immersiveDetail) 0 else systemTopInset,
+            if (isLandscape() || immersiveArtist || immersiveDetail) 0 else systemTopInset,
             systemRightInset,
             0
         )
