@@ -10,7 +10,7 @@ For a new database, import `scorikai.sql`. It includes the account columns and t
 - `user_favorites`: favorites for Song, Book, and Author.
 - `user_history`: playback history for Song only.
 
-For an existing Scorika database, back it up and run `migrations/001_user_accounts.sql` once. The migration preserves the existing Telegram-related user columns and records, adds the email/password/profile metadata fields, and creates the three user-data tables. Empty legacy usernames are converted to NULL; duplicate non-empty usernames keep the earliest row's username so the unique login index can be created.
+For an existing Scorika database, back it up and run `migrations/001_user_accounts.sql` once. The migration preserves the existing Telegram-related user columns and records, adds the email/password/profile metadata fields, and creates the three user-data tables. Empty legacy usernames are converted to NULL; duplicate non-empty usernames keep the earliest row's username, while later duplicates are preserved in `u_data.legacy_u_name` before being cleared so the unique login index can be created.
 
 ## Server configuration
 
