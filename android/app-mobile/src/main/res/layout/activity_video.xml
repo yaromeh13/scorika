@@ -1,11 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.media3.ui.PlayerView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/playerView"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000"
-    app:played_color="#FF0000"
-    app:scrubber_color="#FF3030"
-    app:buffered_color="#80FF0000"
-    app:unplayed_color="#66FFFFFF" />
+    android:orientation="horizontal"
+    android:layoutDirection="ltr"
+    android:background="#000000">
+
+    <LinearLayout
+        android:id="@+id/videoSidebar"
+        android:layout_width="64dp"
+        android:layout_height="match_parent"
+        android:background="?attr/colorSurface"
+        android:layoutDirection="ltr"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <ImageButton
+            android:id="@+id/videoBack"
+            style="@style/LandNavButton"
+            android:contentDescription="@string/back"
+            android:src="@drawable/ic_back" />
+
+        <ImageButton
+            android:id="@+id/videoMenu"
+            style="@style/LandNavButton"
+            android:contentDescription="@string/nav_player"
+            android:src="@drawable/ic_nav_menu" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <ImageButton
+            android:id="@+id/videoSearch"
+            style="@style/LandNavButton"
+            android:contentDescription="@string/nav_search"
+            android:src="@drawable/ic_search" />
+
+        <ImageButton
+            android:id="@+id/videoSettings"
+            style="@style/LandNavButton"
+            android:contentDescription="@string/nav_settings"
+            android:src="@drawable/ic_nav_settings" />
+    </LinearLayout>
+
+    <androidx.media3.ui.PlayerView
+        android:id="@+id/playerView"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="#000000"
+        app:played_color="#FF0000"
+        app:scrubber_color="#FF3030"
+        app:buffered_color="#80FF0000"
+        app:unplayed_color="#66FFFFFF" />
+</LinearLayout>
