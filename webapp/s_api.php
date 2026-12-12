@@ -35,6 +35,7 @@
  *   /author/promoted authors with act=3
  *   /author/{id}     one full author, including related books/songs
  *   /search/{term}   unified search across active songs, books, and authors
+ *   Response: {q, songs[], books[], authors[]}; up to 50 summaries per type.
  *
  * List pagination:
  *   Add ?page=1&per_page=20 to a resq/top/promoted list route.
