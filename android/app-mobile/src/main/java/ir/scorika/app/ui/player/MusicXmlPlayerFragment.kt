@@ -46,6 +46,7 @@ class MusicXmlPlayerFragment : Fragment() {
     private lateinit var tempoText: TextView
     private lateinit var tempoDownButton: Button
     private lateinit var tempoUpButton: Button
+    private var headerBackButton: Button? = null
     private var selectedTempo = ScorePlaybackController.DEFAULT_TEMPO_BPM
     private var repeatEnabled = false
     private var transportSubscription: AutoCloseable? = null
@@ -83,6 +84,7 @@ class MusicXmlPlayerFragment : Fragment() {
             contentDescription = getString(R.string.back)
             setOnClickListener { parentFragmentManager.popBackStack() }
         }.also { button ->
+            headerBackButton = button
             button.visibility = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) View.GONE else View.VISIBLE
         }
         header.addView(back, LinearLayout.LayoutParams(dp(48), dp(48)))
@@ -239,11 +241,8 @@ class MusicXmlPlayerFragment : Fragment() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         updateTransportOrientation(newConfig.orientation)
-        view?.let { root ->
-            val header = root.getChildAt(0) as? LinearLayout
-            header?.getChildAt(0)?.visibility =
-                if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE) View.GONE else View.VISIBLE
-        }
+        headerBackButton?.visibility =
+            if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE) View.GONE else View.VISIBLE
     }
 
     private fun updateTransportOrientation(orientation: Int) {
