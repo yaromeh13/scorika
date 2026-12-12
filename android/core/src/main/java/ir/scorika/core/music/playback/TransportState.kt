@@ -12,6 +12,7 @@ data class TransportSnapshot(
     val isPlaying: Boolean = false,
     val isPaused: Boolean = false,
     val positionMillis: Long = 0L,
+    val positionQuarter: Double = 0.0,
     val durationMillis: Long = 0L,
     val tempoBpm: Int = 120,
     val repeatEnabled: Boolean = false,
