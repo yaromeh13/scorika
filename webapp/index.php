@@ -4112,16 +4112,43 @@ window.HM_RemoveSplash = function () {
         if (ID) {
             var e = SN.author && SN.author[ID];
             if (!e) return CRNF();
-            CRPage(e, { image:true, title:true });
+
+            var root = OA(document.createElement('div'), {className:'content'});
+            var body = OA(document.createElement('div'), {className:'content m-top-6'});
+            AC(MCTR, root);
+            AC(root, body);
+            if (e.thumb) AC(body, OA(document.createElement('img'), {
+                src:HT + e.thumb,
+                className:'main-thumb'
+            }));
+            AC(body, OA(document.createElement('h1'), {innerHTML:e.name || ''}));
+            if (e.name_fa) AC(body, OA(document.createElement('p'), {innerHTML:e.name_fa}));
+
+            var books = (e.book || []).map(function(id) { return SN.book[id]; }).filter(Boolean);
+            if (books.length) {
+                AC(body, OA(document.createElement('h2'), {innerHTML:'Books'}));
+                var bookList = OA(document.createElement('div'), {className:'item-container'});
+                AC(body, bookList);
+                renderBookList(books, bookList);
+            }
+
+            var songs = (e.song || []).map(function(id) { return SN.song[id]; }).filter(Boolean);
+            if (songs.length) {
+                AC(body, OA(document.createElement('h2'), {innerHTML:'Songs'}));
+                var songList = OA(document.createElement('div'), {className:'item-container'});
+                AC(body, songList);
+                renderSongList(songs, songList);
+            }
             return;
         }
+
         var root = OA(document.createElement('div'), {className:'content'});
         AC(MCTR, root);
         var list = OA(document.createElement('div'), {className:'item-container ls-container'});
         AC(root, list);
         renderAuthorList((SN.lib_author || []).map(function(id) { return SN.author[id]; }).filter(Boolean), list);
     }
-    
+
     function CRAC(){
         var e = SN.author;
         if (!e) return CRNF();
