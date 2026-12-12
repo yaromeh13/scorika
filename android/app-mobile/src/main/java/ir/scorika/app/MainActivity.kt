@@ -847,9 +847,8 @@ class MainActivity : AppCompatActivity() {
                             if (playing) R.drawable.ic_pause else R.drawable.ic_play
                         )
                         updateProgressBar(state.position, state.duration)
-                        if (isLandscape()) {
-                            syncDiscRotation(state.playbackState)
-                            if (playerMenu) refreshLandscapeIcons()
+                        if (isLandscape() && playerMenu) {
+                            refreshLandscapeIcons()
                         }
                     }
                 }
