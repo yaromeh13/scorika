@@ -34,7 +34,7 @@ data class HomeCard(
     val title: String,
     val subtitle: String,
     val image: String?,
-    /** Null for items that cannot be played yet (author, playlist). */
+    /** Null for non-playable collection entries such as authors. */
     val contentType: ContentType?,
     val playCount: Long? = null,
     /** Original one-based position in a mixed server feed, when applicable. */
@@ -111,7 +111,9 @@ fun HomeData.toUi(context: Context): List<HomeSection> = buildList {
     }
     sections
         .filterNot { row -> LibraryCategory.entries.any { it.sectionId == row.sessionId } }
-        .forEach { add(it.toUi(context)) }
+        .forEach { row ->
+            row.toUi(context).takeIf { it.cards.isNotEmpty() }?.let(::add)
+        }
     LibraryCategory.entries.forEach { category ->
         add(librarySection(category, context))
     }
@@ -233,6 +235,11 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
                 )
             }
         }
+        else -> {
+            // Legacy video/music-video sections are intentionally not shown on Home.
+            style = CardStyle.WIDE
+            cards = emptyList()
+        }
     }
     val titleRes = sectionTitle(sessionId)
     return HomeSection(
@@ -249,8 +256,7 @@ private fun bookArtwork(meta: Map<String, Any?>): String? =
 
 /**
  * Select card artwork from the actual image ratio chosen by the section.
- * Keep this separate from Video.thumb/heroBackground so detail and player
- * artwork rules remain unchanged.
+ * Keep this separate from detail and player artwork rules.
  */
 private fun cardArtwork(meta: MediaMeta?, style: CardStyle): String? {
     val keys = when (style) {
