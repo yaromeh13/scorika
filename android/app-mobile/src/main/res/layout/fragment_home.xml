@@ -10,6 +10,29 @@
         android:clipToPadding="false"
         android:paddingBottom="16dp" />
 
+    <LinearLayout
+        android:id="@+id/landscapeHome"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layoutDirection="ltr"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <FrameLayout
+            android:id="@+id/landscapePianoContainer"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="64" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/landscapeShortcuts"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="36"
+            android:clipToPadding="false"
+            android:overScrollMode="never" />
+    </LinearLayout>
+
     <ProgressBar
         android:id="@+id/loading"
         android:layout_width="wrap_content"
