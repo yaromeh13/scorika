@@ -44,7 +44,6 @@
     <string name="more_source_number">سورس %1$d</string>
 
 
-    <string name="more_album">آلبوم: %1$s</string>
     <string name="more_release">انتشار: %1$s</string>
     <string name="more_play_count">تعداد پخش: %1$d</string>
 
@@ -64,7 +63,6 @@
     <string name="more_download_failed">شروع دانلود ممکن نشد</string>
     <string name="more_go_song">رفتن به آهنگ</string>
     <string name="more_go_video">رفتن به ویدئو</string>
-    <string name="more_go_album">رفتن به آلبوم</string>
     <string name="more_go_playlist">رفتن به فهرست پخش</string>
     <string name="more_playback_sources">سورس‌های پخش</string>
     <string name="more_share">اشتراک‌گذاری</string>
@@ -125,7 +123,6 @@
     <string name="settings_reset_title">بازنشانی تنظیمات؟</string>
     <string name="settings_reset_message">تمام تنظیمات برنامه به حالت پیش‌فرض برمی‌گردند. حساب کاربری و محتوای ذخیره‌شده حذف نمی‌شوند.</string>
     <string name="settings_reset_success">تنظیمات به حالت پیش‌فرض بازگشتند.</string>
-    <string name="library_albums">آلبوم‌ها</string>
     <string name="library_channels">کانال‌ها</string>
     <string name="device_view_grid">نمایش کارتی</string>
     <string name="device_view_list">نمایش لیستی</string>
