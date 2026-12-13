@@ -3,7 +3,6 @@ package ir.scorika.tv.data.video
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.Flow
 import ir.scorika.tv.data.PageResult
-import ir.scorika.tv.data.artist.ArtistRepository
 import ir.scorika.tv.data.local.DatabaseProvider
 import ir.scorika.tv.data.local.DatabaseUpdater
 import ir.scorika.tv.data.local.VideoEntityMapper
@@ -18,13 +17,11 @@ class VideoRepository {
     }
 
     private val dao = DatabaseProvider.database().videoDao()
-    private val artistRepository = ArtistRepository()
     private var latestCache: List<Video>? = null
     private var latestCacheAt: Long = 0L
 
     suspend fun sync(items: List<VideoDto>) {
         items.forEach { dto ->
-            dto.artists?.forEach { DatabaseUpdater.artist.syncMini(it.toArtistDto()) }
             dto.songs?.forEach { DatabaseUpdater.song.syncMini(it) }
             DatabaseUpdater.video.syncMini(normalize(dto))
         }
@@ -44,8 +41,6 @@ class VideoRepository {
             if (local != null) return toDomain(local)
             throw error
         }
-
-        dto.artists?.forEach { DatabaseUpdater.artist.syncMini(it.toArtistDto()) }
         dto.songs?.forEach { DatabaseUpdater.song.syncMini(it) }
         DatabaseUpdater.video.syncFull(dto)
 
@@ -67,7 +62,6 @@ class VideoRepository {
 
         try {
             val dto = normalize(ApiClient.api.getVideo(id).video)
-            dto.artists?.forEach { DatabaseUpdater.artist.syncMini(it.toArtistDto()) }
             dto.songs?.forEach { DatabaseUpdater.song.syncMini(it) }
             DatabaseUpdater.video.syncFull(dto)
             local = dao.get(id)
@@ -110,7 +104,6 @@ class VideoRepository {
                         null
                     }
                     if (dto != null) {
-                        dto.artists?.forEach { DatabaseUpdater.artist.syncMini(it.toArtistDto()) }
                         dto.songs?.forEach { DatabaseUpdater.song.syncMini(it) }
                         DatabaseUpdater.video.syncFull(dto)
                         entity = dao.get(id)
@@ -125,8 +118,7 @@ class VideoRepository {
     }
 
     private suspend fun toDomain(entity: ir.scorika.tv.data.local.entity.VideoEntity): Video {
-        val artists = artistRepository.getByIds(VideoEntityMapper.jsonToIds(entity.artistIds))
-        return VideoEntityMapper.toDomain(entity, artists)
+        return VideoEntityMapper.toDomain(entity)
     }
 
     private fun normalize(dto: VideoDto): VideoDto {
