@@ -6,7 +6,6 @@ import ir.scorika.tv.data.MediaMeta
 import ir.scorika.tv.data.MediaSource
 import ir.scorika.tv.data.SourceOwner
 import ir.scorika.tv.data.album.AlbumDto
-import ir.scorika.tv.data.artist.ArtistDto
 import ir.scorika.tv.data.video.VideoDto
 import ir.scorika.tv.data.song.SongDto
 import ir.scorika.tv.data.local.entity.OwnerEntity
@@ -138,56 +137,6 @@ object DatabaseUpdater {
 
         }
 
-    }
-    //==================================================
-    // Artist
-    //==================================================
-
-    object artist : EntityUpdater<ArtistDto> {
-
-        private val dao =
-            DatabaseProvider
-                .database()
-                .artistDao()
-
-        override suspend fun syncMini(
-            dto: ArtistDto
-        ) {
-
-            sync(dto, false)
-
-        }
-
-        override suspend fun syncFull(
-            dto: ArtistDto
-        ) {
-
-            sync(dto, true)
-
-        }
-
-        private suspend fun sync(
-            dto: ArtistDto,
-            isFull: Boolean
-        ) {
-            val id = dto.id ?: return
-            val local = dao.get(id)
-            val finalIsFull = (local?.isFull == true) || isFull
-            val entity =
-                if (local == null) {
-                    ArtistEntityMapper.fromDto(
-                        dto,
-                        finalIsFull
-                    )
-                } else {
-                    ArtistEntityMapper.merge(
-                        old = local,
-                        dto = dto,
-                        isFull = finalIsFull
-                    )
-                }
-            dao.insert(entity)
-        }
     }
 
     // Album
