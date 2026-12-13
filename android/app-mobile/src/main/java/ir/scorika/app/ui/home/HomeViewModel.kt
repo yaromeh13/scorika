@@ -73,9 +73,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         _homeHasMore.update { it + (sectionId to hasMore) }
         val hasItems = when (section) {
             is HomeFeedSection.Songs -> section.items.isNotEmpty()
-            else -> false
             is HomeFeedSection.Authors -> section.items.isNotEmpty()
             is HomeFeedSection.Books -> section.items.isNotEmpty()
+            else -> false
         }
         return section.takeIf { hasItems }
     }
