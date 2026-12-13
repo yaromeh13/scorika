@@ -607,7 +607,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                     ?: author.names.values.firstOrNull { it.isNotBlank() }
                     ?: author.id,
                 subtitle = "",
-                image = null,
+                image = ImageResolver.author(author.meta),
                 contentType = null,
                 catalogKind = CatalogItemKind.AUTHOR
             )
