@@ -333,4 +333,6 @@
     <string name="home_books_title">Top Books</string>
     <string name="search_tab_books">Books</string>
     <string name="search_tab_authors">Authors</string>
+    <string name="author_follow">Follow</string>
+    <string name="author_following">Following</string>
 </resources>
