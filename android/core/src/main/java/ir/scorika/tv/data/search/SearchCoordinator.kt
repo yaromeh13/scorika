@@ -175,7 +175,7 @@ class SearchCoordinator(
                 } else {
                     val response = searchRepository.search(
                         term, type, page, currentTaxonomyType, currentTaxonomyId, currentAuthorization
-                    ).search
+                    )
                     if (!isCurrent(term, token)) return@launch
                     val pagination = response.pagination?.get(type)
                     mutableState.update { current ->
