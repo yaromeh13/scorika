@@ -34,10 +34,10 @@ class LibraryShortcutsAdapter(
         val height = if (landscape) parent.height
             else ViewGroup.LayoutParams.WRAP_CONTENT
         binding.root.layoutParams = RecyclerView.LayoutParams(width, height)
-        binding.shortcuts.layoutParams = binding.shortcuts.layoutParams.apply {
-            height = if (landscape) ViewGroup.LayoutParams.MATCH_PARENT
-                else ViewGroup.LayoutParams.WRAP_CONTENT
-        }
+        val shortcutsParams = binding.shortcuts.layoutParams
+        shortcutsParams.height = if (landscape) ViewGroup.LayoutParams.MATCH_PARENT
+            else ViewGroup.LayoutParams.WRAP_CONTENT
+        binding.shortcuts.layoutParams = shortcutsParams
         return Holder(binding)
     }
 
