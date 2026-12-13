@@ -787,6 +787,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private fun bindAuthorsSection(authors: List<ir.scorika.tv.domain.author.Author>) {
         clearPendingArtistLayoutListeners()
         artistCardsAreAuthors = true
+        binding.artistsTitle.text = getString(R.string.collection_authors_title)
+        binding.artistsTitleLand.text = getString(R.string.collection_authors_title)
         val cards = authors.distinctBy { it.id }.map { author ->
             HomeCard(
                 id = author.id,
