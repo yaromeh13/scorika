@@ -85,7 +85,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         val artwork: String?,
         val type: String,
         val playCount: Long?,
-        val albumName: String?,
         val release: String?,
     )
 
@@ -1028,8 +1027,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         val data = item ?: return
         root.findViewById<TextView>(R.id.moreSheetTitle).text = data.title
         root.findViewById<TextView>(R.id.moreSheetSubtitle).text =
-            data.albumName?.takeIf { it.isNotBlank() }
-                ?: data.type.replaceFirstChar { it.uppercase() }
+            data.type.replaceFirstChar { it.uppercase() }
 
         Glide.with(root.findViewById<ImageView>(R.id.moreSheetArtwork))
             .load(data.artwork)
@@ -1234,13 +1232,11 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         val destinationLabel = when (type) {
             ContentType.SONG -> R.string.more_go_song
             ContentType.VIDEO -> R.string.more_go_video
-            ContentType.ALBUM -> R.string.more_go_album
             ContentType.PLAYLIST -> R.string.more_go_playlist
         }
         val destinationIcon = when (type) {
             ContentType.SONG -> ir.scorika.core.R.drawable.ic_song
             ContentType.VIDEO -> ir.scorika.core.R.drawable.ic_video
-            ContentType.ALBUM -> ir.scorika.core.R.drawable.ic_album
             ContentType.PLAYLIST -> ir.scorika.core.R.drawable.ic_playlist
         }
         addActionRow(body, destinationIcon, getString(destinationLabel)) {
@@ -1540,7 +1536,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 ContentType.VIDEO -> host.openVideoDetail(
                     data.id, data.title, "", data.artwork, type
                 )
-                ContentType.ALBUM -> host.openAlbum(data.id)
                 ContentType.PLAYLIST -> host.openPlaylist(data.id)
             }
         }
@@ -1613,7 +1608,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         artwork = bundle.getString(ARG_ARTWORK),
         type = bundle.getString(ARG_TYPE).orEmpty(),
         playCount = (bundle.get(ARG_PLAY_COUNT) as? Number)?.toLong(),
-        albumName = bundle.getString(ARG_ALBUM),
         release = bundle.getString(ARG_RELEASE),
     )
 
@@ -1689,7 +1683,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         private const val ARG_ARTWORK = "item_artwork"
         private const val ARG_TYPE = "item_type"
         private const val ARG_PLAY_COUNT = "item_play_count"
-        private const val ARG_ALBUM = "item_album"
         private const val ARG_RELEASE = "item_release"
 
         private fun bundleFor(item: ItemData) = bundleOf(
@@ -1698,7 +1691,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             ARG_ARTWORK to item.artwork,
             ARG_TYPE to item.type,
             ARG_PLAY_COUNT to item.playCount,
-            ARG_ALBUM to item.albumName,
             ARG_RELEASE to item.release,
         )
 
@@ -1711,7 +1703,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 artwork = item.artwork?.toString(),
                 type = item.contentType.apiKey,
                 playCount = item.playCount ?: if (isCurrent) info.metadata?.ncp else null,
-                albumName = if (isCurrent) info.album?.displayTitle() else null,
                 release = if (isCurrent) info.metadata?.rls else null,
             )
         }
@@ -1730,7 +1721,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 artwork = artwork,
                 type = type.apiKey,
                 playCount = null,
-                albumName = null,
                 release = null
             )
             val current = manager.findFragmentByTag(TAG) as? MoreSheetDialogFragment
