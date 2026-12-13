@@ -24,7 +24,7 @@ class SearchRepository(
         taxonomyType: String? = null,
         taxonomyId: Int? = null,
         authorization: String? = null
-    ): SearchResponseDto {
+    ): SearchDto {
         val term = query.trim()
         require(type in SearchApiContract.TYPES) { "Unsupported search category: $type" }
         require(page >= SearchApiContract.FIRST_PAGE) { "Search page must be 1 or greater" }
@@ -34,7 +34,7 @@ class SearchRepository(
         require((taxonomyType == null) == (taxonomyId == null) && (taxonomyId == null || taxonomyId > 0)) {
             "Taxonomy type and positive ID must be provided together"
         }
-        if (term.isEmpty() && taxonomyId == null) return SearchResponseDto(SearchDto())
+        if (term.isEmpty() && taxonomyId == null) return SearchDto()
 
         val response = ApiClient.api.search(
             query = term,
@@ -47,14 +47,14 @@ class SearchRepository(
         )
 
         // Each page contains only the requested category, except the initial All page.
-        response.search.books?.let { if (it.isNotEmpty()) it.forEach { dto -> bookRepository.cacheMini(dto) } }
-        response.search.authors?.let { if (it.isNotEmpty()) it.forEach { dto -> authorRepository.cacheMini(dto) } }
-        response.search.artists?.let { if (it.isNotEmpty()) DatabaseUpdater.artist.syncMini(it) }
-        response.search.albums?.let { if (it.isNotEmpty()) DatabaseUpdater.album.syncMini(it) }
-        response.search.songs?.let { if (it.isNotEmpty()) DatabaseUpdater.song.syncMini(it) }
-        response.search.videos?.let { if (it.isNotEmpty()) videoRepository.sync(it) }
-        response.search.musicvideos?.let { if (it.isNotEmpty()) musicVideoRepository.sync(it) }
-        response.search.podcasts?.let { if (it.isNotEmpty()) podcastRepository.sync(it) }
+        response.books?.let { if (it.isNotEmpty()) it.forEach { dto -> bookRepository.cacheMini(dto) } }
+        response.authors?.let { if (it.isNotEmpty()) it.forEach { dto -> authorRepository.cacheMini(dto) } }
+        response.artists?.let { if (it.isNotEmpty()) DatabaseUpdater.artist.syncMini(it) }
+        response.albums?.let { if (it.isNotEmpty()) DatabaseUpdater.album.syncMini(it) }
+        response.songs?.let { if (it.isNotEmpty()) DatabaseUpdater.song.syncMini(it) }
+        response.videos?.let { if (it.isNotEmpty()) videoRepository.sync(it) }
+        response.musicvideos?.let { if (it.isNotEmpty()) musicVideoRepository.sync(it) }
+        response.podcasts?.let { if (it.isNotEmpty()) podcastRepository.sync(it) }
 
         return response
     }
