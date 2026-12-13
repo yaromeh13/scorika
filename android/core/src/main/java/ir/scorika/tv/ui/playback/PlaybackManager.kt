@@ -456,13 +456,13 @@ object PlaybackManager {
             val initial = _session.value?.takeIf { it.sessionId == sessionId } ?: return@launch
             initial.items.forEachIndexed { index, item ->
                 if (index == initial.currentIndex || item.preparedMedia != null) return@forEachIndexed
-                if (item.title.isNotBlank() && item.artwork != null && item.artists.isNotEmpty()) {
+                if (item.title.isNotBlank() && item.artwork != null) {
                     return@forEachIndexed
                 }
                 val resolved = try {
                     when (item.contentType) {
                         ContentType.SONG -> songRepository.getSong(item.id).let {
-                            item.copy(title = it.displayTitle(), artwork = CoverArtBinder.resolve(it), artists = it.artists)
+                            item.copy(title = it.displayTitle(), artwork = CoverArtBinder.resolve(it))
                         }
                         ContentType.VIDEO -> videoRepository.getVideo(item.id).let {
                             item.copy(title = it.displayTitle(), artwork = it.thumb, artists = it.artists)
@@ -476,7 +476,7 @@ object PlaybackManager {
                     item
                 }
                 if (resolved != item) updateQueueItemMetadata(
-                    item, resolved.title, resolved.artwork, resolved.artists
+                    item, resolved.title, resolved.artwork
                 )
             }
         }
@@ -485,8 +485,7 @@ object PlaybackManager {
     private fun updateQueueItemMetadata(
         item: PlaybackItem,
         title: String,
-        artwork: Any?,
-        artists: List<ir.scorika.tv.domain.artist.Artist>
+        artwork: Any?
     ) {
         val current = _session.value ?: return
         val key = queueKey(item)
@@ -498,7 +497,6 @@ object PlaybackManager {
                 old.copy(
                     title = title.ifBlank { old.title },
                     artwork = artwork ?: old.artwork,
-                    artists = artists.ifEmpty { old.artists }
                 ).also { if (it != old) changed = true }
             }
         }
@@ -596,7 +594,7 @@ object PlaybackManager {
     ) {
         val fullSong = songRepository.getByIds(listOf(item.id), requireFull = true).single()
         val cover = CoverArtBinder.resolve(fullSong)
-        updateQueueItemMetadata(item, fullSong.displayTitle(), cover, fullSong.artists)
+        updateQueueItemMetadata(item, fullSong.displayTitle(), cover)
 
         playbackHistoryRepository.record(
             mediaId = fullSong.id.toLong(),
@@ -615,7 +613,6 @@ object PlaybackManager {
 
         // Full Player State
         val album = fullSong.parents .firstOrNull() ?.id ?.let { albumRepository.getAlbum( it ) }
-        val artists = fullSong.artists
 
         //val cover = fullSong.thumb
 
@@ -628,7 +625,6 @@ object PlaybackManager {
                 title = fullSong.displayTitle(),
                 song = null,//fullSong,
                 album = album,
-                artists = fullSong.artists,
                 liked = false,
                 favorite = false,
                 downloaded = false,
@@ -650,7 +646,7 @@ object PlaybackManager {
             PlayerMedia(
                 id = fullSong.id,
                 title = fullSong.displayTitle(),
-                artist = fullSong.artists.joinToString( " - " ) { it.displayTitle() },
+                artist = "",
                 artwork = fullSong.thumb,
                 //artwork = CoverArtBinder.resolve( fullSong ),
                 sources = selectedSources,
@@ -687,7 +683,7 @@ object PlaybackManager {
         Log.d("SOURCE_SELECTOR", "Sources=${selectedSources.map { "${it.bit}:${it.type}" }}")
 
         val cover = fullVideo.thumb
-        updateQueueItemMetadata(item, fullVideo.displayTitle(), cover, fullVideo.artists)
+        updateQueueItemMetadata(item, fullVideo.displayTitle(), cover)
 
         PlayerState.updatePlaybackInfo {
             copy(
@@ -698,7 +694,6 @@ object PlaybackManager {
                 title = fullVideo.displayTitle(),
                 song = null,
                 album = null,
-                artists = fullVideo.artists,
                 liked = false,
                 favorite = false,
                 downloaded = false,
@@ -719,7 +714,7 @@ object PlaybackManager {
             PlayerMedia(
                 id = fullVideo.id,
                 title = fullVideo.displayTitle(),
-                artist = fullVideo.artists.joinToString(" - ") { it.displayTitle() },
+                artist = "",
                 artwork = cover,
                 sources = selectedSources,
                 type = MediaType.VIDEO,
@@ -741,7 +736,6 @@ object PlaybackManager {
                 id = it.id,
                 title = it.displayTitle(),
                 artwork = it.thumb,
-                artists = it.artists
             )
         }
 
@@ -838,7 +832,7 @@ object PlaybackManager {
             PlayerMedia(
                 id = fullSong.id,
                 title = fullSong.displayTitle(),
-                artist = fullSong.artists.joinToString(" - ") { it.displayTitle() },
+                artist = "",
                 artwork = fullSong.thumb,
                 sources = selectedSources,
                 type = MediaType.AUDIO
@@ -875,123 +869,13 @@ object PlaybackManager {
             PlayerMedia(
                 id = fullSong.id,
                 title = fullSong.displayTitle(),
-                artist = fullSong.artists.joinToString(" - ") {
-                    it.displayTitle()
-                },
-                artwork = fullSong.thumb,
-                sources = sources,
-                type = MediaType.AUDIO
-            )
-        )
-    }*/
-    private suspend fun playCurrent() {
-
-        val ctx = appContext ?: return
-        val song = _currentSong.value ?: return
-
-        val currentMedia = PlayerManager.getCurrentMedia()
-
-        if (currentMedia?.id == song.id) {
-            return
-        }
-
-        val fullSong = ensureCurrentSong() ?: return
-
-        val preferredQuality =
-            PlaybackQualityManager.getPreferredQuality(
-                MediaType.AUDIO
-            )
-
-        val selectedSources =
-            SourceSelector.select(
-                sources = fullSong.sources,
-                type = MediaType.AUDIO,
-                preferredQuality = preferredQuality
-            )
-    Log.d(
-        "SOURCE_SELECTOR",
-        "Song=${fullSong.id}"
-    )
-
-    Log.d(
-        "SOURCE_SELECTOR",
-        "Quality=$preferredQuality"
-    )
-
-    Log.d(
-        "SOURCE_SELECTOR",
-        "Sources=${selectedSources.map { "${it.bit}:${it.type}" }}"
-    )
-        PlayerManager.play(
-            ctx,
-            PlayerMedia(
-                id = fullSong.id,
-                title = fullSong.displayTitle(),
-                artist = fullSong.artists.joinToString(" - ") {
-                    it.displayTitle()
-                },
-                artwork = fullSong.thumb,
-                sources = selectedSources,
-                type = MediaType.AUDIO
-            )
-        )
-    }
-
-    fun start(session: PlaybackSession) {
-         _session.value = session
-        updateCurrentItem()
-    }
-
-    private fun updateCurrentItem() {
-        val session = _session.value ?: return
-        _currentItem.value = session.items.getOrNull(session.currentIndex)
-    }
-
-    fun play(index: Int) {
-        val session = _session.value ?: return
-        if (index !in session.songs.indices) return
-        if (session.currentIndex == index) return
-        _session.value = session.copy(currentIndex = index)
-        updateCurrentSong()
-    }
-
-    fun next() {
-        val session = _session.value ?: return
-        val next = (session.currentIndex + 1) % session.songs.size
-        _session.value = session.copy(currentIndex = next)
-        updateCurrentSong()
-    }
-
-    fun previous() {
-        val session = _session.value ?: return
-        val previous =
-            if (session.currentIndex == 0) session.songs.lastIndex
-            else session.currentIndex - 1
-        _session.value = session.copy(currentIndex = previous)
-        updateCurrentSong()
-    }
-    fun updateCurrentSong(song: Song) {
-
-        val session = _session.value ?: return
-        val list = session.songs.toMutableList()
-        val index = session.currentIndex
-        if (index !in list.indices) return
-
-        list[index] = song
-        _session.value = session.copy(songs = list)
-        _currentSong.value = song
-    }
-    suspend fun ensureCurrentSong(): Song? {
-
-        val song = _currentSong.value ?: return null
-        val fullSong = repository.getByIds(listOf(song.id), requireFull = true).single()
+                artist = "",
+                artist = "", requireFull = true).single()
         updateCurrentSong(fullSong)
 
         //----------------------Album--------------------------
          val album = fullSong.parents.firstOrNull()?.id?.let { albumRepository.getAlbum(it) }
 
-        //-----------------------Artists-------------------------
-        val artists = fullSong.artists
 
         //------------------------------------------------
         // User
@@ -1046,7 +930,6 @@ object PlaybackManager {
 
                 album = album,
 
-                artists = artists,
 
                 liked = false,
 
