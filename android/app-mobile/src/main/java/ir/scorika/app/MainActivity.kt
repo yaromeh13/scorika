@@ -53,7 +53,6 @@ import ir.scorika.app.ui.home.SeeAllFragment
 import ir.scorika.app.ui.home.HomeSection
 import ir.scorika.app.ui.home.DetailPlaybackQueueStore
 import ir.scorika.app.ui.artist.ArtistFragment
-import ir.scorika.app.ui.artist.AuthorFragment
 import ir.scorika.app.ui.artist.ArtistSongsFragment
 import ir.scorika.app.ui.collection.CollectionDetailFragment
 import ir.scorika.app.ui.instruments.InstrumentsFragment
