@@ -12,7 +12,6 @@ import ir.scorika.tv.data.author.AuthorDto
 import ir.scorika.tv.data.artist.ArtistDto
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.song.SongDto
-import ir.scorika.tv.data.podcast.PodcastDto
 import ir.scorika.tv.data.video.VideoDto
 import ir.scorika.tv.playback.PlaybackSource
 import ir.scorika.tv.util.ImageResolver
@@ -20,7 +19,6 @@ import ir.scorika.tv.util.ImageResolver
 const val SEARCH_SONGS_SECTION_ID = "mobile_search_song"
 const val SEARCH_BOOKS_SECTION_ID = "mobile_search_book"
 const val SEARCH_AUTHORS_SECTION_ID = "mobile_search_author"
-const val SEARCH_PODCASTS_SECTION_ID = "mobile_search_podcast"
 const val SEARCH_LIVE_TV_SECTION_ID = "mobile_search_live_tv"
 const val SEARCH_LIVE_RADIO_SECTION_ID = "mobile_search_live_radio"
 
@@ -60,14 +58,6 @@ fun SearchState.toCategories(context: Context): List<SearchCategory> = buildList
         addCategory(
             R.string.search_tab_artists, "mobile_search_artist", ir.scorika.core.R.string.Artists,
             CardStyle.CIRCLE, found.artists.orEmpty().mapNotNull { it.toCard() }
-        )
-        addCategory(
-            R.string.search_tab_music_videos, "mobile_search_musicvideo", ir.scorika.core.R.string.Music_videos,
-            CardStyle.WIDE, found.musicvideos.orEmpty().mapNotNull { it.toCard(ContentType.MUSICVIDEO) }
-        )
-        addCategory(
-            R.string.search_tab_podcasts, SEARCH_PODCASTS_SECTION_ID, R.string.library_podcasts,
-            CardStyle.SQUARE, found.podcasts.orEmpty().mapNotNull { it.toCard() }
         )
         addCategory(
             R.string.search_tab_videos, "mobile_search_video", ir.scorika.core.R.string.Videos,
@@ -115,20 +105,8 @@ private fun SongDto.toCard(type: ContentType): HomeCard? {
     val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
     val artistsText = artists.orEmpty().mapNotNull { it.name?.takeIf(String::isNotBlank) ?: it.names?.values?.firstOrNull() }
         .joinToString(" · ")
-    val image = if (type == ContentType.PODCAST) ImageResolver.podcast(meta) else ImageResolver.song(meta)
+    val image = ImageResolver.song(meta)
     return HomeCard(id, title.ifBlank { id }, artistsText, image, type, playCount = meta?.ncp)
-}
-
-private fun PodcastDto.toCard(): HomeCard? {
-    val id = id?.takeIf(String::isNotBlank) ?: return null
-    val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
-    val artistsText = artists.orEmpty().mapNotNull {
-        it.name?.takeIf(String::isNotBlank) ?: it.names?.values?.firstOrNull()
-    }.joinToString(" · ")
-    return HomeCard(
-        id, title.ifBlank { id }, artistsText, ImageResolver.podcast(meta),
-        ContentType.PODCAST, playCount = meta?.ncp
-    )
 }
 
 private fun ArtistDto.toCard(): HomeCard? {
@@ -150,6 +128,6 @@ private fun VideoDto.toCard(type: ContentType): HomeCard? {
     val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
     val artistsText = artists.orEmpty().mapNotNull { it.name?.takeIf(String::isNotBlank) ?: it.names?.values?.firstOrNull() }
         .joinToString(" · ")
-    val image = if (type == ContentType.MUSICVIDEO) ImageResolver.musicVideo(meta) else ImageResolver.video(meta)
+    val image = ImageResolver.video(meta)
     return HomeCard(id, title.ifBlank { id }, artistsText, image, type, playCount = meta?.ncp)
 }
