@@ -240,7 +240,6 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         "mobile_search_author" -> "authors"
         "mobile_search_video" -> "video"
         "mobile_search_author" -> "authors"
-        "mobile_search_album" -> "album"
         else -> null
     }
 
@@ -465,8 +464,6 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
                         )
                     type == ContentType.PLAYLIST ->
                         (activity as? MainActivity)?.openPlaylist(card.id)
-                    type == ContentType.ALBUM ->
-                        (activity as? MainActivity)?.openAlbum(card.id)
                     type == ContentType.VIDEO ->
                         (activity as? MainActivity)?.openVideoDetail(
                             card.id, card.title, card.subtitle, card.image, type
@@ -477,8 +474,6 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
                 when {
                     clicked.id == "home_book" || clicked.id == "mobile_search_book" || clicked.id == "home_favorite_books" ->
                         (activity as? MainActivity)?.openBook(card.id)
-                    clicked.id.contains("album", ignoreCase = true) ->
-                        (activity as? MainActivity)?.openAlbum(card.id)
                     clicked.id.contains("playlist", ignoreCase = true) ->
                         (activity as? MainActivity)?.openPlaylist(card.id)
                 }
@@ -504,7 +499,6 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
             "home_latest_songs",
             "home_author",
             "home_videos",
-            "home_latest_albums"
         )
 
         fun newInstance(sectionId: String) = SeeAllFragment().apply {
