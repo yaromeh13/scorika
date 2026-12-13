@@ -685,6 +685,12 @@ class MainActivity : AppCompatActivity() {
         openCollectionDetail(CollectionDetailFragment.newAlbum(albumId), "album_$albumId")
     }
 
+    fun openBook(bookId: String) {
+        val id = bookId.trim()
+        if (id.isEmpty()) return
+        openCollectionDetail(CollectionDetailFragment.newBook(id), "book_$id")
+    }
+
     fun openPlaylist(playlistId: String) {
         openCollectionDetail(CollectionDetailFragment.newPlaylist(playlistId), "playlist_$playlistId")
     }
