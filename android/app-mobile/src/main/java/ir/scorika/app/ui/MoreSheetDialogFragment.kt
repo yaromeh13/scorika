@@ -1231,9 +1231,13 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
         val destinationLabel = when (type) {
             ContentType.SONG -> R.string.more_go_song
+            ContentType.BOOK -> ir.scorika.core.R.string.Books
+            ContentType.AUTHOR -> ir.scorika.core.R.string.Authors
         }
         val destinationIcon = when (type) {
             ContentType.SONG -> ir.scorika.core.R.drawable.ic_song
+            ContentType.BOOK -> ir.scorika.core.R.drawable.ic_book
+            ContentType.AUTHOR -> ir.scorika.core.R.drawable.ic_author
         }
         addActionRow(body, destinationIcon, getString(destinationLabel)) {
             openContentPage(data, type)
@@ -1529,10 +1533,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                     data.id, data.title,
                     MusicXmlAutoPlayPreferences.isEnabled(requireContext())
                 )
-                ContentType.VIDEO -> host.openVideoDetail(
-                    data.id, data.title, "", data.artwork, type
-                )
-                ContentType.PLAYLIST -> host.openPlaylist(data.id)
+                ContentType.BOOK -> host.openBook(data.id)
+                ContentType.AUTHOR -> host.openAuthor(data.id)
             }
         }
     }
@@ -1542,9 +1544,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             val next = try {
                 when (type) {
                     ContentType.SONG -> SongRepository().getSong(data.id).let {
-                        PlaybackItem(it.id, it.displayTitle(), it.thumb, type)
-                    }
-                    ContentType.VIDEO -> VideoRepository().getVideo(data.id).let {
                         PlaybackItem(it.id, it.displayTitle(), it.thumb, type)
                     }
                     else -> return@launch
@@ -1856,10 +1855,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 publicId = info.mediaId,
                 title = info.title,
                 artwork = info.artwork,
-                contentType = when (info.mediaType) {
-                    MediaType.VIDEO -> ContentType.VIDEO
-                    else -> ContentType.SONG
-                }
+                contentType = ContentType.SONG
             )
             show(manager, item)
         }
@@ -1873,7 +1869,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 publicId = info.mediaId,
                 title = info.title,
                 artwork = info.artwork,
-                contentType = if (info.mediaType == MediaType.VIDEO) ContentType.VIDEO else ContentType.SONG
+                contentType = ContentType.SONG
             )
             if (DeviceQueue.isDeviceId(playbackItem.id)) {
                 DeviceMoreSheet.show(manager, playbackItem)
