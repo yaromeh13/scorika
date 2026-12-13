@@ -59,6 +59,19 @@ class LibraryShortcutsAdapter(
             GridLayoutManager(holder.itemView.context, 3)
         }
         binding.shortcuts.adapter = ShortcutItemsAdapter(categories, onClick, landscape)
+        if (landscape) {
+            binding.shortcuts.post {
+                val cellHeight = binding.shortcuts.height / categories.size
+                if (cellHeight > 0) {
+                    for (index in 0 until binding.shortcuts.childCount) {
+                        val child = binding.shortcuts.getChildAt(index)
+                        child.layoutParams = child.layoutParams.apply {
+                            height = cellHeight
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private class ShortcutItemsAdapter(
@@ -74,7 +87,7 @@ class LibraryShortcutsAdapter(
             val binding = ItemLibraryShortcutBinding.inflate(
                 LayoutInflater.from(parent.context), parent, false
             )
-            val height = if (landscape) parent.height / categories.size
+            val height = if (landscape && parent.height > 0) parent.height / categories.size
                 else ViewGroup.LayoutParams.WRAP_CONTENT
             binding.root.layoutParams = RecyclerView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, height
