@@ -4,7 +4,7 @@ import ir.scorika.tv.data.PageResult
 import ir.scorika.tv.data.book.BookRepository
 import ir.scorika.tv.data.local.AuthorEntityMapper
 import ir.scorika.tv.data.local.DatabaseProvider
-import ir.scorika.tv.data.song.SongRepository
+import ir.scorika.tv.data.local.DatabaseUpdater
 import ir.scorika.tv.domain.author.Author
 import ir.scorika.tv.network.ApiClient
 import kotlinx.coroutines.CancellationException
@@ -55,7 +55,7 @@ class AuthorRepository {
                 book.id?.let { BookRepository().cacheMini(book) }
             }
             dto.songs.orEmpty().forEach { song ->
-                song.id?.let { SongRepository().getSong(it) }
+                DatabaseUpdater.song.syncMini(song)
             }
             cacheMini(dto.copy(full = true))
             return AuthorEntityMapper.toDomain(dao.get(id) ?: error("Author cache missing: $id"))
