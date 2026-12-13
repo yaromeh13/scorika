@@ -38,7 +38,7 @@ class SearchRepository(
 
         val response = ApiClient.api.search(
             query = term,
-            type = type.takeUnless { it == SearchApiContract.DEFAULT_TYPE },
+            category = type.takeUnless { it == SearchApiContract.DEFAULT_TYPE },
             pageNumber = page,
             taxonomyType = taxonomyType,
             taxonomyId = taxonomyId,
