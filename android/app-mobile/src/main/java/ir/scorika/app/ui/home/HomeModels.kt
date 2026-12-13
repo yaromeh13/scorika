@@ -178,7 +178,8 @@ fun HomeData.toHomePreview(context: Context): List<HomeSection> =
         val savedCollection = LibraryCategory.entries.any { it.sectionId == section.id } ||
             section.id == FAVORITE_LIVE_TV_SECTION_ID ||
             section.id == FAVORITE_LIVE_RADIO_SECTION_ID
-        if (section.id == LibraryCategory.AUTHORS.sectionId || section.id == LibraryCategory.BOOKS.sectionId) null\n        else if (savedCollection) preview.takeIf { it.cards.isNotEmpty() } else preview
+        if (section.id == LibraryCategory.AUTHORS.sectionId || section.id == LibraryCategory.BOOKS.sectionId) null
+        else if (savedCollection) preview.takeIf { it.cards.isNotEmpty() } else preview
     }
 
 private fun HomeData.librarySection(
@@ -233,13 +234,15 @@ private fun HomeData.librarySection(
         LibraryCategory.MUSIC_VIDEOS -> ir.scorika.core.R.string.Favorite_musicvideos
         LibraryCategory.VIDEOS -> ir.scorika.core.R.string.Favorite_videos
         LibraryCategory.ARTISTS -> ir.scorika.core.R.string.Favorite_artists
+        LibraryCategory.AUTHORS -> R.string.favorite_authors
+        LibraryCategory.BOOKS -> R.string.favorite_books
         LibraryCategory.ALBUMS -> ir.scorika.core.R.string.Favorite_albums
         LibraryCategory.PLAYLISTS -> ir.scorika.core.R.string.Bookmarked_playlists
         LibraryCategory.CHANNELS -> ir.scorika.core.R.string.Followed_channels
     }
     val style = when (category) {
         LibraryCategory.MUSIC_VIDEOS, LibraryCategory.VIDEOS -> CardStyle.WIDE
-        LibraryCategory.ARTISTS -> CardStyle.CIRCLE
+        LibraryCategory.ARTISTS, LibraryCategory.AUTHORS -> CardStyle.CIRCLE
         else -> CardStyle.SQUARE
     }
     return HomeSection(
