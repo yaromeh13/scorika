@@ -91,11 +91,6 @@ class HomeFeedRepository(
 
         val orderedItems = items.sortedBy { it.item.position }
 
-        // Sync all artists once, then write each card directly to its canonical Room table.
-        orderedItems.flatMap { it.item.artists.orEmpty() }
-            .distinctBy { it.id }
-            .forEach { DatabaseUpdater.artist.syncMini(it.toArtistDto()) }
-
         orderedItems.forEach { entry ->
             val item = entry.item
             when (entry.type) {
