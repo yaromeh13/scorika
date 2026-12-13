@@ -262,7 +262,9 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
     }
 
     private fun searchTypeForCategory(id: String?): String? = when (id) {
-        "mobile_search_song" -> "song"
+        "mobile_search_song" -> "songs"
+        "mobile_search_book" -> "books"
+        "mobile_search_author" -> "authors"
         "mobile_search_podcast" -> "podcast"
         "mobile_search_video" -> "video"
         "mobile_search_musicvideo" -> "musicvideo"
@@ -513,8 +515,10 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         } else if (clicked.style == CardStyle.CIRCLE) {
             clicked.cards.getOrNull(index)?.let { card ->
                 val host = activity as? MainActivity
-                if (clicked.id == "home_author") host?.openAuthor(card.id)
-                else host?.openArtist(card.id)
+                when (clicked.id) {
+                    "home_author", "mobile_search_author" -> host?.openAuthor(card.id)
+                    else -> host?.openArtist(card.id)
+                }
             }
         } else {
             val card = clicked.cards.getOrNull(index)
@@ -537,7 +541,8 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
                 }
             } else if (card != null) {
                 when {
-                    clicked.id == "home_book" -> (activity as? MainActivity)?.openBook(card.id)
+                    clicked.id == "home_book" || clicked.id == "mobile_search_book" ->
+                        (activity as? MainActivity)?.openBook(card.id)
                     clicked.id.contains("album", ignoreCase = true) ->
                         (activity as? MainActivity)?.openAlbum(card.id)
                     clicked.id.contains("playlist", ignoreCase = true) ->
