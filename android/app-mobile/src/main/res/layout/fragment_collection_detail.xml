@@ -438,15 +438,6 @@
                 android:nestedScrollingEnabled="false"
                 android:overScrollMode="never" />
 
-            <TextView
-                android:id="@+id/emptyLand"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:padding="24dp"
-                android:text="@string/collection_empty"
-                android:textColor="#BFFFFFFF"
-                android:visibility="gone" />
             <LinearLayout
                 android:id="@+id/detailLyricsSectionLand"
                 android:layout_width="match_parent"
@@ -645,13 +636,4 @@
         android:textColor="#FFFFFF"
         android:visibility="gone" />
 
-    <TextView
-        android:id="@+id/empty"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal|bottom"
-        android:padding="24dp"
-        android:text="@string/collection_empty"
-        android:textColor="#BFFFFFFF"
-        android:visibility="gone" />
 </FrameLayout>
