@@ -34,7 +34,7 @@ class LibraryShortcutsAdapter(
         holder.binding.shortcuts.adapter = ShortcutItemsAdapter(categories, onClick)
     }
 
-    /** Rebind after rotation; shortcuts always remain in the original three-card row. */
+    /** Rebind after rotation while keeping the same three-column card layout. */
     fun updateOrientation(isLandscape: Boolean) {
         notifyItemChanged(0)
     }
@@ -69,16 +69,6 @@ class LibraryShortcutsAdapter(
             binding.root.setCardBackgroundColor(
                 holder.itemView.context.getColor(category.accentColorRes)
             )
-
-            // Preserve the original square card design in both orientations.
-            holder.itemView.post {
-                val width = holder.itemView.width
-                val params = holder.itemView.layoutParams
-                if (width > 0 && params.height != width) {
-                    params.height = width
-                    holder.itemView.layoutParams = params
-                }
-            }
             holder.itemView.setOnClickListener { onClick(category) }
         }
     }
