@@ -7,6 +7,8 @@ object SongMapper {
         id = dto.id ?: "",
         name = dto.name,
         names = dto.names ?: emptyMap(),
+        bookIds = dto.books.orEmpty().mapNotNull { it.id },
+        authorIds = dto.authors.orEmpty().mapNotNull { it.id },
         parents = dto.parents ?: emptyList(),
         meta = dto.meta,
         sources = dto.sources ?: emptyList()
