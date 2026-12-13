@@ -154,15 +154,15 @@ fun HomeData.toLibrarySections(context: Context): List<HomeSection> {
     val orderedIds = listOf(
         LibraryCategory.PLAYLISTS.sectionId,
         LibraryCategory.SONGS.sectionId,
+        LibraryCategory.BOOKS.sectionId,
+        LibraryCategory.AUTHORS.sectionId,
         LibraryCategory.PODCASTS.sectionId,
         FAVORITE_LIVE_RADIO_SECTION_ID,
         FAVORITE_LIVE_TV_SECTION_ID,
         LibraryCategory.MUSIC_VIDEOS.sectionId,
         LibraryCategory.VIDEOS.sectionId,
         LibraryCategory.ARTISTS.sectionId,
-        LibraryCategory.ALBUMS.sectionId,
-        LibraryCategory.AUTHORS.sectionId,
-        LibraryCategory.BOOKS.sectionId
+        LibraryCategory.ALBUMS.sectionId
     )
     return orderedIds.mapNotNull { sectionsById[it] }
         .filter { it.cards.isNotEmpty() }
