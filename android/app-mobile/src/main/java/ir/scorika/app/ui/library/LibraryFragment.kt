@@ -21,6 +21,7 @@ import ir.scorika.app.ui.AudioAutoPlayPreferences
 import ir.scorika.app.ui.VideoAutoPlayPreferences
 import ir.scorika.app.ui.home.CardStyle
 import ir.scorika.app.ui.home.HomeViewModel
+import ir.scorika.app.ui.home.LibraryCategory
 import ir.scorika.app.ui.home.SectionAdapter
 import ir.scorika.app.ui.home.toLibrarySections
 import ir.scorika.app.ui.live.LivePlayback
