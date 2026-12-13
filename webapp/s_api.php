@@ -107,6 +107,17 @@ function S_decode_data($raw) {
 }
 
 /**
+ * Apply the legacy image contract consistently to books, songs and authors:
+ * meta.tmb is the primary thumbnail (tmb[0]) and meta.pic keeps the full list.
+ */
+function S_image_metadata($data) {
+    if (!isset($data['tmb']) || $data['tmb'] === '' || $data['tmb'] === []) return [];
+    $thumbs = is_array($data['tmb']) ? array_values($data['tmb']) : [$data['tmb']];
+    if (!$thumbs || empty($thumbs[0])) return [];
+    return ['tmb' => $thumbs[0], 'pic' => $thumbs];
+}
+
+/**
  * Build the readable URL suffix used beside public numeric item IDs.
  * The slug is descriptive only; numeric IDs remain the lookup key.
  */
@@ -140,10 +151,7 @@ function S_book_summary($row, $idOffset, $conn) {
     $names = isset($data['names']) && is_array($data['names']) ? $data['names'] : [];
     $meta = ['act' => (int)$row['book_act']];
     if (!empty($data['des'])) $meta['des'] = (string)$data['des'];
-    if (!empty($data['tmb'])) {
-        $thumbs = is_array($data['tmb']) ? array_values($data['tmb']) : [$data['tmb']];
-        if (!empty($thumbs[0])) $meta['tmb'] = $thumbs[0];
-    }
+    $meta += S_image_metadata($data);
     if (isset($data['ins']) && is_array($data['ins'])) $meta['ins'] = array_values(array_map('intval', $data['ins']));
     $item = ['id'=>(int)$row['id_book']+$idOffset, 'name'=>$name, 'url'=>S_slug($name), 'meta'=>$meta];
     if ($names) $item['names'] = $names;
@@ -171,7 +179,7 @@ function S_song_summary($row, $idOffset, $conn = null) {
     $meta=['act'=>(int)$row['song_act'],'type'=>'song'];
     if(!empty($data['des'])) $meta['des']=(string)$data['des'];
     if(!empty($data['dur'])) $meta['dur']=(int)$data['dur'];
-    if(!empty($data['tmb'])) { $thumbs=is_array($data['tmb'])?array_values($data['tmb']):[$data['tmb']]; if(!empty($thumbs[0])) $meta['tmb']=$thumbs[0]; }
+    $meta += S_image_metadata($data);
     $item=['id'=>(int)$row['id_song']+$idOffset,'name'=>$name,'url'=>S_slug($name),'meta'=>$meta,
         'xml'=>isset($xml[0])?$xml[0]:'','xmls'=>$xml,'lrc'=>$lrc,'ins'=>$ins];
     if($names) $item['names']=$names;
@@ -219,7 +227,8 @@ function S_author_summary($row, $idOffset) {
     $names=isset($data['names'])&&is_array($data['names'])?$data['names']:[];
     $meta=['act'=>(int)$row['author_act']];
     if(!empty($data['des'])) $meta['des']=(string)$data['des'];
-    foreach(['tmb','tmv','cvr','art','ytm','ins','tlg'] as $key) if(isset($data[$key])&&$data[$key]!==''&&$data[$key]!==[]) $meta[$key]=$data[$key];
+    $meta += S_image_metadata($data);
+    foreach(['tmv','cvr','art','ytm','ins','tlg'] as $key) if(isset($data[$key])&&$data[$key]!==''&&$data[$key]!==[]) $meta[$key]=$data[$key];
     if(!empty($data['gal'])) $meta['gal']=array_values((array)$data['gal']);
     $item=['id'=>(int)$row['id_author']+$idOffset,'name'=>$name,'url'=>S_slug($name),'meta'=>$meta];
     if($names) $item['names']=$names;
