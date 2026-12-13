@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView
 import ir.scorika.app.MainActivity
 import ir.scorika.app.R
 import ir.scorika.app.ui.AccountSyncAction
+import ir.scorika.app.ui.MusicXmlAutoPlayPreferences
 import ir.scorika.app.ui.home.CardStyle
 import ir.scorika.app.ui.home.HomeViewModel
 import ir.scorika.app.ui.home.LibraryCategory
