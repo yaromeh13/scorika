@@ -52,8 +52,6 @@ import ir.scorika.app.ui.home.HomeFragment
 import ir.scorika.app.ui.home.SeeAllFragment
 import ir.scorika.app.ui.home.HomeSection
 import ir.scorika.app.ui.home.DetailPlaybackQueueStore
-import ir.scorika.app.ui.artist.ArtistFragment
-import ir.scorika.app.ui.artist.ArtistSongsFragment
 import ir.scorika.app.ui.collection.CollectionDetailFragment
 import ir.scorika.app.ui.instruments.InstrumentsFragment
 import ir.scorika.app.ui.instruments.CPianoFragment
@@ -802,52 +800,19 @@ class MainActivity : AppCompatActivity() {
         binding.root.post { applyContentInsets() }
     }
 
-    fun openArtist(artistId: String) {
-        val id = artistId.trim()
-        if (id.isEmpty()) return
-        val current = supportFragmentManager.fragments.firstOrNull {
-            it.isVisible && it.id == R.id.fragmentContainer
-        } ?: return
-        supportFragmentManager.beginTransaction()
-            .setReorderingAllowed(true)
-            .hide(current)
-            .add(R.id.fragmentContainer, ArtistFragment.newInstance(id), "artist_$id")
-            .addToBackStack("artist_$id")
-            .commit()
-        binding.root.post { applyContentInsets() }
-    }
-
     fun openAuthor(authorId: String) {
         val id = authorId.trim()
         if (id.isEmpty()) return
         openCollectionDetail(CollectionDetailFragment.newAuthor(id), "author_$id")
     }
 
-    fun openArtistSongs(artistId: String) {
-        val id = artistId.trim()
-        if (id.isEmpty()) return
-        val current = supportFragmentManager.fragments.firstOrNull {
-            it.isVisible && it.id == R.id.fragmentContainer
-        } ?: return
-        supportFragmentManager.beginTransaction()
-            .setReorderingAllowed(true)
-            .hide(current)
-            .add(R.id.fragmentContainer, ArtistSongsFragment.newInstance(id), "artist_songs_$id")
-            .addToBackStack("artist_songs_$id")
-            .commit()
-        binding.root.post { applyContentInsets() }
-    }
-
     private fun applyContentInsets() {
         val immersiveDetail = isLandscape() && supportFragmentManager.fragments.any {
             it.isVisible && (it is CollectionDetailFragment || it is VideoDetailFragment)
         }
-        val immersiveArtist = supportFragmentManager.fragments.any {
-            it.isVisible && it is ArtistFragment
-        }
         binding.content.setPadding(
             systemLeftInset,
-            if (isLandscape() || immersiveArtist || immersiveDetail) 0 else systemTopInset,
+            if (isLandscape() || immersiveDetail) 0 else systemTopInset,
             systemRightInset,
             0
         )
