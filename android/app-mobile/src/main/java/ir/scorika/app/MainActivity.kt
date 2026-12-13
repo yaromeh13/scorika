@@ -821,16 +821,7 @@ class MainActivity : AppCompatActivity() {
     fun openAuthor(authorId: String) {
         val id = authorId.trim()
         if (id.isEmpty()) return
-        val current = supportFragmentManager.fragments.firstOrNull {
-            it.isVisible && it.id == R.id.fragmentContainer
-        } ?: return
-        supportFragmentManager.beginTransaction()
-            .setReorderingAllowed(true)
-            .hide(current)
-            .add(R.id.fragmentContainer, AuthorFragment.newInstance(id), "author_$id")
-            .addToBackStack("author_$id")
-            .commit()
-        binding.root.post { applyContentInsets() }
+        openCollectionDetail(CollectionDetailFragment.newAuthor(id), "author_$id")
     }
 
     fun openArtistSongs(artistId: String) {
