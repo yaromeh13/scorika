@@ -68,6 +68,78 @@ object DatabaseProvider {
         }
     }
 
+    private val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL("DROP TABLE IF EXISTS artists")
+
+            database.execSQL("""
+                CREATE TABLE songs_new (
+                    id TEXT NOT NULL,
+                    name TEXT,
+                    names TEXT NOT NULL,
+                    bookIds TEXT NOT NULL DEFAULT '[]',
+                    authorIds TEXT NOT NULL DEFAULT '[]',
+                    parentIds TEXT NOT NULL,
+                    meta TEXT NOT NULL,
+                    sources TEXT NOT NULL,
+                    lyrics TEXT NOT NULL DEFAULT '[]',
+                    isFull INTEGER NOT NULL,
+                    updatedAt INTEGER NOT NULL,
+                    PRIMARY KEY(id)
+                )
+            """.trimIndent())
+            database.execSQL("""
+                INSERT INTO songs_new (id, name, names, bookIds, authorIds, parentIds, meta, sources, lyrics, isFull, updatedAt)
+                SELECT id, name, names, bookIds, authorIds, parentIds, meta, sources, lyrics, isFull, updatedAt
+                FROM songs
+            """.trimIndent())
+            database.execSQL("DROP TABLE songs")
+            database.execSQL("ALTER TABLE songs_new RENAME TO songs")
+
+            database.execSQL("""
+                CREATE TABLE albums_new (
+                    id TEXT NOT NULL,
+                    name TEXT,
+                    names TEXT NOT NULL,
+                    songIds TEXT NOT NULL,
+                    meta TEXT NOT NULL,
+                    isFull INTEGER NOT NULL,
+                    updatedAt INTEGER NOT NULL,
+                    PRIMARY KEY(id)
+                )
+            """.trimIndent())
+            database.execSQL("""
+                INSERT INTO albums_new (id, name, names, songIds, meta, isFull, updatedAt)
+                SELECT id, name, names, songIds, meta, isFull, updatedAt
+                FROM albums
+            """.trimIndent())
+            database.execSQL("DROP TABLE albums")
+            database.execSQL("ALTER TABLE albums_new RENAME TO albums")
+
+            database.execSQL("""
+                CREATE TABLE videos_new (
+                    id TEXT NOT NULL,
+                    name TEXT,
+                    names TEXT NOT NULL,
+                    songIds TEXT NOT NULL,
+                    meta TEXT NOT NULL,
+                    sources TEXT NOT NULL,
+                    lyrics TEXT NOT NULL DEFAULT '[]',
+                    isFull INTEGER NOT NULL,
+                    updatedAt INTEGER NOT NULL,
+                    PRIMARY KEY(id)
+                )
+            """.trimIndent())
+            database.execSQL("""
+                INSERT INTO videos_new (id, name, names, songIds, meta, sources, lyrics, isFull, updatedAt)
+                SELECT id, name, names, songIds, meta, sources, lyrics, isFull, updatedAt
+                FROM videos
+            """.trimIndent())
+            database.execSQL("DROP TABLE videos")
+            database.execSQL("ALTER TABLE videos_new RENAME TO videos")
+        }
+    }
+
     private lateinit var db: AppDatabase
 
     fun init(context: Context) {
@@ -75,7 +147,7 @@ object DatabaseProvider {
             context.applicationContext,
             AppDatabase::class.java,
             "scorika.db"
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build()
     }
 
     fun database() = db
