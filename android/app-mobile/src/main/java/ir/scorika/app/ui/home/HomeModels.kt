@@ -273,7 +273,7 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
 }
 
 private fun bookArtwork(meta: Map<String, Any?>): String? =
-    (meta["tmb"] as? String)?.takeIf(String::isNotBlank)?.let(ImageResolver::thumb)
+    ImageResolver.book(meta).takeIf(String::isNotBlank)
 
 /**
  * Select card artwork from the actual image ratio chosen by the section.
