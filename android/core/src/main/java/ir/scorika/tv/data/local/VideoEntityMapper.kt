@@ -7,7 +7,6 @@ import ir.scorika.tv.data.MediaMeta
 import ir.scorika.tv.data.MediaSource
 import ir.scorika.tv.data.local.entity.VideoEntity
 import ir.scorika.tv.data.video.VideoDto
-import ir.scorika.tv.domain.artist.Artist
 import ir.scorika.tv.domain.video.Video
 
 object VideoEntityMapper {
@@ -20,7 +19,6 @@ object VideoEntityMapper {
         return VideoEntity(
             id = id, name = dto.name,
             names = gson.toJson(dto.names ?: emptyMap<String, String>()),
-            artistIds = gson.toJson(dto.artists?.map { it.id } ?: emptyList<String>()),
             songIds = gson.toJson(dto.songs?.mapNotNull { it.id } ?: emptyList<String>()),
             meta = gson.toJson(meta.copy(type = meta.type ?: "video")),
             sources = gson.toJson(dto.sources ?: emptyList<MediaSource>()),
@@ -45,7 +43,6 @@ object VideoEntityMapper {
         return old.copy(
             name = dto.name ?: old.name,
             names = dto.names?.let { gson.toJson(it) } ?: old.names,
-            artistIds = dto.artists?.let { gson.toJson(it.map { a -> a.id }) } ?: old.artistIds,
             songIds = dto.songs?.let { gson.toJson(it.mapNotNull { s -> s.id }) } ?: old.songIds,
             meta = gson.toJson(meta),
             sources = dto.sources?.let { gson.toJson(it) } ?: old.sources,
@@ -54,9 +51,9 @@ object VideoEntityMapper {
         )
     }
 
-    fun toDomain(entity: VideoEntity, artists: List<Artist>) = Video(
+    fun toDomain(entity: VideoEntity) = Video(
         id = entity.id, name = entity.name, names = jsonToNames(entity.names),
-        artists = artists, songs = jsonToIds(entity.songIds),
+        songs = jsonToIds(entity.songIds),
         meta = jsonToMeta(entity.meta), sources = jsonToSources(entity.sources),
         lyrics = jsonToLyrics(entity.lyrics)
     )
@@ -73,7 +70,7 @@ object VideoEntityMapper {
         if (json.isBlank()) emptyList() else gson.fromJson(json, object : TypeToken<List<MediaSource>>() {}.type)
 
     private fun emptyEntity() = VideoEntity(
-        id = "", name = null, names = "{}", artistIds = "[]", songIds = "[]",
+        id = "", name = null, names = "{}", songIds = "[]",
         meta = gson.toJson(MediaMeta(type = "video")), sources = "[]", lyrics = "[]",
         isFull = false, updatedAt = System.currentTimeMillis()
     )
