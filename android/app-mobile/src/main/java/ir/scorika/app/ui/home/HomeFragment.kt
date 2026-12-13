@@ -64,9 +64,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     val type = card?.contentType
                     if (card != null && type != null) {
                         val openAudioDetail = !AudioAutoPlayPreferences.isEnabled(requireContext()) &&
-                            (type == ContentType.SONG || type == ContentType.PODCAST)
+                            type == ContentType.SONG
                         val openVideoInline = !VideoAutoPlayPreferences.isEnabled(requireContext()) &&
-                            (type == ContentType.VIDEO || type == ContentType.MUSICVIDEO)
+                            type == ContentType.VIDEO
                         when {
                             type == ContentType.PLAYLIST ->
                                 (activity as? MainActivity)?.openPlaylist(card.id)
