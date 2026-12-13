@@ -4,13 +4,11 @@ import ir.scorika.tv.data.artist.ArtistRepository
 import ir.scorika.tv.data.author.AuthorRepository
 import ir.scorika.tv.data.book.BookRepository
 import ir.scorika.tv.data.album.AlbumRepository
-import ir.scorika.tv.data.podcast.PodcastRepository
 import ir.scorika.tv.favorite.FavoriteManager
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.DatabaseProvider
 import ir.scorika.tv.data.local.playback.PlaybackHistoryRepository
 import ir.scorika.tv.data.video.VideoRepository
-import ir.scorika.tv.data.musicvideo.MusicVideoRepository
 import ir.scorika.tv.data.song.SongRepository
 import ir.scorika.tv.playback.PlaybackSource
 import ir.scorika.tv.domain.home.HomeFeedSection
@@ -21,10 +19,8 @@ import kotlinx.coroutines.flow.mapLatest
 class HomeRepository(
 
     private val videoRepository: VideoRepository = VideoRepository(),
-    private val musicVideoRepository: MusicVideoRepository = MusicVideoRepository(),
     private val songRepository: SongRepository = SongRepository(),
     private val artistRepository: ArtistRepository = ArtistRepository(),
-    private val podcastRepository: PodcastRepository = PodcastRepository(),
     private val albumRepository: AlbumRepository = AlbumRepository(),
     private val authorRepository: AuthorRepository = AuthorRepository(),
     private val bookRepository: BookRepository = BookRepository()
@@ -87,43 +83,6 @@ class HomeRepository(
 
     }
 
-    //==================================================
-    // PLAYBACK HISTORY - MUSIC VIDEOS
-    //==================================================
-
-    fun observePlaybackHistoryMusicVideosRow(): Flow<HomeFeedSection?> {
-
-        return playbackHistoryRepository
-            .observeLastPlayed(
-                type = ContentType.MUSICVIDEO.value,
-                userId = 0,
-                limit = 30
-            )
-            .map { history ->
-
-                if (history.isEmpty()) {
-                    return@map null
-                }
-
-                val musicVideos =
-                    musicVideoRepository.getByIds(
-                        history.map { it.mediaId.toString() }
-                    )
-
-                if (musicVideos.isEmpty()) {
-                    return@map null
-                }
-
-                HomeFeedSection.MusicVideos(
-                    title = "Recently Played Music Videos",
-                    items = musicVideos,
-                    sessionId = "home_history_musicvideo",
-                    sessionTitle = "Recently Played Music Videos",
-                    sessionSource = PlaybackSource.HOME
-                )
-            }
-    }
-
     fun observePlaybackHistoryVideosRow(): Flow<HomeFeedSection?> {
         return playbackHistoryRepository
             .observeLastPlayed(
@@ -136,7 +95,7 @@ class HomeRepository(
 
                 val videos = videoRepository.getByIds(
                     history.map { it.mediaId.toString() }
-                ).filterNot { it.isMusicVideo }
+                )
 
                 if (videos.isEmpty()) return@map null
 
@@ -206,14 +165,6 @@ class HomeRepository(
                 val result = songRepository.getLatestSongsPage(page)
                 HomeFeedSection.Songs(null, result.items, "home_latest_songs", "Latest Songs", PlaybackSource.HOME) to result.hasMore
             }
-            "home_musicvideo" -> {
-                val result = musicVideoRepository.getTopMusicVideosPage(page)
-                HomeFeedSection.MusicVideos(null, result.items, "home_musicvideo", "Music Videos", PlaybackSource.HOME) to result.hasMore
-            }
-            "home_latest_musicvideos" -> {
-                val result = musicVideoRepository.getLatestMusicVideosPage(page)
-                HomeFeedSection.MusicVideos(null, result.items, "home_latest_musicvideos", "Latest Music Videos", PlaybackSource.HOME) to result.hasMore
-            }
             "home_artist" -> {
                 val result = artistRepository.getTopArtistsPage(page)
                 HomeFeedSection.Artists(null, result.items, "home_artist", "Artists", PlaybackSource.HOME) to result.hasMore
@@ -248,57 +199,6 @@ class HomeRepository(
                 items = songs,
                 sessionId = "home_latest_songs",
                 sessionTitle = "Latest Songs",
-                sessionSource = PlaybackSource.HOME
-            )
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    /** Latest Podcasts refreshes its typed feed into Room, then renders the complete local collection. */
-    suspend fun buildLatestPodcastsRow(): HomeFeedSection? {
-        return try {
-            val podcasts = podcastRepository.getLatestPodcasts()
-            if (podcasts.isEmpty()) null
-            else HomeFeedSection.Podcasts(
-                title = null,
-                items = podcasts,
-                sessionId = "home_latest_podcasts",
-                sessionTitle = "Latest Podcasts",
-                sessionSource = PlaybackSource.HOME
-            )
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    /** Top music videos come from /video/top; the shared video endpoint is filtered by type. */
-    suspend fun buildTopMusicVideosRow(): HomeFeedSection? {
-        return try {
-            val musicVideos = musicVideoRepository.getTopMusicVideos()
-            if (musicVideos.isEmpty()) null
-            else HomeFeedSection.MusicVideos(
-                title = null,
-                items = musicVideos,
-                sessionId = "home_musicvideo",
-                sessionTitle = "Music Videos",
-                sessionSource = PlaybackSource.HOME
-            )
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    /** Latest music videos come from /video/latest and retain the API's ordering. */
-    suspend fun buildLatestMusicVideosRow(): HomeFeedSection? {
-        return try {
-            val musicVideos = musicVideoRepository.getLatestMusicVideos()
-            if (musicVideos.isEmpty()) null
-            else HomeFeedSection.MusicVideos(
-                title = null,
-                items = musicVideos,
-                sessionId = "home_latest_musicvideos",
-                sessionTitle = "Latest Music Videos",
                 sessionSource = PlaybackSource.HOME
             )
         } catch (e: Exception) {
@@ -411,18 +311,6 @@ class HomeRepository(
     // FAVORITES - HOME ROWS
     //==================================================
 
-    fun observeFavoriteMusicVideosRow(): Flow<HomeFeedSection?> =
-        FavoriteManager.observeFavorites(ContentType.MUSICVIDEO).mapLatest { favorites ->
-            val items = musicVideoRepository.getByIds(favorites.map { it.mediaId.toString() })
-            if (items.isEmpty()) null else HomeFeedSection.MusicVideos(
-                title = "Favorite Music Videos",
-                items = items,
-                sessionId = "home_favorite_musicvideos",
-                sessionTitle = "Favorite Music Videos",
-                sessionSource = PlaybackSource.HOME
-            )
-        }
-
     fun observeFavoriteSongsRow(): Flow<HomeFeedSection?> =
         FavoriteManager.observeFavorites(ContentType.SONG).mapLatest { favorites ->
             val items = songRepository.getByIds(favorites.map { it.mediaId.toString() })
@@ -431,18 +319,6 @@ class HomeRepository(
                 items = items,
                 sessionId = "home_favorite_songs",
                 sessionTitle = "Favorite Songs",
-                sessionSource = PlaybackSource.HOME
-            )
-        }
-
-    fun observeFavoritePodcastsRow(): Flow<HomeFeedSection?> =
-        FavoriteManager.observeFavorites(ContentType.PODCAST).mapLatest { favorites ->
-            val items = podcastRepository.getByIds(favorites.map { it.mediaId.toString() })
-            if (items.isEmpty()) null else HomeFeedSection.Podcasts(
-                title = "Bookmarked Podcasts",
-                items = items,
-                sessionId = "home_favorite_podcasts",
-                sessionTitle = "Bookmarked Podcasts",
                 sessionSource = PlaybackSource.HOME
             )
         }
@@ -462,7 +338,7 @@ class HomeRepository(
     fun observeFavoriteVideosRow(): Flow<HomeFeedSection?> =
         FavoriteManager.observeFavorites(ContentType.VIDEO).mapLatest { favorites ->
             val items = videoRepository.getByIds(favorites.map { it.mediaId.toString() })
-                .filterNot { it.isMusicVideo }
+                
             if (items.isEmpty()) null else HomeFeedSection.Videos(
                 title = "Bookmarked Videos",
                 items = items,
@@ -487,31 +363,3 @@ class HomeRepository(
 }
 
 
-/*package ir.scorika.tv.data.home
-
-import ir.scorika.tv.data.musicvideo.VideoRepository
-import ir.scorika.tv.data.song.SongRepository
-
-class HomeRepository(
-
-    private val videoRepository: VideoRepository = VideoRepository(),
-    private val songRepository: SongRepository = SongRepository()
-
-) {
-
-    suspend fun getMusicVideos() =
-        videoRepository.getMusicVideos()
-
-    suspend fun getTrending() =
-        videoRepository.getTrending()
-
-    suspend fun getTopSongs() =
-        songRepository.getTopSongs()
-
-    suspend fun getArtists() =
-        videoRepository.getArtists()
-
-    suspend fun getLastAlbums() =
-        videoRepository.getLastAlbums()
-
-}*/
