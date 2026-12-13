@@ -1,6 +1,5 @@
 package ir.scorika.tv.playback
 
-import ir.scorika.tv.domain.artist.Artist
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.player.PlayerMedia
 
@@ -8,7 +7,6 @@ data class PlaybackItem(
     val id: String,
     val title: String,
     val artwork: Any?,
-    val artists: List<Artist>,
     val contentType: ContentType = ContentType.SONG,
     val playCount: Long? = null,
     /**
