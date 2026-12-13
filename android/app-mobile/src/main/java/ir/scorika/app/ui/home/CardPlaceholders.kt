@@ -8,7 +8,6 @@ import androidx.annotation.DrawableRes
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import com.bumptech.glide.load.resource.bitmap.CircleCrop
-import com.bumptech.glide.load.resource.bitmap.FitCenter
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.MediaPlaceholderKey
@@ -46,10 +45,18 @@ object CardPlaceholders {
             // Book covers retain their full artwork, matching the web app's centered,
             // aspect-preserving image layout. Other card types keep their existing crop.
             .override(width, height)
-            .transform(
-                if (fitCenter) FitCenter() else CenterCrop(),
-                if (circle) CircleCrop() else RoundedCorners(radius)
-            )
+            // Books use the ImageView's FIT_CENTER scale type without a bitmap crop.
+            // Other cards retain the existing CenterCrop transformation.
+            .apply {
+                if (fitCenter) {
+                    transform(RoundedCorners(radius))
+                } else {
+                    transform(
+                        if (circle) CircleCrop() else CenterCrop(),
+                        if (circle) CircleCrop() else RoundedCorners(radius)
+                    )
+                }
+            }
             .into(target)
     }
 
