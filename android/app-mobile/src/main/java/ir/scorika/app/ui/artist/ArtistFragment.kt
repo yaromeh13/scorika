@@ -41,12 +41,10 @@ import ir.scorika.app.ui.player.PlaybackStarter
 import ir.scorika.tv.data.album.AlbumRepository
 import ir.scorika.tv.data.artist.ArtistRepository
 import ir.scorika.tv.data.local.ContentType
-import ir.scorika.tv.data.musicvideo.MusicVideoRepository
 import ir.scorika.tv.data.song.SongRepository
 import ir.scorika.tv.domain.album.Album
 import ir.scorika.tv.domain.artist.Artist
 import ir.scorika.tv.domain.song.Song
-import ir.scorika.tv.domain.video.Video
 import ir.scorika.tv.favorite.FavoriteManager
 import ir.scorika.tv.playback.PlaybackItem
 import ir.scorika.tv.playback.PlaybackManager
@@ -193,12 +191,11 @@ class ArtistFragment : Fragment(R.layout.fragment_artist) {
                 val details = ArtistRepository().getArtist(id)
                 val loadedSongs = SongRepository().getByIds(details.songIds)
                 val albums = AlbumRepository().getByIds(details.albumIds)
-                val musicVideos = MusicVideoRepository().getByIds(details.musicVideoIds)
 
                 artist = details
                 songs = loadedSongs
 
-                bindArtist(details, loadedSongs, albums, musicVideos)
+                bindArtist(details, loadedSongs, albums)
                 binding.loading.visibility = View.GONE
                 binding.scroll.visibility = View.VISIBLE
 
@@ -220,7 +217,6 @@ class ArtistFragment : Fragment(R.layout.fragment_artist) {
         details: Artist,
         allSongs: List<Song>,
         albums: List<Album>,
-        musicVideos: List<Video>
     ) {
         val name = details.displayTitle()
         followerCount = details.meta?.flw ?: 0L
@@ -284,29 +280,6 @@ class ArtistFragment : Fragment(R.layout.fragment_artist) {
             openArtistCard(section, index)
         }
         binding.latestMore.setOnClickListener { openAllSongs(details.id) }
-
-        val videoSection = HomeSection(
-            id = "artist_musicvideos_${details.id}",
-            title = getString(R.string.artist_music_videos),
-            source = PlaybackSource.ARTIST,
-            style = CardStyle.WIDE,
-            cards = musicVideos.map { video ->
-                HomeCard(
-                    id = video.id,
-                    title = video.displayTitle(),
-                    subtitle = video.artists.joinToString(" · ") { it.displayTitle() },
-                    image = video.thumb,
-                    contentType = ContentType.MUSICVIDEO,
-                    artists = video.artists,
-                    playCount = video.meta?.ncp
-                )
-            }
-        )
-        binding.musicVideosSection.visibility =
-            if (musicVideos.isEmpty()) View.GONE else View.VISIBLE
-        bindHorizontal(binding.musicVideos, videoSection) { section, index ->
-            openArtistCard(section, index)
-        }
 
         val albumSection = HomeSection(
             id = "artist_albums_${details.id}",
@@ -389,7 +362,6 @@ class ArtistFragment : Fragment(R.layout.fragment_artist) {
 
         binding.topSongsTitle.text = getString(R.string.artist_top_songs)
         binding.latestTitle.text = getString(R.string.artist_latest_songs)
-        binding.musicVideosTitle.text = getString(R.string.artist_music_videos)
         binding.albumsTitle.text = getString(R.string.artist_albums)
         binding.aboutTitle.text = getString(R.string.artist_about)
     }
@@ -502,14 +474,14 @@ class ArtistFragment : Fragment(R.layout.fragment_artist) {
         val type = card.contentType ?: return
         val context = requireContext()
         when {
-            type == ContentType.SONG || type == ContentType.PODCAST -> {
+            type == ContentType.SONG -> {
                 if (!AudioAutoPlayPreferences.isEnabled(context)) {
                     (activity as? MainActivity)?.openAudioDetail(card.id, type, section, index)
                 } else {
                     PlaybackStarter.open(context, section, index)
                 }
             }
-            type == ContentType.VIDEO || type == ContentType.MUSICVIDEO -> {
+            type == ContentType.VIDEO -> {
                 if (!VideoAutoPlayPreferences.isEnabled(context)) {
                     (activity as? MainActivity)?.openVideoDetail(
                         card.id, card.title, card.subtitle, card.image, type
@@ -700,8 +672,6 @@ class ArtistFragment : Fragment(R.layout.fragment_artist) {
             getString(R.string.artist_songs_label)
         )
         addStat(ir.scorika.core.R.drawable.ic_album, details.meta?.nca?.toLongOrNull() ?: 0L, getString(R.string.artist_album_count))
-        addStat(ir.scorika.core.R.drawable.ic_music_video, details.meta?.ncm?.toLongOrNull() ?: 0L, getString(R.string.artist_music_video_count))
-        addStat(ir.scorika.core.R.drawable.ic_podcast, details.meta?.ncp?.toLongOrNull() ?: 0L, getString(R.string.artist_podcast_count))
         addStat(ir.scorika.core.R.drawable.ic_video, details.meta?.ncv?.toLongOrNull() ?: 0L, getString(R.string.artist_video_count))
 
         for (index in 1 until stats.childCount) {
