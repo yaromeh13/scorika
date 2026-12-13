@@ -3904,8 +3904,8 @@ function UHOM(Q) {
         function placeHomeCpiano() {
             if (window.innerWidth <= 768) {
                 AC(MHP,ch2,homeCpiano,InsNav,SlidOct);
-            } else {
-                AC(cnt,homeCpiano);
+            } else if (homeCpiano.parentNode !== cnt) {
+                cnt.insertBefore(homeCpiano,xpn);
             }
         }
 
