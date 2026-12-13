@@ -8,6 +8,8 @@ import ir.scorika.tv.data.live.LiveItem
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.entity.PlaylistEntity
 import ir.scorika.tv.domain.artist.Artist
+import ir.scorika.tv.domain.author.Author
+import ir.scorika.tv.domain.book.Book
 import ir.scorika.tv.domain.home.HomeFeedSection
 import ir.scorika.tv.data.home.HomeFeedContent
 import ir.scorika.tv.domain.video.Video
@@ -317,6 +319,34 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
             style = CardStyle.CIRCLE
             cards = items.map { HomeCard(it.id, it.displayTitle(), "", it.thumb, ContentType.ARTIST) }
         }
+        is HomeFeedSection.Authors -> {
+            style = CardStyle.CIRCLE
+            cards = items.map {
+                HomeCard(
+                    it.id,
+                    it.name?.takeIf(String::isNotBlank)
+                        ?: it.names.values.firstOrNull(String::isNotBlank)
+                        ?: it.id,
+                    "",
+                    null,
+                    null
+                )
+            }
+        }
+        is HomeFeedSection.Books -> {
+            style = CardStyle.SQUARE
+            cards = items.map {
+                HomeCard(
+                    it.id,
+                    it.name?.takeIf(String::isNotBlank)
+                        ?: it.names.values.firstOrNull(String::isNotBlank)
+                        ?: it.id,
+                    "",
+                    null,
+                    null
+                )
+            }
+        }
         is HomeFeedSection.Albums -> {
             style = CardStyle.SQUARE
             cards = items.map {
@@ -370,6 +400,8 @@ private fun sectionTitle(id: String): Int? = when (id) {
     "home_latest_musicvideos" -> ir.scorika.core.R.string.Latest_musicvideos
     "home_videos" -> ir.scorika.core.R.string.Videos
     "home_artist" -> ir.scorika.core.R.string.Artists
+    "home_author" -> R.string.home_authors_title
+    "home_book" -> R.string.home_books_title
     "home_latest_albums" -> ir.scorika.core.R.string.Latest_albums
     "home_favorite_musicvideos" -> ir.scorika.core.R.string.Favorite_musicvideos
     "home_favorite_songs" -> ir.scorika.core.R.string.Favorite_songs
