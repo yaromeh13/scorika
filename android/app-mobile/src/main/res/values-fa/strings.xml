@@ -46,8 +46,6 @@
     <string name="share">اشتراک‌گذاری</string>
 
     <string name="library_songs">آهنگ‌ها</string>
-    <string name="library_podcasts">پادکست‌ها</string>
-    <string name="library_music_videos">موزیک‌ویدیوها</string>
     <string name="library_videos">ویدیوها</string>
     <string name="library_artists">هنرمندان</string>
     <string name="library_playlists">پلی‌لیست‌ها</string>
@@ -80,9 +78,7 @@
     <string name="more_download_started">دانلود آغاز شد</string>
     <string name="more_download_failed">شروع دانلود ممکن نشد</string>
     <string name="more_go_song">رفتن به آهنگ</string>
-    <string name="more_go_podcast">رفتن به پادکست</string>
     <string name="more_go_video">رفتن به ویدئو</string>
-    <string name="more_go_musicvideo">رفتن به موزیک‌ویدئو</string>
     <string name="more_go_channel">رفتن به کانال</string>
     <string name="more_go_album">رفتن به آلبوم</string>
     <string name="more_go_playlist">رفتن به فهرست پخش</string>
@@ -112,15 +108,12 @@
     <string name="artist_songs_label">آهنگ</string>
     <string name="artist_top_songs">آهنگ‌های برتر</string>
     <string name="artist_latest_songs">آخرین آهنگ‌ها</string>
-    <string name="artist_music_videos">موزیک‌ویدیوها</string>
     <string name="artist_albums">آلبوم‌ها</string>
     <string name="artist_type_label">هنرمند</string>
     <string name="artist_about">دربارهٔ هنرمند</string>
     <string name="artist_album_count">آلبوم‌ها</string>
     <string name="artist_also_known_as">نام‌های دیگر</string>
-    <string name="artist_music_video_count">موزیک‌ویدیوها</string>
     <string name="artist_video_count">ویدیوها</string>
-    <string name="artist_podcast_count">پادکست‌ها</string>
     <string name="artist_instagram">اینستاگرام</string>
     <string name="artist_telegram">تلگرام</string>
     <string name="artist_youtube_music">یوتیوب موزیک</string>
