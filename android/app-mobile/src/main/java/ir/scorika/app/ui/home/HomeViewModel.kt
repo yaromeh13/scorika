@@ -106,11 +106,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 remote { loadInitialHomePage("home_book") },
                 remote { loadInitialHomePage("home_videos") },
                 local(repository.observePlaybackHistorySongsRow()),
-                local(repository.observePlaybackHistoryVideosRow()),
+
                 local(repository.observeFavoriteSongsRow()),
-                local(repository.observeFavoriteArtistsRow()),
-                local(repository.observeFavoriteVideosRow()),
-                local(repository.observeFavoriteAlbumsRow())
+
             )
 
             val sections = combine(sources) { results -> results.toList() }
