@@ -14,8 +14,6 @@ data class PlaybackItem(
     /**
      * Ready-made stream payload when the item must not be resolved from the server:
      * phone-local files, or a Live row that already carries sources in-memory.
-     * Online catalog and identity-only Live remote-queue rows leave this null so the
-     * TV resolves title, artwork, lyrics and sources through the same repositories.
      */
     val liveMedia: PlayerMedia? = null,
     /** Public API ID used for account actions; queue IDs may remain namespaced. */
