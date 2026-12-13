@@ -48,6 +48,8 @@ import ir.scorika.tv.data.book.BookRepository
 import ir.scorika.tv.data.author.AuthorRepository
 import ir.scorika.tv.data.artist.ArtistRepository
 import ir.scorika.tv.data.local.ContentType
+import ir.scorika.tv.data.local.AccountContentType
+import ir.scorika.tv.data.favorite.AccountFavoriteManager
 import ir.scorika.tv.lyrics.LyricsEngine
 import ir.scorika.tv.lyrics.LyricsParser
 import ir.scorika.tv.lyrics.LyricsScope
@@ -83,6 +85,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private var section: HomeSection? = null
     private var collectionFavoriteId: Long? = null
     private var collectionFavoriteType: ContentType? = null
+    private var collectionAccountFavoriteType: AccountContentType? = null
     private var bookmarked = false
     private var collectionTitleText = ""
     private var collectionArtworkUrl: String? = null
@@ -284,9 +287,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         collectionType = null
         collectionFavoriteId = null
         collectionFavoriteType = null
+        collectionAccountFavoriteType = null
         bookmarked = false
-        binding.bookmark.isVisible = false
-        binding.bookmarkLand.isVisible = false
 
         val title = book.name?.takeIf { it.isNotBlank() }
             ?: book.names.values.firstOrNull { it.isNotBlank() }
@@ -305,6 +307,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             playCount = playCount
         )
         bindAbout(description = description)
+        bindAccountBookmark(book.id.toLongOrNull(), AccountContentType.BOOK)
 
         val cards = songs.map { song ->
             HomeCard(
@@ -981,11 +984,24 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private suspend fun bindBookmark(id: Long?, type: ContentType) {
         collectionFavoriteId = id
         collectionFavoriteType = type
+        collectionAccountFavoriteType = null
         binding.bookmark.isVisible = id != null
         binding.bookmarkLand.isVisible = id != null
         if (id == null) return
 
         bookmarked = FavoriteManager.isFavorite(id, type)
+        updateBookmarkButton()
+    }
+
+    private suspend fun bindAccountBookmark(id: Long?, type: AccountContentType) {
+        collectionFavoriteId = id
+        collectionFavoriteType = null
+        collectionAccountFavoriteType = type
+        binding.bookmark.isVisible = id != null
+        binding.bookmarkLand.isVisible = id != null
+        if (id == null) return
+
+        bookmarked = AccountFavoriteManager.isFavorite(id, type)
         updateBookmarkButton()
     }
 
@@ -996,7 +1012,12 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.bookmarkLand.isEnabled = false
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                bookmarked = FavoriteManager.toggle(id, type)
+                val accountType = collectionAccountFavoriteType
+                bookmarked = if (accountType != null) {
+                    AccountFavoriteManager.toggle(requireContext(), id, accountType)
+                } else {
+                    FavoriteManager.toggle(id, type)
+                }
                 updateBookmarkButton()
             } catch (error: Exception) {
                 android.util.Log.e("CollectionDetail", "Failed to update bookmark", error)
