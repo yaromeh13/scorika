@@ -15,7 +15,6 @@ import ir.scorika.app.R
 import ir.scorika.tv.lyrics.LyricsEngine
 import ir.scorika.tv.lyrics.LyricsParser
 import ir.scorika.tv.lyrics.LyricsScope
-import ir.scorika.tv.player.MediaType
 import ir.scorika.tv.player.PlayerManager
 import ir.scorika.tv.player.PlayerState
 import kotlinx.coroutines.launch
@@ -73,7 +72,7 @@ class LyricsDetailFragment : Fragment(R.layout.fragment_lyrics_detail_mobile) {
                             loadBody(source)
                             renderPlayer(
                                 PlayerState.uiState.value.position,
-                                info.mediaType == MediaType.VIDEO
+                                false
                             )
                         }
                     }
@@ -81,7 +80,7 @@ class LyricsDetailFragment : Fragment(R.layout.fragment_lyrics_detail_mobile) {
                         PlayerState.uiState.collect { state ->
                             renderPlayer(
                                 state.position,
-                                PlayerState.playbackInfo.value.mediaType == MediaType.VIDEO
+                                false
                             )
                         }
                     }
