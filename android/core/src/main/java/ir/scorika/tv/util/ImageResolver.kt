@@ -2,7 +2,6 @@ package ir.scorika.tv.util
 
 import ir.scorika.tv.data.MediaMeta
 import ir.scorika.tv.data.SourceOwner
-import ir.scorika.tv.data.artist.ArtistMeta
 
 /**
  * Single source of truth for artwork-key priority and Scorika image URLs.
@@ -41,17 +40,6 @@ object ImageResolver {
         }
         return clean(thumbnail)?.let(::thumb)
     }
-
-    fun artist(meta: ArtistMeta?): String = thumb(meta?.tmb)
-
-    /** Artist Hero foreground artwork: meta.art only; the portrait thumbnail remains separate. */
-    fun artistArt(meta: ArtistMeta?): String? =
-        clean(meta?.art)?.let(::thumb)
-
-    /** Artist detail background: wide art first, portrait thumbnail as fallback. */
-    fun artistBackground(meta: ArtistMeta?): String? =
-        artistArt(meta) ?: clean(meta?.tmb)?.let(::thumb)
-
     fun album(meta: MediaMeta?): String = thumb(meta?.tmb)
 
     fun playlist(meta: MediaMeta?): String = thumb(meta?.tmb)
@@ -66,11 +54,6 @@ object ImageResolver {
     fun hero(meta: MediaMeta?): String? =
         clean(meta?.art)?.let(::thumb)
             ?: clean(meta?.tmv)?.let(::thumb)
-
-    fun hero(meta: ArtistMeta?): String? =
-        clean(meta?.art)?.let(::thumb)
-            ?: clean(meta?.tmv)?.let(::thumb)
-
     /**
      * Owner artwork priority: owner.meta.ico -> owner.meta.tmb -> source icon.
      * The source icon is optional because current MediaSource payloads do not
