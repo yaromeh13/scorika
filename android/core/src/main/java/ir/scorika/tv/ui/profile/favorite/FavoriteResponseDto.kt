@@ -11,7 +11,6 @@ data class FavoriteResponseDto(
 
     val videos: List<VideoDto> = emptyList(),
 
-    val musicvideos: List<VideoDto> = emptyList(),
 
     val artists: List<ArtistDto> = emptyList(),
 
