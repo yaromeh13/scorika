@@ -11,9 +11,7 @@ data class Artist(
     val meta: ArtistMeta? = null,
     val albumIds: List<String> = emptyList(),
     val songIds: List<String> = emptyList(),
-    val musicVideoIds: List<String> = emptyList(),
     val videoIds: List<String> = emptyList(),
-    val podcastIds: List<String> = emptyList()
 ) : LocalizedTitle {
     val thumb: String get() = ImageResolver.artist(meta)
     val heroBackground: String? get() = ImageResolver.artistBackground(meta)
