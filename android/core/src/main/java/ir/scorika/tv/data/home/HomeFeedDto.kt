@@ -1,7 +1,6 @@
 package ir.scorika.tv.data.home
 
 import ir.scorika.tv.data.MediaMeta
-import ir.scorika.tv.data.album.AlbumDto
 import ir.scorika.tv.data.song.SongDto
 import ir.scorika.tv.data.video.VideoDto
 
@@ -11,8 +10,7 @@ import ir.scorika.tv.data.video.VideoDto
  */
 data class HomeFeedResponse(
     val song: List<HomeFeedItemDto> = emptyList(),
-    val video: List<HomeFeedItemDto> = emptyList(),
-    val album: List<HomeFeedItemDto> = emptyList()
+    val video: List<HomeFeedItemDto> = emptyList()
 )
 
 data class HomeFeedItemDto(
@@ -38,11 +36,4 @@ data class HomeFeedItemDto(
         meta = meta?.copy(type = contentType) ?: MediaMeta(type = contentType)
     )
 
-    fun toAlbumDto() = AlbumDto(
-        id = id,
-        name = name,
-        url = url,
-        names = names,
-        meta = meta?.copy(type = "album") ?: MediaMeta(type = "album")
-    )
 }
