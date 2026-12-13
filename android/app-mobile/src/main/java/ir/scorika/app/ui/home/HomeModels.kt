@@ -27,7 +27,7 @@ enum class LibraryCategory(
     @androidx.annotation.ColorRes val accentColorRes: Int
 ) {
     SONGS("home_favorite_songs", ir.scorika.core.R.string.Songs, ir.scorika.core.R.drawable.ic_song, ir.scorika.core.R.color.library_shortcut_song),
-    BOOKS("home_favorite_books", ir.scorika.core.R.string.Books, ir.scorika.core.R.drawable.ic_book, ir.scorika.core.R.color.library_shortcut_album),
+    BOOKS("home_favorite_books", ir.scorika.core.R.string.Books, ir.scorika.core.R.drawable.ic_book, ir.scorika.core.R.color.library_shortcut_book),
     AUTHORS("home_favorite_authors", ir.scorika.core.R.string.Authors, ir.scorika.core.R.drawable.ic_author, ir.scorika.core.R.color.library_shortcut_author),
 }
 
