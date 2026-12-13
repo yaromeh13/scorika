@@ -1,0 +1,73 @@
+package ir.scorika.tv.data.favorite
+
+import android.content.Context
+import ir.scorika.tv.data.auth.AuthSessionStore
+import ir.scorika.tv.data.local.AccountContentType
+import ir.scorika.tv.data.local.DatabaseProvider
+import ir.scorika.tv.data.local.entity.AccountFavoriteEntity
+import ir.scorika.tv.network.ApiClient
+
+/**
+ * Local-first account favorites for the canonical Song/Book/Author API types.
+ * Pending removals are retained as tombstones until the server confirms them.
+ */
+object AccountFavoriteManager {
+    private val dao get() = DatabaseProvider.database().accountFavoriteDao()
+
+    suspend fun isFavorite(
+        mediaId: Long,
+        type: AccountContentType,
+        userId: Long = 0
+    ): Boolean = dao.find(mediaId, type.value, userId)?.deleted == false
+
+    suspend fun toggle(
+        context: Context,
+        mediaId: Long,
+        type: AccountContentType,
+        userId: Long = 0
+    ): Boolean {
+        require(mediaId > 0L) { "Account favorite ID must be positive" }
+        val existing = dao.find(mediaId, type.value, userId)
+        val adding = existing == null || existing.deleted
+
+        if (adding) {
+            dao.insert(
+                existing?.copy(
+                    deleted = false,
+                    synced = false,
+                    remoteId = mediaId.toString()
+                ) ?: AccountFavoriteEntity(
+                    mediaId = mediaId,
+                    type = type.value,
+                    userId = userId,
+                    remoteId = mediaId.toString()
+                )
+            )
+        } else {
+            dao.insert(existing.copy(deleted = true, synced = false))
+        }
+
+        val token = AuthSessionStore.accessToken(context)?.takeIf { it.isNotBlank() }
+            ?: return adding
+
+        runCatching {
+            val response = ApiClient.api.favoriteAccountAction(
+                authorization = "Bearer $token",
+                body = UacRequest(
+                    UacAction(
+                        a = if (adding) "fav_add" else "fav_remove",
+                        p = type.apiKey,
+                        q = listOf(mediaId.toString())
+                    )
+                )
+            )
+            check(response.error == null) { response.error ?: "Favorite update failed" }
+            if (adding) {
+                dao.find(mediaId, type.value, userId)?.let { dao.insert(it.copy(synced = true)) }
+            } else {
+                dao.find(mediaId, type.value, userId)?.let { dao.delete(it.id) }
+            }
+        }
+        return adding
+    }
+}
