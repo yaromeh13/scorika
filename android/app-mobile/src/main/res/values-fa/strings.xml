@@ -319,4 +319,5 @@
     <string name="musicxml_select_instrument">انتخاب ساز</string>
     <string name="musicxml_tempo_settings">تنظیم سرعت پخش</string>
     <string name="collection_book_title">کتاب</string>
+    <string name="collection_authors_title">نویسندگان</string>
 </resources>
