@@ -72,6 +72,10 @@ class SongRepository {
             throw error
         } catch (error: Exception) {
             if (local != null) {
+                ensureCatalogRelationCaches(
+                    SongEntityMapper.jsonToIds(local.bookIds),
+                    SongEntityMapper.jsonToIds(local.authorIds)
+                )
                 val artists = artistRepository.getByIds(
                     SongEntityMapper.jsonToIds(local.artistIds)
                 )
