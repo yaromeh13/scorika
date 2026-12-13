@@ -27,8 +27,6 @@ class AlbumRepository {
         try {
             val response = ApiClient.api.getAlbum(id)
             val album = response.album
-
-            album.artists?.forEach { DatabaseUpdater.artist.syncMini(it.toArtistDto()) }
             album.songs?.forEach { DatabaseUpdater.song.syncMini(it) }
 
             DatabaseUpdater.album.syncFull(album)
