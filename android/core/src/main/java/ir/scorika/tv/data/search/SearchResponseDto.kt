@@ -3,7 +3,6 @@ package ir.scorika.tv.data.search
 import ir.scorika.tv.data.album.AlbumDto
 import ir.scorika.tv.data.book.BookDto
 import ir.scorika.tv.data.author.AuthorDto
-import ir.scorika.tv.data.artist.ArtistDto
 import ir.scorika.tv.data.song.SongDto
 import ir.scorika.tv.data.video.VideoDto
 
@@ -15,7 +14,6 @@ data class SearchDto(
     val q: String? = null,
     val books: List<BookDto>? = null,
     val authors: List<AuthorDto>? = null,
-    val artists: List<ArtistDto>? = null,
     val albums: List<AlbumDto>? = null,
     val songs: List<SongDto>? = null,
     val videos: List<VideoDto>? = null,
