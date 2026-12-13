@@ -9,6 +9,9 @@ import ir.scorika.app.databinding.ItemLibraryShortcutsBinding
 import ir.scorika.app.databinding.ItemLibraryShortcutBinding
 
 class LibraryShortcutsAdapter(
+    /** Retained for existing settings-screen call sites; all shortcuts remain visible. */
+    @Suppress("UNUSED_PARAMETER")
+    private val showAllInPortrait: Boolean = false,
     private val onClick: (LibraryCategory) -> Unit
 ) : RecyclerView.Adapter<LibraryShortcutsAdapter.Holder>() {
 
@@ -22,6 +25,11 @@ class LibraryShortcutsAdapter(
             landscape = isLandscape
             notifyItemChanged(0)
         }
+    }
+
+    /** Compatibility overload for screens that do not use the Home landscape layout. */
+    fun updateOrientation() {
+        updateOrientation(false)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
