@@ -885,8 +885,19 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private fun showCollectionMore() {
         val id = collectionFavoriteId?.toString()
             ?: requireArguments().getString(ARG_ID).orEmpty()
-        val type = collectionType ?: return
+        val accountType = collectionAccountFavoriteType
         if (id.isBlank()) return
+        if (accountType != null) {
+            MoreSheetDialogFragment.showAccountContent(
+                parentFragmentManager,
+                id,
+                collectionTitleText,
+                collectionArtworkUrl,
+                accountType
+            )
+            return
+        }
+        val type = collectionType ?: return
 
         MoreSheetDialogFragment.show(
             parentFragmentManager,
@@ -1115,7 +1126,16 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         onMore = { clicked, index ->
             val card = clicked.cards.getOrNull(index)
             val type = card?.contentType
-            if (card != null && type != null) {
+            if (card == null) return@MediaListAdapter
+            if (type == null && clicked.source == PlaybackSource.AUTHOR) {
+                MoreSheetDialogFragment.showAccountContent(
+                    parentFragmentManager,
+                    card.id,
+                    card.title,
+                    card.image,
+                    AccountContentType.BOOK
+                )
+            } else if (type != null) {
                 MoreSheetDialogFragment.show(
                     parentFragmentManager,
                     PlaybackStarter.toPlaybackItem(card) ?: return@MediaListAdapter,
