@@ -1022,11 +1022,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         resetSearchQueries()
         section = next
         allBookCards = emptyList()
-        bookSearchQuery = ""
-        syncingSearchInputs = true
-        binding.booksSearchInput.setText("")
-        binding.booksLandSearchInput.setText("")
-        syncingSearchInputs = false
         booksAdapterPortrait = null
         booksAdapterLandscape = null
         binding.booksTitle.isVisible = false
