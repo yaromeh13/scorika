@@ -115,6 +115,7 @@
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/booksSearchBox"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
@@ -167,6 +168,7 @@
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/tracksSearchBox"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
@@ -518,6 +520,7 @@
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/booksLandSearchBox"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
@@ -570,6 +573,7 @@
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/tracksLandSearchBox"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
