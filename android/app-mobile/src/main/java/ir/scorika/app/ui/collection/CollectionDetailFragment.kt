@@ -2,7 +2,6 @@ package ir.scorika.app.ui.collection
 
 import android.os.Bundle
 import android.content.res.Configuration
-import android.content.ComponentName
 import android.view.View
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -18,17 +17,12 @@ import androidx.core.widget.NestedScrollView
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import androidx.media3.common.Player
-import androidx.media3.session.MediaController
-import androidx.media3.session.SessionToken
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.CenterInside
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners
-import com.google.common.util.concurrent.ListenableFuture
 import ir.scorika.app.R
 import ir.scorika.app.MainActivity
-import ir.scorika.app.playback.MobilePlaybackService
 import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import ir.scorika.app.databinding.FragmentCollectionDetailBinding
 import ir.scorika.app.ui.home.CardStyle
@@ -63,7 +57,6 @@ import ir.scorika.tv.favorite.FavoriteManager
 import ir.scorika.tv.network.ApiClient
 import ir.scorika.tv.playback.PlaybackItem
 import ir.scorika.tv.playback.PlaybackSource
-import ir.scorika.tv.player.PlayerManager
 import ir.scorika.tv.util.displayTitle
 import ir.scorika.tv.util.formatDisplayDate
 import kotlinx.coroutines.CancellationException
@@ -71,7 +64,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
 import java.text.NumberFormat
 import java.util.Locale
-import java.util.concurrent.Executor
 
 /** Shared detail surface for album and playlist collections. */
 class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
@@ -98,17 +90,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private var detailPlaybackQueueToken: String? = null
     private var detailPlaybackQueue: DetailPlaybackQueue? = null
     private var contentLoaded = false
-    private var controllerFuture: ListenableFuture<MediaController>? = null
-    private var mediaController: MediaController? = null
-    private val directExecutor = Executor { command -> command.run() }
-
-    private val playerListener = object : Player.Listener {
-        override fun onIsPlayingChanged(isPlaying: Boolean) = updateSingleMediaPlayButton()
-        override fun onPlaybackStateChanged(playbackState: Int) = updateSingleMediaPlayButton()
-        override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) =
-            updateSingleMediaPlayButton()
-    }
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentCollectionDetailBinding.bind(view)
@@ -131,8 +112,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
         binding.landBack.setOnClickListener { parentFragmentManager.popBackStack() }
         binding.landMore.setOnClickListener { showCollectionMore() }
-        binding.playAll.setOnClickListener { onPlayAllClicked() }
-        binding.playAllLand.setOnClickListener { onPlayAllClicked() }
         binding.bookmark.setOnClickListener { toggleBookmark() }
         binding.bookmarkLand.setOnClickListener { toggleBookmark() }
         binding.detailLyrics.setOnClickListener { openLyricsDetail() }
@@ -140,20 +119,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
         applyOrientationLayout(resources.configuration.orientation)
         loadCollection()
-    }
-
-    private fun onPlayAllClicked() {
-        val current = section ?: return
-        if (current.cards.isEmpty()) return
-        val type = collectionType
-        val selectedId = current.cards.firstOrNull()?.id
-        if (type == ContentType.SONG && selectedId != null) {
-            val first = current.cards.first()
-            (activity as? MainActivity)?.openSongMusicXmlPlayer(
-                first.id, first.title,
-                ir.scorika.app.ui.MusicXmlAutoPlayPreferences.isEnabled(requireContext())
-            )
-        } else PlaybackStarter.open(requireContext(), current, 0)
     }
 
     private fun openLyricsDetail() {
@@ -234,6 +199,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                 when (kind) {
                     KIND_ALBUM -> loadAlbum(id)
                     KIND_BOOK -> loadBook(id)
+                    KIND_AUTHOR -> loadAuthor(id)
                     KIND_PLAYLIST -> loadPlaylist(id)
                     KIND_SONG -> loadSong(id)
                     else -> showError()
@@ -307,6 +273,63 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                 style = CardStyle.SQUARE,
                 cards = cards
             )
+        )
+    }
+
+    private suspend fun loadAuthor(id: String) {
+        val author = AuthorRepository().getAuthor(id)
+        val books = BookRepository().getByIds(author.bookIds)
+        val songs = SongRepository().getByIds(author.songIds)
+        val title = author.name?.takeIf { it.isNotBlank() }
+            ?: author.names.values.firstOrNull { it.isNotBlank() }
+            ?: author.id
+
+        collectionArtists = emptyList()
+        artistsSection = null
+        artistCardsAreAuthors = false
+        collectionType = null
+        bindHeader(
+            title = title,
+            subtitle = "",
+            artwork = null,
+            audioCount = 0,
+            showCount = false
+        )
+        bindAbout()
+        bindAccountBookmark(author.id.toLongOrNull(), AccountContentType.AUTHOR)
+
+        val bookCards = books.map { book ->
+            val bookTitle = book.name?.takeIf { it.isNotBlank() }
+                ?: book.names.values.firstOrNull { it.isNotBlank() }
+                ?: book.id
+            HomeCard(
+                id = book.id,
+                title = bookTitle,
+                subtitle = getString(R.string.collection_book_title),
+                image = null,
+                contentType = null
+            )
+        }
+        val songCards = songs.map { song ->
+            HomeCard(
+                id = song.id,
+                title = song.displayTitle(),
+                subtitle = song.artists.joinToString(" · ") { it.displayTitle() },
+                image = song.thumb,
+                contentType = ContentType.SONG,
+                artists = song.artists,
+                playCount = song.meta?.ncp
+            )
+        }
+        bindTracks(
+            HomeSection(
+                id = "author_$id",
+                title = title,
+                source = PlaybackSource.ARTIST,
+                style = CardStyle.SQUARE,
+                cards = bookCards + songCards
+            ),
+            showTitle = false
         )
     }
 
@@ -389,18 +412,13 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             style = CardStyle.SQUARE,
             cards = listOf(HomeCard(id, title, subtitle, artwork, type, artists, playCount))
         )
-        binding.playAll.contentDescription = getString(R.string.media_play)
-        binding.playAllLand.contentDescription = getString(R.string.media_play)
         binding.tracksTitle.isVisible = false
         binding.tracksTitleLand.isVisible = false
         binding.tracks.isVisible = false
         binding.tracksLand.isVisible = false
         binding.empty.isVisible = false
         binding.emptyLand.isVisible = false
-        binding.playAll.isEnabled = true
-        binding.playAllLand.isEnabled = true
         refreshContentVisibility()
-        updateSingleMediaPlayButton()
     }
 
 
@@ -906,21 +924,17 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         }
     }
 
-    private fun bindTracks(next: HomeSection) {
+    private fun bindTracks(next: HomeSection, showTitle: Boolean = true) {
         section = next
-        binding.playAll.contentDescription = getString(R.string.collection_play_all)
-        binding.tracksTitle.isVisible = true
-        binding.tracksTitleLand.isVisible = true
+        binding.tracksTitle.isVisible = showTitle
+        binding.tracksTitleLand.isVisible = showTitle
         binding.tracks.isVisible = true
         binding.tracksLand.isVisible = true
         binding.tracks.adapter = createTracksAdapter(next)
         binding.tracksLand.adapter = createTracksAdapter(next)
         binding.empty.isVisible = next.cards.isEmpty()
         binding.emptyLand.isVisible = next.cards.isEmpty()
-        binding.playAll.isEnabled = next.cards.isNotEmpty()
-        binding.playAllLand.isEnabled = next.cards.isNotEmpty()
         refreshContentVisibility()
-        updateSingleMediaPlayButton()
     }
 
     private fun createTracksAdapter(next: HomeSection) = MediaListAdapter(
@@ -928,13 +942,14 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         onClick = { clicked, index ->
             val card = clicked.cards.getOrNull(index)
             val type = card?.contentType
-            if (card != null && type == ContentType.SONG) {
-                (activity as? ir.scorika.app.MainActivity)?.openSongMusicXmlPlayer(
-                    card.id, card.title,
-                    ir.scorika.app.ui.MusicXmlAutoPlayPreferences.isEnabled(requireContext())
-                )
-            } else {
-                PlaybackStarter.open(requireContext(), clicked, index)
+            when {
+                card == null -> Unit
+                type == ContentType.SONG ->
+                    (activity as? ir.scorika.app.MainActivity)?.openSongMusicXmlPlayer(
+                        card.id, card.title,
+                        ir.scorika.app.ui.MusicXmlAutoPlayPreferences.isEnabled(requireContext())
+                    )
+                type == null -> (activity as? ir.scorika.app.MainActivity)?.openBook(card.id)
             }
         },
         onMore = { clicked, index ->
@@ -950,52 +965,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             }
         }
     )
-
-    private fun isSelectedAudioCurrent(id: String, type: ContentType): Boolean {
-        val current = PlayerManager.getCurrentMedia() ?: return false
-        return current.id == id && current.contentType == type
-    }
-
-    private fun updateSingleMediaPlayButton() {
-        val buttons = listOfNotNull(_binding?.playAll, _binding?.playAllLand)
-        if (buttons.isEmpty()) return
-        val type = collectionType
-        val id = section?.cards?.firstOrNull()?.id
-        val isSingleAudio = type == ContentType.SONG
-        val isCurrent = isSingleAudio && id != null && isSelectedAudioCurrent(id, type!!)
-        val isPlaying = isCurrent && (mediaController?.isPlaying ?: PlayerManager.isPlaying())
-        buttons.forEach { button ->
-            button.setIconResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
-            button.contentDescription = getString(if (isPlaying) R.string.media_pause else R.string.media_play)
-        }
-    }
-
-    override fun onStart() {
-        super.onStart()
-        val token = SessionToken(
-            requireContext(),
-            ComponentName(requireContext(), MobilePlaybackService::class.java)
-        )
-        val future = MediaController.Builder(requireContext(), token).buildAsync()
-        controllerFuture = future
-        future.addListener({
-            if (controllerFuture === future && isAdded) {
-                runCatching { future.get() }.onSuccess { controller ->
-                    mediaController = controller
-                    controller.addListener(playerListener)
-                    updateSingleMediaPlayButton()
-                }
-            }
-        }, directExecutor)
-    }
-
-    override fun onStop() {
-        mediaController?.removeListener(playerListener)
-        controllerFuture?.let { MediaController.releaseFuture(it) }
-        controllerFuture = null
-        mediaController = null
-        super.onStop()
-    }
 
     private fun formatCollectionDuration(totalSeconds: Long): String {
         val hours = totalSeconds / 3600L
@@ -1043,11 +1012,13 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         private const val ARG_QUEUE_TOKEN = "detail_queue_token"
         private const val KIND_ALBUM = "album"
         private const val KIND_BOOK = "book"
+        private const val KIND_AUTHOR = "author"
         private const val KIND_PLAYLIST = "playlist"
         private const val KIND_SONG = "song"
 
         fun newAlbum(id: String) = newInstance(KIND_ALBUM, id)
         fun newBook(id: String) = newInstance(KIND_BOOK, id)
+        fun newAuthor(id: String) = newInstance(KIND_AUTHOR, id)
         fun newPlaylist(id: String) = newInstance(KIND_PLAYLIST, id)
         fun newSong(id: String, queueToken: String? = null) = newInstance(KIND_SONG, id, queueToken)
 
