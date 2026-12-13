@@ -113,6 +113,28 @@
                 android:textStyle="bold"
                 android:visibility="gone" />
 
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/booksSearchBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="10dp"
+                android:hint="@string/collection_search_books"
+                app:boxBackgroundMode="outline"
+                app:endIconMode="clear_text">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/booksSearchInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#99FFFFFF" />
+            </com.google.android.material.textfield.TextInputLayout>
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/books"
                 android:layout_width="match_parent"
@@ -120,6 +142,16 @@
                 android:clipToPadding="false"
                 android:nestedScrollingEnabled="false"
                 android:overScrollMode="never"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/booksSearchEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="10dp"
+                android:text="@string/collection_search_no_results"
+                android:textColor="#99FFFFFF"
+                android:textSize="13sp"
                 android:visibility="gone" />
 
             <TextView
@@ -133,6 +165,28 @@
                 android:textSize="19sp"
                 android:textStyle="bold" />
 
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tracksSearchBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="10dp"
+                android:hint="@string/collection_search_songs"
+                app:boxBackgroundMode="outline"
+                app:endIconMode="clear_text">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/tracksSearchInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#99FFFFFF" />
+            </com.google.android.material.textfield.TextInputLayout>
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/tracks"
                 android:layout_width="match_parent"
@@ -140,6 +194,16 @@
                 android:clipToPadding="false"
                 android:nestedScrollingEnabled="false"
                 android:overScrollMode="never" />
+            <TextView
+                android:id="@+id/tracksSearchEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="10dp"
+                android:text="@string/collection_search_no_results"
+                android:textColor="#99FFFFFF"
+                android:textSize="13sp"
+                android:visibility="gone" />
             <LinearLayout
                 android:id="@+id/detailLyricsSection"
                 android:layout_width="match_parent"
@@ -452,6 +516,28 @@
                 android:textStyle="bold"
                 android:visibility="gone" />
 
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/booksLandSearchBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="10dp"
+                android:hint="@string/collection_search_books"
+                app:boxBackgroundMode="outline"
+                app:endIconMode="clear_text">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/booksLandSearchInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#99FFFFFF" />
+            </com.google.android.material.textfield.TextInputLayout>
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/booksLand"
                 android:layout_width="match_parent"
@@ -459,6 +545,16 @@
                 android:clipToPadding="false"
                 android:nestedScrollingEnabled="false"
                 android:overScrollMode="never"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/booksSearchEmptyLand"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="10dp"
+                android:text="@string/collection_search_no_results"
+                android:textColor="#99FFFFFF"
+                android:textSize="13sp"
                 android:visibility="gone" />
 
             <TextView
@@ -472,6 +568,28 @@
                 android:textSize="19sp"
                 android:textStyle="bold" />
 
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tracksLandSearchBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="10dp"
+                android:hint="@string/collection_search_songs"
+                app:boxBackgroundMode="outline"
+                app:endIconMode="clear_text">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/tracksLandSearchInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#99FFFFFF" />
+            </com.google.android.material.textfield.TextInputLayout>
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/tracksLand"
                 android:layout_width="match_parent"
@@ -479,6 +597,16 @@
                 android:clipToPadding="false"
                 android:nestedScrollingEnabled="false"
                 android:overScrollMode="never" />
+            <TextView
+                android:id="@+id/tracksSearchEmptyLand"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="10dp"
+                android:text="@string/collection_search_no_results"
+                android:textColor="#99FFFFFF"
+                android:textSize="13sp"
+                android:visibility="gone" />
 
             <LinearLayout
                 android:id="@+id/detailLyricsSectionLand"
