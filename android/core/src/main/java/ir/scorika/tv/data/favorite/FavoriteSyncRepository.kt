@@ -1,18 +1,13 @@
 package ir.scorika.tv.data.favorite
 
-import ir.scorika.tv.data.local.ContentType
+import ir.scorika.tv.data.local.AccountContentType
 import ir.scorika.tv.data.local.dao.FavoriteDao
 import ir.scorika.tv.data.local.entity.FavoriteEntity
 import ir.scorika.tv.network.ApiClient
 
 /**
- * Add-only Favorite synchronization, following index.html:
- * 1) pull server favorites
- * 2) merge server items into Room without deleting local items
- * 3) push the merged local set using sync_favorites
- * 4) merge the server response again
- *
- * A token is supplied by the authenticated account/session layer.
+ * Add-only synchronization for Scorika's three account content types:
+ * Song=0, Book=1, Author=2.
  */
 class FavoriteSyncRepository(
     private val dao: FavoriteDao
@@ -35,20 +30,14 @@ class FavoriteSyncRepository(
         val localItems = dao.getAllFavorites(userId)
             .groupBy { it.type }
             .mapNotNull { (typeValue, rows) ->
-                val type = ContentType.values().firstOrNull { it.value == typeValue }
-                    ?: return@mapNotNull null
+                val type = AccountContentType.fromValue(typeValue) ?: return@mapNotNull null
                 type.apiKey to rows.map { it.mediaId.toString() }.distinct()
             }
             .toMap()
 
         val pushed = ApiClient.api.favoriteAccountAction(
             authorization = authorization,
-            body = UacRequest(
-                UacAction(
-                    a = "sync_favorites",
-                    items = localItems
-                )
-            )
+            body = UacRequest(UacAction(a = "sync_favorites", items = localItems))
         )
         check(pushed.error == null) { pushed.error ?: "Favorite sync failed" }
 
@@ -61,8 +50,7 @@ class FavoriteSyncRepository(
     ): Int {
         var added = 0
         serverFavorites.forEach { (typeName, ids) ->
-            val type = ContentType.values().firstOrNull { it.apiKey == typeName }
-                ?: return@forEach
+            val type = AccountContentType.fromApiKey(typeName) ?: return@forEach
             ids.forEach idLoop@{ publicId ->
                 val mediaId = publicId.toLongOrNull() ?: return@idLoop
                 val existing = dao.find(mediaId, type.value, userId)
