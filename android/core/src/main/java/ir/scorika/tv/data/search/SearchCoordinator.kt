@@ -320,6 +320,8 @@ class SearchCoordinator(
     private fun mergeSearchData(old: SearchDto?, page: SearchDto): SearchDto {
         val current = old ?: SearchDto()
         return rankSearchData(current.copy(
+            books = appendUnique(current.books, page.books) { it.id },
+            authors = appendUnique(current.authors, page.authors) { it.id },
             artists = appendUnique(current.artists, page.artists) { it.id },
             albums = appendUnique(current.albums, page.albums) { it.id },
             songs = appendUnique(current.songs, page.songs) { it.id },
