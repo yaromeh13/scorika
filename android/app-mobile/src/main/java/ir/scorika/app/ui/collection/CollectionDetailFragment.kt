@@ -1172,7 +1172,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     }
 
     override fun onDestroyView() {
-        clearPendingauthorLayoutListeners()
+        clearPendingAuthorLayoutListeners()
         booksAdapterPortrait = null
         booksAdapterLandscape = null
         tracksAdapterPortrait = null
