@@ -21,8 +21,6 @@ object ImageResolver {
 
     fun song(meta: MediaMeta?): String = thumb(meta?.tmb)
 
-    fun podcast(meta: MediaMeta?): String = thumb(meta?.tmb)
-
     fun artist(meta: ArtistMeta?): String = thumb(meta?.tmb)
 
     /** Artist Hero foreground artwork: meta.art only; the portrait thumbnail remains separate. */
@@ -36,9 +34,6 @@ object ImageResolver {
     fun album(meta: MediaMeta?): String = thumb(meta?.tmb)
 
     fun playlist(meta: MediaMeta?): String = thumb(meta?.tmb)
-
-    fun musicVideo(meta: MediaMeta?): String =
-        thumb(clean(meta?.tmv) ?: meta?.tmb)
 
     fun video(meta: MediaMeta?): String =
         thumb(clean(meta?.cvr) ?: meta?.tmb)
