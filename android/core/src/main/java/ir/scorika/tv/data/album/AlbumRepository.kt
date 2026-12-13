@@ -43,31 +43,7 @@ class AlbumRepository {
         }
     }
 
-    suspend fun getLatestAlbumsPage(
-        page: Int,
-        pageSize: Int = PageResult.PAGE_SIZE
-    ): PageResult<Album> {
-        require(page >= 1)
-        val response = try {
-            ApiClient.api.getLatestAlbums(pageNumber = page, perPage = pageSize)
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            if (page != 1) throw error
-            val cached = getLatestAlbums()
-            return PageResult(cached.take(pageSize), cached.size > pageSize)
-        }
-        val hasMore = response.size > pageSize
-        val items = response.take(pageSize)
-        items.forEach { DatabaseUpdater.album.syncMini(it) }
-        return PageResult(getByIds(items.map { it.id }), hasMore)
-    }
 
-    suspend fun getLatestAlbums(): List<Album> =
-        fetchAlbumList { ApiClient.api.getLatestAlbums() }
-
-    suspend fun getFeaturedAlbums(): List<Album> =
-        fetchAlbumList { ApiClient.api.getFeaturedAlbums() }
 
     private suspend fun fetchAlbumList(
         request: suspend () -> List<AlbumDto>

@@ -76,22 +76,6 @@ interface ApiService {
         @Body body: ir.scorika.tv.data.ResolveMediaRequest
     ): List<VideoDto>
 
-    @GET("video/top")
-    suspend fun getTopVideos(
-        @Query("_qjs") qjs: String = "ep",
-        @Query("page") pageNumber: Int? = null,
-        @Query("per_page") perPage: Int? = null,
-        @Query("t") type: String = "video"
-    ): List<VideoDto>
-
-    @GET("video/latest")
-    suspend fun getLatestVideos(
-        @Query("_qjs") qjs: String = "ep",
-        @Query("page") pageNumber: Int? = null,
-        @Query("per_page") perPage: Int? = null,
-        @Query("t") type: String = "video"
-    ): List<VideoDto>
-
     @GET("artist/top")
     suspend fun getTopArtists(
         @Query("_qjs") qjs: String = "ep",
@@ -163,19 +147,6 @@ interface ApiService {
         @retrofit2.http.Path("id") id: String
     ): AuthorResponseDto
 
-    // Legacy Hamrahang endpoints retained only for unmigrated UI consumers.
-    // Web API: /album/latest and /album/featured
-    @GET("album/latest")
-    suspend fun getLatestAlbums(
-        @Query("_qjs") qjs: String = "ep",
-        @Query("page") pageNumber: Int? = null,
-        @Query("per_page") perPage: Int? = null
-    ): List<AlbumDto>
-
-    @GET("album/featured")
-    suspend fun getFeaturedAlbums(
-        @Query("_qjs") qjs: String = "ep"
-    ): List<AlbumDto>
 
     // Unified Search contract and supported types are defined in SearchApiContract.
     @GET(SearchApiContract.ENDPOINT_PATH)

@@ -82,76 +82,11 @@ class VideoRepository {
         }
     }
 
-    suspend fun getLatestVideos(): List<Video> {
-        val now = System.currentTimeMillis()
-        latestCache?.let { if (now - latestCacheAt < 30_000L) return it }
-
-        val result = try {
-            val dto = ApiClient.api.getLatestVideos(type = "video").map(::normalize)
-            sync(dto)
-            getByIds(dto.mapNotNull { it.id })
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            getAll()
-        }
-        latestCache = result
-        latestCacheAt = now
-        return result
-    }
-
-    /** Latest regular-video pages; the API filters before applying LIMIT/OFFSET. */
-    suspend fun getLatestRegularVideosPage(
-        page: Int,
-        pageSize: Int = PageResult.PAGE_SIZE
-    ): PageResult<Video> {
-        require(page >= 1)
-        val response = try {
-            ApiClient.api.getLatestVideos(
-                pageNumber = page,
-                perPage = pageSize,
-                type = "video"
-            ).map(::normalize)
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            if (page != 1) throw error
-            val cached = getLatestRegularVideos()
-            return PageResult(cached.take(pageSize), cached.size > pageSize)
-        }
-        val hasMore = response.size > pageSize
-        val items = response.take(pageSize)
-        sync(items)
-        return PageResult(getByIds(items.mapNotNull { it.id }), hasMore)
-    }
 
     /**
      * Refresh regular videos through /video/latest?t=video and synchronize them
      * into the Video Room table. Fall back to the ordered local cache offline.
      */
-    suspend fun getLatestRegularVideos(): List<Video> {
-        return try {
-            val items = ApiClient.api.getLatestVideos(type = "video").map(::normalize)
-            sync(items)
-            getByIds(items.mapNotNull { it.id })
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            dao.getAll()
-                .asSequence()
-                .sortedWith(
-                    compareByDescending<ir.scorika.tv.data.local.entity.VideoEntity> {
-                        VideoEntityMapper.jsonToMeta(it.meta)?.rls.orEmpty()
-                    }.thenByDescending {
-                        VideoEntityMapper.jsonToMeta(it.meta)?.act ?: 0
-                    }.thenByDescending {
-                        it.id
-                    }
-                )
-                .toList()
-                .map { toDomain(it) }
-        }
-    }
 
     suspend fun getAll(): List<Video> = dao.getAll().map { toDomain(it) }
 

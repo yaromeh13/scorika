@@ -177,14 +177,7 @@ class HomeRepository(
                 val result = bookRepository.getTopBooksPage(page)
                 HomeFeedSection.Books(null, result.items, "home_book", "Books", PlaybackSource.HOME) to result.hasMore
             }
-            "home_videos" -> {
-                val result = videoRepository.getLatestRegularVideosPage(page)
-                HomeFeedSection.Videos("Videos", result.items, "home_videos", "Videos", PlaybackSource.HOME) to result.hasMore
-            }
-            "home_latest_albums" -> {
-                val result = albumRepository.getLatestAlbumsPage(page)
-                HomeFeedSection.Albums("Last Albums", result.items, "home_latest_albums", "Last Albums", PlaybackSource.HOME) to result.hasMore
-            }
+
             else -> error("Home section is not API-paginated: $sectionId")
         }
     }
@@ -207,21 +200,7 @@ class HomeRepository(
     }
 
     /** Regular Videos are fetched with t=video, synchronized to Room, and returned in API order. */
-    suspend fun buildVideoRow(): HomeFeedSection? {
-        return try {
-            val videos = videoRepository.getLatestRegularVideos()
-            if (videos.isEmpty()) null
-            else HomeFeedSection.Videos(
-                title = "Videos",
-                items = videos,
-                sessionId = "home_videos",
-                sessionTitle = "Videos",
-                sessionSource = PlaybackSource.HOME
-            )
-        } catch (_: Exception) {
-            null
-        }
-    }
+
 
     suspend fun buildArtistRow(): HomeFeedSection? {
 
@@ -254,57 +233,6 @@ class HomeRepository(
         }
 
     }
-
-    /** Latest albums are fetched from /album/latest; keep the API's date/act ordering intact. */
-    suspend fun buildLatestAlbumsRow(): HomeFeedSection? {
-        return try {
-            val albums = albumRepository.getLatestAlbums()
-            if (albums.isEmpty()) null
-            else HomeFeedSection.Albums(
-                title = "Last Albums",
-                items = albums,
-                sessionId = "home_latest_albums",
-                sessionTitle = "Last Albums",
-                sessionSource = PlaybackSource.HOME
-            )
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-/*
-    suspend fun buildTrendingRow(): HomeFeedSection? {
-
-        return try {
-
-            val videos =
-                videoRepository.getTrending()
-
-            if (videos.isEmpty())
-                null
-            else
-
-                HomeFeedSection.Videos(
-
-                    title = "Trending",
-
-                    items = videos,
-
-                    sessionId = "home_trending",
-
-                    sessionTitle = "Trending",
-
-                    sessionSource = PlaybackSource.HOME
-
-                )
-
-        } catch (e: Exception) {
-
-            null
-
-        }
-
-    }*/
 
 
     //==================================================
