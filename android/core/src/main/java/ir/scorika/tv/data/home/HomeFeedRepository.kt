@@ -8,13 +8,9 @@ import ir.scorika.tv.data.local.HomeFeedCachePolicy
 import ir.scorika.tv.data.local.dao.HomeFeedDao
 import ir.scorika.tv.data.local.entity.HomeFeedCacheEntity
 import ir.scorika.tv.data.local.entity.HomeFeedItemEntity
-import ir.scorika.tv.data.musicvideo.MusicVideoRepository
-import ir.scorika.tv.data.podcast.PodcastRepository
 import ir.scorika.tv.data.song.SongRepository
 import ir.scorika.tv.data.video.VideoRepository
 import ir.scorika.tv.domain.album.Album
-import ir.scorika.tv.domain.musicvideo.MusicVideo
-import ir.scorika.tv.domain.podcast.Podcast
 import ir.scorika.tv.domain.song.Song
 import ir.scorika.tv.domain.video.Video
 import ir.scorika.tv.network.ApiClient
@@ -22,9 +18,7 @@ import kotlinx.coroutines.CancellationException
 
 sealed interface HomeFeedContent {
     data class SongItem(val value: Song) : HomeFeedContent
-    data class PodcastItem(val value: Podcast) : HomeFeedContent
     data class VideoItem(val value: Video) : HomeFeedContent
-    data class MusicVideoItem(val value: MusicVideo) : HomeFeedContent
     data class AlbumItem(val value: Album) : HomeFeedContent
 }
 
@@ -47,15 +41,13 @@ private data class PositionedPromotedItem(
 class HomeFeedRepository(
     private val dao: HomeFeedDao = DatabaseProvider.database().homeFeedDao(),
     private val songRepository: SongRepository = SongRepository(),
-    private val podcastRepository: PodcastRepository = PodcastRepository(),
     private val videoRepository: VideoRepository = VideoRepository(),
-    private val musicVideoRepository: MusicVideoRepository = MusicVideoRepository(),
     private val albumRepository: AlbumRepository = AlbumRepository(),
 ) {
 
     companion object {
         const val PROMOTED_FEED = "promoted"
-        private val SUPPORTED_TYPES = setOf("song", "podcast", "video", "musicvideo", "album")
+        private val SUPPORTED_TYPES = setOf("song", "video", "album")
     }
 
     suspend fun getPromotedFeed(forceRefresh: Boolean = false): List<HomeFeedEntry> {
@@ -83,7 +75,7 @@ class HomeFeedRepository(
             response.song.forEach { add(PositionedPromotedItem(it, it.meta?.type.orEmpty())) }
             response.video.forEach { add(PositionedPromotedItem(it, it.meta?.type.orEmpty())) }
             response.album.forEach { add(PositionedPromotedItem(it, "album")) }
-        }
+        }.filter { it.type in SUPPORTED_TYPES }
 
         if (items.any { entry ->
                 val item = entry.item
@@ -108,9 +100,7 @@ class HomeFeedRepository(
             val item = entry.item
             when (entry.type) {
                 "song" -> DatabaseUpdater.song.syncMini(item.toSongDto("song"))
-                "podcast" -> DatabaseUpdater.podcast.syncMini(item.toSongDto("podcast"))
                 "video" -> DatabaseUpdater.video.syncMini(item.toVideoDto("video"))
-                "musicvideo" -> DatabaseUpdater.musicvideo.syncMini(item.toVideoDto("musicvideo"))
                 "album" -> DatabaseUpdater.album.syncMini(item.toAlbumDto())
             }
         }
@@ -148,23 +138,17 @@ class HomeFeedRepository(
         if (items.isEmpty()) return emptyList()
 
         val songIds = items.filter { it.type == "song" }.map { it.contentId }
-        val podcastIds = items.filter { it.type == "podcast" }.map { it.contentId }
         val videoIds = items.filter { it.type == "video" }.map { it.contentId }
-        val musicVideoIds = items.filter { it.type == "musicvideo" }.map { it.contentId }
         val albumIds = items.filter { it.type == "album" }.map { it.contentId }
 
         val songs = songRepository.getByIds(songIds).associateBy { it.id }
-        val podcasts = podcastRepository.getByIds(podcastIds).associateBy { it.id }
         val videos = videoRepository.getByIds(videoIds).associateBy { it.id }
-        val musicVideos = musicVideoRepository.getByIds(musicVideoIds).associateBy { it.id }
         val albums = albumRepository.getByIds(albumIds).associateBy { it.id }
 
         return items.sortedBy { it.position }.map { item ->
             val content = when (item.type) {
                 "song" -> songs[item.contentId]?.let { HomeFeedContent.SongItem(it) }
-                "podcast" -> podcasts[item.contentId]?.let { HomeFeedContent.PodcastItem(it) }
                 "video" -> videos[item.contentId]?.let { HomeFeedContent.VideoItem(it) }
-                "musicvideo" -> musicVideos[item.contentId]?.let { HomeFeedContent.MusicVideoItem(it) }
                 "album" -> albums[item.contentId]?.let { HomeFeedContent.AlbumItem(it) }
                 else -> null
             }
