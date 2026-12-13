@@ -19,8 +19,7 @@ data class Video(
     val sources: List<MediaSource> = emptyList(),
     val lyrics: List<LyricsEntry> = emptyList()
 ) : LocalizedTitle {
-    val isMusicVideo: Boolean get() = meta?.type == "musicvideo"
-    val contentType: ContentType get() = if (isMusicVideo) ContentType.MUSICVIDEO else ContentType.VIDEO
-    val thumb: String get() = if (isMusicVideo) ImageResolver.musicVideo(meta) else ImageResolver.video(meta)
+    val contentType: ContentType get() = ContentType.VIDEO
+    val thumb: String get() = ImageResolver.video(meta)
     val heroBackground: String? get() = thumb
 }
