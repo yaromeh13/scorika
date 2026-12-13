@@ -252,7 +252,6 @@ function S_get_author($conn, $idOffset, $authorId = null, $actFilter = null, $pa
                 if($stmtDirectSongs->execute()) {
                     $directResult=$stmtDirectSongs->get_result();
                     while($songRow=$directResult->fetch_assoc()) {
-                        $sid=(int)$songRow['id_song'];
                         $song=S_song_summary($songRow,$idOffset,$conn);
                         unset($song['xml'],$song['xmls'],$song['lrc'],$song['ins']);
                         $author['songs'][]=$song;
