@@ -212,7 +212,7 @@ class SearchCoordinator(
                     taxonomyType = currentTaxonomyType,
                     taxonomyId = currentTaxonomyId,
                     authorization = currentAuthorization
-                ).search
+                )
                 if (!isCurrent(query, token)) return@launch
                 mutableState.update { current ->
                     val pagination = response.pagination.orEmpty()
