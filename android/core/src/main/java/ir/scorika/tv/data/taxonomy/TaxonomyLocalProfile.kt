@@ -5,7 +5,6 @@ import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.DatabaseProvider
 import ir.scorika.tv.data.local.BookEntityMapper
 import ir.scorika.tv.data.local.SongEntityMapper
-import ir.scorika.tv.data.local.VideoEntityMapper
 
 /**
  * Builds a guest-only profile from Room. No local IDs or private profile data
@@ -54,9 +53,6 @@ internal object TaxonomyLocalProfile {
                 val tags = when (row.itemType) {
                     "song" -> database.songDao().get(key)
                         ?.let { runCatching { SongEntityMapper.jsonToMeta(it.meta) }.getOrNull() }
-                        .asTaxonomyTags()
-                    "video" -> database.videoDao().get(key)
-                        ?.let { runCatching { VideoEntityMapper.jsonToMeta(it.meta) }.getOrNull() }
                         .asTaxonomyTags()
                     else -> emptyList<Int>() to emptyList()
                 }

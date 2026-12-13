@@ -9,7 +9,6 @@ import ir.scorika.tv.data.local.dao.PlaylistDao
 import ir.scorika.tv.data.local.entity.PlaylistEntity
 import ir.scorika.tv.data.local.entity.PlaylistItemEntity
 import ir.scorika.tv.data.song.SongRepository
-import ir.scorika.tv.data.video.VideoRepository
 import ir.scorika.tv.network.ApiClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -119,7 +118,6 @@ class PlaylistRepository(context: Context) {
             try {
                 when (row.itemType) {
                     "song" -> result.add(PlaylistMedia.SongItem(SongRepository().getSong(row.itemId)))
-                    "video" -> result.add(PlaylistMedia.VideoItem(VideoRepository().getVideo(row.itemId)))
                 }
             } catch (error: CancellationException) {
                 throw error
