@@ -64,7 +64,10 @@ private fun BookDto.toCard(): HomeCard? {
 private fun AuthorDto.toCard(): HomeCard? {
     val id = id?.takeIf(String::isNotBlank) ?: return null
     val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
-    return HomeCard(id, title.ifBlank { id }, "", null, null, catalogKind = CatalogItemKind.AUTHOR)
+    return HomeCard(
+        id, title.ifBlank { id }, "", ImageResolver.author(meta.orEmpty()), null,
+        catalogKind = CatalogItemKind.AUTHOR
+    )
 }
 
 private fun SongDto.toCard(type: ContentType): HomeCard? {
