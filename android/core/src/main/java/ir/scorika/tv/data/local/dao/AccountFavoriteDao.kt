@@ -24,4 +24,20 @@ interface AccountFavoriteDao {
         ORDER BY createdAt DESC
     """)
     suspend fun getAllFavorites(userId: Long = 0): List<AccountFavoriteEntity>
+
+    @Query("""
+        SELECT * FROM account_favorites
+        WHERE userId = :userId AND deleted = 1
+        ORDER BY createdAt ASC
+    """)
+    suspend fun getDeletedFavorites(userId: Long = 0): List<AccountFavoriteEntity>
+
+    @Query("DELETE FROM account_favorites WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("""
+        UPDATE account_favorites SET synced = :synced
+        WHERE id = :id
+    """)
+    suspend fun setSynced(id: Long, synced: Boolean)
 }
