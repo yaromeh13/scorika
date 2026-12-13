@@ -47,6 +47,7 @@ class AuthorFragment : Fragment(R.layout.fragment_see_all) {
         val followItem = numericAuthorId?.let {
             binding.toolbar.menu.add(0, MENU_FOLLOW, 0, getString(R.string.author_follow)).apply {
                 setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+                isEnabled = false
             }
         }
         var followed = false
@@ -80,10 +81,16 @@ class AuthorFragment : Fragment(R.layout.fragment_see_all) {
         }
         if (numericAuthorId != null) {
             viewLifecycleOwner.lifecycleScope.launch {
-                followed = AccountFavoriteManager.isFavorite(
-                    numericAuthorId, AccountContentType.AUTHOR
-                )
-                updateFollowItem()
+                try {
+                    followed = AccountFavoriteManager.isFavorite(
+                        numericAuthorId, AccountContentType.AUTHOR
+                    )
+                    updateFollowItem()
+                } catch (error: Exception) {
+                    android.util.Log.e("AuthorFragment", "Failed to read author follow state", error)
+                } finally {
+                    followItem?.isEnabled = true
+                }
             }
         }
         binding.grid.layoutManager = LinearLayoutManager(requireContext())
