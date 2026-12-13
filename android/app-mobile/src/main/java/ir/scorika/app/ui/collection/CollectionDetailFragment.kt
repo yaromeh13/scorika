@@ -15,6 +15,7 @@ import androidx.core.os.ConfigurationCompat
 import androidx.core.view.doOnLayout
 import androidx.core.widget.NestedScrollView
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -64,6 +65,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
 import java.text.NumberFormat
+import java.text.Normalizer
 import java.util.Locale
 
 /** Shared detail surface for Scorika Books and Authors. */
@@ -92,6 +94,16 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private var detailPlaybackQueueToken: String? = null
     private var detailPlaybackQueue: DetailPlaybackQueue? = null
     private var contentLoaded = false
+    private var allBookCards: List<HomeCard> = emptyList()
+    private var allSongCards: List<HomeCard> = emptyList()
+    private var bookSearchQuery = ""
+    private var songSearchQuery = ""
+    private var syncingSearchInputs = false
+    private var showTrackSectionTitle = true
+    private var booksAdapterPortrait: MediaListAdapter? = null
+    private var booksAdapterLandscape: MediaListAdapter? = null
+    private var tracksAdapterPortrait: MediaListAdapter? = null
+    private var tracksAdapterLandscape: MediaListAdapter? = null
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentCollectionDetailBinding.bind(view)
@@ -115,6 +127,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.tracks.isNestedScrollingEnabled = false
         binding.tracksLand.layoutManager = LinearLayoutManager(requireContext())
         binding.tracksLand.isNestedScrollingEnabled = false
+        bindSearchInputs()
 
         binding.landBack.setOnClickListener { parentFragmentManager.popBackStack() }
         binding.landMore.setOnClickListener { showCollectionMore() }
@@ -268,7 +281,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                 image = song.thumb,
                 contentType = ContentType.SONG,
                 artists = song.artists,
-                playCount = song.meta?.ncp
+                playCount = song.meta?.ncp,
+                searchText = song.names.values.joinToString(" ")
             )
         }
         binding.tracksTitle.text = getString(ir.scorika.core.R.string.Songs)
@@ -319,7 +333,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                 title = bookTitle,
                 subtitle = "",
                 image = ImageResolver.book(book.meta),
-                contentType = null
+                contentType = null,
+                searchText = book.names.values.joinToString(" ")
             )
         }
         val songCards = songs.map { song ->
@@ -330,7 +345,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                 image = song.thumb,
                 contentType = ContentType.SONG,
                 artists = song.artists,
-                playCount = song.meta?.ncp
+                playCount = song.meta?.ncp,
+                searchText = song.names.values.joinToString(" ")
             )
         }
         bindAuthorLists(id, bookCards, songCards)
@@ -352,33 +368,41 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             cards = songCards
         )
 
+        allBookCards = bookCards
+        allSongCards = songCards
+        showTrackSectionTitle = true
         binding.booksTitle.text = bookSection.title
         binding.booksTitleLand.text = bookSection.title
-        binding.booksTitle.isVisible = bookCards.isNotEmpty()
-        binding.booksTitleLand.isVisible = bookCards.isNotEmpty()
-        binding.books.isVisible = bookCards.isNotEmpty()
-        binding.booksLand.isVisible = bookCards.isNotEmpty()
-        binding.books.adapter = if (bookCards.isNotEmpty()) createTracksAdapter(bookSection) else null
-        binding.booksLand.adapter = if (bookCards.isNotEmpty()) createTracksAdapter(bookSection) else null
-
-        section = songSection
         binding.tracksTitle.text = songSection.title
         binding.tracksTitleLand.text = songSection.title
-        val sectionGap = if (bookCards.isNotEmpty() && songCards.isNotEmpty()) {
-            (24 * resources.displayMetrics.density).toInt()
-        } else 0
+
+        booksAdapterPortrait = bookCards.takeIf { it.isNotEmpty() }?.let { createTracksAdapter(bookSection) }
+        booksAdapterLandscape = bookCards.takeIf { it.isNotEmpty() }?.let { createTracksAdapter(bookSection) }
+        tracksAdapterPortrait = songCards.takeIf { it.isNotEmpty() }?.let { createTracksAdapter(songSection) }
+        tracksAdapterLandscape = songCards.takeIf { it.isNotEmpty() }?.let { createTracksAdapter(songSection) }
+
+        binding.books.adapter = booksAdapterPortrait
+        binding.booksLand.adapter = booksAdapterLandscape
+        binding.tracks.adapter = tracksAdapterPortrait
+        binding.tracksLand.adapter = tracksAdapterLandscape
+
+        val hasBooks = bookCards.isNotEmpty()
+        val hasSongs = songCards.isNotEmpty()
+        binding.booksTitle.isVisible = hasBooks
+        binding.booksTitleLand.isVisible = hasBooks
+        binding.tracksTitle.isVisible = hasSongs
+        binding.tracksTitleLand.isVisible = hasSongs
+
+        val sectionGap = if (hasBooks && hasSongs) (24 * resources.displayMetrics.density).toInt() else 0
         (binding.tracksTitle.layoutParams as android.view.ViewGroup.MarginLayoutParams).also {
             it.topMargin = sectionGap
         }.let { binding.tracksTitle.layoutParams = it }
         (binding.tracksTitleLand.layoutParams as android.view.ViewGroup.MarginLayoutParams).also {
             it.topMargin = sectionGap
         }.let { binding.tracksTitleLand.layoutParams = it }
-        binding.tracksTitle.isVisible = songCards.isNotEmpty()
-        binding.tracksTitleLand.isVisible = songCards.isNotEmpty()
-        binding.tracks.isVisible = songCards.isNotEmpty()
-        binding.tracksLand.isVisible = songCards.isNotEmpty()
-        binding.tracks.adapter = if (songCards.isNotEmpty()) createTracksAdapter(songSection) else null
-        binding.tracksLand.adapter = if (songCards.isNotEmpty()) createTracksAdapter(songSection) else null
+
+        applyBookFilter()
+        applySongFilter()
         refreshContentVisibility()
     }
 
@@ -995,19 +1019,131 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
     private fun bindTracks(next: HomeSection, showTitle: Boolean = true) {
         section = next
+        allBookCards = emptyList()
+        bookSearchQuery = ""
+        syncingSearchInputs = true
+        binding.booksSearchInput.setText("")
+        binding.booksLandSearchInput.setText("")
+        syncingSearchInputs = false
+        booksAdapterPortrait = null
+        booksAdapterLandscape = null
         binding.booksTitle.isVisible = false
         binding.booksTitleLand.isVisible = false
+        binding.booksSearchBox.isVisible = false
+        binding.booksLandSearchBox.isVisible = false
+        binding.booksSearchEmpty.isVisible = false
+        binding.booksSearchEmptyLand.isVisible = false
         binding.books.isVisible = false
-        binding.booksLand.isVisible = false
+        binding.booksLand.isVisible = fals
+    private fun bindSearchInputs() {
+        binding.booksSearchInput.doAfterTextChanged { onBookSearchChanged(it?.toString().orEmpty(), false) }
+        binding.booksLandSearchInput.doAfterTextChanged { onBookSearchChanged(it?.toString().orEmpty(), true) }
+        binding.tracksSearchInput.doAfterTextChanged { onSongSearchChanged(it?.toString().orEmpty(), false) }
+        binding.tracksLandSearchInput.doAfterTextChanged { onSongSearchChanged(it?.toString().orEmpty(), true) }
+    }
+
+    private fun onBookSearchChanged(query: String, fromLandscape: Boolean) {
+        if (syncingSearchInputs) return
+        bookSearchQuery = query
+        syncingSearchInputs = true
+        val paired = if (fromLandscape) binding.booksSearchInput else binding.booksLandSearchInput
+        if (paired.text?.toString() != query) paired.setText(query)
+        syncingSearchInputs = false
+        applyBookFilter()
+    }
+
+    private fun onSongSearchChanged(query: String, fromLandscape: Boolean) {
+        if (syncingSearchInputs) return
+        songSearchQuery = query
+        syncingSearchInputs = true
+        val paired = if (fromLandscape) binding.tracksSearchInput else binding.tracksLandSearchInput
+        if (paired.text?.toString() != query) paired.setText(query)
+        syncingSearchInputs = false
+        applySongFilter()
+    }
+
+    private fun applyBookFilter() {
+        val filtered = filterCards(allBookCards, bookSearchQuery)
+        booksAdapterPortrait?.submitCards(filtered)
+        booksAdapterLandscape?.submitCards(filtered)
+        val hasBooks = allBookCards.isNotEmpty()
+        val noMatches = hasBooks && filtered.isEmpty() && bookSearchQuery.isNotBlank()
+        binding.booksSearchBox.isVisible = hasBooks
+        binding.booksLandSearchBox.isVisible = hasBooks
+        binding.books.isVisible = filtered.isNotEmpty()
+        binding.booksLand.isVisible = filtered.isNotEmpty()
+        binding.booksSearchEmpty.isVisible = noMatches
+        binding.booksSearchEmptyLand.isVisible = noMatches
+    }
+
+    private fun applySongFilter() {
+        val filtered = filterCards(allSongCards, songSearchQuery)
+        tracksAdapterPortrait?.submitCards(filtered)
+        tracksAdapterLandscape?.submitCards(filtered)
+        val hasSongs = allSongCards.isNotEmpty()
+        val noMatches = hasSongs && filtered.isEmpty() && songSearchQuery.isNotBlank()
+        binding.tracksSearchBox.isVisible = hasSongs
+        binding.tracksLandSearchBox.isVisible = hasSongs
+        binding.tracksTitle.isVisible = showTrackSectionTitle && hasSongs
+        binding.tracksTitleLand.isVisible = showTrackSectionTitle && hasSongs
+        binding.tracks.isVisible = filtered.isNotEmpty()
+        binding.tracksLand.isVisible = filtered.isNotEmpty()
+        binding.tracksSearchEmpty.isVisible = noMatches
+        binding.tracksSearchEmptyLand.isVisible = noMatches
+    }
+
+    private fun filterCards(cards: List<HomeCard>, query: String): List<HomeCard> {
+        val tokens = normalizeFilterText(query).split(' ').filter(String::isNotBlank)
+        if (tokens.isEmpty()) return cards
+        return cards.filter { card ->
+            val searchable = normalizeFilterText(
+                listOf(card.title, card.subtitle, card.searchText, card.id).joinToString(" ")
+            )
+            tokens.all { searchable.contains(it) }
+        }
+    }
+
+    private fun normalizeFilterText(value: String): String {
+        val decomposed = Normalizer.normalize(value, Normalizer.Form.NFD)
+        val withoutMarks = decomposed.filter { char ->
+            val type = Character.getType(char)
+            type != Character.NON_SPACING_MARK.toInt() &&
+                type != Character.COMBINING_SPACING_MARK.toInt() &&
+                type != Character.ENCLOSING_MARK.toInt() &&
+                char !in '\u064B'..'\u065F' && char != '\u0640'
+        }
+        val normalized = buildString {
+            withoutMarks.forEach { char ->
+                append(
+                    when (char) {
+                        'ي', 'ى' -> 'ی'
+                        'ك' -> 'ک'
+                        in '۰'..'۹' -> ('0'.code + char.code - '۰'.code).toChar()
+                        in '٠'..'٩' -> ('0'.code + char.code - '٠'.code).toChar()
+                        else -> char
+                    }
+                )
+            }
+        }.lowercase(Locale.ROOT)
+        return normalized
+            .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+            .trim()
+            .replace(Regex("\\s+"), " ")
+    }
+
+e
         binding.books.adapter = null
         binding.booksLand.adapter = null
-        val hasItems = next.cards.isNotEmpty()
-        binding.tracksTitle.isVisible = showTitle && hasItems
-        binding.tracksTitleLand.isVisible = showTitle && hasItems
-        binding.tracks.isVisible = hasItems
-        binding.tracksLand.isVisible = hasItems
-        binding.tracks.adapter = createTracksAdapter(next)
-        binding.tracksLand.adapter = createTracksAdapter(next)
+
+        allSongCards = next.cards
+        showTrackSectionTitle = showTitle
+        tracksAdapterPortrait = next.cards.takeIf { it.isNotEmpty() }?.let { createTracksAdapter(next) }
+        tracksAdapterLandscape = next.cards.takeIf { it.isNotEmpty() }?.let { createTracksAdapter(next) }
+        binding.tracks.adapter = tracksAdapterPortrait
+        binding.tracksLand.adapter = tracksAdapterLandscape
+        binding.tracksTitle.text = next.title
+        binding.tracksTitleLand.text = next.title
+        applySongFilter()
         refreshContentVisibility()
     }
 
