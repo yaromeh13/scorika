@@ -336,7 +336,10 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                 image = song.thumb,
                 contentType = ContentType.SONG,
                 playCount = song.meta?.ncp,
-                searchText = song.names.values.joinToString(" ")
+                searchText = song.names.values.joinToString(" "),
+                catalogKind = CatalogItemKind.SONG,
+                relatedBookIds = song.bookIds,
+                relatedAuthorIds = song.authorIds
             )
         }
         bindAuthorLists(id, bookCards, songCards)
