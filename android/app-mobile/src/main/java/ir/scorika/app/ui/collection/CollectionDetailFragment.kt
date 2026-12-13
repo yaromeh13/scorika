@@ -353,6 +353,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     }
 
     private fun bindAuthorLists(id: String, bookCards: List<HomeCard>, songCards: List<HomeCard>) {
+        resetSearchQueries()
         val bookSection = HomeSection(
             id = "author_books_$id",
             title = getString(ir.scorika.core.R.string.Books),
@@ -1018,6 +1019,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     }
 
     private fun bindTracks(next: HomeSection, showTitle: Boolean = true) {
+        resetSearchQueries()
         section = next
         allBookCards = emptyList()
         bookSearchQuery = ""
@@ -1048,6 +1050,17 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.tracksTitleLand.text = next.title
         applySongFilter()
         refreshContentVisibility()
+    }
+
+    private fun resetSearchQueries() {
+        bookSearchQuery = ""
+        songSearchQuery = ""
+        syncingSearchInputs = true
+        binding.booksSearchInput.setText("")
+        binding.booksLandSearchInput.setText("")
+        binding.tracksSearchInput.setText("")
+        binding.tracksLandSearchInput.setText("")
+        syncingSearchInputs = false
     }
 
     private fun bindSearchInputs() {
@@ -1202,6 +1215,12 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
     override fun onDestroyView() {
         clearPendingArtistLayoutListeners()
+        booksAdapterPortrait = null
+        booksAdapterLandscape = null
+        tracksAdapterPortrait = null
+        tracksAdapterLandscape = null
+        allBookCards = emptyList()
+        allSongCards = emptyList()
         _binding = null
         super.onDestroyView()
     }
