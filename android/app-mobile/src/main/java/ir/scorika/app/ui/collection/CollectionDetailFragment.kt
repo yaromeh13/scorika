@@ -65,7 +65,7 @@ import kotlinx.coroutines.flow.collect
 import java.text.NumberFormat
 import java.util.Locale
 
-/** Shared detail surface for album and playlist collections. */
+/** Shared detail surface for Scorika Books and Authors. */
 class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
     private var _binding: FragmentCollectionDetailBinding? = null
