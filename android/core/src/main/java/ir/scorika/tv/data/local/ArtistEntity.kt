@@ -11,9 +11,7 @@ data class ArtistEntity(
     val meta: String,
     val albumIds: String,
     val songIds: String,
-    val musicvideoIds: String,
     val videoIds: String,
-    val podcastIds: String,
     val isFull: Boolean,
     val updatedAt: Long
 )
