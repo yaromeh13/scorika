@@ -3870,7 +3870,9 @@ function UHOM(Q) {
         var lgo = OA(document.createElement("img"), {className: "logo", src:Logo});
         AC(dlg, lgo);
         AC(cnt, dlg);
-        CRCS((SN.top_book || []).map(function(id) { return SN.book[id]; }).filter(Boolean),null,HB,cnt);
+
+        var homeCpiano = OA(document.createElement("div"), {className: "home-cpiano", id: "home-cpiano"});
+        AC(homeCpiano, CPIANO);
 
         var xpn = OA(document.createElement("div"), {className: "b-piano x-piano-vis", id:"PianoLayer"});
         AC(xpn,PIANO);
@@ -3898,7 +3900,21 @@ function UHOM(Q) {
         var MHP = OA(document.createElement("div"), {className: "phone-home", id:"phone-home"});
         var ch2 = OA(document.createElement("h2"), {innerHTML:"Enjoy The Music"});
         AC(MCNT,MHP);
-        AC(MHP,ch2,CPIANO,InsNav,SlidOct);
+
+        function placeHomeCpiano() {
+            if (window.innerWidth <= 768) {
+                AC(MHP,ch2,homeCpiano,InsNav,SlidOct);
+            } else {
+                AC(cnt,homeCpiano);
+            }
+        }
+
+        placeHomeCpiano();
+        if (window._homeCpianoResizeHandler) {
+            window.removeEventListener("resize", window._homeCpianoResizeHandler);
+        }
+        window._homeCpianoResizeHandler = placeHomeCpiano;
+        window.addEventListener("resize", window._homeCpianoResizeHandler);
         
         
         
