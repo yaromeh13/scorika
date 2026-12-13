@@ -41,7 +41,10 @@ class AccountSyncRepository(@Suppress("UNUSED_PARAMETER") context: Context) {
         val hasAccountFavorites = database.accountFavoriteDao()
             .getAllFavorites(0)
             .any { AccountContentType.fromValue(it.type) != null }
-        if (hasAccountFavorites) return true
+        val hasPendingFavoriteRemovals = database.accountFavoriteDao()
+            .getDeletedFavorites(0)
+            .isNotEmpty()
+        if (hasAccountFavorites || hasPendingFavoriteRemovals) return true
 
         return database.playbackHistoryDao()
             .getLastPlayed(AccountContentType.SONG.value, 0, 50)
