@@ -39,7 +39,6 @@ object ImageResolver {
         }
         return clean(thumbnail)?.let(::thumb)
     }
-    fun album(meta: MediaMeta?): String = thumb(meta?.tmb)
 
     fun playlist(meta: MediaMeta?): String = thumb(meta?.tmb)
 
