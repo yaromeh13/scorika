@@ -21,7 +21,5 @@ data class ArtistMeta(
 
     val nca: String? = null,
     val ncs: String? = null,
-    val ncm: String? = null,
     val ncv: String? = null,
-    val ncp: String? = null
 )
