@@ -3,9 +3,8 @@ package ir.scorika.tv.favorite
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.DatabaseProvider
 import ir.scorika.tv.data.local.entity.FavoriteRepository
-import ir.scorika.tv.data.favorite.UacAction
-import ir.scorika.tv.data.favorite.UacRequest
-import ir.scorika.tv.network.ApiClient
+import ir.scorika.tv.data.favorite.AccountFavoriteManager
+import ir.scorika.tv.data.local.AccountContentType
 import ir.scorika.tv.player.MediaType
 import ir.scorika.tv.player.PlayerMedia
 import ir.scorika.tv.domain.video.Video
@@ -17,35 +16,6 @@ object FavoriteManager {
 
     fun setAccessToken(token: String?) {
         accessToken = token?.takeIf { it.isNotBlank() }
-    }
-
-    private suspend fun sendServerAction(
-        action: String,
-        mediaId: Long,
-        type: ContentType
-    ) {
-        // Legacy Album/Artist/Podcast/Video favorites are local playback
-        // data, not the new Song/Book/Author account contract. Only Song
-        // can be sent from this legacy manager; Book/Author use account storage.
-        if (type != ContentType.SONG) return
-        val token = accessToken ?: return
-        runCatching {
-            val response = ApiClient.api.favoriteAccountAction(
-                authorization = "Bearer $token",
-                body = UacRequest(
-                    UacAction(
-                        a = action,
-                        p = type.apiKey,
-                        q = listOf(mediaId.toString())
-                    )
-                )
-            )
-            if (response.error != null) {
-                android.util.Log.w("FavoriteManager", "Favorite API failed: ${response.error}")
-            }
-        }.onFailure {
-            android.util.Log.w("FavoriteManager", "Favorite API request failed", it)
-        }
     }
 
     private val repository by lazy {
@@ -69,7 +39,11 @@ object FavoriteManager {
             type = type,
             userId = userId
         )
-        sendServerAction("fav_add", mediaId, type)
+        if (type == ContentType.SONG) {
+            AccountFavoriteManager.setFavorite(
+                accessToken, mediaId, AccountContentType.SONG, true, userId
+            )
+        }
 
     }
 
@@ -84,7 +58,11 @@ object FavoriteManager {
             type = type,
             userId = userId
         )
-        sendServerAction("fav_remove", mediaId, type)
+        if (type == ContentType.SONG) {
+            AccountFavoriteManager.setFavorite(
+                accessToken, mediaId, AccountContentType.SONG, false, userId
+            )
+        }
 
     }
 
@@ -99,7 +77,11 @@ object FavoriteManager {
             type = type,
             userId = userId
         )
-        sendServerAction(if (added) "fav_add" else "fav_remove", mediaId, type)
+        if (type == ContentType.SONG) {
+            AccountFavoriteManager.setFavorite(
+                accessToken, mediaId, AccountContentType.SONG, added, userId
+            )
+        }
         return added
 
     }
