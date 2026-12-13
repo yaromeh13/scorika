@@ -272,7 +272,6 @@ class SongRepository {
 
     suspend fun getLatestSongs(): List<Song> {
         return try {
-            // Request only Songs; Podcasts use the same endpoint with t=podcast.
             val dto = ApiClient.api.getLatestSongs(type = "song")
 
             dto.forEach { song ->
