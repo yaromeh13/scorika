@@ -335,4 +335,6 @@
     <string name="search_tab_authors">Authors</string>
     <string name="author_follow">Follow</string>
     <string name="author_following">Following</string>
+    <string name="favorite_books">Favorite books</string>
+    <string name="favorite_authors">Followed authors</string>
 </resources>
