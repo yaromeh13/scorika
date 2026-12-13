@@ -4,7 +4,6 @@ import ir.scorika.tv.data.album.AlbumDto
 import ir.scorika.tv.data.book.BookDto
 import ir.scorika.tv.data.author.AuthorDto
 import ir.scorika.tv.data.artist.ArtistDto
-import ir.scorika.tv.data.podcast.PodcastDto
 import ir.scorika.tv.data.song.SongDto
 import ir.scorika.tv.data.video.VideoDto
 import ir.scorika.tv.data.live.LiveDto
@@ -20,8 +19,6 @@ data class SearchDto(
     val artists: List<ArtistDto>? = null,
     val albums: List<AlbumDto>? = null,
     val songs: List<SongDto>? = null,
-    val musicvideos: List<VideoDto>? = null,
-    val podcasts: List<PodcastDto>? = null,
     val videos: List<VideoDto>? = null,
     val lives: List<LiveDto>? = null,
     val playlists: List<com.google.gson.JsonObject>? = null,
