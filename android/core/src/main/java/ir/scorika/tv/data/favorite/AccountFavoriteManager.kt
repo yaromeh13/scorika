@@ -57,8 +57,17 @@ object AccountFavoriteManager {
                 )
             )
         } else {
-            if (existing == null || existing.deleted) return
-            dao.insert(existing.copy(deleted = true, synced = false))
+            if (existing?.deleted == true) return
+            dao.insert(
+                existing?.copy(deleted = true, synced = false)
+                    ?: AccountFavoriteEntity(
+                        mediaId = mediaId,
+                        type = type.value,
+                        userId = userId,
+                        remoteId = mediaId.toString(),
+                        deleted = true
+                    )
+            )
         }
 
         val token = accessToken?.takeIf { it.isNotBlank() } ?: return
