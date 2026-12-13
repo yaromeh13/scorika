@@ -85,9 +85,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         _homeHasMore.update { it + (sectionId to hasMore) }
         val hasItems = when (section) {
             is HomeFeedSection.Songs -> section.items.isNotEmpty()
-            is HomeFeedSection.Podcasts -> section.items.isNotEmpty()
             is HomeFeedSection.Videos -> section.items.isNotEmpty()
-            is HomeFeedSection.MusicVideos -> section.items.isNotEmpty()
             is HomeFeedSection.Artists -> section.items.isNotEmpty()
             is HomeFeedSection.Authors -> section.items.isNotEmpty()
             is HomeFeedSection.Books -> section.items.isNotEmpty()
@@ -104,25 +102,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             launch { runCatching { playlistRepository.refreshFromServer() } }
 
             // Startup feed refresh: each remote section below runs independently.
-            // Latest Podcasts refreshes /song/latest?t=podcast into Podcast Room;
-            // Videos loads page 1 from /video/latest?t=video into Video Room.
-            // Keep these calls here so both sections are populated on Home startup.
             // To add, remove or reorder Home sections, edit this list.
             val sources: List<Flow<Loadable>> = listOf(
-                remote { loadInitialHomePage("home_musicvideo") },
                 remote { loadInitialHomePage("home_song") },
                 remote { loadInitialHomePage("home_latest_songs") },
-                remote { repository.buildLatestPodcastsRow() },
-                remote { loadInitialHomePage("home_latest_musicvideos") },
                 remote { loadInitialHomePage("home_author") },
                 remote { loadInitialHomePage("home_book") },
                 remote { loadInitialHomePage("home_videos") },
                 local(repository.observePlaybackHistorySongsRow()),
-                local(repository.observePlaybackHistoryMusicVideosRow()),
                 local(repository.observePlaybackHistoryVideosRow()),
-                local(repository.observeFavoriteMusicVideosRow()),
                 local(repository.observeFavoriteSongsRow()),
-                local(repository.observeFavoritePodcastsRow()),
                 local(repository.observeFavoriteArtistsRow()),
                 local(repository.observeFavoriteVideosRow()),
                 local(repository.observeFavoriteAlbumsRow())
