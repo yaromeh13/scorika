@@ -216,31 +216,6 @@
                 </LinearLayout>
 
                 <LinearLayout
-                    android:id="@+id/musicVideosSection"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="28dp"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/musicVideosTitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textColor="@android:color/white"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
-
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/musicVideos"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:clipToPadding="false"
-                        android:nestedScrollingEnabled="false"
-                        android:overScrollMode="never"
-                        android:paddingTop="6dp" />
-                </LinearLayout>
-
-                <LinearLayout
                     android:id="@+id/albumsSection"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
