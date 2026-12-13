@@ -134,9 +134,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
     private fun applyOrientationLayout(orientation: Int) {
         val landscapeDetail = orientation == Configuration.ORIENTATION_LANDSCAPE
-        val showEmpty = binding.empty.isVisible || binding.emptyLand.isVisible
-        binding.empty.isVisible = showEmpty && !landscapeDetail
-        binding.emptyLand.isVisible = showEmpty && landscapeDetail
         binding.content.isVisible = contentLoaded && !landscapeDetail
         binding.landscapeRoot.isVisible = contentLoaded && landscapeDetail
         binding.toolbar.isVisible = !landscapeDetail
@@ -424,8 +421,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.tracksTitleLand.isVisible = false
         binding.tracks.isVisible = false
         binding.tracksLand.isVisible = false
-        binding.empty.isVisible = false
-        binding.emptyLand.isVisible = false
         refreshContentVisibility()
     }
 
@@ -958,8 +953,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.tracksLand.isVisible = true
         binding.tracks.adapter = createTracksAdapter(next)
         binding.tracksLand.adapter = createTracksAdapter(next)
-        binding.empty.isVisible = next.cards.isEmpty()
-        binding.emptyLand.isVisible = next.cards.isEmpty()
         refreshContentVisibility()
     }
 
@@ -1012,8 +1005,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             it.loading.isVisible = false
             it.content.isVisible = false
             it.landscapeRoot.isVisible = false
-            it.empty.isVisible = false
-            it.emptyLand.isVisible = false
             it.toolbar.isVisible = resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
             it.error.isVisible = true
         }
