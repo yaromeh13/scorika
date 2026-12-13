@@ -162,7 +162,7 @@ function S_book_summary($row, $idOffset, $conn) {
  * Scorika has one playback content type: Song. XML, lyrics, instrument IDs and
  * localized names are preserved for the full song record.
  */
-function S_song_summary($row, $idOffset) {
+function S_song_summary($row, $idOffset, $conn = null) {
     $data=S_decode_data($row['song_data']); $name=(string)$row['song_name'];
     $names=isset($data['names'])&&is_array($data['names'])?$data['names']:[];
     $xml=isset($data['xml'])&&is_array($data['xml'])?array_values($data['xml']):[];
@@ -175,6 +175,37 @@ function S_song_summary($row, $idOffset) {
     $item=['id'=>(int)$row['id_song']+$idOffset,'name'=>$name,'url'=>S_slug($name),'meta'=>$meta,
         'xml'=>isset($xml[0])?$xml[0]:'','xmls'=>$xml,'lrc'=>$lrc,'ins'=>$ins];
     if($names) $item['names']=$names;
+
+    // Song relationships are independent: books come from book2song and
+    // creators come only from song2author (never through a book's authors).
+    if($conn instanceof mysqli) {
+        $rawSongId=(int)$row['id_song'];
+        $item['books']=[];
+        $stmtBooks=$conn->prepare("SELECT b.id_book,b.book_name,b.book_data,b.book_act FROM book2song bs INNER JOIN book b ON b.id_book=bs.id_book WHERE bs.id_song=? AND b.book_act<>0 ORDER BY bs.trk_num ASC,b.id_book ASC");
+        if($stmtBooks) {
+            $stmtBooks->bind_param('i',$rawSongId);
+            if($stmtBooks->execute()) {
+                $bookResult=$stmtBooks->get_result();
+                while($bookRow=$bookResult->fetch_assoc()) {
+                    $book=S_book_summary($bookRow,$idOffset,$conn);
+                    unset($book['authors']);
+                    $item['books'][]=$book;
+                }
+            }
+            $stmtBooks->close();
+        }
+
+        $item['authors']=[];
+        $stmtAuthors=$conn->prepare("SELECT a.id_author,a.author_name,a.author_data,a.author_act FROM song2author sa INNER JOIN author a ON a.id_author=sa.id_author WHERE sa.id_song=? AND a.author_act<>0 ORDER BY a.id_author ASC");
+        if($stmtAuthors) {
+            $stmtAuthors->bind_param('i',$rawSongId);
+            if($stmtAuthors->execute()) {
+                $authorResult=$stmtAuthors->get_result();
+                while($authorRow=$authorResult->fetch_assoc()) $item['authors'][]=S_author_summary($authorRow,$idOffset);
+            }
+            $stmtAuthors->close();
+        }
+    }
     return $item;
 }
 
@@ -218,8 +249,28 @@ function S_get_author($conn, $idOffset, $authorId = null, $actFilter = null, $pa
                 $rawBookId=(int)$book['id']-$idOffset;
                 $stmtSongs=$conn->prepare("SELECT s.id_song,s.song_name,s.song_data,s.song_act FROM book2song bs INNER JOIN song s ON s.id_song=bs.id_song WHERE bs.id_book=? AND s.song_act<>0 ORDER BY bs.trk_num ASC,s.id_song ASC");
                 if(!$stmtSongs)continue;$stmtSongs->bind_param('i',$rawBookId);
-                if($stmtSongs->execute()){$sr=$stmtSongs->get_result();while($songRow=$sr->fetch_assoc()){$sid=(int)$songRow['id_song'];if(isset($seen[$sid]))continue;$seen[$sid]=true;$song=S_song_summary($songRow,$idOffset);unset($song['xml'],$song['xmls'],$song['lrc'],$song['ins']);$author['songs'][]=$song;}}
+                if($stmtSongs->execute()){$sr=$stmtSongs->get_result();while($songRow=$sr->fetch_assoc()){$sid=(int)$songRow['id_song'];if(isset($seen[$sid]))continue;$seen[$sid]=true;$song=S_song_summary($songRow,$idOffset,$conn);unset($song['xml'],$song['xmls'],$song['lrc'],$song['ins']);$author['songs'][]=$song;}}
                 $stmtSongs->close();
+            }
+
+            // Also include songs explicitly credited to this author, even
+            // when those songs are not currently assigned to one of the
+            // author's books. The song2author relation is independent.
+            $stmtDirectSongs=$conn->prepare("SELECT s.id_song,s.song_name,s.song_data,s.song_act FROM song2author sa INNER JOIN song s ON s.id_song=sa.id_song WHERE sa.id_author=? AND s.song_act<>0 ORDER BY s.id_song ASC");
+            if($stmtDirectSongs) {
+                $stmtDirectSongs->bind_param('i',$rawAuthorId);
+                if($stmtDirectSongs->execute()) {
+                    $directResult=$stmtDirectSongs->get_result();
+                    while($songRow=$directResult->fetch_assoc()) {
+                        $sid=(int)$songRow['id_song'];
+                        if(isset($seen[$sid])) continue;
+                        $seen[$sid]=true;
+                        $song=S_song_summary($songRow,$idOffset,$conn);
+                        unset($song['xml'],$song['xmls'],$song['lrc'],$song['ins']);
+                        $author['songs'][]=$song;
+                    }
+                }
+                $stmtDirectSongs->close();
             }
             $author['full']=true;
         }
@@ -244,7 +295,7 @@ function S_get_books($conn, $idOffset, $bookId = null, $actFilter = null, $page 
         if($bookId!==null){
             $book['songs']=[];
             $stmtSongs=$conn->prepare("SELECT s.id_song,s.song_name,s.song_data,s.song_act FROM book2song bs INNER JOIN song s ON s.id_song=bs.id_song WHERE bs.id_book=? AND s.song_act<>0 ORDER BY bs.trk_num ASC,s.id_song ASC");
-            if($stmtSongs){$rawBookId=(int)$row['id_book'];$stmtSongs->bind_param('i',$rawBookId);if($stmtSongs->execute()){$sr=$stmtSongs->get_result();while($songRow=$sr->fetch_assoc()){$song=S_song_summary($songRow,$idOffset);unset($song['xml'],$song['xmls'],$song['lrc'],$song['ins']);$book['songs'][]=$song;}}$stmtSongs->close();}
+            if($stmtSongs){$rawBookId=(int)$row['id_book'];$stmtSongs->bind_param('i',$rawBookId);if($stmtSongs->execute()){$sr=$stmtSongs->get_result();while($songRow=$sr->fetch_assoc()){$song=S_song_summary($songRow,$idOffset,$conn);unset($song['xml'],$song['xmls'],$song['lrc'],$song['ins']);$book['songs'][]=$song;}}$stmtSongs->close();}
             $book['full']=true;
         }
         $output[]=$book;
@@ -271,7 +322,7 @@ function S_get_songs($conn, $idOffset, $actFilter = null, $page = null, $perPage
     $result = $stmt->get_result();
     $items = [];
     while ($row = $result->fetch_assoc()) {
-        $song = S_song_summary($row, $idOffset);
+        $song = S_song_summary($row, $idOffset, $conn);
         unset($song['xml'], $song['xmls'], $song['lrc'], $song['ins'], $song['pic'], $song['data']);
         $items[] = $song;
     }
@@ -288,11 +339,8 @@ function S_get_song($conn, $idOffset, $songId) {
     $stmt=$conn->prepare("SELECT id_song,song_name,song_data,song_act FROM song WHERE id_song=? AND song_act<>0 LIMIT 1");
     if(!$stmt)return[];$stmt->bind_param('i',$songId);if(!$stmt->execute()){$stmt->close();return[];}
     $result=$stmt->get_result();$row=$result->fetch_assoc();$stmt->close();if(!$row)return[];
-    $song=S_song_summary($row,$idOffset);$song['books']=[];$song['authors']=[];
-    $stmtBooks=$conn->prepare("SELECT b.id_book,b.book_name,b.book_data,b.book_act FROM book2song bs INNER JOIN book b ON b.id_book=bs.id_book WHERE bs.id_song=? AND b.book_act<>0 ORDER BY bs.trk_num ASC,b.id_book ASC");
-    if($stmtBooks){$stmtBooks->bind_param('i',$songId);if($stmtBooks->execute()){$br=$stmtBooks->get_result();while($bookRow=$br->fetch_assoc()){$book=S_book_summary($bookRow,$idOffset,$conn);unset($book['authors']);$song['books'][]=$book;}}$stmtBooks->close();}
-    $stmtAuthors=$conn->prepare("SELECT DISTINCT a.id_author,a.author_name,a.author_data,a.author_act FROM book2song bs INNER JOIN book2author ba ON ba.id_book=bs.id_book INNER JOIN author a ON a.id_author=ba.id_author WHERE bs.id_song=? AND a.author_act<>0 ORDER BY a.id_author ASC");
-    if($stmtAuthors){$stmtAuthors->bind_param('i',$songId);if($stmtAuthors->execute()){$ar=$stmtAuthors->get_result();while($authorRow=$ar->fetch_assoc())$song['authors'][]=S_author_summary($authorRow,$idOffset);}$stmtAuthors->close();}
+    // S_song_summary already expands the independent books/authors relations.
+    $song=S_song_summary($row,$idOffset,$conn);
     $song['full']=true;
     return[$song];
 }
@@ -1802,7 +1850,7 @@ if ($QJS === 'ep') {
 
             foreach ($rows as $row) {
                 if ($category === 'songs') {
-                    $item = S_song_summary($row, $IDHM);
+                    $item = S_song_summary($row, $IDHM, $conn);
                     unset($item['xml'], $item['xmls'], $item['lrc'], $item['ins']);
                     $search['songs'][] = $item;
                 } elseif ($category === 'books') {

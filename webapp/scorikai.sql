@@ -251,6 +251,23 @@ INSERT INTO `book2song` (`id_book`, `id_song`, `trk_num`) VALUES
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `song2author`
+--
+
+CREATE TABLE `song2author` (
+  `id_song` int(11) NOT NULL,
+  `id_author` int(11) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Song creators are assigned independently of the books containing a song.
+-- No rows are inferred from book2author because book authors are not
+-- necessarily the creators of every song included in those books.
+--
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `midi_instrument`
 --
 
@@ -713,6 +730,13 @@ ALTER TABLE `book2author`
 ALTER TABLE `book2song`
   ADD PRIMARY KEY (`id_book`,`id_song`),
   ADD KEY `idx_song_book` (`id_song`,`id_book`);
+
+--
+-- Indexes for table `song2author`
+--
+ALTER TABLE `song2author`
+  ADD PRIMARY KEY (`id_song`,`id_author`),
+  ADD KEY `idx_author_song` (`id_author`,`id_song`);
 
 --
 -- Indexes for table `midi_instrument`
