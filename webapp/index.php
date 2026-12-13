@@ -609,6 +609,14 @@ h1, h2, h3, h4, h5, h6,
     .search-author-thumb{width:64px;height:64px;overflow:hidden;border-radius:50%;background:#202020;box-shadow:0 2px 10px rgba(0,0,0,.35)}
     .search-author-thumb img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
     .search-author-name{width:100%;margin-top:7px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px}
+
+    .song-relations{display:flex;flex-direction:column;gap:12px;width:100%;margin:12px 0 18px}
+    .song-relation-group{display:flex;flex-direction:column;gap:6px}
+    .song-relation-title{font-size:12px;font-weight:700;opacity:.72}
+    .song-relation-items{display:flex;flex-wrap:wrap;gap:7px}
+    .song-relation-link{display:inline-flex;align-items:center;max-width:100%;padding:6px 10px;border:1px solid rgba(255,255,255,.14);border-radius:16px;color:inherit;text-decoration:none;background:rgba(255,255,255,.045);font-size:12px;line-height:1.5}
+    .song-relation-link:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3)}
+
     .search-no-results{padding:24px 8px;color:rgba(255,255,255,.65);text-align:center}
     @media(max-width:520px){.scorika-search-page{padding:8px 10px 80px}.scorika-search-page .search-header{gap:7px}.scorika-search-page .search-btn{padding:0 11px}.search-book-card{flex-basis:150px}}
 
@@ -4317,11 +4325,56 @@ function UHOM(Q) {
             fsc.onclick = function () {if (isFullscreen()) {exitFullscreen();} else {enterFullscreen();}};
     }
     
+    function renderSongRelations(song, container) {
+        if (!song || !container) return;
+        const books = Array.isArray(song.books) ? song.books : [];
+        const authors = Array.isArray(song.authors) ? song.authors : [];
+        if (!books.length && !authors.length) return;
+
+        const root = OA(document.createElement("div"), {className:"song-relations"});
+
+        function addGroup(label, items, baseUrl) {
+            if (!items.length) return;
+            const group = OA(document.createElement("div"), {className:"song-relation-group"});
+            const title = OA(document.createElement("div"), {className:"song-relation-title", textContent:label});
+            const links = OA(document.createElement("div"), {className:"song-relation-items"});
+            items.forEach(function(item) {
+                if (!item || item.id == null) return;
+                const link = OA(document.createElement("a"), {
+                    className:"song-relation-link",
+                    href:baseUrl + item.id + "/" + (item.url || ""),
+                    textContent:item.name || ""
+                });
+                links.appendChild(link);
+            });
+            if (links.childNodes.length) {
+                AC(group, title, links);
+                root.appendChild(group);
+            }
+        }
+
+        addGroup("Books", books, HB);
+        addGroup("Authors", authors, HA);
+        if (root.childNodes.length) container.appendChild(root);
+    }
+
     async function CRSP(ID) {
         
         if (ID) {
             HMAPI.SN.currentSongId = ID;
-            const e = SN.song && SN.song[ID];
+            let e = SN.song && SN.song[ID];
+            if (!e || e.full !== true) {
+                try {
+                    await gjs(['song', ID]);
+                } catch (error) {
+                    console.error("Unable to load complete song details:", error);
+                }
+                e = SN.song && SN.song[ID];
+            }
+            if (!e) {
+                CRNF();
+                return;
+            }
             const rtw = OA(document.createElement("div"), {className: "rotate-warning", innerHTML: '<div><div style="font-size:32px">🔄</div><div>لطفاً گوشی را افقی کنید</div></div>'});
             AC(MCTR, rtw);
 
@@ -4343,6 +4396,7 @@ function UHOM(Q) {
             AC(dtt, dt1, dt2);
             AC(ict, dtt);
             AC(ict, hmFavoriteButton('song',e));
+            renderSongRelations(e, ict);
             AC(lef, ict);
 
             const dst = OA(document.createElement("div"), {className: "score-layer"});
