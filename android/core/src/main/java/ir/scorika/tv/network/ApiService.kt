@@ -121,7 +121,8 @@ interface ApiService {
 
     @GET("book/{id}")
     suspend fun getBook(
-        @retrofit2.http.Path("id") id: String
+        @retrofit2.http.Path("id") id: String,
+        @Query("_qjs") qjs: String = "ep"
     ): BookResponseDto
 
     @GET("author/resq")
