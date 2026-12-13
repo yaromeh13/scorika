@@ -26,6 +26,6 @@ object SearchApiContract {
     const val LOOKAHEAD_ROWS = 1
 
     val TYPES = setOf(
-        "all", "songs", "books", "authors", "live"
+        "all", "songs", "books", "authors"
     )
 }
