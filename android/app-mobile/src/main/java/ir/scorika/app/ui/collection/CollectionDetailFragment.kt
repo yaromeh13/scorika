@@ -1034,7 +1034,22 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.booksSearchEmpty.isVisible = false
         binding.booksSearchEmptyLand.isVisible = false
         binding.books.isVisible = false
-        binding.booksLand.isVisible = fals
+        binding.booksLand.isVisible = false
+        binding.books.adapter = null
+        binding.booksLand.adapter = null
+
+        allSongCards = next.cards
+        showTrackSectionTitle = showTitle
+        tracksAdapterPortrait = next.cards.takeIf { it.isNotEmpty() }?.let { createTracksAdapter(next) }
+        tracksAdapterLandscape = next.cards.takeIf { it.isNotEmpty() }?.let { createTracksAdapter(next) }
+        binding.tracks.adapter = tracksAdapterPortrait
+        binding.tracksLand.adapter = tracksAdapterLandscape
+        binding.tracksTitle.text = next.title
+        binding.tracksTitleLand.text = next.title
+        applySongFilter()
+        refreshContentVisibility()
+    }
+
     private fun bindSearchInputs() {
         binding.booksSearchInput.doAfterTextChanged { onBookSearchChanged(it?.toString().orEmpty(), false) }
         binding.booksLandSearchInput.doAfterTextChanged { onBookSearchChanged(it?.toString().orEmpty(), true) }
@@ -1129,22 +1144,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
             .trim()
             .replace(Regex("\\s+"), " ")
-    }
-
-e
-        binding.books.adapter = null
-        binding.booksLand.adapter = null
-
-        allSongCards = next.cards
-        showTrackSectionTitle = showTitle
-        tracksAdapterPortrait = next.cards.takeIf { it.isNotEmpty() }?.let { createTracksAdapter(next) }
-        tracksAdapterLandscape = next.cards.takeIf { it.isNotEmpty() }?.let { createTracksAdapter(next) }
-        binding.tracks.adapter = tracksAdapterPortrait
-        binding.tracksLand.adapter = tracksAdapterLandscape
-        binding.tracksTitle.text = next.title
-        binding.tracksTitleLand.text = next.title
-        applySongFilter()
-        refreshContentVisibility()
     }
 
     private fun createTracksAdapter(next: HomeSection) = MediaListAdapter(
