@@ -108,12 +108,11 @@ class SearchCoordinator(
         currentTaxonomyId = taxonomyId
         mutableState.value = SearchCoordinatorState(
             contentLoading = true,
-            liveLoading = true,
+            liveLoading = false,
             taxonomyType = taxonomyType,
             taxonomyId = taxonomyId
         )
         requestContent(query, generation)
-        requestLive(query, generation)
     }
 
     /** Retry only the initial source(s) that failed; successful data is retained. */
