@@ -58,7 +58,8 @@ class BookRepository {
                         id = author.id,
                         name = author.name,
                         url = author.url,
-                        names = author.names
+                        names = author.names,
+                        meta = author.meta
                     )
                 )
             }
