@@ -1,7 +1,6 @@
 package ir.scorika.app.ui.player
 
 import android.content.Context
-import android.content.Intent
 import android.widget.Toast
 import ir.scorika.app.R
 import ir.scorika.app.ui.home.HomeSection
@@ -10,7 +9,6 @@ import ir.scorika.tv.playback.PlaybackItem
 import ir.scorika.tv.playback.PlaybackManager
 import ir.scorika.tv.playback.PlaybackSession
 import ir.scorika.tv.player.MediaType
-import ir.scorika.tv.player.PlayerMedia
 import ir.scorika.tv.player.PlayerManager
 
 object PlaybackStarter {
@@ -20,34 +18,39 @@ object PlaybackStarter {
         context: Context,
         section: HomeSection,
         index: Int,
-        launchVideoActivity: Boolean = true,
+        @Suppress("UNUSED_PARAMETER") launchVideoActivity: Boolean = true,
         autoPlay: Boolean = true
     ) {
-        if (section.cards.getOrNull(index)?.contentType == null) {
+        val selectedCard = section.cards.getOrNull(index)
+        val selectedItem = selectedCard?.let(::toPlaybackItem)
+        if (selectedItem == null) {
             Toast.makeText(context, R.string.coming_soon, Toast.LENGTH_SHORT).show()
             return
         }
-        val selectedCard = section.cards[index]
 
         val items = section.cards.mapNotNull { card -> toPlaybackItem(card) }
+        val currentIndex = items.indexOfFirst { it.id == selectedItem.id }
+        if (currentIndex < 0) {
+            Toast.makeText(context, R.string.coming_soon, Toast.LENGTH_SHORT).show()
+            return
+        }
+
         // The manager does not restart the item that is already loaded; resume it instead.
-        val alreadyLoaded = PlayerManager.getCurrentMedia()?.id == items[index].id
+        val alreadyLoaded = PlayerManager.getCurrentMedia()?.id == selectedItem.id
         PlaybackManager.start(
             PlaybackSession(
                 id = section.id,
                 title = section.title,
                 source = section.source,
                 items = items,
-                currentIndex = index,
-                mediaType = if (video) MediaType.VIDEO else MediaType.AUDIO,
+                currentIndex = currentIndex,
+                mediaType = MediaType.AUDIO,
                 autoPlay = autoPlay
             )
         )
         if (alreadyLoaded) {
             if (autoPlay) PlayerManager.resume() else PlayerManager.pause()
         }
-        if (video && launchVideoActivity) context.startActivity(Intent(context, VideoActivity::class.java))
-
     }
 
     fun toPlaybackItem(card: ir.scorika.app.ui.home.HomeCard): PlaybackItem? {
