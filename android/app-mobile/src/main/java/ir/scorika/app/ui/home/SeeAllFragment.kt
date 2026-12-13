@@ -462,20 +462,13 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
                             card.id, card.title,
                             MusicXmlAutoPlayPreferences.isEnabled(requireContext())
                         )
-                    type == ContentType.PLAYLIST ->
-                        (activity as? MainActivity)?.openPlaylist(card.id)
-                    type == ContentType.VIDEO ->
-                        (activity as? MainActivity)?.openVideoDetail(
-                            card.id, card.title, card.subtitle, card.image, type
-                        )
+
                     else -> PlaybackStarter.open(requireContext(), clicked, index)
                 }
             } else if (card != null) {
                 when {
                     clicked.id == "home_book" || clicked.id == "mobile_search_book" || clicked.id == "home_favorite_books" ->
                         (activity as? MainActivity)?.openBook(card.id)
-                    clicked.id.contains("playlist", ignoreCase = true) ->
-                        (activity as? MainActivity)?.openPlaylist(card.id)
                 }
             }
         }

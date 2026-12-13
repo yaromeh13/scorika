@@ -28,7 +28,7 @@ object PlaybackStarter {
             return
         }
         val selectedCard = section.cards[index]
-        val video = selectedCard.contentType == ContentType.VIDEO
+
         val items = section.cards.mapNotNull { card -> toPlaybackItem(card) }
         // The manager does not restart the item that is already loaded; resume it instead.
         val alreadyLoaded = PlayerManager.getCurrentMedia()?.id == items[index].id

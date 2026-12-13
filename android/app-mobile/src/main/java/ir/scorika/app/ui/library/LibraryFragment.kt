@@ -124,20 +124,15 @@ class LibraryFragment : Fragment(R.layout.fragment_library_mobile) {
         if (type == null) {
             when {
                 section.id.contains("book", ignoreCase = true) -> activity.openBook(card.id)
-                section.id.contains("playlist", ignoreCase = true) -> activity.openPlaylist(card.id)
             }
             return
         }
 
         when {
-            type == ContentType.PLAYLIST -> activity.openPlaylist(card.id)
             type == ContentType.SONG -> activity.openSongMusicXmlPlayer(
                 card.id,
                 card.title,
                 MusicXmlAutoPlayPreferences.isEnabled(requireContext())
-            )
-            type == ContentType.VIDEO -> activity.openVideoDetail(
-                card.id, card.title, card.subtitle, card.image, type
             )
             else -> PlayerPlaybackStarter.open(requireContext(), section, index)
         }
