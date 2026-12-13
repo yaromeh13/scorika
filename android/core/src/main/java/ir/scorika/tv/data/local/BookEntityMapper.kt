@@ -29,7 +29,7 @@ object BookEntityMapper {
         url = dto.url ?: old.url,
         names = dto.names?.let(gson::toJson) ?: old.names,
         meta = dto.meta?.let(gson::toJson) ?: old.meta,
-        authorIds = dto.authors?.let { gson.toJson(it.mapNotNull(BookAuthorId::id)) } ?: old.authorIds,
+        authorIds = dto.authors?.let { authors -> gson.toJson(authors.mapNotNull { it.id }) } ?: old.authorIds,
         songIds = dto.songs?.let { gson.toJson(it.mapNotNull { song -> song.id }) } ?: old.songIds,
         isFull = old.isFull || isFull,
         updatedAt = System.currentTimeMillis()
@@ -44,8 +44,4 @@ object BookEntityMapper {
         authorIds = gson.fromJson(entity.authorIds, stringListType),
         songIds = gson.fromJson(entity.songIds, stringListType)
     )
-
-    private object BookAuthorId {
-        fun id(author: ir.scorika.tv.data.book.BookAuthorDto): String? = author.id
-    }
 }
