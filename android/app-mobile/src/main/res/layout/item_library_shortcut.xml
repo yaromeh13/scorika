@@ -2,9 +2,10 @@
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="54dp"
+    android:layout_height="wrap_content"
     android:layout_margin="5dp"
-    app:cardBackgroundColor="#FF1E1E1E"
+    android:clickable="true"
+    android:focusable="true"
     app:cardCornerRadius="8dp"
     app:cardElevation="0dp"
     app:strokeColor="#12FFFFFF"
@@ -13,34 +14,26 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="8dp">
+
+        <ImageView
+            android:id="@+id/icon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:contentDescription="@null"
+            android:tint="#FFFFFFFF" />
 
         <TextView
             android:id="@+id/title"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
             android:gravity="center"
-            android:paddingStart="6dp"
-            android:paddingEnd="4dp"
-            android:textColor="#FFF7F7F9"
-            android:textSize="15sp"
+            android:maxLines="2"
+            android:textColor="#FFFFFFFF"
+            android:textSize="14sp"
             android:textStyle="bold" />
-
-        <FrameLayout
-            android:id="@+id/iconPanel"
-            android:layout_width="62dp"
-            android:layout_height="62dp"
-            android:background="#315C75">
-
-            <ImageView
-                android:id="@+id/icon"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:layout_gravity="center"
-                android:contentDescription="@null"
-                android:tint="#FFFFFFFF" />
-        </FrameLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
