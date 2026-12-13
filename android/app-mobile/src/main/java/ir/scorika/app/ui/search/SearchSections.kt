@@ -65,7 +65,7 @@ private fun AuthorDto.toCard(): HomeCard? {
     val id = id?.takeIf(String::isNotBlank) ?: return null
     val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
     return HomeCard(
-        id, title.ifBlank { id }, "", ImageResolver.author(meta.orEmpty()), null,
+        id, title.ifBlank { id }, "", ImageResolver.authorThumb(meta.orEmpty()), null,
         catalogKind = CatalogItemKind.AUTHOR
     )
 }
