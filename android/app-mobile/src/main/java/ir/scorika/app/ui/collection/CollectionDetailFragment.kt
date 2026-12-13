@@ -30,6 +30,7 @@ import ir.scorika.app.ui.home.CardStyle
 import ir.scorika.app.ui.home.CardAdapter
 import ir.scorika.app.ui.home.CardMetrics
 import ir.scorika.app.ui.home.HomeCard
+import ir.scorika.app.ui.home.CatalogItemKind
 import ir.scorika.app.ui.home.HomeSection
 import ir.scorika.app.ui.home.DetailPlaybackQueue
 import ir.scorika.app.ui.home.DetailPlaybackQueueStore
@@ -269,7 +270,10 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                 image = song.thumb,
                 contentType = ContentType.SONG,
                 playCount = song.meta?.ncp,
-                searchText = song.names.values.joinToString(" ")
+                searchText = song.names.values.joinToString(" "),
+                catalogKind = CatalogItemKind.SONG,
+                relatedBookIds = song.bookIds,
+                relatedAuthorIds = song.authorIds
             )
         }
         binding.tracksTitle.text = getString(ir.scorika.core.R.string.Songs)
@@ -319,7 +323,9 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                 subtitle = "",
                 image = ImageResolver.book(book.meta),
                 contentType = null,
-                searchText = book.names.values.joinToString(" ")
+                searchText = book.names.values.joinToString(" "),
+                catalogKind = CatalogItemKind.BOOK,
+                relatedAuthorIds = book.authorIds
             )
         }
         val songCards = songs.map { song ->
@@ -599,7 +605,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                     ?: author.id,
                 subtitle = "",
                 image = null,
-                contentType = null
+                contentType = null,
+                catalogKind = CatalogItemKind.AUTHOR
             )
         }
         val visible = cards.isNotEmpty()
