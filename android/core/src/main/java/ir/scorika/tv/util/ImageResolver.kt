@@ -1,6 +1,5 @@
 package ir.scorika.tv.util
 
-import android.net.Uri
 import ir.scorika.tv.data.MediaMeta
 
 /**
