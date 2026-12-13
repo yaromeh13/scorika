@@ -422,10 +422,9 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             HomeCard(
                 id = song.id,
                 title = song.displayTitle(),
-                subtitle = song.authors.joinToString(" · ") { it.displayTitle() },
+                subtitle = "",
                 image = song.thumb,
                 contentType = ContentType.SONG,
-                authors = song.authors,
                 playCount = song.meta?.ncp
             )
         }
@@ -497,10 +496,9 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                     HomeCard(
                         id = song.id,
                         title = song.displayTitle(),
-                        subtitle = song.authors.joinToString(" · ") { it.displayTitle() },
+                subtitle = "",
                         image = song.thumb,
                         contentType = ContentType.SONG,
-                        authors = song.authors,
                         playCount = song.meta?.ncp
                     )
                 }
