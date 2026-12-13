@@ -4,6 +4,6 @@
     <item
         android:id="@+id/action_more"
         android:icon="@drawable/ic_more"
-        android:title="@string/artist_more"
+        android:title="@string/collection_more_options"
         app:showAsAction="always" />
 </menu>
