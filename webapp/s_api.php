@@ -230,7 +230,7 @@ function S_author_summary($row, $idOffset) {
  * Fetch active authors, or one author by database ID.
  * A list can be filtered by act=2 (top) or act=3 (promoted), and paged
  * with page/perPage. One extra row indicates whether another page exists.
- * Detail mode expands the author's active books and de-duplicated songs.
+ * Detail mode expands the author's active books and only songs directly credited to that author.
  */
 function S_get_author($conn, $idOffset, $authorId = null, $actFilter = null, $page = null, $perPage = 20) {
     if($authorId!==null){$stmt=$conn->prepare("SELECT id_author,author_name,author_data,author_act FROM author WHERE id_author=? AND author_act<>0 LIMIT 1");if(!$stmt)return[];$stmt->bind_param('i',$authorId);}
@@ -244,18 +244,8 @@ function S_get_author($conn, $idOffset, $authorId = null, $actFilter = null, $pa
             $rawAuthorId=(int)$row['id_author'];$author['books']=[];$author['songs']=[];
             $stmtBooks=$conn->prepare("SELECT b.id_book,b.book_name,b.book_data,b.book_act FROM book2author ba INNER JOIN book b ON b.id_book=ba.id_book WHERE ba.id_author=? AND b.book_act<>0 ORDER BY b.id_book ASC");
             if($stmtBooks){$stmtBooks->bind_param('i',$rawAuthorId);if($stmtBooks->execute()){$br=$stmtBooks->get_result();while($bookRow=$br->fetch_assoc()){$book=S_book_summary($bookRow,$idOffset,$conn);unset($book['authors']);$author['books'][]=$book;}}$stmtBooks->close();}
-            $seen=[];
-            foreach($author['books'] as $book){
-                $rawBookId=(int)$book['id']-$idOffset;
-                $stmtSongs=$conn->prepare("SELECT s.id_song,s.song_name,s.song_data,s.song_act FROM book2song bs INNER JOIN song s ON s.id_song=bs.id_song WHERE bs.id_book=? AND s.song_act<>0 ORDER BY bs.trk_num ASC,s.id_song ASC");
-                if(!$stmtSongs)continue;$stmtSongs->bind_param('i',$rawBookId);
-                if($stmtSongs->execute()){$sr=$stmtSongs->get_result();while($songRow=$sr->fetch_assoc()){$sid=(int)$songRow['id_song'];if(isset($seen[$sid]))continue;$seen[$sid]=true;$song=S_song_summary($songRow,$idOffset,$conn);unset($song['xml'],$song['xmls'],$song['lrc'],$song['ins']);$author['songs'][]=$song;}}
-                $stmtSongs->close();
-            }
-
-            // Also include songs explicitly credited to this author, even
-            // when those songs are not currently assigned to one of the
-            // author's books. The song2author relation is independent.
+            // Author song membership comes only from the direct song2author
+            // relation. A book's authors must never be inherited by its songs.
             $stmtDirectSongs=$conn->prepare("SELECT s.id_song,s.song_name,s.song_data,s.song_act FROM song2author sa INNER JOIN song s ON s.id_song=sa.id_song WHERE sa.id_author=? AND s.song_act<>0 ORDER BY s.id_song ASC");
             if($stmtDirectSongs) {
                 $stmtDirectSongs->bind_param('i',$rawAuthorId);
@@ -263,8 +253,6 @@ function S_get_author($conn, $idOffset, $authorId = null, $actFilter = null, $pa
                     $directResult=$stmtDirectSongs->get_result();
                     while($songRow=$directResult->fetch_assoc()) {
                         $sid=(int)$songRow['id_song'];
-                        if(isset($seen[$sid])) continue;
-                        $seen[$sid]=true;
                         $song=S_song_summary($songRow,$idOffset,$conn);
                         unset($song['xml'],$song['xmls'],$song['lrc'],$song['ins']);
                         $author['songs'][]=$song;
