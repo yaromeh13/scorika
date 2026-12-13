@@ -37,7 +37,11 @@ class AccountSyncRepository(@Suppress("UNUSED_PARAMETER") context: Context) {
     }
 
     suspend fun hasLocalDataToSync(): Boolean {
-        if (database.favoriteDao().getAllFavorites(0).isNotEmpty()) return true
+        val hasAccountFavorites = database.favoriteDao()
+            .getAllFavorites(0)
+            .any { AccountContentType.fromValue(it.type) != null }
+        if (hasAccountFavorites) return true
+
         return database.playbackHistoryDao()
             .getLastPlayed(AccountContentType.SONG.value, 0, 50)
             .isNotEmpty()
