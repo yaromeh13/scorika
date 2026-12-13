@@ -288,7 +288,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
         val title = book.name?.takeIf { it.isNotBlank() }
             ?: book.names.values.firstOrNull { it.isNotBlank() }
-            ?: getString(R.string.collection_title_fallback)
+            ?: getString(R.string.collection_book_title)
 
         val duration = (book.meta["dur"] as? Number)?.toLong()
         val playCount = (book.meta["ncp"] as? Number)?.toLong()
