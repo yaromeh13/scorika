@@ -22,6 +22,39 @@ object DatabaseProvider {
         }
     }
 
+    private val MIGRATION_3_4 = object : Migration(3, 4) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL("DROP TABLE IF EXISTS podcasts")
+            database.execSQL("DROP TABLE IF EXISTS musicvideos")
+            database.execSQL("DELETE FROM favorites WHERE type IN (1, 2)")
+            database.execSQL("DELETE FROM playback_history WHERE type IN (1, 2)")
+            database.execSQL("DELETE FROM playlist_items WHERE itemType IN ('podcast', 'musicvideo')")
+            database.execSQL("DELETE FROM home_feed_items WHERE type IN ('podcast', 'musicvideo')")
+
+            database.execSQL("""
+                CREATE TABLE artists_new (
+                    id TEXT NOT NULL,
+                    name TEXT,
+                    names TEXT NOT NULL,
+                    meta TEXT NOT NULL,
+                    albumIds TEXT NOT NULL,
+                    songIds TEXT NOT NULL,
+                    videoIds TEXT NOT NULL,
+                    isFull INTEGER NOT NULL,
+                    updatedAt INTEGER NOT NULL,
+                    PRIMARY KEY(id)
+                )
+            """.trimIndent())
+            database.execSQL("""
+                INSERT INTO artists_new (id, name, names, meta, albumIds, songIds, videoIds, isFull, updatedAt)
+                SELECT id, name, names, meta, albumIds, songIds, videoIds, isFull, updatedAt
+                FROM artists
+            """.trimIndent())
+            database.execSQL("DROP TABLE artists")
+            database.execSQL("ALTER TABLE artists_new RENAME TO artists")
+        }
+    }
+
     private lateinit var db: AppDatabase
 
     fun init(context: Context) {
@@ -29,7 +62,7 @@ object DatabaseProvider {
             context.applicationContext,
             AppDatabase::class.java,
             "scorika.db"
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
     }
 
     fun database() = db
