@@ -2,7 +2,6 @@ package ir.scorika.tv.domain.video
 
 import ir.scorika.tv.data.video.VideoDto
 import ir.scorika.tv.data.MediaMeta
-import ir.scorika.tv.domain.artist.ArtistMapper
 
 object VideoMapper {
     fun map(dto: VideoDto): Video {
@@ -12,7 +11,6 @@ object VideoMapper {
             name = dto.name,
             names = dto.names ?: emptyMap(),
             url = dto.url,
-            artists = dto.artists?.map { ArtistMapper.map(it.toArtistDto()) } ?: emptyList(),
             songs = dto.songs?.mapNotNull { it.id } ?: emptyList(),
             meta = meta.copy(type = meta.type ?: "video"),
             sources = dto.sources ?: emptyList()
