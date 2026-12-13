@@ -9,7 +9,6 @@ data class SongEntity(
     @PrimaryKey val id: String,
     val name: String?,
     val names: String,
-    val artistIds: String,
     @ColumnInfo(defaultValue = "'[]'") val bookIds: String = "[]",
     @ColumnInfo(defaultValue = "'[]'") val authorIds: String = "[]",
     val parentIds: String,
