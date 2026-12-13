@@ -53,7 +53,6 @@ import ir.scorika.tv.data.playlist.PlaylistMedia
 import ir.scorika.tv.data.playlist.PlaylistRepository
 import ir.scorika.tv.data.video.VideoRepository
 import ir.scorika.tv.data.song.SongRepository
-import ir.scorika.tv.domain.author.Author
 import ir.scorika.tv.favorite.FavoriteManager
 import ir.scorika.tv.network.ApiClient
 import ir.scorika.tv.playback.PlaybackItem
@@ -235,7 +234,11 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         val book = BookRepository().getBook(id)
         val songs = SongRepository().getByIds(book.songIds)
         val authors = AuthorRepository().getByIds(book.authorIds)
-        val authorNames = authors.joinToString(" · ") { it.displayTitle() }
+        val authorNames = authors.joinToString(" · ") { author ->
+            author.name?.takeIf { it.isNotBlank() }
+                ?: author.names.values.firstOrNull { it.isNotBlank() }
+                ?: author.id
+        }
 
         bindAuthorsSection(authors)
         collectionType = null
@@ -300,8 +303,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             ?: author.names.values.firstOrNull { it.isNotBlank() }
             ?: author.id
 
+        collectionAuthors = emptyList()
         authorsSection = null
-        artistCardsAreAuthors = false
         collectionType = null
         bindHeader(
             title = title,
@@ -309,7 +312,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             artwork = ImageResolver.author(author.meta),
             audioCount = 0,
             showCount = false,
-            artworkPlaceholder = ir.scorika.core.R.drawable.bg_placeholder_artist
+            artworkPlaceholder = ir.scorika.core.R.drawable.bg_placeholder_author
         )
         bindAbout()
         bindAccountBookmark(author.id.toLongOrNull(), AccountContentType.AUTHOR)
@@ -331,9 +334,10 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             HomeCard(
                 id = song.id,
                 title = song.displayTitle(),
-                subtitle = "",
+                subtitle = song.authors.joinToString(" · ") { it.displayTitle() },
                 image = song.thumb,
                 contentType = ContentType.SONG,
+                authors = song.authors,
                 playCount = song.meta?.ncp,
                 searchText = song.names.values.joinToString(" ")
             )
@@ -353,7 +357,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         val songSection = HomeSection(
             id = "author_songs_$id",
             title = getString(ir.scorika.core.R.string.Songs),
-            source = PlaybackSource.ARTIST,
+            source = PlaybackSource.AUTHOR,
             style = CardStyle.SQUARE,
             cards = songCards
         )
@@ -399,14 +403,11 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private suspend fun loadAlbum(id: String) {
         val album = AlbumRepository().getAlbum(id)
         val songs = SongRepository().getByIds(album.songs)
-        val artists = AuthorRepository().getByIds(album.artists)
-        val artistNames = artists.joinToString(" · ") { it.displayTitle() }
-        collectionArtists = (artists + songs.flatMap { it.artists }).distinctBy { it.id }
         collectionType = ContentType.ALBUM
 
         bindHeader(
             title = album.displayTitle(),
-            subtitle = authorNames,
+            subtitle = "",
             artwork = album.thumb,
             audioCount = songs.size,
             durationSeconds = album.meta?.dur,
@@ -423,9 +424,10 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             HomeCard(
                 id = song.id,
                 title = song.displayTitle(),
-                subtitle = "",
+                subtitle = song.authors.joinToString(" · ") { it.displayTitle() },
                 image = song.thumb,
                 contentType = ContentType.SONG,
+                authors = song.authors,
                 playCount = song.meta?.ncp
             )
         }
@@ -443,7 +445,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private suspend fun loadSong(id: String) {
         SongRepository().observeForDetail(id).collect { item ->
             bindSingleMedia(
-                item.id, item.displayTitle(), AuthorRepository().getByIds(item.authorIds), item.thumb, ContentType.SONG,
+                item.id, item.displayTitle(), item.thumb, ContentType.SONG,
                 item.meta?.ncp, item.meta?.dur, item.meta?.rls,
                 item.meta?.genres.orEmpty().mapNotNull { it.name?.trim()?.takeIf(String::isNotEmpty) },
                 item.meta?.des, LyricsParser.selectEntry(item.lyrics, "fa")?.body
@@ -452,12 +454,11 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     }
 
     private suspend fun bindSingleMedia(
-        id: String, title: String, authors: List<Author>, artwork: String?, type: ContentType,
+        id: String, title: String, artwork: String?, type: ContentType,
         playCount: Long?, durationSeconds: Long?, releaseDate: String?,
         genres: List<String>, description: String?, lyricsBody: String?
     ) {
-        val subtitle = authors.joinToString(" · ") { it.displayTitle() }
-        bindAuthorsSection(authors)
+        val subtitle = ""
         collectionType = type
         bindHeader(
             title, subtitle, artwork, audioCount = 0,
@@ -470,7 +471,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         section = HomeSection(
             id = "${type.name.lowercase()}_$id", title = title, source = PlaybackSource.HOME,
             style = CardStyle.SQUARE,
-            cards = listOf(HomeCard(id, title, subtitle, artwork, type, artists, playCount))
+            cards = listOf(HomeCard(id, title, subtitle, artwork, type, playCount = playCount))
         )
         binding.booksTitle.isVisible = false
         binding.booksTitleLand.isVisible = false
@@ -498,9 +499,10 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                     HomeCard(
                         id = song.id,
                         title = song.displayTitle(),
-                        subtitle = "",
+                        subtitle = song.authors.joinToString(" · ") { it.displayTitle() },
                         image = song.thumb,
                         contentType = ContentType.SONG,
+                        authors = song.authors,
                         playCount = song.meta?.ncp
                     )
                 }
@@ -509,10 +511,9 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                     HomeCard(
                         id = video.id,
                         title = video.displayTitle(),
-                        subtitle = "",
+                        subtitle = video.authors.joinToString(" · ") { it.displayTitle() },
                         image = video.thumb,
                         contentType = ContentType.VIDEO,
-                        artists = video.artists
                     )
                 }
             }
@@ -520,11 +521,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         val audioCount = playlistItems.count { it.contentType == ContentType.SONG }
         val videoCount = playlistItems.count { it.contentType == ContentType.VIDEO }
 
-        val playlistAuthors = AuthorRepository().getByIds(
-            mediaItems.filterIsInstance<PlaylistMedia.SongItem>().flatMap { it.value.authorIds }.distinct()
-        )
         collectionType = ContentType.PLAYLIST
-        bindAuthorsSection(playlistAuthors)
         bindHeader(
             title = playlist.name,
             subtitle = "",
@@ -535,7 +532,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         val favoriteId = playlist.remoteId?.toLongOrNull()
             ?: playlist.localId.removePrefix("remote_").toLongOrNull()
         bindBookmark(favoriteId, ContentType.PLAYLIST)
-        // Render the collection before the optional playlist-description request.
+        // Render the collection and its author row before making the optional
         // network request for the playlist description.
         bindAbout()
         bindTracks(
@@ -697,63 +694,25 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     }
 
     /**
-     * Reuses Home's circular author cards and sizing.
+     * Reuses Home's circular Author cards and sizing.
      */
     private fun clearPendingAuthorLayoutListeners() {
         _binding?.authorsCards?.let { recycler ->
-            artistsPortraitLayoutListener?.let(recycler::removeOnLayoutChangeListener)
+            authorsPortraitLayoutListener?.let(recycler::removeOnLayoutChangeListener)
         }
-        _binding?.artistsCardsLand?.let { recycler ->
-            artistsLandscapeLayoutListener?.let(recycler::removeOnLayoutChangeListener)
+        _binding?.authorsCardsLand?.let { recycler ->
+            authorsLandscapeLayoutListener?.let(recycler::removeOnLayoutChangeListener)
         }
-        artistsPortraitLayoutListener = null
-        artistsLandscapeLayoutListener = null
+        authorsPortraitLayoutListener = null
+        authorsLandscapeLayoutListener = null
     }
 
-    /**
-     * Reuses Home's circular artist cards and sizing so Collection looks and
-     * behaves exactly like the Artists row on Home.
-     */
-    private fun bindArtistsSection(artists: List<Artist>) {
-        clearPendingArtistLayoutListeners()
-        val uniqueAuthors = authors.distinctBy { it.id }
-        val visible = uniqueAuthors.isNotEmpty()
-        binding.artistsSection.isVisible = visible
-        binding.artistsSectionLand.isVisible = visible
-
-        if (!visible) {
-            artistsSection = null
-            artistsPortraitWidth = -1
-            artistsLandscapeWidth = -1
-            binding.artistsCards.adapter = null
-            binding.artistsCardsLand.adapter = null
-            return
-        }
-
-        authorsSection = HomeSection(
-            id = "collection_authors",
-            title = getString(R.string.collection_authors_title),
-            source = PlaybackSource.AUTHOR,
-            style = CardStyle.CIRCLE,
-            cards = uniqueAuthors.map { author -> HomeCard(
-                id = author.id,
-                title = author.name?.takeIf { it.isNotBlank() } ?: author.names.values.firstOrNull { it.isNotBlank() } ?: author.id,
-                subtitle = "",
-                image = null,
-                contentType = null
-            ) }
-        )
-        artistsPortraitWidth = -1
-        artistsLandscapeWidth = -1
-        binding.artistsCards.adapter = null
-        binding.artistsCardsLand.adapter = null
-    }
-
-    /** Uses the existing circular collection-person row for Scorika Authors. */
-    private fun bindAuthorsSection(authors: List<Author>) {
-        clearPendingArtistLayoutListeners()
+        /** Uses the existing circular collection-person row for Scorika Authors. */
+    private fun bindAuthorsSection(authors: List<ir.scorika.tv.domain.author.Author>) {
+        clearPendingAuthorLayoutListeners()
+        authorCardsAreAuthors = true
         binding.authorsTitle.text = getString(R.string.collection_authors_title)
-        binding.artistsTitleLand.text = getString(R.string.collection_authors_title)
+        binding.authorsTitleLand.text = getString(R.string.collection_authors_title)
         val cards = authors.distinctBy { it.id }.map { author ->
             HomeCard(
                 id = author.id,
@@ -766,33 +725,33 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             )
         }
         val visible = cards.isNotEmpty()
-        binding.artistsSection.isVisible = visible
-        binding.artistsSectionLand.isVisible = visible
+        binding.authorsSection.isVisible = visible
+        binding.authorsSectionLand.isVisible = visible
         authorsSection = if (visible) HomeSection(
-            id = "collection_authors",
+            id = "book_authors",
             title = getString(R.string.collection_authors_title),
-            source = PlaybackSource.AUTHOR,
+            source = PlaybackSource.HOME,
             style = CardStyle.CIRCLE,
             cards = cards
         ) else null
-        artistsPortraitWidth = -1
-        artistsLandscapeWidth = -1
-        binding.artistsCards.adapter = null
-        binding.artistsCardsLand.adapter = null
+        authorsPortraitWidth = -1
+        authorsLandscapeWidth = -1
+        binding.authorsCards.adapter = null
+        binding.authorsCardsLand.adapter = null
     }
 
     /**
-     * Attach the Home-style author adapter immediately. If this layout has not
+     * Attach the Home-style Author adapter immediately. If this layout has not
      * been measured yet, use the screen width as a temporary estimate and
      * correct the card width when the RecyclerView receives its real bounds.
      */
-    private fun bindVisibleArtistsRecycler(landscape: Boolean) {
-        val authorSection = artistsSection ?: return
-        val recycler = if (landscape) binding.artistsCardsLand else binding.artistsCards
-        val inactiveRecycler = if (landscape) binding.artistsCards else binding.artistsCardsLand
+    private fun bindVisibleAuthorsRecycler(landscape: Boolean) {
+        val authorSection = authorsSection ?: return
+        val recycler = if (landscape) binding.authorsCardsLand else binding.authorsCards
+        val inactiveRecycler = if (landscape) binding.authorsCards else binding.authorsCardsLand
 
         // Only the active orientation keeps a resize listener.
-        clearPendingArtistLayoutListeners()
+        clearPendingauthorLayoutListeners()
         inactiveRecycler.adapter = null
 
         recycler.layoutManager = recycler.layoutManager ?: LinearLayoutManager(
@@ -810,7 +769,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             val cardWidth = (
                 availableWidth / CardMetrics.visibleCards(resources.configuration, CardStyle.CIRCLE)
             ).toInt().coerceAtLeast(1)
-            val previousWidth = if (landscape) artistsLandscapeWidth else artistsPortraitWidth
+            val previousWidth = if (landscape) authorsLandscapeWidth else authorsPortraitWidth
             if (recycler.adapter != null && previousWidth == cardWidth) return
 
             recycler.adapter = CardAdapter(
@@ -823,13 +782,13 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                     }
                 }
             )
-            if (landscape) artistsLandscapeWidth = cardWidth
-            else artistsPortraitWidth = cardWidth
+            if (landscape) authorsLandscapeWidth = cardWidth
+            else authorsPortraitWidth = cardWidth
         }
 
         val horizontalPadding = recycler.paddingLeft + recycler.paddingRight
 
-        // In landscape the author row belongs to the details column's
+        // In landscape the Author row belongs to the details column's
         // NestedScrollView, not to the full screen (the first column is artwork).
         var detailsScroll: NestedScrollView? = null
         var ancestor: android.view.ViewParent? = recycler.parent
@@ -870,8 +829,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         listener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             if (_binding == null || !contentLoaded || authorsSection !== authorSection) {
                 recycler.removeOnLayoutChangeListener(listener)
-                if (landscape) artistsLandscapeLayoutListener = null
-                else artistsPortraitLayoutListener = null
+                if (landscape) authorsLandscapeLayoutListener = null
+                else authorsPortraitLayoutListener = null
                 return@OnLayoutChangeListener
             }
 
@@ -879,8 +838,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                 resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
             if (currentlyLandscape != landscape) {
                 recycler.removeOnLayoutChangeListener(listener)
-                if (landscape) artistsLandscapeLayoutListener = null
-                else artistsPortraitLayoutListener = null
+                if (landscape) authorsLandscapeLayoutListener = null
+                else authorsPortraitLayoutListener = null
                 return@OnLayoutChangeListener
             }
 
@@ -888,8 +847,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             if (available > 0) updateAdapter(available)
         }
 
-        if (landscape) artistsLandscapeLayoutListener = listener
-        else artistsPortraitLayoutListener = listener
+        if (landscape) authorsLandscapeLayoutListener = listener
+        else authorsPortraitLayoutListener = listener
         recycler.addOnLayoutChangeListener(listener)
     }
 
@@ -1198,7 +1157,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     }
 
     override fun onDestroyView() {
-        clearPendingArtistLayoutListeners()
+        clearPendingauthorLayoutListeners()
         booksAdapterPortrait = null
         booksAdapterLandscape = null
         tracksAdapterPortrait = null
