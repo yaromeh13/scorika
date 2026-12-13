@@ -31,6 +31,16 @@ class BookRepository {
         }
         try {
             val dto = ApiClient.api.getBook(id).book
+            dto.authors.orEmpty().forEach { author ->
+                AuthorRepository().cacheMini(
+                    AuthorDto(
+                        id = author.id,
+                        name = author.name,
+                        url = author.url,
+                        names = author.names
+                    )
+                )
+            }
             dto.songs.orEmpty().forEach { song ->
                 song.id?.let { SongRepository().getSong(it) }
             }
