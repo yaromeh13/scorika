@@ -55,7 +55,7 @@ private fun BookDto.toCard(): HomeCard? {
     val id = id?.takeIf(String::isNotBlank) ?: return null
     val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
     return HomeCard(
-        id, title.ifBlank { id }, "", null, null,
+        id, title.ifBlank { id }, "", ImageResolver.book(meta.orEmpty()), null,
         catalogKind = CatalogItemKind.BOOK,
         relatedAuthorIds = authors.orEmpty().mapNotNull { it.id }
     )
