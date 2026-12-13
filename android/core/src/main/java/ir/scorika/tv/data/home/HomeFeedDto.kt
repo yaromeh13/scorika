@@ -3,7 +3,6 @@ package ir.scorika.tv.data.home
 import ir.scorika.tv.data.MediaMeta
 import ir.scorika.tv.data.album.AlbumDto
 import ir.scorika.tv.data.song.SongDto
-import ir.scorika.tv.data.video.VideoArtistDto
 import ir.scorika.tv.data.video.VideoDto
 
 /**
@@ -22,14 +21,12 @@ data class HomeFeedItemDto(
     val name: String? = null,
     val url: String? = null,
     val names: Map<String, String>? = null,
-    val artists: List<VideoArtistDto>? = null,
     val meta: MediaMeta? = null
 ) {
     fun toSongDto(contentType: String) = SongDto(
         id = id,
         name = name,
         names = names,
-        artists = artists,
         meta = meta?.copy(type = contentType) ?: MediaMeta(type = contentType)
     )
 
@@ -38,7 +35,6 @@ data class HomeFeedItemDto(
         name = name,
         url = url,
         names = names,
-        artists = artists,
         meta = meta?.copy(type = contentType) ?: MediaMeta(type = contentType)
     )
 
@@ -47,7 +43,6 @@ data class HomeFeedItemDto(
         name = name,
         url = url,
         names = names,
-        artists = artists,
         meta = meta?.copy(type = "album") ?: MediaMeta(type = "album")
     )
 }
