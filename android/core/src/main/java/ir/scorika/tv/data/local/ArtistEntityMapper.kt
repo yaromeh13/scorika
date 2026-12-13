@@ -17,9 +17,7 @@ object ArtistEntityMapper {
         meta = gson.toJson(dto.meta),
         albumIds = gson.toJson(dto.albums?.map { it.id } ?: emptyList<String>()),
         songIds = gson.toJson(dto.songs?.map { it.id } ?: emptyList<String>()),
-        musicvideoIds = gson.toJson(dto.musicvideos?.map { it.id } ?: emptyList<String>()),
         videoIds = gson.toJson(dto.videos?.map { it.id } ?: emptyList<String>()),
-        podcastIds = gson.toJson(dto.podcasts?.map { it.id } ?: emptyList<String>()),
         isFull = isFull, updatedAt = System.currentTimeMillis()
     )
 
@@ -44,9 +42,7 @@ object ArtistEntityMapper {
             meta = gson.toJson(meta),
             albumIds = dto.albums?.let { gson.toJson(it.map { x -> x.id }) } ?: old.albumIds,
             songIds = dto.songs?.let { gson.toJson(it.map { x -> x.id }) } ?: old.songIds,
-            musicvideoIds = dto.musicvideos?.let { gson.toJson(it.map { x -> x.id }) } ?: old.musicvideoIds,
             videoIds = dto.videos?.let { gson.toJson(it.map { x -> x.id }) } ?: old.videoIds,
-            podcastIds = dto.podcasts?.let { gson.toJson(it.map { x -> x.id }) } ?: old.podcastIds,
             isFull = old.isFull || isFull, updatedAt = System.currentTimeMillis()
         )
     }
@@ -61,8 +57,8 @@ object ArtistEntityMapper {
     fun toDetails(entity: ArtistEntity) = Artist(
         id = entity.id, name = entity.name, names = jsonToNames(entity.names),
         meta = jsonToMeta(entity.meta), albumIds = jsonToIds(entity.albumIds),
-        songIds = jsonToIds(entity.songIds), musicVideoIds = jsonToIds(entity.musicvideoIds),
-        videoIds = jsonToIds(entity.videoIds), podcastIds = jsonToIds(entity.podcastIds)
+        songIds = jsonToIds(entity.songIds),
+        videoIds = jsonToIds(entity.videoIds)
     )
 
     fun jsonToIds(json: String): List<String> =
