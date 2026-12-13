@@ -25,6 +25,25 @@ class AuthorRepository {
         )
     }
 
+    /**
+     * Ensure every referenced Author has at least a local summary row.
+     * Fetch only IDs absent from Room; do not recursively load their Songs.
+     */
+    suspend fun ensureCachedByIds(ids: List<String>) {
+        if (ids.isEmpty()) return
+        val existing = dao.getByIds(ids).mapTo(mutableSetOf()) { it.id }
+        ids.distinct().filterNot { it in existing }.forEach { id ->
+            try {
+                val dto = ApiClient.api.getAuthor(id).author
+                cacheMini(dto.copy(full = false))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // A missing related summary must not make an otherwise cached Song unusable.
+            }
+        }
+    }
+
     suspend fun getAuthor(id: String): Author {
         val local = dao.get(id)
         if (local != null && System.currentTimeMillis() - local.updatedAt < CACHE_TIME && local.isFull) {
