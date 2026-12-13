@@ -5,10 +5,8 @@ import androidx.annotation.StringRes
 import ir.scorika.app.R
 import ir.scorika.tv.data.MediaMeta
 import ir.scorika.tv.data.local.ContentType
-import ir.scorika.tv.data.local.entity.PlaylistEntity
 import ir.scorika.tv.domain.home.HomeFeedSection
 import ir.scorika.tv.data.home.HomeFeedContent
-import ir.scorika.tv.domain.video.Video
 import ir.scorika.tv.playback.PlaybackSource
 import ir.scorika.tv.util.ImageResolver
 import ir.scorika.tv.util.displayTitle
@@ -96,7 +94,7 @@ fun HomeData.toUi(context: Context): List<HomeSection> = buildList {
                     feedPosition = entry.position
                 )
 
-                null -> null
+                is HomeFeedContent.VideoItem, null -> null
             }
         }
         if (promotedCards.isNotEmpty()) {
@@ -114,7 +112,6 @@ fun HomeData.toUi(context: Context): List<HomeSection> = buildList {
     sections
         .filterNot { row -> LibraryCategory.entries.any { it.sectionId == row.sessionId } }
         .forEach { add(it.toUi(context)) }
-    playlistSection(context, "home_playlists", ir.scorika.core.R.string.Your_playlists, playlists)?.let(::add)
     LibraryCategory.entries.forEach { category ->
         add(librarySection(category, context))
     }
@@ -195,22 +192,6 @@ private fun HomeData.librarySection(
     )
 }
 
-private fun playlistSection(
-    context: Context,
-    id: String,
-    @StringRes title: Int,
-    items: List<PlaylistEntity>
-): HomeSection? {
-    if (items.isEmpty()) return null
-    return HomeSection(
-        id = id,
-        title = context.getString(title),
-        source = PlaybackSource.HOME,
-        style = CardStyle.SQUARE,
-        cards = items.map { HomeCard(it.localId, it.name, "", it.thumbnail, ContentType.PLAYLIST) }
-    )
-}
-
 private fun HomeFeedSection.toUi(context: Context): HomeSection {
     val style: CardStyle
     val cards: List<HomeCard>
@@ -223,10 +204,6 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
                     ContentType.SONG, playCount = it.meta?.ncp
                 )
             }
-        }
-        is HomeFeedSection.Videos -> {
-            style = CardStyle.WIDE
-            cards = items.map { videoCard(it, ContentType.VIDEO, CardStyle.WIDE) }
         }
         is HomeFeedSection.Authors -> {
             style = CardStyle.CIRCLE
@@ -270,11 +247,6 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
 private fun bookArtwork(meta: Map<String, Any?>): String? =
     (meta["tmb"] as? String)?.takeIf(String::isNotBlank)?.let(ImageResolver::thumb)
 
-private fun videoCard(video: Video, type: ContentType, style: CardStyle) = HomeCard(
-    video.id, video.displayTitle(), "", cardArtwork(video.meta, style),
-    type, playCount = video.meta?.ncp
-)
-
 /**
  * Select card artwork from the actual image ratio chosen by the section.
  * Keep this separate from Video.thumb/heroBackground so detail and player
@@ -294,13 +266,10 @@ private fun cardArtwork(meta: MediaMeta?, style: CardStyle): String? {
 @StringRes
 private fun sectionTitle(id: String): Int? = when (id) {
     "home_history_songs" -> ir.scorika.core.R.string.Recently_played
-    "home_history_videos" -> ir.scorika.core.R.string.Recently_played_videos
     "home_song" -> ir.scorika.core.R.string.Top_songs
     "home_latest_songs" -> ir.scorika.core.R.string.Latest_songs
-    "home_videos" -> ir.scorika.core.R.string.Videos
     "home_author" -> R.string.home_authors_title
     "home_book" -> R.string.home_books_title
     "home_favorite_songs" -> ir.scorika.core.R.string.Favorite_songs
-    "home_favorite_videos" -> ir.scorika.core.R.string.Favorite_videos
     else -> null
 }
