@@ -598,11 +598,11 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
         // Book covers are portrait artwork (3:4), not square thumbnails. Keep
         // their complete image visible instead of cropping the cover edges.
-        val portraitWidth = (260 * resources.displayMetrics.density).toInt()
-        val portraitHeight = if (artworkFitCenter) portraitWidth * 4 / 3 else portraitWidth
+        val artworkSize = (260 * resources.displayMetrics.density).toInt()
+        val artworkHeight = if (artworkFitCenter) artworkSize * 4 / 3 else artworkSize
         binding.collectionArtwork.layoutParams = binding.collectionArtwork.layoutParams.apply {
-            width = if (artworkFitCenter) portraitWidth * 3 / 4 else portraitWidth
-            height = portraitHeight
+            width = artworkSize
+            height = artworkHeight
         }
 
         val artworkUrl = artwork?.takeIf { it.isNotBlank() }
