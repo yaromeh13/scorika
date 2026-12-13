@@ -116,8 +116,7 @@ class LibraryFragment : Fragment(R.layout.fragment_library_mobile) {
         val activity = activity as? MainActivity ?: return
 
         if (section.style == CardStyle.CIRCLE) {
-            if (section.id == LibraryCategory.AUTHORS.sectionId) activity.openAuthor(card.id)
-            else activity.openArtist(card.id)
+            activity.openAuthor(card.id)
             return
         }
 
