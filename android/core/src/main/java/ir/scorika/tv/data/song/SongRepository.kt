@@ -4,6 +4,9 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.Flow
 import ir.scorika.tv.data.PageResult
 import ir.scorika.tv.data.artist.ArtistRepository
+import ir.scorika.tv.data.author.AuthorRepository
+import ir.scorika.tv.data.book.BookRepository
+import ir.scorika.tv.data.author.AuthorDto
 import ir.scorika.tv.data.local.DatabaseProvider
 import ir.scorika.tv.data.local.DatabaseUpdater
 import ir.scorika.tv.data.local.SongEntityMapper
@@ -77,6 +80,7 @@ class SongRepository {
         }
 
         response.song.artists?.forEach { DatabaseUpdater.artist.syncMini(it.toArtistDto()) }
+        syncCatalogRelations(response.song)
         DatabaseUpdater.syncParents(response.song.parents ?: emptyList())
         DatabaseUpdater.song.syncFull(response.song)
 
@@ -116,6 +120,7 @@ class SongRepository {
                 error("Item $id is a podcast; use PodcastRepository")
             }
             response.song.artists?.forEach { DatabaseUpdater.artist.syncMini(it.toArtistDto()) }
+            syncCatalogRelations(response.song)
             DatabaseUpdater.syncParents(response.song.parents ?: emptyList())
             DatabaseUpdater.song.syncFull(response.song)
             local = dao.get(id)?.takeIf {
@@ -133,6 +138,31 @@ class SongRepository {
         } catch (error: Exception) {
             if (local == null) throw error
             // The cached Mini was already emitted and remains valid for offline detail.
+        }
+    }
+
+    /**
+     * Cache the canonical Scorika catalog relations returned by full Song detail.
+     * Artist remains a separate legacy performer concept and is not substituted
+     * for Author.
+     */
+    private suspend fun syncCatalogRelations(dto: SongDto) {
+        val authorRepository = AuthorRepository()
+        dto.authors.orEmpty().forEach { authorRepository.cacheMini(it) }
+
+        val bookRepository = BookRepository()
+        dto.books.orEmpty().forEach { book ->
+            book.authors.orEmpty().forEach { author ->
+                authorRepository.cacheMini(
+                    AuthorDto(
+                        id = author.id,
+                        name = author.name,
+                        url = author.url,
+                        names = author.names
+                    )
+                )
+            }
+            bookRepository.cacheMini(book)
         }
     }
 
@@ -295,6 +325,7 @@ class SongRepository {
                         response.song.artists?.forEach {
                             DatabaseUpdater.artist.syncMini(it.toArtistDto())
                         }
+                        syncCatalogRelations(response.song)
                         DatabaseUpdater.syncParents(response.song.parents ?: emptyList())
                         DatabaseUpdater.song.syncFull(response.song)
                         entity = dao.get(id)?.takeIf {
