@@ -41,6 +41,8 @@ import ir.scorika.app.ui.home.HomeSection
 import ir.scorika.app.ui.home.DetailPlaybackQueueStore
 import ir.scorika.app.ui.device.DeviceQueue
 import ir.scorika.tv.data.local.ContentType
+import ir.scorika.tv.data.local.AccountContentType
+import ir.scorika.tv.data.favorite.AccountFavoriteManager
 import ir.scorika.tv.data.local.DatabaseProvider
 import ir.scorika.tv.data.taxonomy.TaxonomyRepository
 import ir.scorika.tv.data.local.SearchHistoryStore
@@ -1099,7 +1101,85 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     }
 
 
+
+    /** More actions for canonical account content (Books and Authors), not playback media. */
+    private fun renderAccountContentMenu(
+        body: LinearLayout,
+        data: ItemData,
+        type: AccountContentType
+    ) {
+        val mediaId = data.id.toLongOrNull()
+        val likeRow = addActionRow(body, R.drawable.ic_favorite, getString(R.string.more_like)) {
+            if (mediaId == null || mediaId <= 0L) return@addActionRow
+            viewLifecycleOwner.lifecycleScope.launch {
+                val added = runCatching {
+                    AccountFavoriteManager.toggle(requireContext(), mediaId, type)
+                }.getOrElse {
+                    showMessage(getString(R.string.more_action_failed))
+                    return@launch
+                }
+                showMessage(getString(if (added) R.string.more_liked else R.string.more_unliked))
+                body.removeAllViews()
+                renderAccountContentMenu(body, item ?: data, type)
+            }
+        }
+        if (mediaId != null && mediaId > 0L) {
+            viewLifecycleOwner.lifecycleScope.launch {
+                val liked = runCatching {
+                    AccountFavoriteManager.isFavorite(mediaId, type)
+                }.getOrDefault(false)
+                val icon = likeRow.getChildAt(0) as? ImageView
+                val label = likeRow.getChildAt(1) as? TextView
+                icon?.setImageResource(if (liked) R.drawable.ic_favorite_filled else R.drawable.ic_favorite)
+                label?.text = getString(if (liked) R.string.more_unlike else R.string.more_like)
+            }
+        }
+
+        val destinationIcon = when (type) {
+            AccountContentType.BOOK -> ir.scorika.core.R.drawable.ic_book
+            AccountContentType.AUTHOR -> ir.scorika.core.R.drawable.ic_author
+            AccountContentType.SONG -> ir.scorika.core.R.drawable.ic_song
+        }
+        val destinationTitle = when (type) {
+            AccountContentType.BOOK -> getString(ir.scorika.core.R.string.Books)
+            AccountContentType.AUTHOR -> getString(ir.scorika.core.R.string.Authors)
+            AccountContentType.SONG -> getString(ir.scorika.core.R.string.Songs)
+        }
+        addActionRow(body, destinationIcon, destinationTitle) {
+            openAccountContentPage(data, type)
+        }
+
+        addActionRow(body, R.drawable.ic_share, getString(R.string.more_share)) {
+            val shareText = data.title + "\\nhttps://scorika.ir/" + type.apiKey + "/" + data.id
+            val send = Intent(Intent.ACTION_SEND).apply {
+                setType("text/plain")
+                putExtra(Intent.EXTRA_TEXT, shareText)
+            }
+            startActivity(Intent.createChooser(send, getString(R.string.more_share)))
+        }
+        addActionRow(body, android.R.drawable.ic_dialog_alert, getString(R.string.more_report)) {
+            showMessage(getString(R.string.more_report_unavailable))
+        }
+    }
+
+    private fun openAccountContentPage(data: ItemData, type: AccountContentType) {
+        val host = activity as? MainActivity ?: return
+        dismiss()
+        host.window.decorView.post {
+            when (type) {
+                AccountContentType.BOOK -> host.openBook(data.id)
+                AccountContentType.AUTHOR -> host.openAuthor(data.id)
+                AccountContentType.SONG -> Unit
+            }
+        }
+    }
+
     private fun renderMenu(body: LinearLayout, data: ItemData) {
+        val accountType = AccountContentType.fromApiKey(data.type)
+        if (accountType != null) {
+            renderAccountContentMenu(body, data, accountType)
+            return
+        }
         val info = PlayerState.playbackInfo.value
         val media = PlayerManager.getCurrentMedia()
         val isCurrent = data.id == info.mediaId || data.id == media?.id
@@ -1662,6 +1742,35 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 albumName = if (isCurrent) info.album?.displayTitle() else null,
                 release = if (isCurrent) info.metadata?.rls else null,
             )
+        }
+
+        fun showAccountContent(
+            manager: FragmentManager,
+            id: String,
+            title: String,
+            artwork: String?,
+            type: AccountContentType
+        ) {
+            if (manager.isStateSaved || id.isBlank()) return
+            val next = ItemData(
+                id = id,
+                title = title,
+                artwork = artwork,
+                type = type.apiKey,
+                playCount = null,
+                albumName = null,
+                release = null
+            )
+            val current = manager.findFragmentByTag(TAG) as? MoreSheetDialogFragment
+            if (current != null && current.isAdded) {
+                current.originQueueToken?.let(DetailPlaybackQueueStore::remove)
+                current.originQueueToken = null
+                current.updateItem(next)
+            } else {
+                MoreSheetDialogFragment().apply {
+                    arguments = bundleFor(next)
+                }.show(manager, TAG)
+            }
         }
 
         fun showPlaybackSources(manager: FragmentManager, item: PlaybackItem) {
