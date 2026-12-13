@@ -63,6 +63,7 @@ object CardPlaceholders {
                 CardStyle.WIDE -> ir.scorika.core.R.drawable.bg_placeholder_video
                 CardStyle.CIRCLE -> ir.scorika.core.R.drawable.bg_placeholder_artist
                 CardStyle.SQUARE -> ir.scorika.core.R.drawable.bg_placeholder_song
+                CardStyle.PORTRAIT -> ir.scorika.core.R.drawable.bg_placeholder_album
             }
         }
     }
