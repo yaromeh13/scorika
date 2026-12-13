@@ -9,7 +9,6 @@ import ir.scorika.tv.data.local.dao.AuthorDao
 import ir.scorika.tv.data.local.dao.BookDao
 import ir.scorika.tv.data.local.dao.FavoriteDao
 import ir.scorika.tv.data.local.dao.HomeFeedDao
-import ir.scorika.tv.data.local.dao.OwnerDao
 import ir.scorika.tv.data.local.dao.PlaybackHistoryDao
 import ir.scorika.tv.data.local.dao.PlaylistDao
 import ir.scorika.tv.data.local.dao.SongDao
@@ -23,7 +22,6 @@ import ir.scorika.tv.data.local.entity.BookEntity
 import ir.scorika.tv.data.local.entity.FavoriteEntity
 import ir.scorika.tv.data.local.entity.HomeFeedCacheEntity
 import ir.scorika.tv.data.local.entity.HomeFeedItemEntity
-import ir.scorika.tv.data.local.entity.OwnerEntity
 import ir.scorika.tv.data.local.entity.PlaylistEntity
 import ir.scorika.tv.data.local.entity.PlaylistItemEntity
 import ir.scorika.tv.data.local.entity.SongEntity
@@ -47,14 +45,13 @@ import ir.scorika.tv.data.local.playback.PlaybackHistoryEntity
         FavoriteEntity::class,
         AccountFavoriteEntity::class,
         UserEntity::class,
-        OwnerEntity::class,
         PlaylistEntity::class,
         PlaylistItemEntity::class,
         HomeFeedItemEntity::class,
         HomeFeedCacheEntity::class,
         TaxonomyCacheEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 @TypeConverters(RoomConverters::class)
@@ -68,7 +65,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun favoriteDao(): FavoriteDao
     abstract fun accountFavoriteDao(): AccountFavoriteDao
     abstract fun userDao(): UserDao
-    abstract fun ownerDao(): OwnerDao
     abstract fun playlistDao(): PlaylistDao
     abstract fun homeFeedDao(): HomeFeedDao
     abstract fun taxonomyCacheDao(): TaxonomyCacheDao
