@@ -84,7 +84,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             is HomeFeedSection.Videos -> section.items.isNotEmpty()
             is HomeFeedSection.Authors -> section.items.isNotEmpty()
             is HomeFeedSection.Books -> section.items.isNotEmpty()
-            is HomeFeedSection.Albums -> section.items.isNotEmpty()
         }
         return section.takeIf { hasItems }
     }
