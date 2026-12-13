@@ -516,7 +516,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
             clicked.cards.getOrNull(index)?.let { card ->
                 val host = activity as? MainActivity
                 when (clicked.id) {
-                    "home_author", "mobile_search_author" -> host?.openAuthor(card.id)
+                    "home_author", "mobile_search_author", "home_favorite_authors" -> host?.openAuthor(card.id)
                     else -> host?.openArtist(card.id)
                 }
             }
@@ -541,7 +541,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
                 }
             } else if (card != null) {
                 when {
-                    clicked.id == "home_book" || clicked.id == "mobile_search_book" ->
+                    clicked.id == "home_book" || clicked.id == "mobile_search_book" || clicked.id == "home_favorite_books" ->
                         (activity as? MainActivity)?.openBook(card.id)
                     clicked.id.contains("album", ignoreCase = true) ->
                         (activity as? MainActivity)?.openAlbum(card.id)
