@@ -298,7 +298,7 @@ private fun cardArtwork(meta: MediaMeta?, style: CardStyle): String? {
     val keys = when (style) {
         CardStyle.WIDE -> sequenceOf(meta?.tmv, meta?.tmb, meta?.cvr, meta?.art)
             .plus(meta?.gal.orEmpty().asSequence())
-        CardStyle.SQUARE, CardStyle.CIRCLE -> sequenceOf(meta?.tmb)
+        CardStyle.SQUARE, CardStyle.CIRCLE, CardStyle.PORTRAIT -> sequenceOf(meta?.tmb)
     }
     val key = keys.firstOrNull { !it.isNullOrBlank() } ?: return null
     return ImageResolver.thumb(key).takeIf(String::isNotBlank)
