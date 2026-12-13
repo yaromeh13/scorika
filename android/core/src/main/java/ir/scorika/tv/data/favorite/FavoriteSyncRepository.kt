@@ -1,8 +1,8 @@
 package ir.scorika.tv.data.favorite
 
 import ir.scorika.tv.data.local.AccountContentType
-import ir.scorika.tv.data.local.dao.FavoriteDao
-import ir.scorika.tv.data.local.entity.FavoriteEntity
+import ir.scorika.tv.data.local.dao.AccountFavoriteDao
+import ir.scorika.tv.data.local.entity.AccountFavoriteEntity
 import ir.scorika.tv.network.ApiClient
 
 /**
@@ -10,7 +10,7 @@ import ir.scorika.tv.network.ApiClient
  * Song=0, Book=1, Author=2.
  */
 class FavoriteSyncRepository(
-    private val dao: FavoriteDao
+    private val dao: AccountFavoriteDao
 ) {
     suspend fun pullAndSync(
         accessToken: String,
@@ -27,15 +27,13 @@ class FavoriteSyncRepository(
 
         val addedFromServer = mergeIntoLocal(pulled.favorites.orEmpty(), userId)
 
-        // The legacy local favorites table still stores playback ContentType IDs:
-        // 1=Podcast and 2=Music Video. Those collide with the account API's
-        // Book=1 and Author=2, so only Song can be pushed from this table
-        // until account favorites have their own storage/API-facing UI.
         val localItems = dao.getAllFavorites(userId)
-            .filter { it.type == AccountContentType.SONG.value }
-            .takeIf { it.isNotEmpty() }
-            ?.let { rows -> mapOf(AccountContentType.SONG.apiKey to rows.map { it.mediaId.toString() }.distinct()) }
-            .orEmpty()
+            .groupBy { it.type }
+            .mapNotNull { (typeValue, rows) ->
+                val type = AccountContentType.fromValue(typeValue) ?: return@mapNotNull null
+                type.apiKey to rows.map { it.mediaId.toString() }.distinct()
+            }
+            .toMap()
 
         val pushed = ApiClient.api.favoriteAccountAction(
             authorization = authorization,
@@ -58,7 +56,7 @@ class FavoriteSyncRepository(
                 val existing = dao.find(mediaId, type.value, userId)
                 if (existing == null) {
                     dao.insert(
-                        FavoriteEntity(
+                        AccountFavoriteEntity(
                             mediaId = mediaId,
                             type = type.value,
                             userId = userId,
