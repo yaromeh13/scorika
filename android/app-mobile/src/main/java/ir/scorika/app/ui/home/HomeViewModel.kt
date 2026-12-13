@@ -6,15 +6,12 @@ import androidx.lifecycle.viewModelScope
 import ir.scorika.tv.data.home.HomeRepository
 import ir.scorika.tv.data.home.HomeFeedEntry
 import ir.scorika.tv.data.home.HomeFeedRepository
-import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.AccountContentType
 import ir.scorika.tv.data.local.DatabaseProvider
 import ir.scorika.tv.data.book.BookRepository
 import ir.scorika.tv.data.author.AuthorRepository
 import ir.scorika.tv.domain.book.Book
 import ir.scorika.tv.domain.author.Author
-import ir.scorika.tv.data.local.entity.PlaylistEntity
-import ir.scorika.tv.data.playlist.PlaylistRepository
 import ir.scorika.tv.domain.home.HomeFeedSection
 import ir.scorika.tv.favorite.FavoriteManager
 import kotlinx.coroutines.CancellationException
@@ -35,15 +32,12 @@ import kotlinx.coroutines.launch
 data class HomeData(
     val loading: Boolean = true,
     val sections: List<HomeFeedSection> = emptyList(),
-    val playlists: List<PlaylistEntity> = emptyList(),
-    val favoritePlaylists: List<PlaylistEntity> = emptyList(),
     val promotedFeed: List<HomeFeedEntry> = emptyList(),
     val accountFavoriteBooks: List<Book> = emptyList(),
     val accountFavoriteAuthors: List<Author> = emptyList()
 ) {
     val isEmpty: Boolean
-        get() = sections.isEmpty() && playlists.isEmpty() &&
-            favoritePlaylists.isEmpty() && accountFavoriteBooks.isEmpty() &&
+        get() = sections.isEmpty() && accountFavoriteBooks.isEmpty() &&
             accountFavoriteAuthors.isEmpty() && promotedFeed.none { it.content != null }
 }
 
@@ -51,7 +45,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = HomeRepository()
     private val homeFeedRepository = HomeFeedRepository()
-    private val playlistRepository = PlaylistRepository(application)
     private val accountFavoriteDao = DatabaseProvider.database().accountFavoriteDao()
     private val bookRepository = BookRepository()
     private val authorRepository = AuthorRepository()
@@ -93,8 +86,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         _data.value = HomeData()
         _homeHasMore.value = emptyMap()
         job = viewModelScope.launch {
-            launch { runCatching { playlistRepository.refreshFromServer() } }
-
             // Startup feed refresh: each remote section below runs independently.
             // To add, remove or reorder Home sections, edit this list.
             val sources: List<Flow<Loadable>> = listOf(
@@ -102,7 +93,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 remote { loadInitialHomePage("home_latest_songs") },
                 remote { loadInitialHomePage("home_author") },
                 remote { loadInitialHomePage("home_book") },
-                remote { loadInitialHomePage("home_videos") },
                 local(repository.observePlaybackHistorySongsRow()),
 
                 local(repository.observeFavoriteSongsRow()),
@@ -110,19 +100,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             )
 
             val sections = combine(sources) { results -> results.toList() }
-
-            val playlists = playlistRepository.observePlaylists()
-                .catch { emit(emptyList()) }
-
-            val favoritePlaylists = FavoriteManager
-                .observeFavorites(ContentType.PLAYLIST)
-                .map { favorites ->
-                    playlistRepository.getFavoritePlaylists(
-                        favorites.map { it.mediaId.toString() }
-                    )
-                }
-                .onStart { emit(emptyList()) }
-                .catch { emit(emptyList()) }
 
             val accountFavoriteBooks = accountFavoriteDao
                 .observeFavorites(AccountContentType.BOOK.value, 0)
@@ -160,14 +137,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 books to authors
             }
 
-            val homeState = combine(
-                sections, playlists, favoritePlaylists, accountCatalog
-            ) { results, own, favorites, catalog ->
+            val homeState = combine(sections, accountCatalog) { results, catalog ->
                 HomeData(
                     loading = results.any { it.pending },
                     sections = results.mapNotNull { it.section },
-                    playlists = own,
-                    favoritePlaylists = favorites,
                     accountFavoriteBooks = catalog.first,
                     accountFavoriteAuthors = catalog.second
                 )
