@@ -1,16 +1,10 @@
 package ir.scorika.tv.playback
 
 enum class PlaybackSource {
-
     HOME,
-
-    ARTIST,
-
+    AUTHOR,
     ALBUM,
-
     SEARCH,
-
     FAVORITES,
-
     PLAYLIST
 }
