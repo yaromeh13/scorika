@@ -55,12 +55,10 @@ import ir.scorika.tv.lyrics.LyricsParser
 import ir.scorika.tv.lyrics.LyricsScope
 import ir.scorika.tv.data.playlist.PlaylistMedia
 import ir.scorika.tv.data.playlist.PlaylistRepository
-import ir.scorika.tv.data.musicvideo.MusicVideoRepository
 import ir.scorika.tv.data.video.VideoRepository
 import ir.scorika.tv.data.live.LiveItem
 import ir.scorika.tv.data.live.LiveRepository
 import ir.scorika.app.ui.live.LivePlayback
-import ir.scorika.tv.data.podcast.PodcastRepository
 import ir.scorika.tv.data.song.SongRepository
 import ir.scorika.tv.domain.artist.Artist
 import ir.scorika.tv.favorite.FavoriteManager
@@ -160,7 +158,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             val ownerItems = queue?.ownerItems ?: liveAudioOwnerItems
             LivePlayback.play(requireContext(), selected, ownerItems)
             updateSingleMediaPlayButton()
-        } else if ((type == ContentType.SONG || type == ContentType.PODCAST) && selectedId != null) {
+        } else if (type == ContentType.SONG && selectedId != null) {
             val wasSelectedItemPlaying = isSelectedAudioCurrent(selectedId, type) && PlayerManager.isPlaying()
             val queue = detailPlaybackQueue as? DetailPlaybackQueue.Section
             if (queue != null && queue.section.cards.getOrNull(queue.index)?.id == selectedId) {
@@ -255,7 +253,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                     KIND_BOOK -> loadBook(id)
                     KIND_PLAYLIST -> loadPlaylist(id)
                     KIND_SONG -> loadSong(id)
-                    KIND_PODCAST -> loadPodcast(id)
                     KIND_LIVE_AUDIO -> loadLiveAudio(id)
                     else -> showError()
                 }
@@ -388,17 +385,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         }
     }
 
-    private suspend fun loadPodcast(id: String) {
-        PodcastRepository().observeForDetail(id).collect { item ->
-            bindSingleMedia(
-                item.id, item.displayTitle(), item.artists, item.thumb, ContentType.PODCAST,
-                item.meta?.ncp, item.meta?.dur, item.meta?.rls,
-                item.meta?.genres.orEmpty().mapNotNull { it.name?.trim()?.takeIf(String::isNotEmpty) },
-                item.meta?.des, LyricsParser.selectEntry(item.lyrics, "fa")?.body
-            )
-        }
-    }
-
     private suspend fun bindSingleMedia(
         id: String, title: String, artists: List<Artist>, artwork: String?, type: ContentType,
         playCount: Long?, durationSeconds: Long?, releaseDate: String?,
@@ -523,18 +509,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                         playCount = song.meta?.ncp
                     )
                 }
-                is PlaylistMedia.PodcastItem -> {
-                    val podcast = media.value
-                    HomeCard(
-                        id = podcast.id,
-                        title = podcast.displayTitle(),
-                        subtitle = podcast.artists.joinToString(" · ") { it.displayTitle() },
-                        image = podcast.thumb,
-                        contentType = ContentType.PODCAST,
-                        artists = podcast.artists,
-                        playCount = podcast.meta?.ncp
-                    )
-                }
                 is PlaylistMedia.VideoItem -> {
                     val video = media.value
                     HomeCard(
@@ -543,17 +517,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                         subtitle = video.artists.joinToString(" · ") { it.displayTitle() },
                         image = video.thumb,
                         contentType = ContentType.VIDEO,
-                        artists = video.artists
-                    )
-                }
-                is PlaylistMedia.MusicVideoItem -> {
-                    val video = media.value
-                    HomeCard(
-                        id = video.id,
-                        title = video.displayTitle(),
-                        subtitle = video.artists.joinToString(" · ") { it.displayTitle() },
-                        image = video.thumb,
-                        contentType = ContentType.MUSICVIDEO,
                         artists = video.artists
                     )
                 }
@@ -571,11 +534,11 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             }
         }
         val audioCount = playlistItems.count {
-            it.contentType == ContentType.SONG || it.contentType == ContentType.PODCAST ||
+            it.contentType == ContentType.SONG
                 (it.contentType == ContentType.LIVE && it.liveItem?.isVideo == false)
         }
         val videoCount = playlistItems.count {
-            it.contentType == ContentType.VIDEO || it.contentType == ContentType.MUSICVIDEO ||
+            it.contentType == ContentType.VIDEO
                 (it.contentType == ContentType.LIVE && it.liveItem?.isVideo == true)
         }
 
@@ -686,8 +649,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             ContentType.ALBUM -> ir.scorika.core.R.drawable.bg_placeholder_album
             ContentType.PLAYLIST -> ir.scorika.core.R.drawable.bg_placeholder_playlist
             ContentType.ARTIST -> ir.scorika.core.R.drawable.bg_placeholder_artist
-            ContentType.VIDEO, ContentType.MUSICVIDEO, ContentType.LIVE -> ir.scorika.core.R.drawable.bg_placeholder_video
-            ContentType.SONG, ContentType.PODCAST, null -> ir.scorika.core.R.drawable.bg_placeholder_song
+            ContentType.VIDEO, ContentType.LIVE -> ir.scorika.core.R.drawable.bg_placeholder_video
+            ContentType.SONG, null -> ir.scorika.core.R.drawable.bg_placeholder_song
         }
         fun newArtworkPlaceholder(): LayerDrawable {
             val drawable = requireNotNull(
@@ -1068,7 +1031,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             val type = card?.contentType
             if (
                 card != null &&
-                (type == ContentType.SONG || type == ContentType.PODCAST) &&
+                type == ContentType.SONG &&
                 !ir.scorika.app.ui.AudioAutoPlayPreferences.isEnabled(requireContext())
             ) {
                 (activity as? ir.scorika.app.MainActivity)
@@ -1121,7 +1084,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         if (buttons.isEmpty()) return
         val type = collectionType
         val id = section?.cards?.firstOrNull()?.id
-        val isSingleAudio = type == ContentType.SONG || type == ContentType.PODCAST
+        val isSingleAudio = type == ContentType.SONG
         val isLiveCurrent = type == ContentType.LIVE && id != null &&
             PlayerManager.getCurrentMedia()?.let { it.id == "live_$id" && it.contentType == ContentType.LIVE } == true
         val isCurrent = (isSingleAudio && id != null && isSelectedAudioCurrent(id, type!!)) || isLiveCurrent
@@ -1207,14 +1170,12 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         private const val KIND_BOOK = "book"
         private const val KIND_PLAYLIST = "playlist"
         private const val KIND_SONG = "song"
-        private const val KIND_PODCAST = "podcast"
         private const val KIND_LIVE_AUDIO = "live_audio"
 
         fun newAlbum(id: String) = newInstance(KIND_ALBUM, id)
         fun newBook(id: String) = newInstance(KIND_BOOK, id)
         fun newPlaylist(id: String) = newInstance(KIND_PLAYLIST, id)
         fun newSong(id: String, queueToken: String? = null) = newInstance(KIND_SONG, id, queueToken)
-        fun newPodcast(id: String, queueToken: String? = null) = newInstance(KIND_PODCAST, id, queueToken)
         fun newLiveAudio(id: String, queueToken: String? = null) =
             newInstance(KIND_LIVE_AUDIO, id, queueToken)
 
