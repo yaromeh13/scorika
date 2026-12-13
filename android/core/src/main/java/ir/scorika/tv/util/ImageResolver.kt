@@ -18,7 +18,7 @@ object ImageResolver {
         clean(value)?.let {
             if (it.startsWith("https://", ignoreCase = true) ||
                 it.startsWith("http://", ignoreCase = true)
-            ) it else THUMB_BASE + Uri.encode(it, "/")
+            ) it else THUMB_BASE + it
         }.orEmpty()
 
     fun song(meta: MediaMeta?): String = thumb(meta?.tmb)
