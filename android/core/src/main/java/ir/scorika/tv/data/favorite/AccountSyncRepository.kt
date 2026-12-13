@@ -4,7 +4,7 @@ import android.content.Context
 import ir.scorika.tv.data.auth.HistorySyncItem
 import ir.scorika.tv.data.local.AccountContentType
 import ir.scorika.tv.data.local.DatabaseProvider
-import ir.scorika.tv.data.local.entity.FavoriteEntity
+import ir.scorika.tv.data.local.entity.AccountFavoriteEntity
 import ir.scorika.tv.data.local.playback.PlaybackHistoryEntity
 import ir.scorika.tv.network.ApiClient
 
@@ -37,12 +37,10 @@ class AccountSyncRepository(@Suppress("UNUSED_PARAMETER") context: Context) {
     }
 
     suspend fun hasLocalDataToSync(): Boolean {
-        // The shared legacy favorites table uses playback IDs where
-        // Podcast=1 and Music Video=2; these must not be mistaken for
-        // account Book=1 and Author=2 before the stores are separated.
-        val hasSongFavorites = database.favoriteDao()
+        // Account favorites use their own table and the canonical API IDs.
+        val hasSongFavorites = database.accountFavoriteDao()
             .getAllFavorites(0)
-            .any { it.type == AccountContentType.SONG.value }
+            .any { AccountContentType.fromValue(it.type) != null }
         if (hasSongFavorites) return true
 
         return database.playbackHistoryDao()
@@ -92,7 +90,7 @@ class AccountSyncRepository(@Suppress("UNUSED_PARAMETER") context: Context) {
                 val id = publicId.toLongOrNull() ?: return@idLoop
                 if (dao.find(id, type.value, 0) == null) {
                     dao.insert(
-                        FavoriteEntity(
+                        AccountFavoriteEntity(
                             mediaId = id,
                             type = type.value,
                             userId = 0,
