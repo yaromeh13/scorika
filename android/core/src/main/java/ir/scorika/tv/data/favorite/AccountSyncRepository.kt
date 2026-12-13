@@ -2,20 +2,19 @@ package ir.scorika.tv.data.favorite
 
 import android.content.Context
 import ir.scorika.tv.data.auth.HistorySyncItem
-
-import ir.scorika.tv.data.local.ContentType
+import ir.scorika.tv.data.local.AccountContentType
 import ir.scorika.tv.data.local.DatabaseProvider
-import ir.scorika.tv.data.local.entity.FavoriteEntity
+import ir.scorika.tv.data.local.entity.AccountFavoriteEntity
 import ir.scorika.tv.data.local.playback.PlaybackHistoryEntity
 import ir.scorika.tv.network.ApiClient
-import ir.scorika.tv.data.playlist.PlaylistRepository
 
 /**
- * Mirrors index.html: pull server data first, then offer an add-only local-to-account sync.
+ * Synchronizes only the user data exposed by Scorika's current uac API.
+ * Favorites support Song/Book/Author; playback history is Song-only.
+ * Local playlists remain a separate app feature and are not account-synced here.
  */
-class AccountSyncRepository(context: Context) {
+class AccountSyncRepository(@Suppress("UNUSED_PARAMETER") context: Context) {
     private val database get() = DatabaseProvider.database()
-    private val playlistRepository = PlaylistRepository(context.applicationContext)
 
     suspend fun pullServerData(accessToken: String) {
         val authorization = "Bearer $accessToken"
@@ -38,15 +37,22 @@ class AccountSyncRepository(context: Context) {
     }
 
     suspend fun hasLocalDataToSync(): Boolean {
-        if (database.favoriteDao().getAllFavorites(0).isNotEmpty()) return true
-        val hasHistory = playableTypes().any { type ->
-            database.playbackHistoryDao().getLastPlayed(type.value, 0, 50).isNotEmpty()
-        }
-        return hasHistory || playlistRepository.hasPendingSyncData()
+        // Account favorites use their own table and the canonical API IDs.
+        val hasAccountFavorites = database.accountFavoriteDao()
+            .getAllFavorites(0)
+            .any { AccountContentType.fromValue(it.type) != null }
+        val hasPendingFavoriteRemovals = database.accountFavoriteDao()
+            .getDeletedFavorites(0)
+            .isNotEmpty()
+        if (hasAccountFavorites || hasPendingFavoriteRemovals) return true
+
+        return database.playbackHistoryDao()
+            .getLastPlayed(AccountContentType.SONG.value, 0, 50)
+            .isNotEmpty()
     }
 
     suspend fun syncLocalData(accessToken: String): Boolean {
-        val favoritesResult = FavoriteSyncRepository(database.favoriteDao())
+        val favoritesResult = FavoriteSyncRepository(database.accountFavoriteDao())
             .pullAndSync(accessToken, 0)
 
         val historyResult = runCatching {
@@ -56,16 +62,16 @@ class AccountSyncRepository(context: Context) {
             )
             if (pulledHistory.error == null) mergeHistory(pulledHistory.history.orEmpty())
 
-            val items = playableTypes().flatMap { type ->
-                database.playbackHistoryDao().getLastPlayed(type.value, 0, 50).mapNotNull { row ->
+            val items = database.playbackHistoryDao()
+                .getLastPlayed(AccountContentType.SONG.value, 0, 50)
+                .mapNotNull { row ->
                     if (row.mediaId <= 0L) null
                     else HistorySyncItem(
                         id = row.mediaId,
-                        type = type.apiKey,
+                        type = AccountContentType.SONG.apiKey,
                         at = (row.lastPlayed / 1000L).coerceAtLeast(1L)
                     )
                 }
-            }
 
             if (items.isNotEmpty()) {
                 val response = ApiClient.api.favoriteAccountAction(
@@ -76,23 +82,18 @@ class AccountSyncRepository(context: Context) {
             }
         }
 
-        val playlistsResult = runCatching {
-            check(playlistRepository.refreshAndSync()) { "Playlist sync failed" }
-        }
-
-        return favoritesResult.isSuccess && historyResult.isSuccess && playlistsResult.isSuccess
+        return favoritesResult.isSuccess && historyResult.isSuccess
     }
 
     private suspend fun mergeFavorites(favorites: Map<String, List<String>>) {
-        val dao = database.favoriteDao()
+        val dao = database.accountFavoriteDao()
         favorites.forEach { (typeName, ids) ->
-            val type = ContentType.values().firstOrNull { it.apiKey == typeName }
-                ?: return@forEach
+            val type = AccountContentType.fromApiKey(typeName) ?: return@forEach
             ids.forEach idLoop@{ publicId ->
                 val id = publicId.toLongOrNull() ?: return@idLoop
                 if (dao.find(id, type.value, 0) == null) {
                     dao.insert(
-                        FavoriteEntity(
+                        AccountFavoriteEntity(
                             mediaId = id,
                             type = type.value,
                             userId = 0,
@@ -108,30 +109,26 @@ class AccountSyncRepository(context: Context) {
     private suspend fun mergeHistory(history: List<HistorySyncItem>) {
         val dao = database.playbackHistoryDao()
         history.forEach { item ->
-            val type = ContentType.values().firstOrNull { it.apiKey == item.type }
-                ?: return@forEach
-            if (type !in playableTypes() || item.id <= 0L) return@forEach
+            if (item.type != AccountContentType.SONG.apiKey || item.id <= 0L) return@forEach
             val timestamp = (item.at * 1000L).coerceAtLeast(1L)
-            val existing = dao.find(item.id, type.value, 0)
+            val existing = dao.find(item.id, AccountContentType.SONG.value, 0)
             if (existing == null) {
                 dao.insert(
                     PlaybackHistoryEntity(
                         mediaId = item.id,
-                        type = type.value,
+                        type = AccountContentType.SONG.value,
                         userId = 0,
                         lastPlayed = timestamp
                     )
                 )
             } else if (timestamp > existing.lastPlayed) {
-                dao.updateLastPlayed(item.id, type.value, 0, timestamp)
+                dao.updateLastPlayed(
+                    item.id,
+                    AccountContentType.SONG.value,
+                    0,
+                    timestamp
+                )
             }
         }
     }
-
-    private fun playableTypes() = listOf(
-        ContentType.SONG,
-        ContentType.PODCAST,
-        ContentType.MUSICVIDEO,
-        ContentType.VIDEO
-    )
 }

@@ -327,4 +327,14 @@
     <string name="musicxml_score">Score</string>
     <string name="musicxml_select_instrument">Select instrument</string>
     <string name="musicxml_tempo_settings">Tempo</string>
+    <string name="collection_book_title">Book</string>
+    <string name="collection_authors_title">Authors</string>
+    <string name="home_authors_title">Top Authors</string>
+    <string name="home_books_title">Top Books</string>
+    <string name="search_tab_books">Books</string>
+    <string name="search_tab_authors">Authors</string>
+    <string name="author_follow">Follow</string>
+    <string name="author_following">Following</string>
+    <string name="favorite_books">Favorite books</string>
+    <string name="favorite_authors">Followed authors</string>
 </resources>

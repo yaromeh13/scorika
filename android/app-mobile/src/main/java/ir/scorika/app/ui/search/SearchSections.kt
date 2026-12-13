@@ -7,6 +7,8 @@ import ir.scorika.app.ui.home.HomeCard
 import ir.scorika.app.ui.home.HomeSection
 import ir.scorika.app.ui.home.liveSection
 import ir.scorika.tv.data.album.AlbumDto
+import ir.scorika.tv.data.book.BookDto
+import ir.scorika.tv.data.author.AuthorDto
 import ir.scorika.tv.data.artist.ArtistDto
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.song.SongDto
@@ -16,6 +18,8 @@ import ir.scorika.tv.playback.PlaybackSource
 import ir.scorika.tv.util.ImageResolver
 
 const val SEARCH_SONGS_SECTION_ID = "mobile_search_song"
+const val SEARCH_BOOKS_SECTION_ID = "mobile_search_book"
+const val SEARCH_AUTHORS_SECTION_ID = "mobile_search_author"
 const val SEARCH_PODCASTS_SECTION_ID = "mobile_search_podcast"
 const val SEARCH_LIVE_TV_SECTION_ID = "mobile_search_live_tv"
 const val SEARCH_LIVE_RADIO_SECTION_ID = "mobile_search_live_radio"
@@ -44,6 +48,14 @@ fun SearchState.toCategories(context: Context): List<SearchCategory> = buildList
         addCategory(
             R.string.search_tab_tracks, SEARCH_SONGS_SECTION_ID, R.string.library_songs,
             CardStyle.SQUARE, found.songs.orEmpty().mapNotNull { it.toCard(ContentType.SONG) }
+        )
+        addCategory(
+            R.string.search_tab_books, SEARCH_BOOKS_SECTION_ID, R.string.home_books_title,
+            CardStyle.SQUARE, found.books.orEmpty().mapNotNull { it.toCard() }
+        )
+        addCategory(
+            R.string.search_tab_authors, SEARCH_AUTHORS_SECTION_ID, R.string.home_authors_title,
+            CardStyle.CIRCLE, found.authors.orEmpty().mapNotNull { it.toCard() }
         )
         addCategory(
             R.string.search_tab_artists, "mobile_search_artist", ir.scorika.core.R.string.Artists,
@@ -84,6 +96,18 @@ fun SearchState.toCategories(context: Context): List<SearchCategory> = buildList
             )
         )
     }
+}
+
+private fun BookDto.toCard(): HomeCard? {
+    val id = id?.takeIf(String::isNotBlank) ?: return null
+    val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
+    return HomeCard(id, title.ifBlank { id }, "", null, null)
+}
+
+private fun AuthorDto.toCard(): HomeCard? {
+    val id = id?.takeIf(String::isNotBlank) ?: return null
+    val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
+    return HomeCard(id, title.ifBlank { id }, "", null, null)
 }
 
 private fun SongDto.toCard(type: ContentType): HomeCard? {

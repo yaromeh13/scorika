@@ -32,6 +32,8 @@ enum class LibraryCategory(
     MUSIC_VIDEOS("home_favorite_musicvideos", ir.scorika.core.R.string.Music_videos, ir.scorika.core.R.drawable.ic_music_video, ir.scorika.core.R.color.library_shortcut_music_video),
     VIDEOS("home_favorite_videos", ir.scorika.core.R.string.Videos, ir.scorika.core.R.drawable.ic_video, ir.scorika.core.R.color.library_shortcut_video),
     ARTISTS("home_favorite_artists", ir.scorika.core.R.string.Artists, ir.scorika.core.R.drawable.ic_artist, ir.scorika.core.R.color.library_shortcut_artist),
+    AUTHORS("home_favorite_authors", R.string.favorite_authors, ir.scorika.core.R.drawable.ic_artist, ir.scorika.core.R.color.library_shortcut_artist),
+    BOOKS("home_favorite_books", R.string.favorite_books, ir.scorika.core.R.drawable.ic_album, ir.scorika.core.R.color.library_shortcut_album),
     PLAYLISTS("home_favorite_playlists", ir.scorika.core.R.string.Playlists, ir.scorika.core.R.drawable.ic_playlist, ir.scorika.core.R.color.library_shortcut_playlist),
     // Keep these two last: portrait Home shows only the boxes before them.
     ALBUMS("home_favorite_albums", ir.scorika.core.R.string.Albums, ir.scorika.core.R.drawable.ic_album, ir.scorika.core.R.color.library_shortcut_album),
@@ -152,6 +154,8 @@ fun HomeData.toLibrarySections(context: Context): List<HomeSection> {
     val orderedIds = listOf(
         LibraryCategory.PLAYLISTS.sectionId,
         LibraryCategory.SONGS.sectionId,
+        LibraryCategory.BOOKS.sectionId,
+        LibraryCategory.AUTHORS.sectionId,
         LibraryCategory.PODCASTS.sectionId,
         FAVORITE_LIVE_RADIO_SECTION_ID,
         FAVORITE_LIVE_TV_SECTION_ID,
@@ -174,7 +178,8 @@ fun HomeData.toHomePreview(context: Context): List<HomeSection> =
         val savedCollection = LibraryCategory.entries.any { it.sectionId == section.id } ||
             section.id == FAVORITE_LIVE_TV_SECTION_ID ||
             section.id == FAVORITE_LIVE_RADIO_SECTION_ID
-        if (savedCollection) preview.takeIf { it.cards.isNotEmpty() } else preview
+        if (section.id == LibraryCategory.AUTHORS.sectionId || section.id == LibraryCategory.BOOKS.sectionId) null
+        else if (savedCollection) preview.takeIf { it.cards.isNotEmpty() } else preview
     }
 
 private fun HomeData.librarySection(
@@ -185,6 +190,28 @@ private fun HomeData.librarySection(
     if (feedSection != null) return feedSection.toUi(context)
 
     val cards = when (category) {
+        LibraryCategory.AUTHORS -> accountFavoriteAuthors.map { author ->
+            HomeCard(
+                author.id,
+                author.name?.takeIf(String::isNotBlank)
+                    ?: author.names.values.firstOrNull(String::isNotBlank)
+                    ?: author.id,
+                "",
+                null,
+                null
+            )
+        }
+        LibraryCategory.BOOKS -> accountFavoriteBooks.map { book ->
+            HomeCard(
+                book.id,
+                book.name?.takeIf(String::isNotBlank)
+                    ?: book.names.values.firstOrNull(String::isNotBlank)
+                    ?: book.id,
+                "",
+                null,
+                null
+            )
+        }
         LibraryCategory.PLAYLISTS -> favoritePlaylists.map {
             HomeCard(it.localId, it.name, "", it.thumbnail, ContentType.PLAYLIST)
         }
@@ -207,13 +234,15 @@ private fun HomeData.librarySection(
         LibraryCategory.MUSIC_VIDEOS -> ir.scorika.core.R.string.Favorite_musicvideos
         LibraryCategory.VIDEOS -> ir.scorika.core.R.string.Favorite_videos
         LibraryCategory.ARTISTS -> ir.scorika.core.R.string.Favorite_artists
+        LibraryCategory.AUTHORS -> R.string.favorite_authors
+        LibraryCategory.BOOKS -> R.string.favorite_books
         LibraryCategory.ALBUMS -> ir.scorika.core.R.string.Favorite_albums
         LibraryCategory.PLAYLISTS -> ir.scorika.core.R.string.Bookmarked_playlists
         LibraryCategory.CHANNELS -> ir.scorika.core.R.string.Followed_channels
     }
     val style = when (category) {
         LibraryCategory.MUSIC_VIDEOS, LibraryCategory.VIDEOS -> CardStyle.WIDE
-        LibraryCategory.ARTISTS -> CardStyle.CIRCLE
+        LibraryCategory.ARTISTS, LibraryCategory.AUTHORS -> CardStyle.CIRCLE
         else -> CardStyle.SQUARE
     }
     return HomeSection(
@@ -317,6 +346,34 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
             style = CardStyle.CIRCLE
             cards = items.map { HomeCard(it.id, it.displayTitle(), "", it.thumb, ContentType.ARTIST) }
         }
+        is HomeFeedSection.Authors -> {
+            style = CardStyle.CIRCLE
+            cards = items.map {
+                HomeCard(
+                    it.id,
+                    it.name?.takeIf(String::isNotBlank)
+                        ?: it.names.values.firstOrNull(String::isNotBlank)
+                        ?: it.id,
+                    "",
+                    null,
+                    null
+                )
+            }
+        }
+        is HomeFeedSection.Books -> {
+            style = CardStyle.SQUARE
+            cards = items.map {
+                HomeCard(
+                    it.id,
+                    it.name?.takeIf(String::isNotBlank)
+                        ?: it.names.values.firstOrNull(String::isNotBlank)
+                        ?: it.id,
+                    "",
+                    null,
+                    null
+                )
+            }
+        }
         is HomeFeedSection.Albums -> {
             style = CardStyle.SQUARE
             cards = items.map {
@@ -370,6 +427,8 @@ private fun sectionTitle(id: String): Int? = when (id) {
     "home_latest_musicvideos" -> ir.scorika.core.R.string.Latest_musicvideos
     "home_videos" -> ir.scorika.core.R.string.Videos
     "home_artist" -> ir.scorika.core.R.string.Artists
+    "home_author" -> R.string.home_authors_title
+    "home_book" -> R.string.home_books_title
     "home_latest_albums" -> ir.scorika.core.R.string.Latest_albums
     "home_favorite_musicvideos" -> ir.scorika.core.R.string.Favorite_musicvideos
     "home_favorite_songs" -> ir.scorika.core.R.string.Favorite_songs

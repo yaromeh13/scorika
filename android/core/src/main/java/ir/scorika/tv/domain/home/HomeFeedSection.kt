@@ -1,6 +1,8 @@
 package ir.scorika.tv.domain.home
 
 import ir.scorika.tv.domain.album.Album
+import ir.scorika.tv.domain.book.Book
+import ir.scorika.tv.domain.author.Author
 import ir.scorika.tv.domain.artist.Artist
 import ir.scorika.tv.domain.musicvideo.MusicVideo
 import ir.scorika.tv.domain.podcast.Podcast
@@ -38,6 +40,22 @@ sealed class HomeFeedSection(
     data class Artists(
         override val title: String?,
         val items: List<Artist>,
+        override val sessionId: String,
+        override val sessionTitle: String,
+        override val sessionSource: PlaybackSource
+    ) : HomeFeedSection(title, sessionId, sessionTitle, sessionSource)
+
+    data class Authors(
+        override val title: String?,
+        val items: List<Author>,
+        override val sessionId: String,
+        override val sessionTitle: String,
+        override val sessionSource: PlaybackSource
+    ) : HomeFeedSection(title, sessionId, sessionTitle, sessionSource)
+
+    data class Books(
+        override val title: String?,
+        val items: List<Book>,
         override val sessionId: String,
         override val sessionTitle: String,
         override val sessionSource: PlaybackSource

@@ -44,8 +44,12 @@ import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.ui.player.PlaybackStarter
 import ir.scorika.tv.util.formatCompactCount
 import ir.scorika.tv.data.album.AlbumRepository
+import ir.scorika.tv.data.book.BookRepository
+import ir.scorika.tv.data.author.AuthorRepository
 import ir.scorika.tv.data.artist.ArtistRepository
 import ir.scorika.tv.data.local.ContentType
+import ir.scorika.tv.data.local.AccountContentType
+import ir.scorika.tv.data.favorite.AccountFavoriteManager
 import ir.scorika.tv.lyrics.LyricsEngine
 import ir.scorika.tv.lyrics.LyricsParser
 import ir.scorika.tv.lyrics.LyricsScope
@@ -81,11 +85,13 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private var section: HomeSection? = null
     private var collectionFavoriteId: Long? = null
     private var collectionFavoriteType: ContentType? = null
+    private var collectionAccountFavoriteType: AccountContentType? = null
     private var bookmarked = false
     private var collectionTitleText = ""
     private var collectionArtworkUrl: String? = null
     private var collectionArtists: List<Artist> = emptyList()
     private var artistsSection: HomeSection? = null
+    private var artistCardsAreAuthors = false
     private var artistsPortraitWidth = -1
     private var artistsLandscapeWidth = -1
     private var artistsPortraitLayoutListener: View.OnLayoutChangeListener? = null
@@ -214,7 +220,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         // Bind only the RecyclerView belonging to the currently visible layout.
         // The other orientation's root is GONE and therefore may never receive
         // a layout pass while this screen is open.
-        if (contentLoaded && collectionArtists.isNotEmpty()) {
+        if (contentLoaded && artistsSection != null) {
             bindVisibleArtistsRecycler(landscapeDetail)
         }
     }
@@ -246,6 +252,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             try {
                 when (kind) {
                     KIND_ALBUM -> loadAlbum(id)
+                    KIND_BOOK -> loadBook(id)
                     KIND_PLAYLIST -> loadPlaylist(id)
                     KIND_SONG -> loadSong(id)
                     KIND_PODCAST -> loadPodcast(id)
@@ -259,6 +266,69 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                 showError()
             }
         }
+    }
+
+    /**
+     * Scorika's canonical collection detail. Unlike legacy Album, Book is not
+     * a playback ContentType; its tracks are Songs and its authors are metadata.
+     */
+    private suspend fun loadBook(id: String) {
+        val book = BookRepository().getBook(id)
+        val songs = SongRepository().getByIds(book.songIds)
+        val authors = AuthorRepository().getByIds(book.authorIds)
+        val authorNames = authors.joinToString(" · ") { author ->
+            author.name?.takeIf { it.isNotBlank() }
+                ?: author.names.values.firstOrNull { it.isNotBlank() }
+                ?: author.id
+        }
+
+        collectionArtists = emptyList()
+        bindAuthorsSection(authors)
+        collectionType = null
+        collectionFavoriteId = null
+        collectionFavoriteType = null
+        collectionAccountFavoriteType = null
+        bookmarked = false
+
+        val title = book.name?.takeIf { it.isNotBlank() }
+            ?: book.names.values.firstOrNull { it.isNotBlank() }
+            ?: getString(R.string.collection_book_title)
+
+        val duration = (book.meta["dur"] as? Number)?.toLong()
+        val playCount = (book.meta["ncp"] as? Number)?.toLong()
+        val description = (book.meta["des"] as? String)
+
+        bindHeader(
+            title = title,
+            subtitle = authorNames,
+            artwork = null,
+            audioCount = songs.size,
+            durationSeconds = duration,
+            playCount = playCount
+        )
+        bindAbout(description = description)
+        bindAccountBookmark(book.id.toLongOrNull(), AccountContentType.BOOK)
+
+        val cards = songs.map { song ->
+            HomeCard(
+                id = song.id,
+                title = song.displayTitle(),
+                subtitle = song.artists.joinToString(" · ") { it.displayTitle() },
+                image = song.thumb,
+                contentType = ContentType.SONG,
+                artists = song.artists,
+                playCount = song.meta?.ncp
+            )
+        }
+        bindTracks(
+            HomeSection(
+                id = "book_$id",
+                title = title,
+                source = PlaybackSource.ALBUM,
+                style = CardStyle.SQUARE,
+                cards = cards
+            )
+        )
     }
 
     private suspend fun loadAlbum(id: String) {
@@ -713,6 +783,39 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.artistsCardsLand.adapter = null
     }
 
+    /** Uses the existing circular collection-person row for Scorika Authors. */
+    private fun bindAuthorsSection(authors: List<ir.scorika.tv.domain.author.Author>) {
+        clearPendingArtistLayoutListeners()
+        artistCardsAreAuthors = true
+        binding.artistsTitle.text = getString(R.string.collection_authors_title)
+        binding.artistsTitleLand.text = getString(R.string.collection_authors_title)
+        val cards = authors.distinctBy { it.id }.map { author ->
+            HomeCard(
+                id = author.id,
+                title = author.name?.takeIf { it.isNotBlank() }
+                    ?: author.names.values.firstOrNull { it.isNotBlank() }
+                    ?: author.id,
+                subtitle = "",
+                image = null,
+                contentType = null
+            )
+        }
+        val visible = cards.isNotEmpty()
+        binding.artistsSection.isVisible = visible
+        binding.artistsSectionLand.isVisible = visible
+        artistsSection = if (visible) HomeSection(
+            id = "book_authors",
+            title = getString(R.string.collection_authors_title),
+            source = PlaybackSource.HOME,
+            style = CardStyle.CIRCLE,
+            cards = cards
+        ) else null
+        artistsPortraitWidth = -1
+        artistsLandscapeWidth = -1
+        binding.artistsCards.adapter = null
+        binding.artistsCardsLand.adapter = null
+    }
+
     /**
      * Attach the Home-style artist adapter immediately. If this layout has not
      * been measured yet, use the screen width as a temporary estimate and
@@ -750,7 +853,9 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                 cardWidth = cardWidth,
                 onClick = { _, index ->
                     artistSection.cards.getOrNull(index)?.let { card ->
-                        (activity as? ir.scorika.app.MainActivity)?.openArtist(card.id)
+                        val host = activity as? ir.scorika.app.MainActivity
+                        if (artistCardsAreAuthors) host?.openAuthor(card.id)
+                        else host?.openArtist(card.id)
                     }
                 }
             )
@@ -881,6 +986,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private suspend fun bindBookmark(id: Long?, type: ContentType) {
         collectionFavoriteId = id
         collectionFavoriteType = type
+        collectionAccountFavoriteType = null
         binding.bookmark.isVisible = id != null
         binding.bookmarkLand.isVisible = id != null
         if (id == null) return
@@ -889,14 +995,32 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         updateBookmarkButton()
     }
 
+    private suspend fun bindAccountBookmark(id: Long?, type: AccountContentType) {
+        collectionFavoriteId = id
+        collectionFavoriteType = null
+        collectionAccountFavoriteType = type
+        binding.bookmark.isVisible = id != null
+        binding.bookmarkLand.isVisible = id != null
+        if (id == null) return
+
+        bookmarked = AccountFavoriteManager.isFavorite(id, type)
+        updateBookmarkButton()
+    }
+
     private fun toggleBookmark() {
         val id = collectionFavoriteId ?: return
-        val type = collectionFavoriteType ?: return
+        val accountType = collectionAccountFavoriteType
+        val type = collectionFavoriteType
+        if (accountType == null && type == null) return
         binding.bookmark.isEnabled = false
         binding.bookmarkLand.isEnabled = false
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                bookmarked = FavoriteManager.toggle(id, type)
+                bookmarked = if (accountType != null) {
+                    AccountFavoriteManager.toggle(requireContext(), id, accountType)
+                } else {
+                    FavoriteManager.toggle(id, requireNotNull(type))
+                }
                 updateBookmarkButton()
             } catch (error: Exception) {
                 android.util.Log.e("CollectionDetail", "Failed to update bookmark", error)
@@ -1080,12 +1204,14 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         private const val ARG_ID = "collection_id"
         private const val ARG_QUEUE_TOKEN = "detail_queue_token"
         private const val KIND_ALBUM = "album"
+        private const val KIND_BOOK = "book"
         private const val KIND_PLAYLIST = "playlist"
         private const val KIND_SONG = "song"
         private const val KIND_PODCAST = "podcast"
         private const val KIND_LIVE_AUDIO = "live_audio"
 
         fun newAlbum(id: String) = newInstance(KIND_ALBUM, id)
+        fun newBook(id: String) = newInstance(KIND_BOOK, id)
         fun newPlaylist(id: String) = newInstance(KIND_PLAYLIST, id)
         fun newSong(id: String, queueToken: String? = null) = newInstance(KIND_SONG, id, queueToken)
         fun newPodcast(id: String, queueToken: String? = null) = newInstance(KIND_PODCAST, id, queueToken)

@@ -137,13 +137,15 @@ class LibraryFragment : Fragment(R.layout.fragment_library_mobile) {
         }
 
         if (section.style == CardStyle.CIRCLE) {
-            activity.openArtist(card.id)
+            if (section.id == LibraryCategory.AUTHORS.sectionId) activity.openAuthor(card.id)
+            else activity.openArtist(card.id)
             return
         }
 
         val type = card.contentType
         if (type == null) {
             when {
+                section.id.contains("book", ignoreCase = true) -> activity.openBook(card.id)
                 section.id.contains("album", ignoreCase = true) -> activity.openAlbum(card.id)
                 section.id.contains("playlist", ignoreCase = true) -> activity.openPlaylist(card.id)
             }

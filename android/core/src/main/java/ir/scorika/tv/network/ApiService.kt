@@ -1,5 +1,9 @@
 package ir.scorika.tv.network
 
+import ir.scorika.tv.data.book.BookDto
+import ir.scorika.tv.data.book.BookResponseDto
+import ir.scorika.tv.data.author.AuthorDto
+import ir.scorika.tv.data.author.AuthorResponseDto
 import ir.scorika.tv.data.album.AlbumDto
 import ir.scorika.tv.data.artist.ArtistDto
 import ir.scorika.tv.data.artist.ArtistResponseDto
@@ -139,6 +143,55 @@ interface ApiService {
         @Query("t") type: String = "song"
     ): List<SongDto>
 
+
+    // Canonical Scorika catalog endpoints.
+    @GET("book/resq")
+    suspend fun getBooks(
+        @Query("page") pageNumber: Int? = null,
+        @Query("per_page") perPage: Int? = null
+    ): List<BookDto>
+
+    @GET("book/top")
+    suspend fun getTopBooks(
+        @Query("page") pageNumber: Int? = null,
+        @Query("per_page") perPage: Int? = null
+    ): List<BookDto>
+
+    @GET("book/promoted")
+    suspend fun getPromotedBooks(
+        @Query("page") pageNumber: Int? = null,
+        @Query("per_page") perPage: Int? = null
+    ): List<BookDto>
+
+    @GET("book/{id}")
+    suspend fun getBook(
+        @retrofit2.http.Path("id") id: String
+    ): BookResponseDto
+
+    @GET("author/resq")
+    suspend fun getAuthors(
+        @Query("page") pageNumber: Int? = null,
+        @Query("per_page") perPage: Int? = null
+    ): List<AuthorDto>
+
+    @GET("author/top")
+    suspend fun getTopAuthors(
+        @Query("page") pageNumber: Int? = null,
+        @Query("per_page") perPage: Int? = null
+    ): List<AuthorDto>
+
+    @GET("author/promoted")
+    suspend fun getPromotedAuthors(
+        @Query("page") pageNumber: Int? = null,
+        @Query("per_page") perPage: Int? = null
+    ): List<AuthorDto>
+
+    @GET("author/{id}")
+    suspend fun getAuthor(
+        @retrofit2.http.Path("id") id: String
+    ): AuthorResponseDto
+
+    // Legacy Hamrahang endpoints retained only for unmigrated UI consumers.
     // Web API: /album/latest and /album/featured
     @GET("album/latest")
     suspend fun getLatestAlbums(
@@ -158,13 +211,13 @@ interface ApiService {
         @Query(SearchApiContract.QUERY_QJS) qjs: String = SearchApiContract.QJS,
         @Query(SearchApiContract.QUERY_PAGE) page: String = SearchApiContract.PAGE,
         @Query(SearchApiContract.QUERY_TEXT) query: String,
-        @Query(SearchApiContract.QUERY_TYPE) type: String = SearchApiContract.DEFAULT_TYPE,
+        @Query(SearchApiContract.QUERY_CATEGORY) category: String? = null,
         @Query(SearchApiContract.QUERY_NUMBER) pageNumber: Int = SearchApiContract.FIRST_PAGE,
         @Query(SearchApiContract.QUERY_TAXONOMY) taxonomyType: String? = null,
         @Query(SearchApiContract.QUERY_TAXONOMY_ID) taxonomyId: Int? = null,
         @Query(SearchApiContract.QUERY_TAXONOMY_SCOPE) taxonomyScope: String? = null,
         @Header("Authorization") authorization: String? = null
-    ): SearchResponseDto
+    ): ir.scorika.tv.data.search.SearchDto
 
     // Web API detail response: { "artist": { ... } }
     @GET("artist/{id}")

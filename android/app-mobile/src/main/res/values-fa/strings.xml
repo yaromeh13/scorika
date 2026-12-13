@@ -318,4 +318,14 @@
     <string name="musicxml_score">نت‌نگاری</string>
     <string name="musicxml_select_instrument">انتخاب ساز</string>
     <string name="musicxml_tempo_settings">تنظیم سرعت پخش</string>
+    <string name="collection_book_title">کتاب</string>
+    <string name="collection_authors_title">نویسندگان</string>
+    <string name="home_authors_title">نویسندگان برتر</string>
+    <string name="home_books_title">کتاب‌های برتر</string>
+    <string name="search_tab_books">کتاب‌ها</string>
+    <string name="search_tab_authors">نویسندگان</string>
+    <string name="author_follow">دنبال‌کردن</string>
+    <string name="author_following">دنبال‌شده</string>
+    <string name="favorite_books">کتاب‌های نشان‌شده</string>
+    <string name="favorite_authors">نویسندگان دنبال‌شده</string>
 </resources>

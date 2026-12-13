@@ -108,12 +108,11 @@ class SearchCoordinator(
         currentTaxonomyId = taxonomyId
         mutableState.value = SearchCoordinatorState(
             contentLoading = true,
-            liveLoading = true,
+            liveLoading = false,
             taxonomyType = taxonomyType,
             taxonomyId = taxonomyId
         )
         requestContent(query, generation)
-        requestLive(query, generation)
     }
 
     /** Retry only the initial source(s) that failed; successful data is retained. */
@@ -175,7 +174,7 @@ class SearchCoordinator(
                 } else {
                     val response = searchRepository.search(
                         term, type, page, currentTaxonomyType, currentTaxonomyId, currentAuthorization
-                    ).search
+                    )
                     if (!isCurrent(term, token)) return@launch
                     val pagination = response.pagination?.get(type)
                     mutableState.update { current ->
@@ -320,6 +319,8 @@ class SearchCoordinator(
     private fun mergeSearchData(old: SearchDto?, page: SearchDto): SearchDto {
         val current = old ?: SearchDto()
         return rankSearchData(current.copy(
+            books = appendUnique(current.books, page.books) { it.id },
+            authors = appendUnique(current.authors, page.authors) { it.id },
             artists = appendUnique(current.artists, page.artists) { it.id },
             albums = appendUnique(current.albums, page.albums) { it.id },
             songs = appendUnique(current.songs, page.songs) { it.id },
