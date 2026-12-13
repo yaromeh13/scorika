@@ -39,7 +39,6 @@ import ir.scorika.app.MainActivity
 import ir.scorika.app.ui.device.DeviceMoreSheet
 import ir.scorika.app.ui.home.HomeSection
 import ir.scorika.app.ui.home.DetailPlaybackQueueStore
-import ir.scorika.app.ui.device.DeviceQueue
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.AccountContentType
 import ir.scorika.tv.data.favorite.AccountFavoriteManager
@@ -1732,10 +1731,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
         fun showPlaybackSources(manager: FragmentManager, item: PlaybackItem) {
             if (manager.isStateSaved) return
-            if (DeviceQueue.isDeviceId(item.id)) {
-                DeviceMoreSheet.show(manager, item)
-                return
-            }
             val next = from(item)
             val existing = manager.findFragmentByTag(TAG) as? MoreSheetDialogFragment
             if (existing != null && existing.isAdded) {
@@ -1757,11 +1752,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             originQueueToken: String? = null
         ) {
             if (manager.isStateSaved) return
-            // Files on the phone have their own menu.
-            if (DeviceQueue.isDeviceId(item.id)) {
-                DeviceMoreSheet.show(manager, item)
-                return
-            }
             val next = from(item)
             val queueToken = section?.let { DetailPlaybackQueueStore.putSection(it, index) }
                 ?: DetailPlaybackQueueStore.duplicate(originQueueToken)
@@ -1871,10 +1861,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 artwork = info.artwork,
                 contentType = ContentType.SONG
             )
-            if (DeviceQueue.isDeviceId(playbackItem.id)) {
-                DeviceMoreSheet.show(manager, playbackItem)
-                return
-            }
             val next = from(playbackItem)
             val existing = manager.findFragmentByTag(TAG) as? MoreSheetDialogFragment
             if (existing != null && existing.isAdded) {
