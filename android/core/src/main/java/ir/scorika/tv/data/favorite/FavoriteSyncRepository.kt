@@ -27,13 +27,15 @@ class FavoriteSyncRepository(
 
         val addedFromServer = mergeIntoLocal(pulled.favorites.orEmpty(), userId)
 
+        // The legacy local favorites table still stores playback ContentType IDs:
+        // 1=Podcast and 2=Music Video. Those collide with the account API's
+        // Book=1 and Author=2, so only Song can be pushed from this table
+        // until account favorites have their own storage/API-facing UI.
         val localItems = dao.getAllFavorites(userId)
-            .groupBy { it.type }
-            .mapNotNull { (typeValue, rows) ->
-                val type = AccountContentType.fromValue(typeValue) ?: return@mapNotNull null
-                type.apiKey to rows.map { it.mediaId.toString() }.distinct()
-            }
-            .toMap()
+            .filter { it.type == AccountContentType.SONG.value }
+            .takeIf { it.isNotEmpty() }
+            ?.let { rows -> mapOf(AccountContentType.SONG.apiKey to rows.map { it.mediaId.toString() }.distinct()) }
+            .orEmpty()
 
         val pushed = ApiClient.api.favoriteAccountAction(
             authorization = authorization,
