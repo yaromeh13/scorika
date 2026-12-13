@@ -217,7 +217,7 @@ interface ApiService {
         @Query(SearchApiContract.QUERY_TAXONOMY_ID) taxonomyId: Int? = null,
         @Query(SearchApiContract.QUERY_TAXONOMY_SCOPE) taxonomyScope: String? = null,
         @Header("Authorization") authorization: String? = null
-    ): SearchResponseDto
+    ): ir.scorika.tv.data.search.SearchDto
 
     // Web API detail response: { "artist": { ... } }
     @GET("artist/{id}")
