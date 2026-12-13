@@ -182,18 +182,21 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 .onStart { emit(emptyList()) }
                 .catch { emit(emptyList()) }
 
+            val accountCatalog = combine(accountFavoriteBooks, accountFavoriteAuthors) { books, authors ->
+                books to authors
+            }
+
             val homeState = combine(
-                sections, playlists, favoritePlaylists, liveChannels,
-                accountFavoriteBooks, accountFavoriteAuthors
-            ) { results, own, favorites, lives, books, authors ->
+                sections, playlists, favoritePlaylists, liveChannels, accountCatalog
+            ) { results, own, favorites, lives, catalog ->
                 HomeData(
                     loading = results.any { it.pending },
                     sections = results.mapNotNull { it.section },
                     playlists = own,
                     favoritePlaylists = favorites,
                     liveChannels = lives,
-                    accountFavoriteBooks = books,
-                    accountFavoriteAuthors = authors
+                    accountFavoriteBooks = catalog.first,
+                    accountFavoriteAuthors = catalog.second
                 )
             }
 
