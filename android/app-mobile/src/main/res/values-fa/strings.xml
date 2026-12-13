@@ -324,4 +324,6 @@
     <string name="home_books_title">کتاب‌های برتر</string>
     <string name="search_tab_books">کتاب‌ها</string>
     <string name="search_tab_authors">نویسندگان</string>
+    <string name="author_follow">دنبال‌کردن</string>
+    <string name="author_following">دنبال‌شده</string>
 </resources>
