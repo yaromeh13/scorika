@@ -1,7 +1,6 @@
 package ir.scorika.tv.data.home
 
 import androidx.room.withTransaction
-import ir.scorika.tv.data.album.AlbumRepository
 import ir.scorika.tv.data.local.DatabaseProvider
 import ir.scorika.tv.data.local.DatabaseUpdater
 import ir.scorika.tv.data.local.HomeFeedCachePolicy
@@ -10,7 +9,6 @@ import ir.scorika.tv.data.local.entity.HomeFeedCacheEntity
 import ir.scorika.tv.data.local.entity.HomeFeedItemEntity
 import ir.scorika.tv.data.song.SongRepository
 import ir.scorika.tv.data.video.VideoRepository
-import ir.scorika.tv.domain.album.Album
 import ir.scorika.tv.domain.song.Song
 import ir.scorika.tv.domain.video.Video
 import ir.scorika.tv.network.ApiClient
@@ -19,7 +17,6 @@ import kotlinx.coroutines.CancellationException
 sealed interface HomeFeedContent {
     data class SongItem(val value: Song) : HomeFeedContent
     data class VideoItem(val value: Video) : HomeFeedContent
-    data class AlbumItem(val value: Album) : HomeFeedContent
 }
 
 data class HomeFeedEntry(
@@ -42,12 +39,11 @@ class HomeFeedRepository(
     private val dao: HomeFeedDao = DatabaseProvider.database().homeFeedDao(),
     private val songRepository: SongRepository = SongRepository(),
     private val videoRepository: VideoRepository = VideoRepository(),
-    private val albumRepository: AlbumRepository = AlbumRepository(),
 ) {
 
     companion object {
         const val PROMOTED_FEED = "promoted"
-        private val SUPPORTED_TYPES = setOf("song", "video", "album")
+        private val SUPPORTED_TYPES = setOf("song", "video")
     }
 
     suspend fun getPromotedFeed(forceRefresh: Boolean = false): List<HomeFeedEntry> {
@@ -74,13 +70,12 @@ class HomeFeedRepository(
         val items = buildList {
             response.song.forEach { add(PositionedPromotedItem(it, it.meta?.type.orEmpty())) }
             response.video.forEach { add(PositionedPromotedItem(it, it.meta?.type.orEmpty())) }
-            response.album.forEach { add(PositionedPromotedItem(it, "album")) }
         }.filter { it.type in SUPPORTED_TYPES }
 
         if (items.any { entry ->
                 val item = entry.item
                 entry.type !in SUPPORTED_TYPES ||
-                    (entry.type != "album" && item.meta == null) ||
+                    (item.meta == null) ||
                     item.position <= 0 || item.id.isBlank() || item.name.isNullOrBlank()
             }) {
             error("Promoted feed contains an invalid or incomplete Mini Card")
@@ -96,7 +91,6 @@ class HomeFeedRepository(
             when (entry.type) {
                 "song" -> DatabaseUpdater.song.syncMini(item.toSongDto("song"))
                 "video" -> DatabaseUpdater.video.syncMini(item.toVideoDto("video"))
-                "album" -> DatabaseUpdater.album.syncMini(item.toAlbumDto())
             }
         }
 
@@ -134,17 +128,14 @@ class HomeFeedRepository(
 
         val songIds = items.filter { it.type == "song" }.map { it.contentId }
         val videoIds = items.filter { it.type == "video" }.map { it.contentId }
-        val albumIds = items.filter { it.type == "album" }.map { it.contentId }
 
         val songs = songRepository.getByIds(songIds).associateBy { it.id }
         val videos = videoRepository.getByIds(videoIds).associateBy { it.id }
-        val albums = albumRepository.getByIds(albumIds).associateBy { it.id }
 
         return items.sortedBy { it.position }.map { item ->
             val content = when (item.type) {
                 "song" -> songs[item.contentId]?.let { HomeFeedContent.SongItem(it) }
                 "video" -> videos[item.contentId]?.let { HomeFeedContent.VideoItem(it) }
-                "album" -> albums[item.contentId]?.let { HomeFeedContent.AlbumItem(it) }
                 else -> null
             }
             HomeFeedEntry(item.position, item.type, item.contentId, content)
