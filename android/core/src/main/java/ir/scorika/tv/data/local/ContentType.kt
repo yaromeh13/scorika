@@ -1,15 +1,11 @@
 package ir.scorika.tv.data.local
 
 /**
- * Numeric values are the canonical h_api.php / database item_type contract.
- * Keep these IDs aligned with the backend; Room stores the same IDs.
+ * Numeric values remain aligned with the legacy h_api.php item_type contract.
+ * Removed media IDs stay reserved so existing Video/Album/Artist IDs never shift.
  */
-enum class ContentType(
-    val value: Int
-) {
+enum class ContentType(val value: Int) {
     SONG(0),
-    PODCAST(1),
-    MUSICVIDEO(2),
     VIDEO(3),
     ALBUM(4),
     ARTIST(5),
@@ -19,8 +15,6 @@ enum class ContentType(
     val apiKey: String
         get() = when (this) {
             SONG -> "song"
-            MUSICVIDEO -> "musicvideo"
-            PODCAST -> "podcast"
             VIDEO -> "video"
             ARTIST -> "artist"
             ALBUM -> "album"
