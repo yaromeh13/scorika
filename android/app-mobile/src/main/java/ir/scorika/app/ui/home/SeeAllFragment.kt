@@ -467,6 +467,10 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
                         (activity as? MainActivity)?.openPlaylist(card.id)
                     type == ContentType.ALBUM ->
                         (activity as? MainActivity)?.openAlbum(card.id)
+                    type == ContentType.VIDEO ->
+                        (activity as? MainActivity)?.openVideoDetail(
+                            card.id, card.title, card.subtitle, card.image, type
+                        )
                     else -> PlaybackStarter.open(requireContext(), clicked, index)
                 }
             } else if (card != null) {

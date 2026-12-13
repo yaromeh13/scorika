@@ -472,6 +472,9 @@ class ArtistFragment : Fragment(R.layout.fragment_artist) {
                 card.id, card.title,
                 MusicXmlAutoPlayPreferences.isEnabled(requireContext())
             )
+            ContentType.VIDEO -> (activity as? MainActivity)?.openVideoDetail(
+                card.id, card.title, card.subtitle, card.image, type
+            )
             else -> PlaybackStarter.open(requireContext(), section, index)
         }
     }

@@ -52,6 +52,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                                 (activity as? MainActivity)?.openPlaylist(card.id)
                             type == ContentType.ALBUM ->
                                 (activity as? MainActivity)?.openAlbum(card.id)
+                            type == ContentType.VIDEO ->
+                                (activity as? MainActivity)?.openVideoDetail(
+                                    card.id, card.title, card.subtitle, card.image, type
+                                )
                             else -> PlaybackStarter.open(requireContext(), section, index)
                         }
                     } else if (card != null) {
