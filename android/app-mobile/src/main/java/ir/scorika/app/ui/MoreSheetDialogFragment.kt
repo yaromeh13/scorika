@@ -1231,8 +1231,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
         val destinationLabel = when (type) {
             ContentType.SONG -> R.string.more_go_song
-            ContentType.BOOK -> ir.scorika.core.R.string.Books
-            ContentType.AUTHOR -> ir.scorika.core.R.string.Authors
+            ContentType.BOOK -> ir.scorika.core.R.string.more_go_book
+            ContentType.AUTHOR -> ir.scorika.core.R.string.more_go_author
         }
         val destinationIcon = when (type) {
             ContentType.SONG -> ir.scorika.core.R.drawable.ic_song

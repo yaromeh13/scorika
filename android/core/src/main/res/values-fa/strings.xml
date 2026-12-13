@@ -38,4 +38,6 @@
     <string name="instruments_title">سازها</string>
     <string name="instrument_cpiano_name_en">Circular Piano</string>
     <string name="instrument_cpiano_name">پیانو دایره‌ای</string>
+    <string name="more_go_book">رفتن به کتاب</string>
+    <string name="more_go_author">رفتن به هنرمند</string>
 </resources>

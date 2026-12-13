@@ -36,4 +36,6 @@
     <string name="instruments_title">Instruments</string>
     <string name="instrument_cpiano_name_en">Circular Piano</string>
     <string name="instrument_cpiano_name">Circular Piano</string>
+    <string name="more_go_book">Go to Book</string>
+    <string name="more_go_author">Go to Author</string>
 </resources>

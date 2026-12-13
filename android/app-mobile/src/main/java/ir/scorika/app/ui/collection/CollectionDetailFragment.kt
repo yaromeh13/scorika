@@ -459,20 +459,9 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                         playCount = song.meta?.ncp
                     )
                 }
-                is PlaylistMedia.VideoItem -> {
-                    val video = media.value
-                    HomeCard(
-                        id = video.id,
-                        title = video.displayTitle(),
-                        subtitle = "",
-                        image = video.thumb,
-                        contentType = ContentType.VIDEO,
-                    )
-                }
             }
         }
         val audioCount = playlistItems.count { it.contentType == ContentType.SONG }
-        val videoCount = playlistItems.count { it.contentType == ContentType.VIDEO }
 
         collectionType = ContentType.PLAYLIST
         bindHeader(
