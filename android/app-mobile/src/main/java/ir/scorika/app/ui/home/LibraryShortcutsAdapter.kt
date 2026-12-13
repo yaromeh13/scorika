@@ -1,6 +1,7 @@
 package ir.scorika.app.ui.home
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -37,15 +38,15 @@ class LibraryShortcutsAdapter(
             LayoutInflater.from(parent.context), parent, false
         )
         binding.shortcuts.isNestedScrollingEnabled = false
-        val width = if (landscape) (parent.width * 0.36f).toInt()
-            else ViewGroup.LayoutParams.MATCH_PARENT
-        val height = if (landscape) parent.height
+        binding.root.layoutParams = RecyclerView.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            if (landscape) ViewGroup.LayoutParams.MATCH_PARENT
             else ViewGroup.LayoutParams.WRAP_CONTENT
-        binding.root.layoutParams = RecyclerView.LayoutParams(width, height)
-        val shortcutsParams = binding.shortcuts.layoutParams
-        shortcutsParams.height = if (landscape) ViewGroup.LayoutParams.MATCH_PARENT
-            else ViewGroup.LayoutParams.WRAP_CONTENT
-        binding.shortcuts.layoutParams = shortcutsParams
+        )
+        binding.shortcuts.layoutParams = binding.shortcuts.layoutParams.apply {
+            height = ViewGroup.LayoutParams.MATCH_PARENT.takeIf { landscape }
+                ?: ViewGroup.LayoutParams.WRAP_CONTENT
+        }
         return Holder(binding)
     }
 
@@ -67,15 +68,18 @@ class LibraryShortcutsAdapter(
             GridLayoutManager(holder.itemView.context, 3)
         }
         binding.shortcuts.adapter = ShortcutItemsAdapter(categories, onClick, landscape)
+
         if (landscape) {
-            binding.shortcuts.post {
-                val cellHeight = binding.shortcuts.height / categories.size
-                if (cellHeight > 0) {
-                    for (index in 0 until binding.shortcuts.childCount) {
-                        val child = binding.shortcuts.getChildAt(index)
-                        child.layoutParams = child.layoutParams.apply {
-                            height = cellHeight
-                        }
+            binding.root.post {
+                val availableHeight = binding.shortcuts.height
+                if (availableHeight <= 0) return@post
+                val cellHeight = availableHeight / categories.size
+                for (index in 0 until binding.shortcuts.childCount) {
+                    val child = binding.shortcuts.getChildAt(index)
+                    val params = child.layoutParams
+                    if (params.height != cellHeight) {
+                        params.height = cellHeight
+                        child.layoutParams = params
                     }
                 }
             }
@@ -95,10 +99,9 @@ class LibraryShortcutsAdapter(
             val binding = ItemLibraryShortcutBinding.inflate(
                 LayoutInflater.from(parent.context), parent, false
             )
-            val height = if (landscape && parent.height > 0) parent.height / categories.size
-                else ViewGroup.LayoutParams.WRAP_CONTENT
             binding.root.layoutParams = RecyclerView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, height
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
             )
             return ItemHolder(binding)
         }
