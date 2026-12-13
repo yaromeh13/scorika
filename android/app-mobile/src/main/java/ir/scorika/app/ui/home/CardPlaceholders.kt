@@ -8,8 +8,8 @@ import androidx.annotation.DrawableRes
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import com.bumptech.glide.load.resource.bitmap.CircleCrop
+import com.bumptech.glide.load.resource.bitmap.FitCenter
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners
-import ir.scorika.app.R
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.MediaPlaceholderKey
 import ir.scorika.tv.data.local.toMediaPlaceholderKey
@@ -34,7 +34,8 @@ object CardPlaceholders {
         placeholder: Drawable,
         circle: Boolean,
         width: Int,
-        height: Int
+        height: Int,
+        fitCenter: Boolean = false
     ) {
         val radius = (8 * target.resources.displayMetrics.density).toInt()
         Glide.with(target)
@@ -42,15 +43,19 @@ object CardPlaceholders {
             .placeholder(placeholder)
             .error(placeholder)
             .fallback(placeholder)
-            // Crop for the current image box. A recycled view may still report
-            // its previous size until the next layout pass.
+            // Book covers retain their full artwork, matching the web app's centered,
+            // aspect-preserving image layout. Other card types keep their existing crop.
             .override(width, height)
-            .transform(CenterCrop(), if (circle) CircleCrop() else RoundedCorners(radius))
+            .transform(
+                if (fitCenter) FitCenter() else CenterCrop(),
+                if (circle) CircleCrop() else RoundedCorners(radius)
+            )
             .into(target)
     }
 
     @DrawableRes
     fun forCard(section: HomeSection, card: HomeCard): Int {
+        if (section.style == CardStyle.BOOK) return ir.scorika.core.R.drawable.bg_placeholder_book
         if (section.style == CardStyle.CIRCLE) return ir.scorika.core.R.drawable.bg_placeholder_artist
         val key = card.contentType?.toMediaPlaceholderKey()
         return when (key) {
@@ -63,7 +68,7 @@ object CardPlaceholders {
                 CardStyle.WIDE -> ir.scorika.core.R.drawable.bg_placeholder_video
                 CardStyle.CIRCLE -> ir.scorika.core.R.drawable.bg_placeholder_artist
                 CardStyle.SQUARE -> ir.scorika.core.R.drawable.bg_placeholder_song
-                CardStyle.PORTRAIT -> ir.scorika.core.R.drawable.bg_placeholder_album
+                CardStyle.BOOK -> ir.scorika.core.R.drawable.bg_placeholder_book
             }
         }
     }

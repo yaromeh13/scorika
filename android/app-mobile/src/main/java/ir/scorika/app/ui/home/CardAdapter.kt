@@ -124,7 +124,8 @@ class CardAdapter(
                 placeholderDrawable,
                 section.style == CardStyle.CIRCLE,
                 imageWidth,
-                imageHeight
+                imageHeight,
+                fitCenter = section.style == CardStyle.BOOK
             )
         }
 

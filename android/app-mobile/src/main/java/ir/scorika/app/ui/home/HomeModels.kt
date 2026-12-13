@@ -18,7 +18,7 @@ enum class CardStyle(val heightRatio: Float) {
     SQUARE(1f),
     CIRCLE(1f),
     WIDE(9f / 16f),
-    PORTRAIT(16f / 9f)
+    BOOK(4f / 3f)
 }
 
 enum class LibraryCategory(
@@ -186,7 +186,7 @@ private fun HomeData.librarySection(
         LibraryCategory.AUTHORS -> R.string.favorite_authors
     }
     val style = when (category) {
-        LibraryCategory.BOOKS -> CardStyle.PORTRAIT
+        LibraryCategory.BOOKS -> CardStyle.BOOK
         LibraryCategory.AUTHORS -> CardStyle.CIRCLE
         else -> CardStyle.SQUARE
     }
@@ -251,7 +251,7 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
             }
         }
         is HomeFeedSection.Books -> {
-            style = CardStyle.PORTRAIT
+            style = CardStyle.BOOK
             cards = items.map {
                 HomeCard(
                     it.id,
@@ -298,7 +298,7 @@ private fun cardArtwork(meta: MediaMeta?, style: CardStyle): String? {
     val keys = when (style) {
         CardStyle.WIDE -> sequenceOf(meta?.tmv, meta?.tmb, meta?.cvr, meta?.art)
             .plus(meta?.gal.orEmpty().asSequence())
-        CardStyle.SQUARE, CardStyle.CIRCLE, CardStyle.PORTRAIT -> sequenceOf(meta?.tmb)
+        CardStyle.SQUARE, CardStyle.CIRCLE, CardStyle.BOOK -> sequenceOf(meta?.tmb)
     }
     val key = keys.firstOrNull { !it.isNullOrBlank() } ?: return null
     return ImageResolver.thumb(key).takeIf(String::isNotBlank)
