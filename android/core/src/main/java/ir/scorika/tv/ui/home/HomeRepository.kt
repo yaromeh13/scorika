@@ -1,6 +1,8 @@
 package ir.scorika.tv.data.home
 
 import ir.scorika.tv.data.artist.ArtistRepository
+import ir.scorika.tv.data.author.AuthorRepository
+import ir.scorika.tv.data.book.BookRepository
 import ir.scorika.tv.data.album.AlbumRepository
 import ir.scorika.tv.data.podcast.PodcastRepository
 import ir.scorika.tv.favorite.FavoriteManager
@@ -23,7 +25,9 @@ class HomeRepository(
     private val songRepository: SongRepository = SongRepository(),
     private val artistRepository: ArtistRepository = ArtistRepository(),
     private val podcastRepository: PodcastRepository = PodcastRepository(),
-    private val albumRepository: AlbumRepository = AlbumRepository()
+    private val albumRepository: AlbumRepository = AlbumRepository(),
+    private val authorRepository: AuthorRepository = AuthorRepository(),
+    private val bookRepository: BookRepository = BookRepository()
 
 ) {
 
@@ -213,6 +217,14 @@ class HomeRepository(
             "home_artist" -> {
                 val result = artistRepository.getTopArtistsPage(page)
                 HomeFeedSection.Artists(null, result.items, "home_artist", "Artists", PlaybackSource.HOME) to result.hasMore
+            }
+            "home_author" -> {
+                val result = authorRepository.getTopAuthorsPage(page)
+                HomeFeedSection.Authors(null, result.items, "home_author", "Authors", PlaybackSource.HOME) to result.hasMore
+            }
+            "home_book" -> {
+                val result = bookRepository.getTopBooksPage(page)
+                HomeFeedSection.Books(null, result.items, "home_book", "Books", PlaybackSource.HOME) to result.hasMore
             }
             "home_videos" -> {
                 val result = videoRepository.getLatestRegularVideosPage(page)
