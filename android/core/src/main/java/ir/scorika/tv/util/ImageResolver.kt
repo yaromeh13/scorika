@@ -21,6 +21,27 @@ object ImageResolver {
 
     fun song(meta: MediaMeta?): String = thumb(meta?.tmb)
 
+    /** Book detail artwork uses the same tmb key as Book cards. */
+    fun book(meta: Map<String, Any?>): String =
+        thumb(meta["tmb"] as? String)
+
+    /**
+     * Author detail artwork follows the existing Artist detail priority:
+     * wide art first, then the portrait thumbnail. Author tmb may be a string
+     * or the array form used by the API.
+     */
+    fun author(meta: Map<String, Any?>): String? {
+        val art = clean(meta["art"] as? String)
+        if (art != null) return thumb(art)
+
+        val thumbnail = when (val value = meta["tmb"]) {
+            is String -> value
+            is List<*> -> value.firstOrNull() as? String
+            else -> null
+        }
+        return clean(thumbnail)?.let(::thumb)
+    }
+
     fun artist(meta: ArtistMeta?): String = thumb(meta?.tmb)
 
     /** Artist Hero foreground artwork: meta.art only; the portrait thumbnail remains separate. */
