@@ -55,8 +55,6 @@ object CardPlaceholders {
         val key = card.contentType?.toMediaPlaceholderKey(card.liveItem?.isVideo == true)
         return when (key) {
             MediaPlaceholderKey.SONG -> ir.scorika.core.R.drawable.bg_placeholder_song
-            MediaPlaceholderKey.PODCAST -> ir.scorika.core.R.drawable.bg_placeholder_podcast
-            MediaPlaceholderKey.MUSIC_VIDEO -> ir.scorika.core.R.drawable.bg_placeholder_music_video
             MediaPlaceholderKey.VIDEO -> ir.scorika.core.R.drawable.bg_placeholder_video
             MediaPlaceholderKey.LIVE_AUDIO -> ir.scorika.core.R.drawable.bg_placeholder_live_radio
             MediaPlaceholderKey.LIVE_VIDEO -> ir.scorika.core.R.drawable.bg_placeholder_live_tv
