@@ -11,7 +11,10 @@ data class GenreInfo(
 data class MediaMeta(
     val type: String? = null,
     val act: Int? = null,
+    /** Primary image, equivalent to the first item of the legacy tmb array. */
     val tmb: String? = null,
+    /** Full legacy tmb array, equivalent to the old pic field. */
+    val pic: List<String>? = null,
     val art: String? = null,
     // The web API may return lyric references as either a string or an array.
     val lrc: JsonElement? = null,
