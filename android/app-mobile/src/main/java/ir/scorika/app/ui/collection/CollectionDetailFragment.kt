@@ -44,6 +44,8 @@ import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.ui.player.PlaybackStarter
 import ir.scorika.tv.util.formatCompactCount
 import ir.scorika.tv.data.album.AlbumRepository
+import ir.scorika.tv.data.book.BookRepository
+import ir.scorika.tv.data.author.AuthorRepository
 import ir.scorika.tv.data.artist.ArtistRepository
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.lyrics.LyricsEngine
@@ -246,6 +248,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             try {
                 when (kind) {
                     KIND_ALBUM -> loadAlbum(id)
+                    KIND_BOOK -> loadBook(id)
                     KIND_PLAYLIST -> loadPlaylist(id)
                     KIND_SONG -> loadSong(id)
                     KIND_PODCAST -> loadPodcast(id)
@@ -259,6 +262,68 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                 showError()
             }
         }
+    }
+
+    /**
+     * Scorika's canonical collection detail. Unlike legacy Album, Book is not
+     * a playback ContentType; its tracks are Songs and its authors are metadata.
+     */
+    private suspend fun loadBook(id: String) {
+        val book = BookRepository().getBook(id)
+        val songs = SongRepository().getByIds(book.songIds)
+        val authors = AuthorRepository().getByIds(book.authorIds)
+        val authorNames = authors.joinToString(" · ") { author ->
+            author.name?.takeIf { it.isNotBlank() }
+                ?: author.names.values.firstOrNull { it.isNotBlank() }
+                ?: author.id
+        }
+
+        collectionArtists = emptyList()
+        collectionType = null
+        collectionFavoriteId = null
+        collectionFavoriteType = null
+        bookmarked = false
+        binding.bookmark.isVisible = false
+        binding.bookmarkLand.isVisible = false
+
+        val title = book.name?.takeIf { it.isNotBlank() }
+            ?: book.names.values.firstOrNull { it.isNotBlank() }
+            ?: getString(R.string.collection_title_fallback)
+
+        val duration = (book.meta["dur"] as? Number)?.toLong()
+        val playCount = (book.meta["ncp"] as? Number)?.toLong()
+        val description = (book.meta["des"] as? String)
+
+        bindHeader(
+            title = title,
+            subtitle = authorNames,
+            artwork = null,
+            audioCount = songs.size,
+            durationSeconds = duration,
+            playCount = playCount
+        )
+        bindAbout(description = description)
+
+        val cards = songs.map { song ->
+            HomeCard(
+                id = song.id,
+                title = song.displayTitle(),
+                subtitle = song.artists.joinToString(" · ") { it.displayTitle() },
+                image = song.thumb,
+                contentType = ContentType.SONG,
+                artists = song.artists,
+                playCount = song.meta?.ncp
+            )
+        }
+        bindTracks(
+            HomeSection(
+                id = "book_$id",
+                title = title,
+                source = PlaybackSource.ALBUM,
+                style = CardStyle.SQUARE,
+                cards = cards
+            )
+        )
     }
 
     private suspend fun loadAlbum(id: String) {
@@ -1080,12 +1145,14 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         private const val ARG_ID = "collection_id"
         private const val ARG_QUEUE_TOKEN = "detail_queue_token"
         private const val KIND_ALBUM = "album"
+        private const val KIND_BOOK = "book"
         private const val KIND_PLAYLIST = "playlist"
         private const val KIND_SONG = "song"
         private const val KIND_PODCAST = "podcast"
         private const val KIND_LIVE_AUDIO = "live_audio"
 
         fun newAlbum(id: String) = newInstance(KIND_ALBUM, id)
+        fun newBook(id: String) = newInstance(KIND_BOOK, id)
         fun newPlaylist(id: String) = newInstance(KIND_PLAYLIST, id)
         fun newSong(id: String, queueToken: String? = null) = newInstance(KIND_SONG, id, queueToken)
         fun newPodcast(id: String, queueToken: String? = null) = newInstance(KIND_PODCAST, id, queueToken)
