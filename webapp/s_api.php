@@ -252,6 +252,26 @@ function S_get_author($conn, $idOffset, $authorId = null, $actFilter = null, $pa
                 if($stmtSongs->execute()){$sr=$stmtSongs->get_result();while($songRow=$sr->fetch_assoc()){$sid=(int)$songRow['id_song'];if(isset($seen[$sid]))continue;$seen[$sid]=true;$song=S_song_summary($songRow,$idOffset,$conn);unset($song['xml'],$song['xmls'],$song['lrc'],$song['ins']);$author['songs'][]=$song;}}
                 $stmtSongs->close();
             }
+
+            // Also include songs explicitly credited to this author, even
+            // when those songs are not currently assigned to one of the
+            // author's books. The song2author relation is independent.
+            $stmtDirectSongs=$conn->prepare("SELECT s.id_song,s.song_name,s.song_data,s.song_act FROM song2author sa INNER JOIN song s ON s.id_song=sa.id_song WHERE sa.id_author=? AND s.song_act<>0 ORDER BY s.id_song ASC");
+            if($stmtDirectSongs) {
+                $stmtDirectSongs->bind_param('i',$rawAuthorId);
+                if($stmtDirectSongs->execute()) {
+                    $directResult=$stmtDirectSongs->get_result();
+                    while($songRow=$directResult->fetch_assoc()) {
+                        $sid=(int)$songRow['id_song'];
+                        if(isset($seen[$sid])) continue;
+                        $seen[$sid]=true;
+                        $song=S_song_summary($songRow,$idOffset,$conn);
+                        unset($song['xml'],$song['xmls'],$song['lrc'],$song['ins']);
+                        $author['songs'][]=$song;
+                    }
+                }
+                $stmtDirectSongs->close();
+            }
             $author['full']=true;
         }
         $output[]=$author;
