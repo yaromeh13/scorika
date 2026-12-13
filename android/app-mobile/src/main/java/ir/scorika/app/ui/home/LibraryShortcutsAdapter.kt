@@ -34,16 +34,6 @@ class LibraryShortcutsAdapter(
         holder.binding.shortcuts.adapter = ShortcutItemsAdapter(categories, onClick)
     }
 
-    /** Rebind after rotation while keeping the same three-column card layout. */
-    fun updateOrientation(isLandscape: Boolean) {
-        notifyItemChanged(0)
-    }
-
-    /** Compatibility overload for existing call sites. */
-    fun updateOrientation() {
-        notifyItemChanged(0)
-    }
-
     private class ShortcutItemsAdapter(
         private val categories: List<LibraryCategory>,
         private val onClick: (LibraryCategory) -> Unit
