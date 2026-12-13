@@ -124,7 +124,6 @@ class LibraryFragment : Fragment(R.layout.fragment_library_mobile) {
         if (type == null) {
             when {
                 section.id.contains("book", ignoreCase = true) -> activity.openBook(card.id)
-                section.id.contains("album", ignoreCase = true) -> activity.openAlbum(card.id)
                 section.id.contains("playlist", ignoreCase = true) -> activity.openPlaylist(card.id)
             }
             return
@@ -132,7 +131,6 @@ class LibraryFragment : Fragment(R.layout.fragment_library_mobile) {
 
         when {
             type == ContentType.PLAYLIST -> activity.openPlaylist(card.id)
-            type == ContentType.ALBUM -> activity.openAlbum(card.id)
             type == ContentType.SONG -> activity.openSongMusicXmlPlayer(
                 card.id,
                 card.title,
