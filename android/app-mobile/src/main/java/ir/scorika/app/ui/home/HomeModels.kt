@@ -313,7 +313,6 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
                 )
             }
         }
-        }
         is HomeFeedSection.Videos -> {
             style = CardStyle.WIDE
             cards = items.map { videoCard(it, ContentType.VIDEO, CardStyle.WIDE) }
