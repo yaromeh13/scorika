@@ -114,7 +114,6 @@
     <string name="collection_genres">Genres</string>
     <string name="collection_description">Description</string>
     <string name="collection_track_count">%1$s tracks</string>
-    <string name="collection_empty">No playable audio tracks in this collection.</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_light">Light</string>
