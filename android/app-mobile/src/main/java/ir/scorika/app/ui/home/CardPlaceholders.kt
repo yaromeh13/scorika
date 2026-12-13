@@ -62,18 +62,16 @@ object CardPlaceholders {
 
     @DrawableRes
     fun forCard(section: HomeSection, card: HomeCard): Int {
-        if (section.style == CardStyle.BOOK ||
-            (section.source == ir.scorika.tv.playback.PlaybackSource.ARTIST && card.contentType == null)
+        if (section.style == CardStyle.BOOK
         ) return ir.scorika.core.R.drawable.bg_placeholder_book
-        if (section.style == CardStyle.CIRCLE) return ir.scorika.core.R.drawable.bg_placeholder_artist
+        if (section.style == CardStyle.CIRCLE) return ir.scorika.core.R.drawable.bg_placeholder_author
         val key = card.contentType?.toMediaPlaceholderKey()
         return when (key) {
             MediaPlaceholderKey.SONG -> ir.scorika.core.R.drawable.bg_placeholder_song
             MediaPlaceholderKey.VIDEO -> ir.scorika.core.R.drawable.bg_placeholder_video
             MediaPlaceholderKey.ALBUM -> ir.scorika.core.R.drawable.bg_placeholder_album
             MediaPlaceholderKey.PLAYLIST -> ir.scorika.core.R.drawable.bg_placeholder_playlist
-            MediaPlaceholderKey.ARTIST -> ir.scorika.core.R.drawable.bg_placeholder_artist
-            null -> when (section.style) {
+                        null -> when (section.style) {
                 CardStyle.WIDE -> ir.scorika.core.R.drawable.bg_placeholder_video
                 CardStyle.CIRCLE -> ir.scorika.core.R.drawable.bg_placeholder_artist
                 CardStyle.SQUARE -> ir.scorika.core.R.drawable.bg_placeholder_song
