@@ -53,6 +53,7 @@ import ir.scorika.app.ui.home.SeeAllFragment
 import ir.scorika.app.ui.home.HomeSection
 import ir.scorika.app.ui.home.DetailPlaybackQueueStore
 import ir.scorika.app.ui.artist.ArtistFragment
+import ir.scorika.app.ui.artist.AuthorFragment
 import ir.scorika.app.ui.artist.ArtistSongsFragment
 import ir.scorika.app.ui.collection.CollectionDetailFragment
 import ir.scorika.app.ui.instruments.InstrumentsFragment
@@ -800,6 +801,21 @@ class MainActivity : AppCompatActivity() {
             .hide(current)
             .add(R.id.fragmentContainer, ArtistFragment.newInstance(id), "artist_$id")
             .addToBackStack("artist_$id")
+            .commit()
+        binding.root.post { applyContentInsets() }
+    }
+
+    fun openAuthor(authorId: String) {
+        val id = authorId.trim()
+        if (id.isEmpty()) return
+        val current = supportFragmentManager.fragments.firstOrNull {
+            it.isVisible && it.id == R.id.fragmentContainer
+        } ?: return
+        supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
+            .hide(current)
+            .add(R.id.fragmentContainer, AuthorFragment.newInstance(id), "author_$id")
+            .addToBackStack("author_$id")
             .commit()
         binding.root.post { applyContentInsets() }
     }
