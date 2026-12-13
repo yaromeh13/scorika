@@ -11,13 +11,13 @@ import ir.scorika.tv.data.artist.ArtistMeta
 object ImageResolver {
 
     // Match index.html: media artwork is served from the CDN, not the API host.
-    private const val THUMB_BASE = "https://cdn.hamrahang.ir/thumb/"
+    private const val THUMB_BASE = "https://scorika.ir/image/"
 
     private fun clean(value: String?): String? =
         value?.trim()?.takeIf { it.isNotEmpty() }
 
     fun thumb(value: String?): String =
-        clean(value)?.let { THUMB_BASE + it + ".jpg" }.orEmpty()
+        clean(value)?.let { THUMB_BASE + it  }.orEmpty()
 
     fun song(meta: MediaMeta?): String = thumb(meta?.tmb)
 
