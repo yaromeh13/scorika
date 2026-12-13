@@ -3,6 +3,7 @@ package ir.scorika.tv.data.local
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import ir.scorika.tv.data.local.dao.AccountFavoriteDao
 import ir.scorika.tv.data.local.dao.AlbumDao
 import ir.scorika.tv.data.local.dao.ArtistDao
 import ir.scorika.tv.data.local.dao.AuthorDao
@@ -19,6 +20,7 @@ import ir.scorika.tv.data.local.dao.SongDao
 import ir.scorika.tv.data.local.dao.TaxonomyCacheDao
 import ir.scorika.tv.data.local.dao.UserDao
 import ir.scorika.tv.data.local.dao.VideoDao
+import ir.scorika.tv.data.local.entity.AccountFavoriteEntity
 import ir.scorika.tv.data.local.entity.AlbumEntity
 import ir.scorika.tv.data.local.entity.ArtistEntity
 import ir.scorika.tv.data.local.entity.AuthorEntity
@@ -57,6 +59,7 @@ import ir.scorika.tv.data.local.playback.PlaybackHistoryEntity
         MusicVideoEntity::class,
         PlaybackHistoryEntity::class,
         FavoriteEntity::class,
+        AccountFavoriteEntity::class,
         UserEntity::class,
         OwnerEntity::class,
         PlaylistEntity::class,
@@ -81,6 +84,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun musicVideoDao(): MusicVideoDao
     abstract fun playbackHistoryDao(): PlaybackHistoryDao
     abstract fun favoriteDao(): FavoriteDao
+    abstract fun accountFavoriteDao(): AccountFavoriteDao
     abstract fun userDao(): UserDao
     abstract fun ownerDao(): OwnerDao
     abstract fun playlistDao(): PlaylistDao
