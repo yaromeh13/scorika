@@ -27,8 +27,8 @@ object AuthorEntityMapper {
     fun merge(old: AuthorEntity, dto: AuthorDto, isFull: Boolean) = old.copy(
         name = dto.name ?: old.name,
         url = dto.url ?: old.url,
-        names = dto.names?.let(gson::toJson) ?: old.names,
-        meta = dto.meta?.let(gson::toJson) ?: old.meta,
+        names = dto.names?.let { gson.toJson(it) } ?: old.names,
+        meta = dto.meta?.let { gson.toJson(it) } ?: old.meta,
         bookIds = dto.books?.let { gson.toJson(it.mapNotNull { book -> book.id }) } ?: old.bookIds,
         songIds = dto.songs?.let { gson.toJson(it.mapNotNull { song -> song.id }) } ?: old.songIds,
         isFull = old.isFull || isFull,
