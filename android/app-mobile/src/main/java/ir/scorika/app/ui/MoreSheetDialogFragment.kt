@@ -1319,8 +1319,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
     private fun addSourceRow(
         parent: LinearLayout,
-        source: MediaSource,
-        ownerName: String,
         quality: String,
         selected: Boolean,
         actionIcon: Int,
@@ -1334,28 +1332,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             setPadding(dp(10), dp(10), dp(10), dp(10))
             applyTouchRipple(this)
         }
-        val avatar = ImageView(requireContext()).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            setBackgroundResource(ir.scorika.core.R.drawable.bg_placeholder_author)
-            clipToOutline = true
-        }
-        Glide.with(this)
-            .load(ImageResolver.owner(source.owner))
-            .placeholder(ir.scorika.core.R.drawable.bg_placeholder_author)
-            .error(ir.scorika.core.R.drawable.bg_placeholder_author)
-            .circleCrop()
-            .into(avatar)
-        row.addView(avatar)
-        row.addView(TextView(requireContext()).apply {
-            text = ownerName
-            textSize = 14f
-            setTextColor(0xFFF1F1F4.toInt())
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(dp(12), 0, dp(8), 0)
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        })
         row.addView(TextView(requireContext()).apply {
             text = quality
             textSize = 11f
@@ -1454,8 +1430,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         }
         sources.forEachIndexed { index, source ->
             val selected = source.url == selectedUrl
-            val owner = source.owner?.name?.takeIf { it.isNotBlank() }
-                ?: Uri.parse(source.url).host.orEmpty()
             val bit = source.bit?.toIntOrNull() ?: 0
             val video = media?.type == MediaType.VIDEO
             val quality = when {
@@ -1463,7 +1437,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 video && bit >= 240 -> bit.toString() + "p"
                 else -> bit.toString() + "k"
             }
-            val row = addSourceRow(body, source, owner, quality, selected, R.drawable.ic_disk) {
+            val row = addSourceRow(body, quality, selected, R.drawable.ic_disk) {
                 if (!selected) {
                     PlayerManager.switchToSource(source)
                     dismiss()
@@ -1498,9 +1472,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                     video && bit >= 240 -> bit.toString() + "p"
                     else -> bit.toString() + "k"
                 }
-                val owner = source.owner?.name?.takeIf { it.isNotBlank() }
-                    ?: Uri.parse(source.url).host.orEmpty()
-                addSourceRow(body, source, owner, quality, false, R.drawable.ic_download) {
+                addSourceRow(body, quality, false, R.drawable.ic_download) {
                     downloadSource(source, data, index)
                 }
             }
