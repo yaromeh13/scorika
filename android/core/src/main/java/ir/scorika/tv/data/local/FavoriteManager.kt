@@ -152,7 +152,7 @@ object FavoriteManager {
     ): Result<Int> {
         setAccessToken(accessToken)
         val syncRepository = ir.scorika.tv.data.favorite.FavoriteSyncRepository(
-            DatabaseProvider.database().favoriteDao()
+            DatabaseProvider.database().accountFavoriteDao()
         )
         return syncRepository.pullAndSync(accessToken, userId)
     }
