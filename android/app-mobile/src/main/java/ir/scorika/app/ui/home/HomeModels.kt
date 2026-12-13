@@ -173,7 +173,7 @@ private fun HomeData.librarySection(
                     ?: book.names.values.firstOrNull(String::isNotBlank)
                     ?: book.id,
                 "",
-                null,
+                bookArtwork(book.meta),
                 null
             )
         }
@@ -258,7 +258,7 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
                         ?: it.names.values.firstOrNull(String::isNotBlank)
                         ?: it.id,
                     "",
-                    null,
+                    bookArtwork(it.meta),
                     null
                 )
             }
@@ -279,6 +279,9 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
         cards = cards
     )
 }
+
+private fun bookArtwork(meta: Map<String, Any?>): String? =
+    (meta["tmb"] as? String)?.takeIf(String::isNotBlank)?.let(ImageResolver::thumb)
 
 private fun videoCard(video: Video, type: ContentType, style: CardStyle) = HomeCard(
     video.id, video.displayTitle(), names(video.artists), cardArtwork(video.meta, style),
