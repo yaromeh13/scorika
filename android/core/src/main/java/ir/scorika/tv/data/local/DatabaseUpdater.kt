@@ -2,7 +2,6 @@ package ir.scorika.tv.data.local
 
 import ir.scorika.tv.data.ParentMini
 import ir.scorika.tv.data.MediaMeta
-import ir.scorika.tv.data.MediaSource
 import ir.scorika.tv.data.album.AlbumDto
 import ir.scorika.tv.data.video.VideoDto
 import ir.scorika.tv.data.song.SongDto
