@@ -1,0 +1,81 @@
+package ir.scorika.tv.data.book
+
+import ir.scorika.tv.data.PageResult
+import ir.scorika.tv.data.local.BookEntityMapper
+import ir.scorika.tv.data.local.DatabaseProvider
+import ir.scorika.tv.data.song.SongRepository
+import ir.scorika.tv.domain.book.Book
+import ir.scorika.tv.network.ApiClient
+import kotlinx.coroutines.CancellationException
+
+class BookRepository {
+    companion object {
+        private const val CACHE_TIME = 3L * 24 * 60 * 60 * 1000
+    }
+
+    private val dao = DatabaseProvider.database().bookDao()
+
+    suspend fun cacheMini(dto: BookDto) {
+        val id = dto.id ?: return
+        val old = dao.get(id)
+        dao.insert(
+            if (old == null) BookEntityMapper.fromDto(dto, dto.full == true)
+            else BookEntityMapper.merge(old, dto, dto.full == true)
+        )
+    }
+
+    suspend fun getBook(id: String): Book {
+        val local = dao.get(id)
+        if (local != null && System.currentTimeMillis() - local.updatedAt < CACHE_TIME && local.isFull) {
+            return BookEntityMapper.toDomain(local)
+        }
+        try {
+            val dto = ApiClient.api.getBook(id).book
+            dto.songs.orEmpty().forEach { song ->
+                song.id?.let { SongRepository().getSong(it) }
+            }
+            cacheMini(dto.copy(full = true))
+            return BookEntityMapper.toDomain(dao.get(id) ?: error("Book cache missing: $id"))
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            if (local != null) return BookEntityMapper.toDomain(local)
+            throw error
+        }
+    }
+
+    suspend fun getLatestBooksPage(page: Int, pageSize: Int = PageResult.PAGE_SIZE): PageResult<Book> =
+        fetchPage(page, pageSize) { ApiClient.api.getBooks(page, pageSize) }
+
+    suspend fun getTopBooksPage(page: Int, pageSize: Int = PageResult.PAGE_SIZE): PageResult<Book> =
+        fetchPage(page, pageSize) { ApiClient.api.getTopBooks(page, pageSize) }
+
+    suspend fun getPromotedBooksPage(page: Int, pageSize: Int = PageResult.PAGE_SIZE): PageResult<Book> =
+        fetchPage(page, pageSize) { ApiClient.api.getPromotedBooks(page, pageSize) }
+
+    private suspend fun fetchPage(
+        page: Int,
+        pageSize: Int,
+        request: suspend () -> List<BookDto>
+    ): PageResult<Book> {
+        require(page >= 1)
+        val rows = try {
+            request()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            if (page != 1) throw error
+            return PageResult(dao.getAll().map(BookEntityMapper::toDomain).take(pageSize), false)
+        }
+        val hasMore = rows.size > pageSize
+        val items = rows.take(pageSize)
+        items.forEach { cacheMini(it) }
+        return PageResult(getByIds(items.mapNotNull { it.id }), hasMore)
+    }
+
+    suspend fun getByIds(ids: List<String>): List<Book> {
+        if (ids.isEmpty()) return emptyList()
+        val byId = dao.getByIds(ids).associateBy { it.id }
+        return ids.mapNotNull { byId[it]?.let(BookEntityMapper::toDomain) }
+    }
+}
