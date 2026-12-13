@@ -27,12 +27,8 @@ enum class LibraryCategory(
     @androidx.annotation.ColorRes val accentColorRes: Int
 ) {
     SONGS("home_favorite_songs", ir.scorika.core.R.string.Songs, ir.scorika.core.R.drawable.ic_song, ir.scorika.core.R.color.library_shortcut_song),
-    VIDEOS("home_favorite_videos", ir.scorika.core.R.string.Videos, ir.scorika.core.R.drawable.ic_video, ir.scorika.core.R.color.library_shortcut_video),
-    ARTISTS("home_favorite_artists", ir.scorika.core.R.string.Artists, ir.scorika.core.R.drawable.ic_artist, ir.scorika.core.R.color.library_shortcut_artist),
-    AUTHORS("home_favorite_authors", R.string.favorite_authors, ir.scorika.core.R.drawable.ic_artist, ir.scorika.core.R.color.library_shortcut_artist),
-    BOOKS("home_favorite_books", R.string.favorite_books, ir.scorika.core.R.drawable.ic_album, ir.scorika.core.R.color.library_shortcut_album),
-    PLAYLISTS("home_favorite_playlists", ir.scorika.core.R.string.Playlists, ir.scorika.core.R.drawable.ic_playlist, ir.scorika.core.R.color.library_shortcut_playlist),
-    ALBUMS("home_favorite_albums", ir.scorika.core.R.string.Albums, ir.scorika.core.R.drawable.ic_album, ir.scorika.core.R.color.library_shortcut_album)
+    BOOKS("home_favorite_books", R.string.favorite_books, ir.scorika.core.R.drawable.ic_book, ir.scorika.core.R.color.library_shortcut_album),
+    AUTHORS("home_favorite_authors", ir.scorika.core.R.string.Authors, ir.scorika.core.R.drawable.ic_artist, ir.scorika.core.R.color.library_shortcut_artist),
 }
 
 data class HomeCard(
@@ -131,13 +127,9 @@ fun HomeData.toUi(context: Context): List<HomeSection> = buildList {
 fun HomeData.toLibrarySections(context: Context): List<HomeSection> {
     val sectionsById = toUi(context).associateBy { it.id }
     val orderedIds = listOf(
-        LibraryCategory.PLAYLISTS.sectionId,
         LibraryCategory.SONGS.sectionId,
         LibraryCategory.BOOKS.sectionId,
         LibraryCategory.AUTHORS.sectionId,
-        LibraryCategory.VIDEOS.sectionId,
-        LibraryCategory.ARTISTS.sectionId,
-        LibraryCategory.ALBUMS.sectionId
     )
     return orderedIds.mapNotNull { sectionsById[it] }
         .filter { it.cards.isNotEmpty() }
@@ -185,23 +177,16 @@ private fun HomeData.librarySection(
                 null
             )
         }
-        LibraryCategory.PLAYLISTS -> favoritePlaylists.map {
-            HomeCard(it.localId, it.name, "", it.thumbnail, ContentType.PLAYLIST)
-        }
         else -> emptyList()
     }
     val titleRes = when (category) {
         LibraryCategory.SONGS -> ir.scorika.core.R.string.Favorite_songs
-        LibraryCategory.VIDEOS -> ir.scorika.core.R.string.Favorite_videos
-        LibraryCategory.ARTISTS -> ir.scorika.core.R.string.Favorite_artists
-        LibraryCategory.AUTHORS -> R.string.favorite_authors
         LibraryCategory.BOOKS -> R.string.favorite_books
-        LibraryCategory.ALBUMS -> ir.scorika.core.R.string.Favorite_albums
-        LibraryCategory.PLAYLISTS -> ir.scorika.core.R.string.Bookmarked_playlists
+        LibraryCategory.AUTHORS -> R.string.favorite_authors
     }
     val style = when (category) {
-        LibraryCategory.VIDEOS -> CardStyle.WIDE
-        LibraryCategory.ARTISTS, LibraryCategory.AUTHORS -> CardStyle.CIRCLE
+        LibraryCategory.BOOKS -> CardStyle.WIDE
+        LibraryCategory.AUTHORS -> CardStyle.CIRCLE
         else -> CardStyle.SQUARE
     }
     return HomeSection(

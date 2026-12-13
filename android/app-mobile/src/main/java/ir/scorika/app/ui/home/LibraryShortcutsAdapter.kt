@@ -33,7 +33,7 @@ class LibraryShortcutsAdapter(
         val categories = if (landscape || showAllInPortrait) {
             LibraryCategory.entries.toList()
         } else {
-            LibraryCategory.entries.filter { it < LibraryCategory.ALBUMS }
+            LibraryCategory.entries.filter { it < LibraryCategory.BOOKS }
         }
         holder.binding.shortcuts.layoutManager =
             GridLayoutManager(holder.itemView.context, if (landscape) 4 else 2)
