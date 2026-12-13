@@ -1,8 +1,7 @@
 package ir.scorika.tv.data.local
 
 /**
- * Numeric values remain aligned with the legacy s_api.php item_type contract.
- * Removed media IDs stay reserved so existing Video and Playlist IDs never shift.
+ * Numeric values remain aligned with the canonical s_api.php item_type contract.
  */
 enum class ContentType(val value: Int) {
     SONG(0),
