@@ -78,6 +78,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private var bookmarked = false
     private var collectionTitleText = ""
     private var collectionArtworkUrl: String? = null
+    private var collectionArtworkIsBook = false
     private var collectionArtists: List<Artist> = emptyList()
     private var artistsSection: HomeSection? = null
     private var artistCardsAreAuthors = false
@@ -153,10 +154,11 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                     laidOutContainer.paddingTop - laidOutContainer.paddingBottom
                 val side = minOf(availableWidth, availableHeight)
                 if (side <= 0) return@doOnLayout
+                val artworkWidth = if (collectionArtworkIsBook) side * 3 / 4 else side
                 val params = artwork.layoutParams as? android.widget.FrameLayout.LayoutParams
                     ?: return@doOnLayout
-                if (params.width != side || params.height != side) {
-                    params.width = side
+                if (params.width != artworkWidth || params.height != side) {
+                    params.width = artworkWidth
                     params.height = side
                     params.gravity = Gravity.CENTER
                     artwork.layoutParams = params
@@ -251,7 +253,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             audioCount = songs.size,
             durationSeconds = duration,
             playCount = playCount,
-            artworkPlaceholder = ir.scorika.core.R.drawable.bg_placeholder_book
+            artworkPlaceholder = ir.scorika.core.R.drawable.bg_placeholder_book,
+            artworkFitCenter = true
         )
         bindAbout(description = description)
         bindAccountBookmark(book.id.toLongOrNull(), AccountContentType.BOOK)
@@ -267,6 +270,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                 playCount = song.meta?.ncp
             )
         }
+        binding.tracksTitle.text = getString(ir.scorika.core.R.string.Songs)
+        binding.tracksTitleLand.text = getString(ir.scorika.core.R.string.Songs)
         bindTracks(
             HomeSection(
                 id = "book_$id",
@@ -506,8 +511,10 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         metaLabel: String? = null,
         showCount: Boolean = true,
         playCount: Long? = null,
-        artworkPlaceholder: Int? = null
+        artworkPlaceholder: Int? = null,
+        artworkFitCenter: Boolean = false
     ) {
+        collectionArtworkIsBook = artworkFitCenter
         collectionTitleText = title
         collectionArtworkUrl = artwork
         binding.collectionTitle.text = title
@@ -589,15 +596,30 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.collectionArtwork.background = newArtworkPlaceholder()
         binding.collectionArtworkLand.background = newArtworkPlaceholder()
 
+        // Book covers are portrait artwork (3:4), not square thumbnails. Keep
+        // their complete image visible instead of cropping the cover edges.
+        val portraitWidth = (260 * resources.displayMetrics.density).toInt()
+        val portraitHeight = if (artworkFitCenter) portraitWidth * 4 / 3 else portraitWidth
+        binding.collectionArtwork.layoutParams = binding.collectionArtwork.layoutParams.apply {
+            width = if (artworkFitCenter) portraitWidth * 3 / 4 else portraitWidth
+            height = portraitHeight
+        }
+
         val artworkUrl = artwork?.takeIf { it.isNotBlank() }
+        val artworkCornerRadius = (8 * resources.displayMetrics.density).toInt()
         Glide.with(binding.collectionArtwork)
             .load(artworkUrl)
-            .centerCrop()
+            .apply { if (artworkFitCenter) fitCenter() else centerCrop() }
             .into(binding.collectionArtwork)
-        val artworkCornerRadius = (8 * resources.displayMetrics.density).toInt()
         Glide.with(binding.collectionArtworkLand)
             .load(artworkUrl)
-            .transform(CenterCrop(), RoundedCorners(artworkCornerRadius))
+            .apply {
+                if (artworkFitCenter) {
+                    fitCenter().transform(RoundedCorners(artworkCornerRadius))
+                } else {
+                    transform(CenterCrop(), RoundedCorners(artworkCornerRadius))
+                }
+            }
             .into(binding.collectionArtworkLand)
 
         // Match the player: derive the whole screen's color atmosphere from its thumbnail.
