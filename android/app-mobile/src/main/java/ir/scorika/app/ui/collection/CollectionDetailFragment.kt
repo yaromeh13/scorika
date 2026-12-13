@@ -303,7 +303,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             ?: author.names.values.firstOrNull { it.isNotBlank() }
             ?: author.id
 
-        collectionAuthors = emptyList()
         authorsSection = null
         collectionType = null
         bindHeader(
@@ -334,10 +333,9 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             HomeCard(
                 id = song.id,
                 title = song.displayTitle(),
-                subtitle = song.authors.joinToString(" · ") { it.displayTitle() },
+                subtitle = "",
                 image = song.thumb,
                 contentType = ContentType.SONG,
-                authors = song.authors,
                 playCount = song.meta?.ncp,
                 searchText = song.names.values.joinToString(" ")
             )
@@ -511,7 +509,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                     HomeCard(
                         id = video.id,
                         title = video.displayTitle(),
-                        subtitle = video.authors.joinToString(" · ") { it.displayTitle() },
+                        subtitle = "",
                         image = video.thumb,
                         contentType = ContentType.VIDEO,
                     )
@@ -710,7 +708,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         /** Uses the existing circular collection-person row for Scorika Authors. */
     private fun bindAuthorsSection(authors: List<ir.scorika.tv.domain.author.Author>) {
         clearPendingAuthorLayoutListeners()
-        authorCardsAreAuthors = true
         binding.authorsTitle.text = getString(R.string.collection_authors_title)
         binding.authorsTitleLand.text = getString(R.string.collection_authors_title)
         val cards = authors.distinctBy { it.id }.map { author ->
@@ -751,7 +748,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         val inactiveRecycler = if (landscape) binding.authorsCards else binding.authorsCardsLand
 
         // Only the active orientation keeps a resize listener.
-        clearPendingauthorLayoutListeners()
+        clearPendingAuthorLayoutListeners()
         inactiveRecycler.adapter = null
 
         recycler.layoutManager = recycler.layoutManager ?: LinearLayoutManager(
