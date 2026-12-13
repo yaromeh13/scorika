@@ -14,8 +14,7 @@ object AlbumEntityMapper {
     fun fromDto(dto: AlbumDto, isFull: Boolean) = AlbumEntity(
         id = dto.id, name = dto.name,
         names = gson.toJson(dto.names ?: emptyMap<String, String>()),
-        artistIds = gson.toJson(dto.artists?.map { it.id } ?: emptyList<String>()),
-        songIds = gson.toJson(dto.songs?.map { it.id } ?: emptyList<String>()),
+        songIds = gson.toJson(dto.songs?.mapNotNull { it.id } ?: emptyList<String>()),
         meta = gson.toJson(dto.meta?.copy(genres = dto.genres ?: dto.meta.genres)
             ?: dto.genres?.let { MediaMeta(genres = it) }),
         isFull = isFull, updatedAt = System.currentTimeMillis()
@@ -39,8 +38,7 @@ object AlbumEntityMapper {
         return old.copy(
             name = dto.name ?: old.name,
             names = dto.names?.let { gson.toJson(it) } ?: old.names,
-            artistIds = dto.artists?.let { gson.toJson(it.map { a -> a.id }) } ?: old.artistIds,
-            songIds = dto.songs?.let { gson.toJson(it.map { s -> s.id }) } ?: old.songIds,
+            songIds = dto.songs?.let { gson.toJson(it.mapNotNull { s -> s.id }) } ?: old.songIds,
             meta = gson.toJson(mergedMeta), isFull = old.isFull || isFull,
             updatedAt = System.currentTimeMillis()
         )
@@ -48,7 +46,7 @@ object AlbumEntityMapper {
 
     fun toDomain(entity: AlbumEntity) = Album(
         id = entity.id, name = entity.name, names = jsonToNames(entity.names),
-        artists = jsonToIds(entity.artistIds), songs = jsonToIds(entity.songIds),
+        songs = jsonToIds(entity.songIds),
         meta = jsonToMeta(entity.meta)
     )
 
