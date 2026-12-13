@@ -10,7 +10,6 @@ import androidx.media3.exoplayer.ExoPlayer
 import ir.scorika.tv.data.MediaSource
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.playback.PlaybackManager
-import ir.scorika.tv.playback.PlaybackSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -27,21 +26,6 @@ object PlayerManager {
     /** Set by each app to show player messages in its own UI. */
     var notifier: PlayerNotifier? = null
 
-    /** Set by the mobile app when Cast is available; null on TV (no behavior change). */
-    var remote: RemotePlayback? = null
-
-    /** Set by the TV app while a phone controls it; see [ReceiverEvents]. */
-    var receiverEvents: ReceiverEvents? = null
-
-    /** True while the current item plays on the remote device instead of the local ExoPlayer. */
-    private var routedRemote = false
-
-    /** True while a full queue snapshot is executing remotely; the phone remains its logical owner. */
-    var queueHandedOff = false
-        private set
-    private var lastRemoteState = PlaybackState.PLAYING
-    private var lastRemotePosition = 0L
-    private var lastRemoteDuration = 0L
 
     private var player: ExoPlayer? = null
     private var currentMedia: PlayerMedia? = null
@@ -125,7 +109,6 @@ object PlayerManager {
         player!!.shuffleModeEnabled = false
         player!!.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
-                if (routedRemote) return
                 when (state) {
                     Player.STATE_IDLE -> {
                         mediaPrepared = false
@@ -155,7 +138,6 @@ object PlayerManager {
                     Player.STATE_ENDED -> {
                         cancelLoadingTimeout()
                         stopProgressUpdates()
-                        receiverEvents?.let { it.onEnded(); return }
                         PlaybackManager.next()
                     }
                 }
@@ -165,14 +147,12 @@ object PlayerManager {
                 playWhenReady: Boolean,
                 reason: Int
             ) {
-                if (routedRemote) return
                 currentAutoPlay = playWhenReady
             }
 
             override fun onIsPlayingChanged(
                 isPlaying: Boolean
             ) {
-                if (routedRemote) return
 
                 PlayerState.setPlaybackState(
                     if (isPlaying) PlaybackState.PLAYING else PlaybackState.PAUSED
@@ -196,7 +176,6 @@ object PlayerManager {
             override fun onPlayerError(
                 error: PlaybackException
             ) {
-                if (routedRemote) return
                 cancelLoadingTimeout()
 
                 Log.e(
@@ -293,53 +272,6 @@ object PlayerManager {
             copy(selectedSource = source)
         }
         mediaPrepared = false
-        val bridge = remote
-        if (bridge != null && bridge.isConnected && queueHandedOff) {
-            // The remote device runs the queue: keep the local player silent and show its state.
-            routedRemote = true
-            player?.apply {
-                stop()
-                clearMediaItems()
-            }
-            cancelLoadingTimeout()
-            stopProgressUpdates()
-            PlayerState.update {
-                copy(
-                    playbackState = lastRemoteState,
-                    position = lastRemotePosition,
-                    duration = lastRemoteDuration
-                )
-            }
-            return
-        }
-        val remoteUrl = if (bridge != null && bridge.isConnected) bridge.resolveUrl(source.url) else null
-        if (bridge != null && remoteUrl != null) {
-            // Cast: the receiver streams the URL itself; the local player stays silent.
-            routedRemote = true
-            player?.apply {
-                stop()
-                clearMediaItems()
-            }
-            cancelLoadingTimeout()
-            stopProgressUpdates()
-            PlayerState.setPlaybackState(PlaybackState.LOADING)
-            bridge.load(
-                url = remoteUrl,
-                mime = source.mime,
-                title = media.title.orEmpty(),
-                artist = media.artist,
-                artworkUrl = media.artwork?.let { bridge.resolveUrl(it) },
-                isVideo = media.type == MediaType.VIDEO,
-                startMs = startPositionMs.coerceAtLeast(0L),
-                autoPlay = autoplay
-            )
-            return
-        }
-        queueHandedOff = false
-        if (routedRemote) {
-            routedRemote = false
-            if (bridge?.isConnected == true) bridge.stop()
-        }
         player?.apply {
             stop()
             clearMediaItems()
@@ -410,10 +342,6 @@ object PlayerManager {
         PlayerState.setMute(muted)
     }
     fun toggle() {
-        if (routedRemote) {
-            if (PlayerState.uiState.value.playbackState == PlaybackState.PLAYING) pause() else resume()
-            return
-        }
         val p = player ?: return
         if (p.isPlaying) {
             currentAutoPlay = false
@@ -427,23 +355,18 @@ object PlayerManager {
 
     fun pause() {
         currentAutoPlay = false
-        if (routedRemote) remote?.pause() else player?.pause()
+        player?.pause()
     }
 
     fun resume() {
         currentAutoPlay = true
-        if (routedRemote) remote?.play() else player?.play()
+        player?.play()
     }
 
     fun stop() {
         cancelLoadingTimeout()
         stopProgressUpdates()
         mediaPrepared = false
-        queueHandedOff = false
-        if (routedRemote) {
-            routedRemote = false
-            remote?.stop()
-        }
         player?.stop()
         PlayerState.update {
             copy(
@@ -459,11 +382,6 @@ object PlayerManager {
         cancelLoadingTimeout()
         stopProgressUpdates()
         mediaPrepared = false
-        queueHandedOff = false
-        if (routedRemote) {
-            routedRemote = false
-            remote?.stop()
-        }
         player?.release()
         player = null
         currentMedia = null
@@ -472,23 +390,16 @@ object PlayerManager {
     }
 
     fun seekTo(position: Long) {
-        if (routedRemote) {
-            remote?.seekTo(position)
-            PlayerState.update { copy(position = position) }
-            return
-        }
         player?.seekTo(position)
         publishUi()
     }
 
     fun getDuration(): Long {
-        if (routedRemote) return PlayerState.uiState.value.duration
         val d = player?.duration ?: 0L
         return if (d > 0) d else 0L
     }
 
     fun getCurrentPosition(): Long {
-        if (routedRemote) return PlayerState.uiState.value.position
         return player?.currentPosition ?: 0L
     }
 
@@ -510,113 +421,10 @@ object PlayerManager {
     }
 
     fun restartCurrent() {
-        if (routedRemote) {
-            currentAutoPlay = true
-            seekTo(0L)
-            remote?.play()
-            return
-        }
         val activePlayer = player ?: return
         currentAutoPlay = true
         activePlayer.seekTo(0L)
         activePlayer.play()
-    }
-
-    // ---- Remote (Cast) callbacks, called by the RemotePlayback implementation ----
-
-    /** A remote session just became available: move the current item to it. */
-    fun onRemoteSessionStarted() {
-        // A new target starts fresh; whether it can own the queue is decided below.
-        queueHandedOff = false
-        val session = PlaybackManager.session.value
-        if (currentMedia == null && session == null) return
-        val activePlayer = player
-        // Switching from one remote target to another continues from the remote position.
-        val position = if (routedRemote) PlayerState.uiState.value.position
-        else activePlayer?.currentPosition ?: 0L
-        val autoplay = if (routedRemote) {
-            PlayerState.uiState.value.playbackState != PlaybackState.PAUSED
-        } else {
-            activePlayer?.playWhenReady ?: currentAutoPlay
-        }
-        currentAutoPlay = autoplay
-        // Prefer handing the whole queue over, so the phone is free for other things.
-        val bridge = remote
-        if (session != null && bridge != null && bridge.isConnected &&
-            bridge.handOffQueue(session, position, autoplay)
-        ) {
-            queueHandedOff = true
-            routedRemote = true
-            player?.apply {
-                stop()
-                clearMediaItems()
-            }
-            cancelLoadingTimeout()
-            stopProgressUpdates()
-            return
-        }
-        if (currentMedia == null) return
-        playCurrentUrl(startPositionMs = position, autoplay = autoplay)
-    }
-
-    /** A new queue was just started on the phone: hand it to the remote device if connected. */
-    fun onQueueSessionStarted(session: PlaybackSession) {
-        val bridge = remote
-        queueHandedOff = bridge != null && bridge.isConnected &&
-            bridge.handOffQueue(session, 0L, session.autoPlay)
-    }
-
-    /** Forwards a queue command while the phone-owned queue is executing on a remote target. */
-    fun isQueueHandedOff(): Boolean = queueHandedOff
-
-    fun sendQueueCommand(command: QueueCommand): Boolean {
-        val bridge = remote
-        if (!queueHandedOff || bridge == null || !bridge.isConnected) return false
-        bridge.sendQueueCommand(command)
-        return true
-    }
-
-    /** The remote session ended: continue the current item locally from where the remote was. */
-    fun onRemoteSessionEnded(positionMs: Long, wasPlaying: Boolean) {
-        if (!routedRemote) return
-        queueHandedOff = false
-        currentAutoPlay = wasPlaying
-        playCurrentUrl(startPositionMs = positionMs, autoplay = wasPlaying)
-    }
-
-    fun onRemoteState(state: PlaybackState) {
-        if (!routedRemote) return
-        if (state == PlaybackState.PLAYING || state == PlaybackState.PAUSED) lastRemoteState = state
-        when (state) {
-            PlaybackState.PLAYING -> {
-                val wasPlaying = PlayerState.uiState.value.playbackState == PlaybackState.PLAYING
-                mediaPrepared = true
-                PlayerState.setPlaybackState(PlaybackState.PLAYING)
-                if (!wasPlaying) PlaybackManager.onPlaybackStarted()
-            }
-            PlaybackState.PAUSED -> {
-                mediaPrepared = true
-                PlayerState.setPlaybackState(PlaybackState.PAUSED)
-            }
-            else -> PlayerState.setPlaybackState(state)
-        }
-    }
-
-    fun onRemoteProgress(positionMs: Long, durationMs: Long) {
-        if (!routedRemote) return
-        lastRemotePosition = positionMs.coerceAtLeast(0L)
-        lastRemoteDuration = durationMs.coerceAtLeast(0L)
-        PlayerState.setProgress(positionMs.coerceAtLeast(0L), durationMs.coerceAtLeast(0L))
-    }
-
-    fun onRemoteFinished() {
-        if (!routedRemote) return
-        PlaybackManager.next()
-    }
-
-    fun onRemoteError() {
-        if (!routedRemote) return
-        playNextUrl()
     }
 
     private fun playNextUrl() {
@@ -633,7 +441,6 @@ object PlayerManager {
             )
             //player?.stop()
             //player?.clearMediaItems()
-            receiverEvents?.let { it.onFailed(); return }
 
             /*PlayerState.setPlaybackState(
                 PlaybackState.ERROR

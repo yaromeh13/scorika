@@ -14,6 +14,4 @@ data class PlaybackSession(
     val autoPlay: Boolean = true,
     /** Stable identity for this logical queue across reconnects. */
     val sessionId: String = UUID.randomUUID().toString(),
-    /** Monotonic queue-state revision within [sessionId]. */
-    val queueRevision: Long = 0L
 )

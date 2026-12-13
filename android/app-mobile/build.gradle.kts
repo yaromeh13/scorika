@@ -72,9 +72,6 @@ dependencies {
     implementation(libs.glide.transform)
     implementation(libs.androidsvg)
     implementation(libs.androidx.palette)
-    // Google Cast sender (phone acts as remote; receiver streams the URL itself).
-    implementation(libs.androidx.mediarouter)
-    implementation(libs.play.services.cast.framework)
 
     // Real SF2 synthesis for instruments (CPiano, future multi-channel scores)
     implementation(libs.fluidsynth.kmp)

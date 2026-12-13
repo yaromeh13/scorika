@@ -222,26 +222,6 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing) {
             }
         }
 
-        listOf(R.id.nowPlayingCast, R.id.nowPlayingCastLand).forEach { id ->
-            view.findViewById<ImageButton>(id).setOnClickListener {
-                ir.scorika.app.cast.CastPicker.show(requireActivity())
-            }
-        }
-        // Highlight the cast buttons while a Cast device or Scorika TV is connected.
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                ir.scorika.app.cast.RemotePlaybackRouter.connectedLabel.collect { label ->
-                    val connected = label != null
-                    val tint = android.content.res.ColorStateList.valueOf(
-                        if (connected) android.graphics.Color.parseColor("#BB231A") else android.graphics.Color.WHITE
-                    )
-                    listOf(R.id.nowPlayingCast, R.id.nowPlayingCastLand).forEach { id ->
-                        view.findViewById<ImageButton>(id).imageTintList = tint
-                    }
-                }
-            }
-        }
-
         // Add-to-playlist remains reserved for a later feature.
         listOf(R.id.nowPlayingAddPlaylist, R.id.nowPlayingAddPlaylistLand).forEach { id ->
             view.findViewById<ImageButton>(id).setOnClickListener {

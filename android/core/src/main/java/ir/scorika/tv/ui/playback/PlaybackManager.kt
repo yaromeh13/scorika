@@ -18,7 +18,6 @@ import ir.scorika.tv.player.MediaType
 import ir.scorika.tv.player.PlayerManager
 import ir.scorika.tv.player.PlayerMedia
 import ir.scorika.tv.player.PlayerState
-import ir.scorika.tv.player.QueueCommand
 import ir.scorika.tv.player.SourceSelector
 import ir.scorika.tv.player.SourceQualityUtils
 import ir.scorika.tv.settings.PlaybackQualityManager
@@ -148,121 +147,8 @@ object PlaybackManager {
         queueMetadataJob?.cancel()
         resetShuffleMemory()
         _session.value = newSession
-        // Connected to a TV: hand it the whole queue before the item starts loading.
-        PlayerManager.onQueueSessionStarted(newSession)
         updateCurrentItem()
-        if (!PlayerManager.isQueueHandedOff()) resolveQueueMetadata(newSession.sessionId)
-    }
-
-    // ---- Remote TV queue state mirroring (phone remains logical owner) ----
-
-    /**
-     * The item Next would pick, or null when that cannot be known in advance (shuffle picks at
-     * random, Repeat One restarts the current item) or there is none. Has no side effects.
-     */
-    fun peekNextItem(): PlaybackItem? {
-        val session = _session.value ?: return null
-        val ui = PlayerState.uiState.value
-        if (ui.shuffle || ui.repeatMode == Player.REPEAT_MODE_ONE) return null
-        val index = nextQueueIndex(session, false)
-        if (index < 0 || index == session.currentIndex) return null
-        return session.items.getOrNull(index)
-    }
-
-    /**
-     * The item Previous would pick, or null when that cannot be known in advance (shuffle)
-     * or there is none. Has no side effects.
-     */
-    fun peekPreviousItem(): PlaybackItem? {
-        val session = _session.value ?: return null
-        if (PlayerState.uiState.value.shuffle) return null
-        val index = previousQueueIndex(session)
-        if (index < 0 || index == session.currentIndex) return null
-        return session.items.getOrNull(index)
-    }
-
-    /** Snapshot of the current session queue for remote mirrors (e.g. DLNA ContentDirectory). */
-    fun queueSnapshot(): List<PlaybackItem> {
-        val session = _session.value ?: return emptyList()
-        return session.items.toList()
-    }
-
-    fun queueCurrentKey(): String? {
-        val session = _session.value ?: return null
-        return session.items.getOrNull(session.currentIndex)?.let(::queueKey)
-    }
-
-    /** Starts a fresh remote handoff epoch without changing the phone-owned queue contents. */
-    fun rotateSessionForRemoteHandoff(expectedSessionId: String): PlaybackSession? {
-        val current = _session.value ?: return null
-        if (current.sessionId != expectedSessionId) return null
-        val updated = current.copy(
-            sessionId = java.util.UUID.randomUUID().toString(),
-            queueRevision = 0L
-        )
-        _session.value = updated
-        return updated
-    }
-
-    /** Applies a TV playback-position report only for the current queue session/revision. */
-    fun syncRemoteIndex(sessionId: String, revision: Long, key: String) {
-        val current = _session.value ?: return
-        if (current.sessionId != sessionId || revision < current.queueRevision) return
-        val index = current.items.indexOfFirst { queueKey(it) == key }
-        if (index < 0) return
-        _session.value = current.copy(
-            currentIndex = index,
-            queueRevision = maxOf(current.queueRevision, revision)
-        )
-        current.items.getOrNull(index)?.let(::markPlayed)
-        if (index != current.currentIndex) updateCurrentItem()
-    }
-
-    /** Legacy non-Scorika-TV remote target hook (for example DLNA URI tracking). */
-    fun syncRemoteIndex(key: String) {
-        val current = _session.value ?: return
-        val index = current.items.indexOfFirst { queueKey(it) == key }
-        if (index < 0 || index == current.currentIndex) return
-        _session.value = current.copy(
-            currentIndex = index,
-            queueRevision = current.queueRevision + 1L
-        )
-        current.items.getOrNull(index)?.let(::markPlayed)
-        updateCurrentItem()
-    }
-
-    /** Mirrors a TV queue edit only when it belongs to this logical session and is not stale. */
-    fun applyRemoteOrder(sessionId: String, revision: Long, keys: List<String>) {
-        val current = _session.value ?: return
-        if (current.sessionId != sessionId || revision < current.queueRevision) return
-        val byKey = current.items.associateBy(::queueKey)
-        val items = keys.mapNotNull { byKey[it] }
-        if (keys.isEmpty()) {
-            queueMetadataJob?.cancel()
-            _session.value = null
-            _currentItem.value = null
-            currentContentType = null
-            PlayerManager.stop()
-            return
-        }
-        if (items.size != keys.size) return
-        val currentKey = current.items.getOrNull(current.currentIndex)?.let(::queueKey)
-        val index = items.indexOfFirst { queueKey(it) == currentKey }.takeIf { it >= 0 } ?: 0
-        _session.value = current.copy(
-            items = items,
-            currentIndex = index,
-            queueRevision = maxOf(current.queueRevision, revision)
-        )
-        if (index != current.currentIndex || items != current.items) updateCurrentItem()
-    }
-
-    fun applyRemoteMode(sessionId: String, revision: Long, shuffle: Boolean, repeatMode: Int) {
-        val current = _session.value ?: return
-        if (current.sessionId != sessionId || revision < current.queueRevision) return
-        if (PlayerState.uiState.value.shuffle != shuffle) resetShuffleMemory()
-        PlayerState.setShuffle(shuffle)
-        PlayerState.setRepeatMode(repeatMode)
-        _session.value = current.copy(queueRevision = maxOf(current.queueRevision, revision))
+        resolveQueueMetadata(newSession.sessionId)
     }
 
     // CURRENT ITEM
@@ -295,11 +181,9 @@ object PlaybackManager {
         val newIndex = items.indexOfFirst { key(it) == currentKey }
         if (newIndex == -1) return
 
-        PlayerManager.sendQueueCommand(QueueCommand.Reorder(items.map(::queueKey)))
         _session.value = current.copy(
             items = items.toList(),
-            currentIndex = newIndex,
-            queueRevision = current.queueRevision + 1L
+            currentIndex = newIndex
         )
     }
 
@@ -320,12 +204,10 @@ object PlaybackManager {
         val key = queueKey(item)
         if (current.items.any { queueKey(it) == key }) return false
 
-        PlayerManager.sendQueueCommand(QueueCommand.Add(item))
         _session.value = current.copy(
-            items = current.items + item,
-            queueRevision = current.queueRevision + 1L
+            items = current.items + item
         )
-        if (!PlayerManager.isQueueHandedOff()) resolveQueueMetadata(current.sessionId)
+        resolveQueueMetadata(current.sessionId)
         return true
     }
 
@@ -338,10 +220,8 @@ object PlaybackManager {
         val session = _session.value ?: return
         if (index !in session.items.indices) { return }
         if (session.currentIndex == index) { return }
-        PlayerManager.sendQueueCommand(QueueCommand.Jump(queueKey(session.items[index])))
         _session.value = session.copy(
-            currentIndex = index,
-            queueRevision = session.queueRevision + 1L
+            currentIndex = index
         )
         updateCurrentItem()
     }
@@ -398,11 +278,9 @@ object PlaybackManager {
 
     fun toggleShuffle() {
         val enabled = !PlayerState.uiState.value.shuffle
-        PlayerManager.sendQueueCommand(QueueCommand.SetShuffle(enabled))
         PlayerState.setShuffle(enabled)
         resetShuffleMemory()
         _session.value?.let { current ->
-            _session.value = current.copy(queueRevision = current.queueRevision + 1L)
         }
         if (enabled && PlayerManager.isPlaying()) {
             _session.value?.let { session ->
@@ -417,7 +295,6 @@ object PlaybackManager {
             Player.REPEAT_MODE_ONE -> Player.REPEAT_MODE_ALL
             else -> Player.REPEAT_MODE_OFF
         }
-        PlayerManager.sendQueueCommand(QueueCommand.SetRepeat(nextMode))
         setRepeatMode(nextMode)
     }
 
@@ -426,7 +303,6 @@ object PlaybackManager {
         if (mode !in setOf(Player.REPEAT_MODE_OFF, Player.REPEAT_MODE_ONE, Player.REPEAT_MODE_ALL)) return
         PlayerState.setRepeatMode(mode)
         _session.value?.let { current ->
-            _session.value = current.copy(queueRevision = current.queueRevision + 1L)
         }
         SettingsManager.saveRepeatMode(
             when (mode) {
@@ -502,7 +378,6 @@ object PlaybackManager {
     }
 
     fun next(fromError: Boolean = false) {
-        PlayerManager.receiverEvents?.let { it.onSkip(+1); return }
         val session = _session.value ?: return
         if (session.items.isEmpty()) return
 
@@ -523,7 +398,6 @@ object PlaybackManager {
     }
 
     fun previous() {
-        PlayerManager.receiverEvents?.let { it.onSkip(-1); return }
         val session = _session.value ?: return
         if (session.items.isEmpty()) return
 
@@ -552,7 +426,6 @@ object PlaybackManager {
     fun remove(index: Int) {
         val current = _session.value ?: return
         if (index !in current.items.indices) return
-        PlayerManager.sendQueueCommand(QueueCommand.Remove(queueKey(current.items[index])))
 
         val removedItem = current.items[index]
         val removedKey = queueKey(removedItem)
@@ -586,8 +459,7 @@ object PlaybackManager {
 
         _session.value = current.copy(
             items = updatedItems,
-            currentIndex = nextIndex,
-            queueRevision = current.queueRevision + 1L
+            currentIndex = nextIndex
         )
         if (wasCurrent) updateCurrentItem()
     }
@@ -676,7 +548,6 @@ object PlaybackManager {
 
     private suspend fun playCurrent() {
         val context = appContext ?: return
-        if (PlayerManager.isQueueHandedOff()) return
         val item = _currentItem.value ?: return
         val autoPlay = _session.value?.autoPlay ?: true
 

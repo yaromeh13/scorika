@@ -38,12 +38,6 @@ class App : Application() {
             override fun error(text: String) = toast(text)
         }
         PlaybackManager.init(this)
-        PlayerManager.remote = ir.scorika.app.cast.RemotePlaybackRouter
-        ir.scorika.app.cast.RemotePlaybackRouter.init(this)
-        ir.scorika.app.remote.LocalMediaServer.init(this)
-        ir.scorika.app.remote.DlnaMediaServer.init(this)
-        ir.scorika.app.remote.TvLink.init(this)
-        ir.scorika.app.cast.CastBridge.init(this)
     }
 
     private fun toast(text: String) {
