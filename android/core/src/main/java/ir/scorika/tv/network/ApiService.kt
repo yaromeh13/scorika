@@ -10,7 +10,6 @@ import ir.scorika.tv.data.search.SearchApiContract
 import ir.scorika.tv.data.search.SearchResponseDto
 import ir.scorika.tv.data.song.SongResponseDto
 import ir.scorika.tv.data.album.AlbumResponseDto
-import ir.scorika.tv.data.favorite.FavoriteResponseDto
 import ir.scorika.tv.data.favorite.UacRequest
 import ir.scorika.tv.data.favorite.UacResponse
 import ir.scorika.tv.data.auth.AuthRequest
@@ -187,10 +186,6 @@ interface ApiService {
         @Query("ids") ids: String
     ): ir.scorika.tv.data.SourceOwnersResponse
 
-    @GET("favorite")
-    suspend fun getFavorites(
-        @Query("_qjs") qjs: String = "ep"
-    ): FavoriteResponseDto
 
     // Same authenticated account API used by the web client.
     @POST("/")
