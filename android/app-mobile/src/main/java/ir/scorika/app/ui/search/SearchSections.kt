@@ -4,6 +4,7 @@ import android.content.Context
 import ir.scorika.app.R
 import ir.scorika.app.ui.home.CardStyle
 import ir.scorika.app.ui.home.HomeCard
+import ir.scorika.app.ui.home.CatalogItemKind
 import ir.scorika.app.ui.home.HomeSection
 import ir.scorika.tv.data.book.BookDto
 import ir.scorika.tv.data.author.AuthorDto
@@ -53,18 +54,28 @@ fun SearchState.toCategories(context: Context): List<SearchCategory> = buildList
 private fun BookDto.toCard(): HomeCard? {
     val id = id?.takeIf(String::isNotBlank) ?: return null
     val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
-    return HomeCard(id, title.ifBlank { id }, "", null, null)
+    return HomeCard(
+        id, title.ifBlank { id }, "", null, null,
+        catalogKind = CatalogItemKind.BOOK,
+        relatedAuthorIds = authors.orEmpty().mapNotNull { it.id }
+    )
 }
 
 private fun AuthorDto.toCard(): HomeCard? {
     val id = id?.takeIf(String::isNotBlank) ?: return null
     val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
-    return HomeCard(id, title.ifBlank { id }, "", null, null)
+    return HomeCard(id, title.ifBlank { id }, "", null, null, catalogKind = CatalogItemKind.AUTHOR)
 }
 
 private fun SongDto.toCard(type: ContentType): HomeCard? {
     val id = id?.takeIf(String::isNotBlank) ?: return null
     val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
-    return HomeCard(id, title.ifBlank { id }, "", ImageResolver.song(meta), type, playCount = meta?.ncp)
+    return HomeCard(
+        id, title.ifBlank { id }, "", ImageResolver.song(meta), type,
+        playCount = meta?.ncp,
+        catalogKind = CatalogItemKind.SONG,
+        relatedBookIds = books.orEmpty().mapNotNull { it.id },
+        relatedAuthorIds = authors.orEmpty().mapNotNull { it.id }
+    )
 }
 
