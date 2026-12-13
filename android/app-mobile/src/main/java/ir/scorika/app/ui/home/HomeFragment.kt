@@ -54,19 +54,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                                 card.id, card.title,
                                 MusicXmlAutoPlayPreferences.isEnabled(requireContext())
                             )
-                        type == ContentType.PLAYLIST ->
-                            (activity as? MainActivity)?.openPlaylist(card.id)
-                        type == ContentType.VIDEO ->
-                            (activity as? MainActivity)?.openVideoDetail(
-                                card.id, card.title, card.subtitle, card.image, type
-                            )
                         else -> PlaybackStarter.open(requireContext(), section, index)
                     }
                 } else if (card != null) {
                     when {
                         section.id == "home_book" -> (activity as? MainActivity)?.openBook(card.id)
-                        section.id.contains("playlist", ignoreCase = true) ->
-                            (activity as? MainActivity)?.openPlaylist(card.id)
                     }
                 }
             }

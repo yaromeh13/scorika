@@ -95,7 +95,7 @@ fun HomeData.toUi(context: Context): List<HomeSection> = buildList {
                     cardArtwork(item.value.meta, CardStyle.WIDE), ContentType.SONG, playCount = item.value.meta?.ncp,
                     feedPosition = entry.position
                 )
-                is HomeFeedContent.VideoItem -> videoCard(item.value, ContentType.VIDEO, CardStyle.WIDE).copy(feedPosition = entry.position)
+
                 null -> null
             }
         }
