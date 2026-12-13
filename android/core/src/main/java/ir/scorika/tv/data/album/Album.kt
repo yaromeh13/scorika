@@ -8,7 +8,6 @@ data class Album(
     val id: String,
     override val name: String? = null,
     override val names: Map<String, String> = emptyMap(),
-    val artists: List<String> = emptyList(),
     val songs: List<String> = emptyList(),
     val meta: MediaMeta? = null
 ) : LocalizedTitle {
