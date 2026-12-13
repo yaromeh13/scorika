@@ -6,7 +6,8 @@ data class BookAuthorDto(
     val id: String? = null,
     val name: String? = null,
     val url: String? = null,
-    val names: Map<String, String>? = null
+    val names: Map<String, String>? = null,
+    val meta: Map<String, Any?>? = null
 )
 
 data class BookDto(
