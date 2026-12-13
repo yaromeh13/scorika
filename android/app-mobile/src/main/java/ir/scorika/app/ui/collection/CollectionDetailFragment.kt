@@ -38,6 +38,7 @@ import ir.scorika.app.ui.player.LyricsTypography
 import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.ui.player.PlaybackStarter
 import ir.scorika.tv.util.formatCompactCount
+import ir.scorika.tv.util.ImageResolver
 import ir.scorika.tv.data.album.AlbumRepository
 import ir.scorika.tv.data.book.BookRepository
 import ir.scorika.tv.data.author.AuthorRepository
@@ -246,10 +247,11 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         bindHeader(
             title = title,
             subtitle = authorNames,
-            artwork = null,
+            artwork = ImageResolver.book(book.meta),
             audioCount = songs.size,
             durationSeconds = duration,
-            playCount = playCount
+            playCount = playCount,
+            artworkPlaceholder = ir.scorika.core.R.drawable.bg_placeholder_book
         )
         bindAbout(description = description)
         bindAccountBookmark(book.id.toLongOrNull(), AccountContentType.BOOK)
@@ -291,9 +293,10 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         bindHeader(
             title = title,
             subtitle = "",
-            artwork = null,
+            artwork = ImageResolver.author(author.meta),
             audioCount = 0,
-            showCount = false
+            showCount = false,
+            artworkPlaceholder = ir.scorika.core.R.drawable.bg_placeholder_artist
         )
         bindAbout()
         bindAccountBookmark(author.id.toLongOrNull(), AccountContentType.AUTHOR)
@@ -502,7 +505,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         durationSeconds: Long? = null,
         metaLabel: String? = null,
         showCount: Boolean = true,
-        playCount: Long? = null
+        playCount: Long? = null,
+        artworkPlaceholder: Int? = null
     ) {
         collectionTitleText = title
         collectionArtworkUrl = artwork
@@ -562,7 +566,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.collectionMetaLand.text = SpannableStringBuilder(countText)
         binding.collectionMeta.isVisible = countText.isNotEmpty()
         binding.collectionMetaLand.isVisible = countText.isNotEmpty()
-        val placeholderRes = when (collectionType) {
+        val placeholderRes = artworkPlaceholder ?: when (collectionType) {
             ContentType.ALBUM -> ir.scorika.core.R.drawable.bg_placeholder_album
             ContentType.PLAYLIST -> ir.scorika.core.R.drawable.bg_placeholder_playlist
             ContentType.ARTIST -> ir.scorika.core.R.drawable.bg_placeholder_artist
