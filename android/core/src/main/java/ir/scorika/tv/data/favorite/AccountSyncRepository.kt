@@ -37,10 +37,13 @@ class AccountSyncRepository(@Suppress("UNUSED_PARAMETER") context: Context) {
     }
 
     suspend fun hasLocalDataToSync(): Boolean {
-        val hasAccountFavorites = database.favoriteDao()
+        // The shared legacy favorites table uses playback IDs where
+        // Podcast=1 and Music Video=2; these must not be mistaken for
+        // account Book=1 and Author=2 before the stores are separated.
+        val hasSongFavorites = database.favoriteDao()
             .getAllFavorites(0)
-            .any { AccountContentType.fromValue(it.type) != null }
-        if (hasAccountFavorites) return true
+            .any { it.type == AccountContentType.SONG.value }
+        if (hasSongFavorites) return true
 
         return database.playbackHistoryDao()
             .getLastPlayed(AccountContentType.SONG.value, 0, 50)
