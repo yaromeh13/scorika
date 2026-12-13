@@ -1,6 +1,8 @@
 package ir.scorika.tv.data.search
 
 import ir.scorika.tv.data.album.AlbumRepository
+import ir.scorika.tv.data.book.BookRepository
+import ir.scorika.tv.data.author.AuthorRepository
 import ir.scorika.tv.data.local.DatabaseUpdater
 import ir.scorika.tv.data.podcast.PodcastRepository
 import ir.scorika.tv.data.video.VideoRepository
@@ -11,7 +13,9 @@ class SearchRepository(
     private val albumRepository: AlbumRepository = AlbumRepository(),
     private val videoRepository: VideoRepository = VideoRepository(),
     private val musicVideoRepository: MusicVideoRepository = MusicVideoRepository(),
-    private val podcastRepository: PodcastRepository = PodcastRepository()
+    private val podcastRepository: PodcastRepository = PodcastRepository(),
+    private val bookRepository: BookRepository = BookRepository(),
+    private val authorRepository: AuthorRepository = AuthorRepository()
 ) {
     suspend fun search(
         query: String,
@@ -22,7 +26,7 @@ class SearchRepository(
         authorization: String? = null
     ): SearchResponseDto {
         val term = query.trim()
-        require(type in SearchApiContract.TYPES) { "Unsupported search type: $type" }
+        require(type in SearchApiContract.TYPES) { "Unsupported search category: $type" }
         require(page >= SearchApiContract.FIRST_PAGE) { "Search page must be 1 or greater" }
         require(taxonomyType == null || taxonomyType == "genre" || taxonomyType == "mode") {
             "Unsupported taxonomy filter: $taxonomyType"
@@ -34,7 +38,7 @@ class SearchRepository(
 
         val response = ApiClient.api.search(
             query = term,
-            type = type,
+            type = type.takeUnless { it == SearchApiContract.DEFAULT_TYPE },
             pageNumber = page,
             taxonomyType = taxonomyType,
             taxonomyId = taxonomyId,
@@ -43,6 +47,8 @@ class SearchRepository(
         )
 
         // Each page contains only the requested category, except the initial All page.
+        response.search.books?.let { if (it.isNotEmpty()) it.forEach { dto -> bookRepository.cacheMini(dto) } }
+        response.search.authors?.let { if (it.isNotEmpty()) it.forEach { dto -> authorRepository.cacheMini(dto) } }
         response.search.artists?.let { if (it.isNotEmpty()) DatabaseUpdater.artist.syncMini(it) }
         response.search.albums?.let { if (it.isNotEmpty()) DatabaseUpdater.album.syncMini(it) }
         response.search.songs?.let { if (it.isNotEmpty()) DatabaseUpdater.song.syncMini(it) }
