@@ -23,7 +23,7 @@ class VideoRepository {
     private var latestCacheAt: Long = 0L
 
     suspend fun sync(items: List<VideoDto>) {
-        items.filter { it.meta?.type != "musicvideo" }.forEach { dto ->
+        items.forEach { dto ->
             dto.artists?.forEach { DatabaseUpdater.artist.syncMini(it.toArtistDto()) }
             dto.songs?.forEach { DatabaseUpdater.song.syncMini(it) }
             DatabaseUpdater.video.syncMini(normalize(dto))
@@ -45,10 +45,6 @@ class VideoRepository {
             throw error
         }
 
-        if (dto.meta?.type == "musicvideo") {
-            error("Item $id is a music video; use MusicVideoRepository")
-        }
-
         dto.artists?.forEach { DatabaseUpdater.artist.syncMini(it.toArtistDto()) }
         dto.songs?.forEach { DatabaseUpdater.song.syncMini(it) }
         DatabaseUpdater.video.syncFull(dto)
@@ -61,9 +57,7 @@ class VideoRepository {
      * Mini remains a valid detail fallback when the API cannot be reached.
      */
     fun observeForDetail(id: String): Flow<Video> = flow {
-        var local = dao.get(id)?.takeIf {
-            VideoEntityMapper.jsonToMeta(it.meta)?.type != "musicvideo"
-        }
+        var local = dao.get(id)
         if (local != null) {
             emit(toDomain(local!!))
             if (local!!.isFull) return@flow
@@ -73,15 +67,10 @@ class VideoRepository {
 
         try {
             val dto = normalize(ApiClient.api.getVideo(id).video)
-            if (dto.meta?.type == "musicvideo") {
-                error("Item $id is a music video; use MusicVideoRepository")
-            }
             dto.artists?.forEach { DatabaseUpdater.artist.syncMini(it.toArtistDto()) }
             dto.songs?.forEach { DatabaseUpdater.song.syncMini(it) }
             DatabaseUpdater.video.syncFull(dto)
-            local = dao.get(id)?.takeIf {
-                VideoEntityMapper.jsonToMeta(it.meta)?.type != "musicvideo"
-            }
+            local = dao.get(id)
             val updated = local
             if (updated != null && updated != cached) emit(toDomain(updated))
             else if (updated == null && cached == null) error("Detail data unavailable for id=$id")
@@ -100,7 +89,7 @@ class VideoRepository {
         val result = try {
             val dto = ApiClient.api.getLatestVideos(type = "video").map(::normalize)
             sync(dto)
-            getByIds(dto.filter { it.meta?.type != "musicvideo" }.mapNotNull { it.id })
+            getByIds(dto.mapNotNull { it.id })
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
@@ -150,7 +139,6 @@ class VideoRepository {
         } catch (_: Exception) {
             dao.getAll()
                 .asSequence()
-                .filter { VideoEntityMapper.jsonToMeta(it.meta)?.type != "musicvideo" }
                 .sortedWith(
                     compareByDescending<ir.scorika.tv.data.local.entity.VideoEntity> {
                         VideoEntityMapper.jsonToMeta(it.meta)?.rls.orEmpty()
@@ -187,9 +175,6 @@ class VideoRepository {
                         null
                     }
                     if (dto != null) {
-                        if (dto.meta?.type == "musicvideo") {
-                            error("Item $id is a music video; use MusicVideoRepository")
-                        }
                         dto.artists?.forEach { DatabaseUpdater.artist.syncMini(it.toArtistDto()) }
                         dto.songs?.forEach { DatabaseUpdater.song.syncMini(it) }
                         DatabaseUpdater.video.syncFull(dto)
@@ -211,6 +196,6 @@ class VideoRepository {
 
     private fun normalize(dto: VideoDto): VideoDto {
         val meta = dto.meta ?: ir.scorika.tv.data.MediaMeta(type = "video")
-        return dto.copy(meta = meta.copy(type = meta.type ?: "video"))
+        return dto.copy(meta = meta.copy(type = "video"))
     }
 }
