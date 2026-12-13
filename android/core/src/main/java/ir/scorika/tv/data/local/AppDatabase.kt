@@ -4,7 +4,6 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import ir.scorika.tv.data.local.dao.AccountFavoriteDao
-import ir.scorika.tv.data.local.dao.AlbumDao
 import ir.scorika.tv.data.local.dao.AuthorDao
 import ir.scorika.tv.data.local.dao.BookDao
 import ir.scorika.tv.data.local.dao.FavoriteDao
@@ -16,7 +15,6 @@ import ir.scorika.tv.data.local.dao.TaxonomyCacheDao
 import ir.scorika.tv.data.local.dao.UserDao
 import ir.scorika.tv.data.local.dao.VideoDao
 import ir.scorika.tv.data.local.entity.AccountFavoriteEntity
-import ir.scorika.tv.data.local.entity.AlbumEntity
 import ir.scorika.tv.data.local.entity.AuthorEntity
 import ir.scorika.tv.data.local.entity.BookEntity
 import ir.scorika.tv.data.local.entity.FavoriteEntity
@@ -39,7 +37,6 @@ import ir.scorika.tv.data.local.playback.PlaybackHistoryEntity
         SongEntity::class,
         BookEntity::class,
         AuthorEntity::class,
-        AlbumEntity::class,
         VideoEntity::class,
         PlaybackHistoryEntity::class,
         FavoriteEntity::class,
@@ -51,7 +48,7 @@ import ir.scorika.tv.data.local.playback.PlaybackHistoryEntity
         HomeFeedCacheEntity::class,
         TaxonomyCacheEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 @TypeConverters(RoomConverters::class)
@@ -59,7 +56,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun songDao(): SongDao
     abstract fun bookDao(): BookDao
     abstract fun authorDao(): AuthorDao
-    abstract fun albumDao(): AlbumDao
     abstract fun videoDao(): VideoDao
     abstract fun playbackHistoryDao(): PlaybackHistoryDao
     abstract fun favoriteDao(): FavoriteDao
