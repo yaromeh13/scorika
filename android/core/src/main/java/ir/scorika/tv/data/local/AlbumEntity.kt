@@ -8,7 +8,6 @@ data class AlbumEntity(
     @PrimaryKey val id: String,
     val name: String?,
     val names: String,
-    val artistIds: String,
     val songIds: String,
     val meta: String,
     val isFull: Boolean,
