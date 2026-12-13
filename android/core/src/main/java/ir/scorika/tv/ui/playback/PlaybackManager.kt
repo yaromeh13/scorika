@@ -6,7 +6,6 @@ import androidx.media3.common.Player
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.DatabaseProvider
 import ir.scorika.tv.data.local.playback.PlaybackHistoryRepository
-import ir.scorika.tv.data.video.VideoRepository
 import ir.scorika.tv.data.song.SongRepository
 import ir.scorika.tv.data.book.BookRepository
 import ir.scorika.tv.player.PlaybackArtwork
@@ -34,7 +33,6 @@ object PlaybackManager {
 
     // Repositories // =========================================================
     private val songRepository = SongRepository()
-    private val videoRepository = VideoRepository()
     private val playbackHistoryRepository =
         PlaybackHistoryRepository(
             DatabaseProvider
@@ -180,7 +178,7 @@ object PlaybackManager {
 
     /**
      * Append a playable item to the active queue without changing the current item.
-     * The queue may contain both audio and video; each item determines its own player.
+     * The queue contains playable songs; each item resolves through the audio player.
      */
     fun addToQueue(item: PlaybackItem): Boolean {
         if (item.contentType !in setOf(
@@ -519,10 +517,8 @@ object PlaybackManager {
             return
         }
 
-        val mediaType = when (item.contentType) {
-            ContentType.SONG -> MediaType.AUDIO
-            else -> return
-        }
+        if (item.contentType != ContentType.SONG) return
+        val mediaType = MediaType.AUDIO
 
         // Avoid restarting when the same queue item remains selected.
         val currentMedia = PlayerManager.getCurrentMedia()
@@ -533,8 +529,7 @@ object PlaybackManager {
             currentContentType == item.contentType
         ) return
 
-        if (mediaType == MediaType.AUDIO) playSong(context, item)
-        else playVideo(context, item, autoPlay)
+        playSong(context, item)
     }
 
     /** Plays media whose source list is already attached to the queue item. */
@@ -638,73 +633,6 @@ object PlaybackManager {
                 sources = selectedSources,
                 type = MediaType.AUDIO,
                 contentType = ContentType.SONG )
-        )
-    }
-
-    // PLAY VIDEO
-    private suspend fun playVideo(
-        context: Context,
-        item: PlaybackItem,
-        autoPlay: Boolean
-    ) {
-        val fullVideo = videoRepository.getByIds(listOf(item.id), requireFull = true).single()
-
-        playbackHistoryRepository.record(
-            mediaId = fullVideo.id.toLong(),
-            type = fullVideo.contentType.value
-        )
-
-        val preferredQuality =
-            PlaybackQualityManager.getPreferredQuality(MediaType.VIDEO)
-
-        val selectedSources = SourceSelector.select(
-            sources = fullVideo.sources,
-            type = MediaType.VIDEO,
-            preferredQuality = preferredQuality
-        )
-
-        Log.d("SOURCE_SELECTOR", "Video=${fullVideo.id}")
-        Log.d("SOURCE_SELECTOR", "VideoType=${fullVideo.contentType}")
-        Log.d("SOURCE_SELECTOR", "Quality=$preferredQuality")
-        Log.d("SOURCE_SELECTOR", "Sources=${selectedSources.map { "${it.bit}:${it.type}" }}")
-
-        val cover = fullVideo.thumb
-        updateQueueItemMetadata(item, fullVideo.displayTitle(), cover)
-
-        PlayerState.updatePlaybackInfo {
-            copy(
-                visible = true,
-                mediaId = fullVideo.id,
-                mediaType = MediaType.VIDEO,
-                artwork = cover,
-                title = fullVideo.displayTitle(),
-                liked = false,
-                favorite = false,
-                downloaded = false,
-                metadata = fullVideo.meta,
-                lyricsEntries = fullVideo.lyrics,
-                lyrics = fullVideo.lyrics.firstOrNull { it.lng?.equals("fa", true) == true && !it.body.isNullOrBlank() }?.body
-                    ?: fullVideo.lyrics.firstOrNull { !it.body.isNullOrBlank() }?.body,
-                sources = SourceQualityUtils.playableSources(fullVideo.sources),
-                selectedSource = selectedSources.firstOrNull()
-            )
-        }
-
-        PlaybackArtwork.show(cover)
-
-        currentContentType = fullVideo.contentType
-        PlayerManager.play(
-            context,
-            PlayerMedia(
-                id = fullVideo.id,
-                title = fullVideo.displayTitle(),
-                artist = "",
-                artwork = cover,
-                sources = selectedSources,
-                type = MediaType.VIDEO,
-                contentType = fullVideo.contentType
-            ),
-            autoPlay = autoPlay
         )
     }
 
