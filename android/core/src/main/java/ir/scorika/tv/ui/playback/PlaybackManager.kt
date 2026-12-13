@@ -463,7 +463,7 @@ object PlaybackManager {
     // QUEUE METADATA
     // ==================================================
 
-    /** Resolve identity-only rows on the TV without changing playback or queue revision. */
+    /** Resolve identity-only queue rows without changing the current playback. */
     private fun resolveQueueMetadata(sessionId: String) {
         queueMetadataJob?.cancel()
         queueMetadataJob = scope.launch {
