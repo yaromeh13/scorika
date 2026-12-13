@@ -9,8 +9,6 @@ import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.DatabaseProvider
 import ir.scorika.tv.data.local.playback.PlaybackHistoryRepository
 import ir.scorika.tv.data.video.VideoRepository
-import ir.scorika.tv.data.musicvideo.MusicVideoRepository
-import ir.scorika.tv.data.podcast.PodcastRepository
 import ir.scorika.tv.data.song.SongRepository
 import ir.scorika.tv.domain.album.Album
 import ir.scorika.tv.player.PlaybackArtwork
@@ -39,8 +37,6 @@ object PlaybackManager {
     // Repositories // =========================================================
     private val songRepository = SongRepository()
     private val videoRepository = VideoRepository()
-    private val musicVideoRepository = MusicVideoRepository()
-    private val podcastRepository = PodcastRepository()
     private val albumRepository = AlbumRepository()
     private val liveRepository = LiveRepository()
 
@@ -194,9 +190,7 @@ object PlaybackManager {
     fun addToQueue(item: PlaybackItem): Boolean {
         if (item.contentType !in setOf(
                 ContentType.SONG,
-                ContentType.PODCAST,
                 ContentType.VIDEO,
-                ContentType.MUSICVIDEO
             )
         ) return false
 
@@ -478,13 +472,7 @@ object PlaybackManager {
                         ContentType.SONG -> songRepository.getSong(item.id).let {
                             item.copy(title = it.displayTitle(), artwork = CoverArtBinder.resolve(it), artists = it.artists)
                         }
-                        ContentType.PODCAST -> podcastRepository.getPodcast(item.id).let {
-                            item.copy(title = it.displayTitle(), artwork = it.thumb, artists = it.artists)
-                        }
                         ContentType.VIDEO -> videoRepository.getVideo(item.id).let {
-                            item.copy(title = it.displayTitle(), artwork = it.thumb, artists = it.artists)
-                        }
-                        ContentType.MUSICVIDEO -> musicVideoRepository.getMusicVideo(item.id).let {
                             item.copy(title = it.displayTitle(), artwork = it.thumb, artists = it.artists)
                         }
                         ContentType.LIVE -> {
@@ -569,8 +557,8 @@ object PlaybackManager {
         }
 
         val mediaType = when (item.contentType) {
-            ContentType.SONG, ContentType.PODCAST -> MediaType.AUDIO
-            ContentType.VIDEO, ContentType.MUSICVIDEO -> MediaType.VIDEO
+            ContentType.SONG -> MediaType.AUDIO
+            ContentType.VIDEO -> MediaType.VIDEO
             else -> return
         }
 
@@ -583,12 +571,8 @@ object PlaybackManager {
             currentContentType == item.contentType
         ) return
 
-        when {
-            mediaType == MediaType.AUDIO && item.contentType == ContentType.PODCAST ->
-                playPodcast(context, item)
-            mediaType == MediaType.AUDIO -> playSong(context, item)
-            else -> playVideo(context, item, autoPlay)
-        }
+        if (mediaType == MediaType.AUDIO) playSong(context, item)
+        else playVideo(context, item, autoPlay)
     }
 
     /** Plays a Live station selected from the active Owner queue (sources already on the item). */
@@ -743,80 +727,13 @@ object PlaybackManager {
         )
     }
 
-    // PLAY PODCAST
-    private suspend fun playPodcast(
-        context: Context,
-        item: PlaybackItem
-    ) {
-        val podcast = podcastRepository.getByIds(listOf(item.id), requireFull = true).single()
-        updateQueueItemMetadata(item, podcast.displayTitle(), podcast.thumb, podcast.artists)
-
-        playbackHistoryRepository.record(
-            mediaId = podcast.id.toLong(),
-            type = ContentType.PODCAST.value
-        )
-
-        val preferredQuality =
-            PlaybackQualityManager.getPreferredQuality(MediaType.AUDIO)
-
-        val selectedSources = SourceSelector.select(
-            sources = podcast.sources,
-            type = MediaType.AUDIO,
-            preferredQuality = preferredQuality
-        )
-
-        val cover = podcast.thumb
-
-        PlayerState.updatePlaybackInfo {
-            copy(
-                visible = true,
-                mediaId = podcast.id,
-                mediaType = MediaType.AUDIO,
-                artwork = cover,
-                title = podcast.displayTitle(),
-                song = null,
-                album = null,
-                artists = podcast.artists,
-                liked = false,
-                favorite = false,
-                downloaded = false,
-                metadata = podcast.meta,
-                lyricsEntries = podcast.lyrics,
-                lyrics = podcast.lyrics.firstOrNull { it.lng?.equals("fa", true) == true && !it.body.isNullOrBlank() }?.body
-                    ?: podcast.lyrics.firstOrNull { !it.body.isNullOrBlank() }?.body,
-                sources = SourceQualityUtils.playableSources(podcast.sources),
-                selectedSource = selectedSources.firstOrNull()
-            )
-        }
-
-        PlaybackArtwork.show(cover)
-
-        currentContentType = ContentType.PODCAST
-        PlayerManager.play(
-            context,
-            PlayerMedia(
-                id = podcast.id,
-                title = podcast.displayTitle(),
-                artist = podcast.artists.joinToString(" - ") { it.displayTitle() },
-                artwork = cover,
-                sources = selectedSources,
-                type = MediaType.AUDIO,
-                contentType = ContentType.PODCAST
-            )
-        )
-    }
-
-    // PLAY VIDEO / MUSIC VIDEO
+    // PLAY VIDEO
     private suspend fun playVideo(
         context: Context,
         item: PlaybackItem,
         autoPlay: Boolean
     ) {
-        val fullVideo = if (item.contentType == ContentType.MUSICVIDEO) {
-            musicVideoRepository.getByIds(listOf(item.id), requireFull = true).single()
-        } else {
-            videoRepository.getByIds(listOf(item.id), requireFull = true).single()
-        }
+        val fullVideo = videoRepository.getByIds(listOf(item.id), requireFull = true).single()
 
         playbackHistoryRepository.record(
             mediaId = fullVideo.id.toLong(),
