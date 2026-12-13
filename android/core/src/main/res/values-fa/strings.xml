@@ -10,15 +10,12 @@
     <string name="Audio">صدا</string>
     <string name="Artists">هنرمندان</string>
     <string name="Authors">نویسندگان</string>
-    <string name="Latest_albums">آخرین آلبوم‌ها</string>
     <string name="Songs">آهنگ‌ها</string>
     <string name="Books">کتاب‌ها</string>
     <string name="Playlists">پلی‌لیست‌ها</string>
-    <string name="Albums">آلبوم‌ها</string>
     <string name="Favorite_songs">آهنگ‌های محبوب</string>
     <string name="Favorite_artists">هنرمندان دنبال‌شده</string>
     <string name="Favorite_videos">ویدیوهای نشان‌شده</string>
-    <string name="Favorite_albums">آلبوم‌های نشان‌شده</string>
     <string name="Your_playlists">پلی‌لیست‌های شما</string>
     <string name="Bookmarked_playlists">پلی‌لیست‌های نشان‌شده</string>
     <string name="home">خانه</string>
