@@ -1208,13 +1208,13 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             }
         }
 
-        if (type in setOf(ContentType.SONG, ContentType.VIDEO)) {
+        if (type in setOf(ContentType.SONG)) {
             addActionRow(body, ir.scorika.core.R.drawable.ic_playlist, getString(R.string.more_add_to_playlist)) {
                 showAddToPlaylist(data, type, body)
             }
         }
 
-        if (type in setOf(ContentType.SONG, ContentType.VIDEO)) {
+        if (type in setOf(ContentType.SONG)) {
             addActionRow(body, if (queued) android.R.drawable.ic_menu_delete else R.drawable.ic_add_circle,
                 getString(if (queued) R.string.more_remove_queue else R.string.more_add_queue)) {
                 if (queued) {
@@ -1231,13 +1231,9 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
         val destinationLabel = when (type) {
             ContentType.SONG -> R.string.more_go_song
-            ContentType.VIDEO -> R.string.more_go_video
-            ContentType.PLAYLIST -> R.string.more_go_playlist
         }
         val destinationIcon = when (type) {
             ContentType.SONG -> ir.scorika.core.R.drawable.ic_song
-            ContentType.VIDEO -> ir.scorika.core.R.drawable.ic_video
-            ContentType.PLAYLIST -> ir.scorika.core.R.drawable.ic_playlist
         }
         addActionRow(body, destinationIcon, getString(destinationLabel)) {
             openContentPage(data, type)

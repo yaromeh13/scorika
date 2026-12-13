@@ -701,22 +701,6 @@ class MainActivity : AppCompatActivity() {
         openCollectionDetail(fragment, tag)
     }
 
-
-    fun openVideoDetail(
-        mediaId: String,
-        title: String,
-        subtitle: String,
-        artwork: String?,
-        contentType: ContentType = ContentType.VIDEO
-    ) {
-        val id = mediaId.trim()
-        if (id.isEmpty()) return
-        openCollectionDetail(
-            VideoDetailFragment.newInstance(id, title, subtitle, artwork, contentType),
-            "video_inline_$id"
-        )
-    }
-
     fun openStaticLyrics(title: String, body: String) {
         if (body.isBlank()) return
         openCollectionDetail(LyricsDetailFragment.newStatic(title, body), "lyrics_detail")

@@ -153,7 +153,7 @@ object FavoriteManager {
     ): ContentType {
         return when (mediaType) {
             MediaType.AUDIO -> ContentType.SONG
-            MediaType.VIDEO -> ContentType.VIDEO
+            MediaType.VIDEO -> ContentType.SONG
         }
     }
 

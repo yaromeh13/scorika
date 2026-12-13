@@ -3,13 +3,12 @@ package ir.scorika.tv.playback
 import android.content.Context
 import android.util.Log
 import androidx.media3.common.Player
-import ir.scorika.tv.data.album.AlbumRepository
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.DatabaseProvider
 import ir.scorika.tv.data.local.playback.PlaybackHistoryRepository
 import ir.scorika.tv.data.video.VideoRepository
 import ir.scorika.tv.data.song.SongRepository
-import ir.scorika.tv.domain.album.Album
+import ir.scorika.tv.data.book.BookRepository
 import ir.scorika.tv.player.PlaybackArtwork
 import ir.scorika.tv.player.MediaType
 import ir.scorika.tv.player.PlayerManager
@@ -36,8 +35,6 @@ object PlaybackManager {
     // Repositories // =========================================================
     private val songRepository = SongRepository()
     private val videoRepository = VideoRepository()
-    private val albumRepository = AlbumRepository()
-
     private val playbackHistoryRepository =
         PlaybackHistoryRepository(
             DatabaseProvider
@@ -187,8 +184,7 @@ object PlaybackManager {
      */
     fun addToQueue(item: PlaybackItem): Boolean {
         if (item.contentType !in setOf(
-                ContentType.SONG,
-                ContentType.VIDEO,
+                ContentType.SONG
             )
         ) return false
 
@@ -464,9 +460,6 @@ object PlaybackManager {
                         ContentType.SONG -> songRepository.getSong(item.id).let {
                             item.copy(title = it.displayTitle(), artwork = CoverArtBinder.resolve(it))
                         }
-                        ContentType.VIDEO -> videoRepository.getVideo(item.id).let {
-                            item.copy(title = it.displayTitle(), artwork = it.thumb)
-                        }
                         else -> item
                     }
                 } catch (cancelled: CancellationException) {
@@ -528,7 +521,6 @@ object PlaybackManager {
 
         val mediaType = when (item.contentType) {
             ContentType.SONG -> MediaType.AUDIO
-            ContentType.VIDEO -> MediaType.VIDEO
             else -> return
         }
 
@@ -610,9 +602,6 @@ object PlaybackManager {
         Log.d( "SOURCE_SELECTOR", "Quality=$preferredQuality" )
         Log.d( "SOURCE_SELECTOR", "Sources=${selectedSources.map { "${it.bit}:${it.type}" }}" )
 
-        // Full Player State
-        val album = fullSong.parents .firstOrNull() ?.id ?.let { albumRepository.getAlbum( it ) }
-
         //val cover = fullSong.thumb
 
         PlayerState.updatePlaybackInfo {
@@ -622,8 +611,6 @@ object PlaybackManager {
                 mediaType = MediaType.AUDIO,
                 artwork = cover,
                 title = fullSong.displayTitle(),
-                song = null,//fullSong,
-                album = album,
                 liked = false,
                 favorite = false,
                 downloaded = false,
@@ -691,8 +678,6 @@ object PlaybackManager {
                 mediaType = MediaType.VIDEO,
                 artwork = cover,
                 title = fullVideo.displayTitle(),
-                song = null,
-                album = null,
                 liked = false,
                 favorite = false,
                 downloaded = false,
@@ -720,33 +705,6 @@ object PlaybackManager {
                 contentType = fullVideo.contentType
             ),
             autoPlay = autoPlay
-        )
-    }
-
-    // ALBUM
-    // ==================================================
-    suspend fun startAlbum(
-        album: Album
-    ) {
-        val details = albumRepository.getAlbum( album.id )
-        val songs = songRepository.getByIds( details.songs )
-        val items = songs.map {
-            PlaybackItem(
-                id = it.id,
-                title = it.displayTitle(),
-                artwork = it.thumb,
-            )
-        }
-
-        start(
-            PlaybackSession(
-                id = details.id,
-                title = details.displayTitle(),
-                source = PlaybackSource.ALBUM,
-                items = items,
-                currentIndex = 0,
-                mediaType = MediaType.AUDIO
-            )
         )
     }
 

@@ -224,16 +224,8 @@ class SearchCoordinator(
 
     /** Personalize Genre-tree browsing and text results without overriding text relevance. */
     private fun rankSearchData(data: SearchDto): SearchDto = data.copy(
-        albums = SearchResultRanker.rank(
-            data.albums, currentQuery.orEmpty(), currentTaxonomyType,
-            currentGenreBranchIds, currentGenreAffinity, { it.meta?.gnr }, { it.name }, currentModeAffinity, { it.meta?.mod }
-        ),
         songs = SearchResultRanker.rank(
             data.songs, currentQuery.orEmpty(), currentTaxonomyType,
-            currentGenreBranchIds, currentGenreAffinity, { it.meta?.gnr }, { it.name }, currentModeAffinity, { it.meta?.mod }
-        ),
-        videos = SearchResultRanker.rank(
-            data.videos, currentQuery.orEmpty(), currentTaxonomyType,
             currentGenreBranchIds, currentGenreAffinity, { it.meta?.gnr }, { it.name }, currentModeAffinity, { it.meta?.mod }
         ),
     )
@@ -243,12 +235,7 @@ class SearchCoordinator(
         return rankSearchData(current.copy(
             books = appendUnique(current.books, page.books) { it.id },
             authors = appendUnique(current.authors, page.authors) { it.id },
-            albums = appendUnique(current.albums, page.albums) { it.id },
             songs = appendUnique(current.songs, page.songs) { it.id },
-            videos = appendUnique(current.videos, page.videos) { it.id },
-            playlists = appendUnique(current.playlists, page.playlists) {
-                it.get("id")?.takeUnless { value -> value.isJsonNull }?.asString
-            },
             pagination = current.pagination.orEmpty() + page.pagination.orEmpty()
         ))
     }

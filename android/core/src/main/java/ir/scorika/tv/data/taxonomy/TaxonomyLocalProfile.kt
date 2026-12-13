@@ -3,7 +3,7 @@ package ir.scorika.tv.data.taxonomy
 import ir.scorika.tv.data.MediaMeta
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.DatabaseProvider
-import ir.scorika.tv.data.local.AlbumEntityMapper
+import ir.scorika.tv.data.local.BookEntityMapper
 import ir.scorika.tv.data.local.SongEntityMapper
 import ir.scorika.tv.data.local.VideoEntityMapper
 
@@ -24,8 +24,7 @@ internal object TaxonomyLocalProfile {
             .distinctBy { it.type to it.mediaId }
 
         val historyTypes = listOf(
-            ContentType.SONG,
-            ContentType.VIDEO
+            ContentType.SONG
         )
         val history = historyTypes.flatMap { type ->
             database.playbackHistoryDao().getLastPlayed(
@@ -73,13 +72,6 @@ internal object TaxonomyLocalProfile {
                 ContentType.SONG.value ->
                     database.songDao().get(key)?.let { runCatching { SongEntityMapper.jsonToMeta(it.meta) }.getOrNull() }
                         .asTaxonomyTags()
-                ContentType.VIDEO.value ->
-                    database.videoDao().get(key)?.let { runCatching { VideoEntityMapper.jsonToMeta(it.meta) }.getOrNull() }
-                        .asTaxonomyTags()
-                ContentType.ALBUM.value ->
-                    database.albumDao().get(key)?.let { runCatching { AlbumEntityMapper.jsonToMeta(it.meta) }.getOrNull() }
-                        .asTaxonomyTags()
-                ContentType.PLAYLIST.value -> playlistTags(mediaId)
                 else -> emptyList<Int>() to emptyList()
             }
 

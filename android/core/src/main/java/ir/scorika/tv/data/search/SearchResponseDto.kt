@@ -1,10 +1,8 @@
 package ir.scorika.tv.data.search
 
-import ir.scorika.tv.data.album.AlbumDto
 import ir.scorika.tv.data.book.BookDto
 import ir.scorika.tv.data.author.AuthorDto
 import ir.scorika.tv.data.song.SongDto
-import ir.scorika.tv.data.video.VideoDto
 
 data class SearchResponseDto(
     val search: SearchDto
@@ -14,10 +12,7 @@ data class SearchDto(
     val q: String? = null,
     val books: List<BookDto>? = null,
     val authors: List<AuthorDto>? = null,
-    val albums: List<AlbumDto>? = null,
     val songs: List<SongDto>? = null,
-    val videos: List<VideoDto>? = null,
-    val playlists: List<com.google.gson.JsonObject>? = null,
     val pagination: Map<String, SearchPaginationDto>? = null
 )
 

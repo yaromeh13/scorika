@@ -1,15 +1,11 @@
 package ir.scorika.tv.data.search
 
-import ir.scorika.tv.data.album.AlbumRepository
 import ir.scorika.tv.data.book.BookRepository
 import ir.scorika.tv.data.author.AuthorRepository
 import ir.scorika.tv.data.local.DatabaseUpdater
-import ir.scorika.tv.data.video.VideoRepository
 import ir.scorika.tv.network.ApiClient
 
 class SearchRepository(
-    private val albumRepository: AlbumRepository = AlbumRepository(),
-    private val videoRepository: VideoRepository = VideoRepository(),
     private val bookRepository: BookRepository = BookRepository(),
     private val authorRepository: AuthorRepository = AuthorRepository()
 ) {
@@ -45,10 +41,7 @@ class SearchRepository(
         // Each page contains only the requested category, except the initial All page.
         response.books?.let { if (it.isNotEmpty()) it.forEach { dto -> bookRepository.cacheMini(dto) } }
         response.authors?.let { if (it.isNotEmpty()) it.forEach { dto -> authorRepository.cacheMini(dto) } }
-        response.albums?.let { if (it.isNotEmpty()) DatabaseUpdater.album.syncMini(it) }
         response.songs?.let { if (it.isNotEmpty()) DatabaseUpdater.song.syncMini(it) }
-        response.videos?.let { if (it.isNotEmpty()) videoRepository.sync(it) }
-
         return response
     }
 }
