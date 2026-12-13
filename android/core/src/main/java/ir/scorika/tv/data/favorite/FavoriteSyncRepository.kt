@@ -41,7 +41,27 @@ class FavoriteSyncRepository(
         )
         check(pushed.error == null) { pushed.error ?: "Favorite sync failed" }
 
-        mergeIntoLocal(pushed.favorites.orEmpty(), userId) + addedFromServer
+        val addedAfterPush = mergeIntoLocal(pushed.favorites.orEmpty(), userId)
+
+        // Add-only sync cannot represent removals. Send queued tombstones with
+        // the API's explicit fav_remove action, then delete them only on success.
+        dao.getDeletedFavorites(userId).forEach { deleted ->
+            val type = AccountContentType.fromValue(deleted.type) ?: return@forEach
+            val response = ApiClient.api.favoriteAccountAction(
+                authorization = authorization,
+                body = UacRequest(
+                    UacAction(
+                        a = "fav_remove",
+                        p = type.apiKey,
+                        q = listOf(deleted.remoteId ?: deleted.mediaId.toString())
+                    )
+                )
+            )
+            check(response.error == null) { response.error ?: "Favorite removal failed" }
+            dao.delete(deleted.id)
+        }
+
+        addedAfterPush + addedFromServer
     }
 
     private suspend fun mergeIntoLocal(
