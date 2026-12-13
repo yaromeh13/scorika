@@ -28,8 +28,6 @@ enum class LibraryCategory(
     @androidx.annotation.ColorRes val accentColorRes: Int
 ) {
     SONGS("home_favorite_songs", ir.scorika.core.R.string.Songs, ir.scorika.core.R.drawable.ic_song, ir.scorika.core.R.color.library_shortcut_song),
-    PODCASTS("home_favorite_podcasts", ir.scorika.core.R.string.Podcasts, ir.scorika.core.R.drawable.ic_podcast, ir.scorika.core.R.color.library_shortcut_podcast),
-    MUSIC_VIDEOS("home_favorite_musicvideos", ir.scorika.core.R.string.Music_videos, ir.scorika.core.R.drawable.ic_music_video, ir.scorika.core.R.color.library_shortcut_music_video),
     VIDEOS("home_favorite_videos", ir.scorika.core.R.string.Videos, ir.scorika.core.R.drawable.ic_video, ir.scorika.core.R.color.library_shortcut_video),
     ARTISTS("home_favorite_artists", ir.scorika.core.R.string.Artists, ir.scorika.core.R.drawable.ic_artist, ir.scorika.core.R.color.library_shortcut_artist),
     AUTHORS("home_favorite_authors", R.string.favorite_authors, ir.scorika.core.R.drawable.ic_artist, ir.scorika.core.R.color.library_shortcut_artist),
@@ -111,13 +109,7 @@ fun HomeData.toUi(context: Context): List<HomeSection> = buildList {
                     cardArtwork(item.value.meta, CardStyle.WIDE), ContentType.SONG, item.value.artists, item.value.meta?.ncp,
                     feedPosition = entry.position
                 )
-                is HomeFeedContent.PodcastItem -> HomeCard(
-                    item.value.id, item.value.displayTitle(), names(item.value.artists),
-                    cardArtwork(item.value.meta, CardStyle.WIDE), ContentType.PODCAST, item.value.artists, item.value.meta?.ncp,
-                    feedPosition = entry.position
-                )
                 is HomeFeedContent.VideoItem -> videoCard(item.value, ContentType.VIDEO, CardStyle.WIDE).copy(feedPosition = entry.position)
-                is HomeFeedContent.MusicVideoItem -> videoCard(item.value, ContentType.MUSICVIDEO, CardStyle.WIDE).copy(feedPosition = entry.position)
                 is HomeFeedContent.AlbumItem -> HomeCard(
                     item.value.id, item.value.displayTitle(), "", cardArtwork(item.value.meta, CardStyle.WIDE), ContentType.ALBUM,
                     feedPosition = entry.position
@@ -156,10 +148,8 @@ fun HomeData.toLibrarySections(context: Context): List<HomeSection> {
         LibraryCategory.SONGS.sectionId,
         LibraryCategory.BOOKS.sectionId,
         LibraryCategory.AUTHORS.sectionId,
-        LibraryCategory.PODCASTS.sectionId,
         FAVORITE_LIVE_RADIO_SECTION_ID,
         FAVORITE_LIVE_TV_SECTION_ID,
-        LibraryCategory.MUSIC_VIDEOS.sectionId,
         LibraryCategory.VIDEOS.sectionId,
         LibraryCategory.ARTISTS.sectionId,
         LibraryCategory.ALBUMS.sectionId
@@ -230,8 +220,6 @@ private fun HomeData.librarySection(
     }
     val titleRes = when (category) {
         LibraryCategory.SONGS -> ir.scorika.core.R.string.Favorite_songs
-        LibraryCategory.PODCASTS -> ir.scorika.core.R.string.Favorite_podcasts
-        LibraryCategory.MUSIC_VIDEOS -> ir.scorika.core.R.string.Favorite_musicvideos
         LibraryCategory.VIDEOS -> ir.scorika.core.R.string.Favorite_videos
         LibraryCategory.ARTISTS -> ir.scorika.core.R.string.Favorite_artists
         LibraryCategory.AUTHORS -> R.string.favorite_authors
@@ -241,7 +229,7 @@ private fun HomeData.librarySection(
         LibraryCategory.CHANNELS -> ir.scorika.core.R.string.Followed_channels
     }
     val style = when (category) {
-        LibraryCategory.MUSIC_VIDEOS, LibraryCategory.VIDEOS -> CardStyle.WIDE
+        LibraryCategory.VIDEOS -> CardStyle.WIDE
         LibraryCategory.ARTISTS, LibraryCategory.AUTHORS -> CardStyle.CIRCLE
         else -> CardStyle.SQUARE
     }
@@ -325,22 +313,10 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
                 )
             }
         }
-        is HomeFeedSection.Podcasts -> {
-            style = CardStyle.SQUARE
-            cards = items.map {
-                HomeCard(
-                    it.id, it.displayTitle(), names(it.artists), cardArtwork(it.meta, CardStyle.SQUARE),
-                    ContentType.PODCAST, it.artists, it.meta?.ncp
-                )
-            }
         }
         is HomeFeedSection.Videos -> {
             style = CardStyle.WIDE
             cards = items.map { videoCard(it, ContentType.VIDEO, CardStyle.WIDE) }
-        }
-        is HomeFeedSection.MusicVideos -> {
-            style = CardStyle.WIDE
-            cards = items.map { videoCard(it, ContentType.MUSICVIDEO, CardStyle.WIDE) }
         }
         is HomeFeedSection.Artists -> {
             style = CardStyle.CIRCLE
@@ -418,21 +394,15 @@ private fun names(artists: List<Artist>): String =
 @StringRes
 private fun sectionTitle(id: String): Int? = when (id) {
     "home_history_songs" -> ir.scorika.core.R.string.Recently_played
-    "home_history_musicvideo" -> ir.scorika.core.R.string.Recently_played_musicvideos
     "home_history_videos" -> ir.scorika.core.R.string.Recently_played_videos
     "home_song" -> ir.scorika.core.R.string.Top_songs
     "home_latest_songs" -> ir.scorika.core.R.string.Latest_songs
-    "home_latest_podcasts" -> ir.scorika.core.R.string.Latest_podcasts
-    "home_musicvideo" -> ir.scorika.core.R.string.Music_videos
-    "home_latest_musicvideos" -> ir.scorika.core.R.string.Latest_musicvideos
     "home_videos" -> ir.scorika.core.R.string.Videos
     "home_artist" -> ir.scorika.core.R.string.Artists
     "home_author" -> R.string.home_authors_title
     "home_book" -> R.string.home_books_title
     "home_latest_albums" -> ir.scorika.core.R.string.Latest_albums
-    "home_favorite_musicvideos" -> ir.scorika.core.R.string.Favorite_musicvideos
     "home_favorite_songs" -> ir.scorika.core.R.string.Favorite_songs
-    "home_favorite_podcasts" -> ir.scorika.core.R.string.Favorite_podcasts
     "home_favorite_artists" -> ir.scorika.core.R.string.Favorite_artists
     "home_favorite_videos" -> ir.scorika.core.R.string.Favorite_videos
     "home_favorite_albums" -> ir.scorika.core.R.string.Favorite_albums
