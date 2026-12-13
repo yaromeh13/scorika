@@ -42,34 +42,6 @@ object PlayerState {
     fun updatePlaybackInfo(block: PlaybackInfoState.() -> PlaybackInfoState) {_playbackInfo.update { current -> current.block()}
     }
 
-    /*fun updateMetadata(
-        song: Song,
-        album: Album?,
-        artists: List<Artist>,
-        liked: Boolean,
-        favorite: Boolean,
-        downloaded: Boolean
-
-    ) {
-        val meta = PlayerMetadata(
-            release = song.meta?.rls,
-            playCount = song.meta?.ncp,
-            albumName = album?.displayTitle(),
-            //genres = song.meta?,//.genres ?: emptyList(),
-            //language = song.meta?.lng,
-            //year = song.meta?.year
-        )
-        update {
-            copy(
-                song = song,
-                album = album,
-                artists = artists,
-                liked = liked,
-                favorite = favorite,
-                downloaded = downloaded
-            )
-        }
-    }*/
 
     fun reset() {
         _uiState.value = PlayerUiState()
@@ -83,17 +55,6 @@ object PlayerState {
     /*fun hide() {
         update { copy(visible = false) }
     }*/
-/*
-    fun setSong(id: String?, title: String?, artist: String, artwork: Any?) {
-        update {
-            copy(
-                title = title ?: "",
-                artist = artist,
-                artwork = artwork
-            )
-        }
-    }
-*/
     /*fun setArtwork(source: Any?) {
         _uiState.update { it.copy(artwork = source) }
     }*/

@@ -32,27 +32,6 @@ object DatabaseProvider {
             database.execSQL("DELETE FROM home_feed_items WHERE type IN ('podcast', 'musicvideo')")
             database.execSQL("DELETE FROM home_feed_cache WHERE feedKey = 'promoted'")
 
-            database.execSQL("""
-                CREATE TABLE artists_new (
-                    id TEXT NOT NULL,
-                    name TEXT,
-                    names TEXT NOT NULL,
-                    meta TEXT NOT NULL,
-                    albumIds TEXT NOT NULL,
-                    songIds TEXT NOT NULL,
-                    videoIds TEXT NOT NULL,
-                    isFull INTEGER NOT NULL,
-                    updatedAt INTEGER NOT NULL,
-                    PRIMARY KEY(id)
-                )
-            """.trimIndent())
-            database.execSQL("""
-                INSERT INTO artists_new (id, name, names, meta, albumIds, songIds, videoIds, isFull, updatedAt)
-                SELECT id, name, names, meta, albumIds, songIds, videoIds, isFull, updatedAt
-                FROM artists
-            """.trimIndent())
-            database.execSQL("DROP TABLE artists")
-            database.execSQL("ALTER TABLE artists_new RENAME TO artists")
         }
     }
 
@@ -70,6 +49,7 @@ object DatabaseProvider {
 
     private val MIGRATION_5_6 = object : Migration(5, 6) {
         override fun migrate(database: SupportSQLiteDatabase) {
+            // Remove the legacy performer cache from databases created by older app versions.
             database.execSQL("DROP TABLE IF EXISTS artists")
 
             database.execSQL("""

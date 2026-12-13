@@ -2,7 +2,6 @@
 <resources>
     <string name="search_tab_all">همه</string>
     <string name="search_tab_tracks">آهنگ‌ها</string>
-    <string name="search_tab_artists">هنرمندان</string>
     <string name="search_tab_videos">ویدیوها</string>
     <string name="search_tab_albums">آلبوم‌ها</string>
     <string name="search_tab_tv">تلویزیون</string>
