@@ -6,7 +6,6 @@ import ir.scorika.app.R
 import ir.scorika.tv.data.MediaMeta
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.entity.PlaylistEntity
-import ir.scorika.tv.domain.artist.Artist
 import ir.scorika.tv.domain.home.HomeFeedSection
 import ir.scorika.tv.data.home.HomeFeedContent
 import ir.scorika.tv.domain.video.Video
@@ -39,7 +38,6 @@ data class HomeCard(
     val image: String?,
     /** Null for items that cannot be played yet (artist, album, playlist). */
     val contentType: ContentType?,
-    val artists: List<Artist> = emptyList(),
     val playCount: Long? = null,
     /** Original one-based position in a mixed server feed, when applicable. */
     val feedPosition: Int? = null,
@@ -93,8 +91,8 @@ fun HomeData.toUi(context: Context): List<HomeSection> = buildList {
         val promotedCards = promotedFeed.mapNotNull { entry ->
             when (val item = entry.content) {
                 is HomeFeedContent.SongItem -> HomeCard(
-                    item.value.id, item.value.displayTitle(), names(item.value.artists),
-                    cardArtwork(item.value.meta, CardStyle.WIDE), ContentType.SONG, item.value.artists, item.value.meta?.ncp,
+                    item.value.id, item.value.displayTitle(), "",
+                    cardArtwork(item.value.meta, CardStyle.WIDE), ContentType.SONG, playCount = item.value.meta?.ncp,
                     feedPosition = entry.position
                 )
                 is HomeFeedContent.VideoItem -> videoCard(item.value, ContentType.VIDEO, CardStyle.WIDE).copy(feedPosition = entry.position)
@@ -225,18 +223,14 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
             style = CardStyle.SQUARE
             cards = items.map {
                 HomeCard(
-                    it.id, it.displayTitle(), names(it.artists), cardArtwork(it.meta, CardStyle.SQUARE),
-                    ContentType.SONG, it.artists, it.meta?.ncp
+                    it.id, it.displayTitle(), "", cardArtwork(it.meta, CardStyle.SQUARE),
+                    ContentType.SONG, playCount = it.meta?.ncp
                 )
             }
         }
         is HomeFeedSection.Videos -> {
             style = CardStyle.WIDE
             cards = items.map { videoCard(it, ContentType.VIDEO, CardStyle.WIDE) }
-        }
-        is HomeFeedSection.Artists -> {
-            style = CardStyle.CIRCLE
-            cards = items.map { HomeCard(it.id, it.displayTitle(), "", it.thumb, ContentType.ARTIST) }
         }
         is HomeFeedSection.Authors -> {
             style = CardStyle.CIRCLE
@@ -287,8 +281,8 @@ private fun bookArtwork(meta: Map<String, Any?>): String? =
     (meta["tmb"] as? String)?.takeIf(String::isNotBlank)?.let(ImageResolver::thumb)
 
 private fun videoCard(video: Video, type: ContentType, style: CardStyle) = HomeCard(
-    video.id, video.displayTitle(), names(video.artists), cardArtwork(video.meta, style),
-    type, video.artists, video.meta?.ncp
+    video.id, video.displayTitle(), "", cardArtwork(video.meta, style),
+    type, playCount = video.meta?.ncp
 )
 
 /**
@@ -306,9 +300,6 @@ private fun cardArtwork(meta: MediaMeta?, style: CardStyle): String? {
     return ImageResolver.thumb(key).takeIf(String::isNotBlank)
 }
 
-private fun names(artists: List<Artist>): String =
-    artists.joinToString(" - ") { it.displayTitle() }
-
 /** Core section titles are English; translate the known ones. */
 @StringRes
 private fun sectionTitle(id: String): Int? = when (id) {
@@ -317,12 +308,10 @@ private fun sectionTitle(id: String): Int? = when (id) {
     "home_song" -> ir.scorika.core.R.string.Top_songs
     "home_latest_songs" -> ir.scorika.core.R.string.Latest_songs
     "home_videos" -> ir.scorika.core.R.string.Videos
-    "home_artist" -> ir.scorika.core.R.string.Artists
     "home_author" -> R.string.home_authors_title
     "home_book" -> R.string.home_books_title
     "home_latest_albums" -> ir.scorika.core.R.string.Latest_albums
     "home_favorite_songs" -> ir.scorika.core.R.string.Favorite_songs
-    "home_favorite_artists" -> ir.scorika.core.R.string.Favorite_artists
     "home_favorite_videos" -> ir.scorika.core.R.string.Favorite_videos
     "home_favorite_albums" -> ir.scorika.core.R.string.Favorite_albums
     else -> null
