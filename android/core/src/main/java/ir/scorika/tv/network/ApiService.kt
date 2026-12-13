@@ -4,12 +4,10 @@ import ir.scorika.tv.data.book.BookDto
 import ir.scorika.tv.data.book.BookResponseDto
 import ir.scorika.tv.data.author.AuthorDto
 import ir.scorika.tv.data.author.AuthorResponseDto
-import ir.scorika.tv.data.album.AlbumDto
 import ir.scorika.tv.data.song.SongDto
 import ir.scorika.tv.data.search.SearchApiContract
 import ir.scorika.tv.data.search.SearchResponseDto
 import ir.scorika.tv.data.song.SongResponseDto
-import ir.scorika.tv.data.album.AlbumResponseDto
 import ir.scorika.tv.data.favorite.UacRequest
 import ir.scorika.tv.data.favorite.UacResponse
 import ir.scorika.tv.data.auth.AuthRequest
@@ -171,13 +169,6 @@ interface ApiService {
         @retrofit2.http.Path("id") id: String,
         @Query("_qjs") qjs: String = "ep"
     ): SongResponseDto
-
-    // Web API detail response: { "album": { ... } }
-    @GET("album/{id}")
-    suspend fun getAlbum(
-        @retrofit2.http.Path("id") id: String,
-        @Query("_qjs") qjs: String = "ep"
-    ): AlbumResponseDto
 
     // Same authenticated account API used by the web client.
     @POST("/")
