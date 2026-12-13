@@ -53,7 +53,6 @@ object DeviceQueue {
             id = id(uri),
             title = title,
             artwork = artwork,
-            artists = emptyList(),
             contentType = type,
             preparedMedia = media
         )
