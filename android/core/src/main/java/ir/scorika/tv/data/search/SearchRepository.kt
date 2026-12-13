@@ -45,7 +45,6 @@ class SearchRepository(
         // Each page contains only the requested category, except the initial All page.
         response.books?.let { if (it.isNotEmpty()) it.forEach { dto -> bookRepository.cacheMini(dto) } }
         response.authors?.let { if (it.isNotEmpty()) it.forEach { dto -> authorRepository.cacheMini(dto) } }
-        response.artists?.let { if (it.isNotEmpty()) DatabaseUpdater.artist.syncMini(it) }
         response.albums?.let { if (it.isNotEmpty()) DatabaseUpdater.album.syncMini(it) }
         response.songs?.let { if (it.isNotEmpty()) DatabaseUpdater.song.syncMini(it) }
         response.videos?.let { if (it.isNotEmpty()) videoRepository.sync(it) }
