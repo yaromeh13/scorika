@@ -88,6 +88,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private var collectionArtworkUrl: String? = null
     private var collectionArtists: List<Artist> = emptyList()
     private var artistsSection: HomeSection? = null
+    private var artistCardsAreAuthors = false
     private var artistsPortraitWidth = -1
     private var artistsLandscapeWidth = -1
     private var artistsPortraitLayoutListener: View.OnLayoutChangeListener? = null
@@ -216,7 +217,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         // Bind only the RecyclerView belonging to the currently visible layout.
         // The other orientation's root is GONE and therefore may never receive
         // a layout pass while this screen is open.
-        if (contentLoaded && collectionArtists.isNotEmpty()) {
+        if (contentLoaded && artistsSection != null) {
             bindVisibleArtistsRecycler(landscapeDetail)
         }
     }
@@ -279,6 +280,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         }
 
         collectionArtists = emptyList()
+        bindAuthorsSection(authors)
         collectionType = null
         collectionFavoriteId = null
         collectionFavoriteType = null
@@ -778,6 +780,37 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.artistsCardsLand.adapter = null
     }
 
+    /** Uses the existing circular collection-person row for Scorika Authors. */
+    private fun bindAuthorsSection(authors: List<ir.scorika.tv.domain.author.Author>) {
+        clearPendingArtistLayoutListeners()
+        artistCardsAreAuthors = true
+        val cards = authors.distinctBy { it.id }.map { author ->
+            HomeCard(
+                id = author.id,
+                title = author.name?.takeIf { it.isNotBlank() }
+                    ?: author.names.values.firstOrNull { it.isNotBlank() }
+                    ?: author.id,
+                subtitle = "",
+                image = null,
+                contentType = null
+            )
+        }
+        val visible = cards.isNotEmpty()
+        binding.artistsSection.isVisible = visible
+        binding.artistsSectionLand.isVisible = visible
+        artistsSection = if (visible) HomeSection(
+            id = "book_authors",
+            title = getString(ir.scorika.core.R.string.Authors),
+            source = PlaybackSource.HOME,
+            style = CardStyle.CIRCLE,
+            cards = cards
+        ) else null
+        artistsPortraitWidth = -1
+        artistsLandscapeWidth = -1
+        binding.artistsCards.adapter = null
+        binding.artistsCardsLand.adapter = null
+    }
+
     /**
      * Attach the Home-style artist adapter immediately. If this layout has not
      * been measured yet, use the screen width as a temporary estimate and
@@ -815,7 +848,9 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                 cardWidth = cardWidth,
                 onClick = { _, index ->
                     artistSection.cards.getOrNull(index)?.let { card ->
-                        (activity as? ir.scorika.app.MainActivity)?.openArtist(card.id)
+                        val host = activity as? ir.scorika.app.MainActivity
+                        if (artistCardsAreAuthors) host?.openAuthor(card.id)
+                        else host?.openArtist(card.id)
                     }
                 }
             )
