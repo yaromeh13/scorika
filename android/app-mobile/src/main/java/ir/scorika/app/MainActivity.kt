@@ -44,7 +44,6 @@ import ir.scorika.app.ui.PlaceholderFragments
 import ir.scorika.app.ui.SettingsFragment
 import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.ui.LoginFragment
-import ir.scorika.app.ui.device.DeviceLibraryFragment
 import ir.scorika.app.ui.songs.SongsFragment
 import ir.scorika.app.ui.player.MusicXmlPlayerFragment
 import ir.scorika.app.ui.library.LibraryFragment
@@ -326,7 +325,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun createTab(itemId: Int): Fragment = when (itemId) {
-        R.id.nav_device -> DeviceLibraryFragment()
         R.id.nav_songs -> SongsFragment()
         R.id.nav_live -> InstrumentsFragment()
         R.id.nav_search -> PlaceholderFragments.SearchFragment()
