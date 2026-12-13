@@ -670,10 +670,6 @@ class MainActivity : AppCompatActivity() {
             .commit()
     }
 
-    fun openAlbum(albumId: String) {
-        openCollectionDetail(CollectionDetailFragment.newAlbum(albumId), "album_$albumId")
-    }
-
     fun openBook(bookId: String) {
         val id = bookId.trim()
         if (id.isEmpty()) return
