@@ -1,6 +1,5 @@
 package ir.scorika.app.ui
 
-import android.content.res.Configuration
 import androidx.appcompat.app.AlertDialog
 import android.os.Bundle
 import android.view.View
@@ -33,8 +32,6 @@ import kotlinx.coroutines.Dispatchers
 
 class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
-    private var shortcutsAdapter: LibraryShortcutsAdapter? = null
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentSettingsBinding.bind(view)
 
@@ -50,7 +47,6 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         val shortcuts = LibraryShortcutsAdapter(showAllInPortrait = true) { category ->
             (activity as? MainActivity)?.openSection(category.sectionId)
         }
-        shortcutsAdapter = shortcuts
         binding.libraryShortcuts.layoutManager = LinearLayoutManager(requireContext())
         binding.libraryShortcuts.adapter = shortcuts
 
@@ -122,16 +118,6 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     fun refreshAccountState() {
         view?.let { renderAccountState(FragmentSettingsBinding.bind(it)) }
-    }
-
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
-        shortcutsAdapter?.updateOrientation()
-    }
-
-    override fun onDestroyView() {
-        shortcutsAdapter = null
-        super.onDestroyView()
     }
 
     private fun renderAccountState(binding: FragmentSettingsBinding) {
