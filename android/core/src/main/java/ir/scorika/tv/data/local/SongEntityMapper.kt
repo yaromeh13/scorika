@@ -8,7 +8,6 @@ import ir.scorika.tv.data.MediaSource
 import ir.scorika.tv.data.ParentMini
 import ir.scorika.tv.data.local.entity.SongEntity
 import ir.scorika.tv.data.song.SongDto
-import ir.scorika.tv.domain.artist.Artist
 import ir.scorika.tv.domain.song.Song
 
 object SongEntityMapper {
@@ -19,7 +18,6 @@ object SongEntityMapper {
         id = dto.id ?: "",
         name = dto.name,
         names = gson.toJson(dto.names ?: emptyMap<String, String>()),
-        artistIds = gson.toJson(dto.artists?.mapNotNull { it.id } ?: emptyList<String>()),
         bookIds = gson.toJson(dto.books?.mapNotNull { it.id } ?: emptyList<String>()),
         authorIds = gson.toJson(dto.authors?.mapNotNull { it.id } ?: emptyList<String>()),
         parentIds = gson.toJson(dto.parents ?: emptyList<ParentMini>()),
@@ -33,7 +31,6 @@ object SongEntityMapper {
     fun merge(old: SongEntity, dto: SongDto, isFull: Boolean): SongEntity = old.copy(
         name = dto.name ?: old.name,
         names = if (dto.names != null) gson.toJson(dto.names) else old.names,
-        artistIds = dto.artists?.let { gson.toJson(it.mapNotNull { a -> a.id }) } ?: old.artistIds,
         bookIds = dto.books?.let { gson.toJson(it.mapNotNull { book -> book.id }) } ?: old.bookIds,
         authorIds = dto.authors?.let { gson.toJson(it.mapNotNull { author -> author.id }) } ?: old.authorIds,
         parentIds = dto.parents?.let { gson.toJson(it) } ?: old.parentIds,
@@ -44,11 +41,10 @@ object SongEntityMapper {
         updatedAt = System.currentTimeMillis()
     )
 
-    fun toDomain(entity: SongEntity, artists: List<Artist> = emptyList()) = Song(
+    fun toDomain(entity: SongEntity) = Song(
         id = entity.id,
         name = entity.name,
         names = jsonToNames(entity.names),
-        artists = artists,
         bookIds = jsonToIds(entity.bookIds),
         authorIds = jsonToIds(entity.authorIds),
         parents = jsonToParents(entity.parentIds),
