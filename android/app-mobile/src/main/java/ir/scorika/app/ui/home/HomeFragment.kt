@@ -17,6 +17,7 @@ import ir.scorika.app.MainActivity
 import ir.scorika.app.R
 import ir.scorika.app.databinding.FragmentHomeBinding
 import ir.scorika.app.ui.MusicXmlAutoPlayPreferences
+import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.ui.player.PlaybackStarter
 import ir.scorika.core.audio.AudioEngineHolder
 import ir.scorika.core.instruments.CPianoView
@@ -63,10 +64,15 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 }
             }
         }
+        val onCardMore: (HomeSection, Int) -> Unit = { section, index ->
+            section.cards.getOrNull(index)
+                ?.let(PlaybackStarter::toPlaybackItem)
+                ?.let { MoreSheetDialogFragment.show(parentFragmentManager, it, section, index) }
+        }
         val onSeeAll: (HomeSection) -> Unit = { section ->
             (activity as? MainActivity)?.openSection(section.id)
         }
-        val sectionsAdapter = SectionAdapter(onCardClick, onSeeAll, SectionAdapter.newCardPool())
+        val sectionsAdapter = SectionAdapter(onCardClick, onCardMore, onSeeAll, SectionAdapter.newCardPool())
         homeSectionsAdapter = sectionsAdapter
 
         val onShortcutClick: (LibraryCategory) -> Unit = { category ->
