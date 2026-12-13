@@ -171,7 +171,7 @@ private fun HomeData.librarySection(
                     ?: author.names.values.firstOrNull(String::isNotBlank)
                     ?: author.id,
                 "",
-                ImageResolver.author(author.meta),
+                ImageResolver.authorThumb(author.meta),
                 null,
                 catalogKind = CatalogItemKind.AUTHOR
             )
@@ -235,7 +235,7 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
                         ?: it.names.values.firstOrNull(String::isNotBlank)
                         ?: it.id,
                     "",
-                    ImageResolver.author(it.meta),
+                    ImageResolver.authorThumb(it.meta),
                     null,
                     catalogKind = CatalogItemKind.AUTHOR
                 )
