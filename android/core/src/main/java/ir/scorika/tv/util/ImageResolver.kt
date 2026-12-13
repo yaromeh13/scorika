@@ -23,21 +23,23 @@ object ImageResolver {
 
     fun song(meta: MediaMeta?): String = thumb(meta?.tmb)
 
-    /** Book detail artwork uses the same tmb key as Book cards. */
+    /** Book artwork uses the first item of the legacy tmb array (now meta.tmb). */
     fun book(meta: Map<String, Any?>): String =
-        thumb(meta["tmb"] as? String)
+        thumb(firstThumbnail(meta["tmb"]))
+
+    private fun firstThumbnail(value: Any?): String? =
+        when (value) {
+            is String -> value
+            is List<*> -> value.firstOrNull() as? String
+            else -> null
+        }
 
     /**
      * Author card thumbnail follows Hamrahang's artist thumbnail rule:
      * use tmb (the first legacy tmb[] item), not the wide art image.
      */
     fun authorThumb(meta: Map<String, Any?>): String? {
-        val thumbnail = when (val value = meta["tmb"]) {
-            is String -> value
-            is List<*> -> value.firstOrNull() as? String
-            else -> null
-        }
-        return clean(thumbnail)?.let(::thumb)
+        return clean(firstThumbnail(meta["tmb"]))?.let(::thumb)
     }
 
     /** Author detail artwork keeps the wide art first, with tmb as fallback. */
