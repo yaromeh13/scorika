@@ -1,5 +1,6 @@
 package ir.scorika.tv.util
 
+import android.net.Uri
 import ir.scorika.tv.data.MediaMeta
 
 /**
@@ -15,7 +16,11 @@ object ImageResolver {
         value?.trim()?.takeIf { it.isNotEmpty() }
 
     fun thumb(value: String?): String =
-        clean(value)?.let { THUMB_BASE + it  }.orEmpty()
+        clean(value)?.let {
+            if (it.startsWith("https://", ignoreCase = true) ||
+                it.startsWith("http://", ignoreCase = true)
+            ) it else THUMB_BASE + Uri.encode(it, "/")
+        }.orEmpty()
 
     fun song(meta: MediaMeta?): String = thumb(meta?.tmb)
 
@@ -49,26 +54,24 @@ object ImageResolver {
     fun hero(meta: MediaMeta?): String? =
         clean(meta?.art)?.let(::thumb)
             ?: clean(meta?.tmv)?.let(::thumb)
+
     /**
      * Owner artwork priority: owner.meta.ico -> owner.meta.tmb -> source icon.
      * The source icon is optional because current MediaSource payloads do not
      * declare a source-specific icon field.
      */
-
-
     private fun ownerIconUrl(key: String): String {
         if (key.startsWith("https://") || key.startsWith("http://")) return key
-        if (key.contains(".")) return THUMB_BASE + key
+        if (key.contains(".")) return thumb(key)
 
         // Web convention: the last three characters encode the extension.
         if (key.length > 3) {
             val extension = key.takeLast(3).lowercase()
             val base = key.dropLast(3)
             if (base.isNotEmpty() && extension.all { it.isLetterOrDigit() }) {
-                return THUMB_BASE + base + "." + extension
+                return thumb("$base.$extension")
             }
         }
-        return THUMB_BASE + key + ".jpg"
+        return thumb("$key.jpg")
     }
-
 }
