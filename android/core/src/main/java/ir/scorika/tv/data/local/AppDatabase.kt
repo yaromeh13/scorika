@@ -11,11 +11,9 @@ import ir.scorika.tv.data.local.dao.BookDao
 import ir.scorika.tv.data.local.dao.FavoriteDao
 import ir.scorika.tv.data.local.dao.HomeFeedDao
 import ir.scorika.tv.data.local.dao.LiveDao
-import ir.scorika.tv.data.local.dao.MusicVideoDao
 import ir.scorika.tv.data.local.dao.OwnerDao
 import ir.scorika.tv.data.local.dao.PlaybackHistoryDao
 import ir.scorika.tv.data.local.dao.PlaylistDao
-import ir.scorika.tv.data.local.dao.PodcastDao
 import ir.scorika.tv.data.local.dao.SongDao
 import ir.scorika.tv.data.local.dao.TaxonomyCacheDao
 import ir.scorika.tv.data.local.dao.UserDao
@@ -29,11 +27,9 @@ import ir.scorika.tv.data.local.entity.FavoriteEntity
 import ir.scorika.tv.data.local.entity.HomeFeedCacheEntity
 import ir.scorika.tv.data.local.entity.HomeFeedItemEntity
 import ir.scorika.tv.data.local.entity.LiveEntity
-import ir.scorika.tv.data.local.entity.MusicVideoEntity
 import ir.scorika.tv.data.local.entity.OwnerEntity
 import ir.scorika.tv.data.local.entity.PlaylistEntity
 import ir.scorika.tv.data.local.entity.PlaylistItemEntity
-import ir.scorika.tv.data.local.entity.PodcastEntity
 import ir.scorika.tv.data.local.entity.SongEntity
 import ir.scorika.tv.data.local.entity.TaxonomyCacheEntity
 import ir.scorika.tv.data.local.entity.UserEntity
@@ -52,11 +48,9 @@ import ir.scorika.tv.data.local.playback.PlaybackHistoryEntity
         SongEntity::class,
         BookEntity::class,
         AuthorEntity::class,
-        PodcastEntity::class,
         ArtistEntity::class,
         AlbumEntity::class,
         VideoEntity::class,
-        MusicVideoEntity::class,
         PlaybackHistoryEntity::class,
         FavoriteEntity::class,
         AccountFavoriteEntity::class,
@@ -69,7 +63,7 @@ import ir.scorika.tv.data.local.playback.PlaybackHistoryEntity
         HomeFeedCacheEntity::class,
         TaxonomyCacheEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 @TypeConverters(RoomConverters::class)
@@ -77,11 +71,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun songDao(): SongDao
     abstract fun bookDao(): BookDao
     abstract fun authorDao(): AuthorDao
-    abstract fun podcastDao(): PodcastDao
     abstract fun artistDao(): ArtistDao
     abstract fun albumDao(): AlbumDao
     abstract fun videoDao(): VideoDao
-    abstract fun musicVideoDao(): MusicVideoDao
     abstract fun playbackHistoryDao(): PlaybackHistoryDao
     abstract fun favoriteDao(): FavoriteDao
     abstract fun accountFavoriteDao(): AccountFavoriteDao
