@@ -1,7 +1,6 @@
 package ir.scorika.app.ui.home
 
 import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -43,10 +42,10 @@ class LibraryShortcutsAdapter(
             if (landscape) ViewGroup.LayoutParams.MATCH_PARENT
             else ViewGroup.LayoutParams.WRAP_CONTENT
         )
-        binding.shortcuts.layoutParams = binding.shortcuts.layoutParams.apply {
-            height = ViewGroup.LayoutParams.MATCH_PARENT.takeIf { landscape }
-                ?: ViewGroup.LayoutParams.WRAP_CONTENT
-        }
+        val shortcutsParams = binding.shortcuts.layoutParams
+        shortcutsParams.height = if (landscape) ViewGroup.LayoutParams.MATCH_PARENT
+            else ViewGroup.LayoutParams.WRAP_CONTENT
+        binding.shortcuts.layoutParams = shortcutsParams
         return Holder(binding)
     }
 
