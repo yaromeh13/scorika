@@ -947,10 +947,11 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
     private fun bindTracks(next: HomeSection, showTitle: Boolean = true) {
         section = next
-        binding.tracksTitle.isVisible = showTitle
-        binding.tracksTitleLand.isVisible = showTitle
-        binding.tracks.isVisible = true
-        binding.tracksLand.isVisible = true
+        val hasItems = next.cards.isNotEmpty()
+        binding.tracksTitle.isVisible = showTitle && hasItems
+        binding.tracksTitleLand.isVisible = showTitle && hasItems
+        binding.tracks.isVisible = hasItems
+        binding.tracksLand.isVisible = hasItems
         binding.tracks.adapter = createTracksAdapter(next)
         binding.tracksLand.adapter = createTracksAdapter(next)
         refreshContentVisibility()
