@@ -400,7 +400,7 @@ class PlaylistRepository(context: Context) {
     ) {
         val remoteItems = buildList {
             dto.songs.orEmpty().forEachIndexed { index, item ->
-                if (item.meta?.type == "podcast") return@forEachIndexed
+                if (item.meta?.type?.let { it != "song" } == true) return@forEachIndexed
                 val id = item.id?.toString() ?: return@forEachIndexed
                 add(
                     PlaylistItemEntity(
@@ -413,7 +413,7 @@ class PlaylistRepository(context: Context) {
                 )
             }
             dto.videos.orEmpty().forEachIndexed { index, item ->
-                if (item.meta?.type == "musicvideo") return@forEachIndexed
+                if (item.meta?.type?.let { it != "video" } == true) return@forEachIndexed
                 val id = item.id?.toString() ?: return@forEachIndexed
                 add(
                     PlaylistItemEntity(
