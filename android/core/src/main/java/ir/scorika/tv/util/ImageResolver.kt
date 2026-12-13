@@ -1,7 +1,6 @@
 package ir.scorika.tv.util
 
 import ir.scorika.tv.data.MediaMeta
-import ir.scorika.tv.data.SourceOwner
 
 /**
  * Single source of truth for artwork-key priority and Scorika image URLs.
@@ -59,25 +58,7 @@ object ImageResolver {
      * The source icon is optional because current MediaSource payloads do not
      * declare a source-specific icon field.
      */
-    fun owner(owner: SourceOwner?, sourceIcon: String? = null): String? {
-        val ico = clean(owner?.meta?.ico)
-        if (ico != null) return ownerIconUrl(ico)
 
-        val tmb = clean(owner?.meta?.tmb)
-        if (tmb != null) return thumb(tmb)
-
-        val photo = clean(owner?.meta?.photo)
-        if (photo != null) {
-            return if (photo.startsWith("https://") || photo.startsWith("http://")) photo else thumb(photo)
-        }
-
-        val source = clean(sourceIcon) ?: return null
-        return if (source.startsWith("https://") || source.startsWith("http://")) {
-            source
-        } else {
-            thumb(source)
-        }
-    }
 
     private fun ownerIconUrl(key: String): String {
         if (key.startsWith("https://") || key.startsWith("http://")) return key
