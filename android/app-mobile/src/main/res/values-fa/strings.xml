@@ -322,4 +322,6 @@
     <string name="collection_authors_title">نویسندگان</string>
     <string name="home_authors_title">نویسندگان برتر</string>
     <string name="home_books_title">کتاب‌های برتر</string>
+    <string name="search_tab_books">کتاب‌ها</string>
+    <string name="search_tab_authors">نویسندگان</string>
 </resources>
