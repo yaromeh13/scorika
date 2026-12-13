@@ -46,7 +46,7 @@ class MediaListAdapter(
         binding.title.text = card.title
         binding.subtitle.text = card.subtitle
         val isAudio = card.contentType == ContentType.SONG
-        val isBook = section.source == PlaybackSource.ARTIST && card.contentType == null
+        val isBook = section.source == PlaybackSource.AUTHOR && card.contentType == null
         val circle = adaptive && section.style == CardStyle.CIRCLE
         val wide = adaptive && !isAudio && section.style == CardStyle.WIDE
         binding.subtitle.isVisible = !circle && !card.isLoadMore
