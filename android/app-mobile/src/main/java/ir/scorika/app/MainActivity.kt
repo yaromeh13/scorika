@@ -708,13 +708,12 @@ class MainActivity : AppCompatActivity() {
         val activeQueueToken = queueToken ?: section?.let { DetailPlaybackQueueStore.putSection(it, index) }
         val fragment = when (type) {
             ContentType.SONG -> CollectionDetailFragment.newSong(id, activeQueueToken)
-            ContentType.PODCAST -> CollectionDetailFragment.newPodcast(id, activeQueueToken)
             else -> {
                 DetailPlaybackQueueStore.remove(activeQueueToken)
                 return
             }
         }
-        val tag = if (type == ContentType.SONG) "song_$id" else "podcast_$id"
+        val tag = "song_$id"
         openCollectionDetail(fragment, tag)
     }
 
