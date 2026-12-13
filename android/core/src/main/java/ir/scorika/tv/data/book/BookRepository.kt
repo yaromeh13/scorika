@@ -1,6 +1,7 @@
 package ir.scorika.tv.data.book
 
 import ir.scorika.tv.data.PageResult
+import ir.scorika.tv.data.author.AuthorRepository
 import ir.scorika.tv.data.local.BookEntityMapper
 import ir.scorika.tv.data.local.DatabaseProvider
 import ir.scorika.tv.data.song.SongRepository
