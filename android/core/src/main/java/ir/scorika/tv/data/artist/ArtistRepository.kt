@@ -4,7 +4,6 @@ import ir.scorika.tv.data.PageResult
 import ir.scorika.tv.data.local.ArtistEntityMapper
 import ir.scorika.tv.data.local.DatabaseProvider
 import ir.scorika.tv.data.local.DatabaseUpdater
-import ir.scorika.tv.data.musicvideo.MusicVideoRepository
 import ir.scorika.tv.domain.artist.Artist
 import ir.scorika.tv.network.ApiClient
 import kotlinx.coroutines.CancellationException
@@ -72,10 +71,7 @@ class ArtistRepository {
             // Related albums and tracks are included in the detail response.
             artist.albums?.forEach { DatabaseUpdater.album.syncMini(it) }
             artist.songs?.forEach { DatabaseUpdater.song.syncMini(it) }
-            artist.podcasts?.forEach { DatabaseUpdater.podcast.syncMini(it) }
 
-            // Keep each video category in its own Room table.
-            MusicVideoRepository().sync(artist.musicvideos ?: emptyList())
             artist.videos?.forEach { DatabaseUpdater.video.syncMini(it) }
 
             DatabaseUpdater.artist.syncFull(artist)
