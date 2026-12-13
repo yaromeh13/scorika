@@ -40,7 +40,6 @@ import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.ui.player.PlaybackStarter
 import ir.scorika.tv.util.formatCompactCount
 import ir.scorika.tv.util.ImageResolver
-import ir.scorika.tv.data.album.AlbumRepository
 import ir.scorika.tv.data.book.BookRepository
 import ir.scorika.tv.data.author.AuthorRepository
 import ir.scorika.tv.data.local.ContentType
@@ -210,7 +209,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             applyOrientationLayout(resources.configuration.orientation)
             try {
                 when (kind) {
-                    KIND_ALBUM -> loadAlbum(id)
                     KIND_BOOK -> loadBook(id)
                     KIND_AUTHOR -> loadAuthor(id)
                     KIND_PLAYLIST -> loadPlaylist(id)
@@ -227,8 +225,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     }
 
     /**
-     * Scorika's canonical collection detail. Unlike legacy Album, Book is not
-     * a playback ContentType; its tracks are Songs and its authors are metadata.
+     * Scorika's canonical collection detail. Book is not a playback ContentType;
+     * its tracks are Songs and its authors are metadata.
      */
     private suspend fun loadBook(id: String) {
         val book = BookRepository().getBook(id)
@@ -396,47 +394,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         applyBookFilter()
         applySongFilter()
         refreshContentVisibility()
-    }
-
-    private suspend fun loadAlbum(id: String) {
-        val album = AlbumRepository().getAlbum(id)
-        val songs = SongRepository().getByIds(album.songs)
-        collectionType = ContentType.ALBUM
-
-        bindHeader(
-            title = album.displayTitle(),
-            subtitle = "",
-            artwork = album.thumb,
-            audioCount = songs.size,
-            durationSeconds = album.meta?.dur,
-            playCount = album.meta?.ncp
-        )
-        bindBookmark(album.id.toLongOrNull(), ContentType.ALBUM)
-        bindAbout(
-            releaseDate = album.meta?.rls,
-            genres = album.meta?.genres.orEmpty().mapNotNull { it.name?.trim()?.takeIf(String::isNotEmpty) },
-            description = album.meta?.des
-        )
-
-        val cards = songs.map { song ->
-            HomeCard(
-                id = song.id,
-                title = song.displayTitle(),
-                subtitle = "",
-                image = song.thumb,
-                contentType = ContentType.SONG,
-                playCount = song.meta?.ncp
-            )
-        }
-        bindTracks(
-            HomeSection(
-                id = "album_$id",
-                title = album.displayTitle(),
-                source = PlaybackSource.ALBUM,
-                style = CardStyle.SQUARE,
-                cards = cards
-            )
-        )
     }
 
     private suspend fun loadSong(id: String) {
@@ -620,7 +577,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.collectionMeta.isVisible = countText.isNotEmpty()
         binding.collectionMetaLand.isVisible = countText.isNotEmpty()
         val placeholderRes = artworkPlaceholder ?: when (collectionType) {
-            ContentType.ALBUM -> ir.scorika.core.R.drawable.bg_placeholder_album
             ContentType.PLAYLIST -> ir.scorika.core.R.drawable.bg_placeholder_playlist
             ContentType.VIDEO -> ir.scorika.core.R.drawable.bg_placeholder_video
             ContentType.SONG, null -> ir.scorika.core.R.drawable.bg_placeholder_song
@@ -1194,13 +1150,11 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         private const val ARG_KIND = "collection_kind"
         private const val ARG_ID = "collection_id"
         private const val ARG_QUEUE_TOKEN = "detail_queue_token"
-        private const val KIND_ALBUM = "album"
         private const val KIND_BOOK = "book"
         private const val KIND_AUTHOR = "author"
         private const val KIND_PLAYLIST = "playlist"
         private const val KIND_SONG = "song"
 
-        fun newAlbum(id: String) = newInstance(KIND_ALBUM, id)
         fun newBook(id: String) = newInstance(KIND_BOOK, id)
         fun newAuthor(id: String) = newInstance(KIND_AUTHOR, id)
         fun newPlaylist(id: String) = newInstance(KIND_PLAYLIST, id)
