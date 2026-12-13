@@ -82,7 +82,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val hasItems = when (section) {
             is HomeFeedSection.Songs -> section.items.isNotEmpty()
             is HomeFeedSection.Videos -> section.items.isNotEmpty()
-            is HomeFeedSection.Artists -> section.items.isNotEmpty()
             is HomeFeedSection.Authors -> section.items.isNotEmpty()
             is HomeFeedSection.Books -> section.items.isNotEmpty()
             is HomeFeedSection.Albums -> section.items.isNotEmpty()
