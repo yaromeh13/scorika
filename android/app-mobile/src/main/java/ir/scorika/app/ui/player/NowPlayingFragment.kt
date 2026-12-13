@@ -26,7 +26,6 @@ import com.bumptech.glide.Glide
 import com.google.android.material.imageview.ShapeableImageView
 import ir.scorika.app.R
 import ir.scorika.app.MainActivity
-import ir.scorika.app.ui.device.DeviceQueue
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.favorite.FavoriteManager
 import ir.scorika.tv.lyrics.LyricsEngine
@@ -459,19 +458,13 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing) {
 
     private fun resolveMediaId(raw: String?): Long? {
         if (raw.isNullOrBlank()) return null
-        // A file on the phone has no server id; its digits must not match an online item.
-        if (DeviceQueue.isDeviceId(raw)) return null
         return raw.toLongOrNull()
             ?: raw.substringAfterLast(':').toLongOrNull()
             ?: raw.filter { it.isDigit() }.toLongOrNull()
     }
 
     private fun currentContentType(): ContentType =
-        PlaybackManager.currentItem.value?.contentType
-            ?: when (PlayerState.playbackInfo.value.mediaType) {
-                MediaType.VIDEO -> ContentType.VIDEO
-                else -> ContentType.SONG
-            }
+        PlaybackManager.currentItem.value?.contentType ?: ContentType.SONG
 
     private fun refreshFavoriteIcon(mediaId: String?, type: ContentType) {
         favoriteJob?.cancel()
@@ -487,10 +480,6 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing) {
 
     private fun toggleFavorite() {
         val info = PlayerState.playbackInfo.value
-        if (DeviceQueue.isDeviceId(info.mediaId)) {
-            Toast.makeText(requireContext(), R.string.device_no_bookmark, Toast.LENGTH_SHORT).show()
-            return
-        }
         val idLong = resolveMediaId(info.mediaId) ?: return
         val type = currentContentType()
         viewLifecycleOwner.lifecycleScope.launch {
