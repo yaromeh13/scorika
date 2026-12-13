@@ -361,6 +361,15 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         section = songSection
         binding.tracksTitle.text = songSection.title
         binding.tracksTitleLand.text = songSection.title
+        val sectionGap = if (bookCards.isNotEmpty() && songCards.isNotEmpty()) {
+            (24 * resources.displayMetrics.density).toInt()
+        } else 0
+        (binding.tracksTitle.layoutParams as android.view.ViewGroup.MarginLayoutParams).also {
+            it.topMargin = sectionGap
+        }.let { binding.tracksTitle.layoutParams = it }
+        (binding.tracksTitleLand.layoutParams as android.view.ViewGroup.MarginLayoutParams).also {
+            it.topMargin = sectionGap
+        }.let { binding.tracksTitleLand.layoutParams = it }
         binding.tracksTitle.isVisible = songCards.isNotEmpty()
         binding.tracksTitleLand.isVisible = songCards.isNotEmpty()
         binding.tracks.isVisible = songCards.isNotEmpty()
