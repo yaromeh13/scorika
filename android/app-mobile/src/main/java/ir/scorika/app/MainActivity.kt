@@ -254,13 +254,6 @@ class MainActivity : AppCompatActivity() {
             }
 
         supportFragmentManager.fragments
-            .filterIsInstance<ArtistFragment>()
-            .filter { it.isAdded && !it.isHidden }
-            .forEach { artist ->
-                artist.onHostConfigurationChanged(newConfig)
-            }
-
-        supportFragmentManager.fragments
             .filterIsInstance<CollectionDetailFragment>()
             .filter { it.isAdded && !it.isHidden }
             .forEach { collection ->
