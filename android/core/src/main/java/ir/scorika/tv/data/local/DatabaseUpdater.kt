@@ -2,7 +2,6 @@ package ir.scorika.tv.data.local
 
 import ir.scorika.tv.data.ParentMini
 import ir.scorika.tv.data.MediaMeta
-import ir.scorika.tv.data.album.AlbumDto
 import ir.scorika.tv.data.video.VideoDto
 import ir.scorika.tv.data.song.SongDto
 import ir.scorika.tv.data.local.VideoEntityMapper
@@ -66,22 +65,6 @@ object DatabaseUpdater {
 
             when (parent.type) {
 
-                "album" -> {
-
-                    album.syncMini(
-
-                        AlbumDto(
-                            id = parent.id,
-                            name = parent.name,
-                            names = parent.names,
-                            meta = parent.meta?.copy(type = parent.type)
-                                ?: MediaMeta(type = parent.type)
-                        )
-
-                    )
-
-                }
-
                 "video" -> {
 
                     video.syncMini(
@@ -103,50 +86,6 @@ object DatabaseUpdater {
 
         }
 
-    }
-
-    // Album
-
-    object album : EntityUpdater<AlbumDto> {
-
-        private val dao =
-            DatabaseProvider
-                .database()
-                .albumDao()
-        override suspend fun syncMini(
-            dto: AlbumDto
-        ) {
-            sync(dto, false)
-        }
-
-        override suspend fun syncFull(
-            dto: AlbumDto
-        ) {
-            sync(dto, true)
-        }
-
-        private suspend fun sync(
-            dto: AlbumDto,
-            isFull: Boolean
-        ) {
-            val id = dto.id ?: return
-            val local = dao.get(id)
-            val finalIsFull = (local?.isFull == true) || isFull
-            val entity =
-                if (local == null) {
-                    AlbumEntityMapper.fromDto(
-                        dto,
-                        finalIsFull
-                    )
-                } else {
-                    AlbumEntityMapper.merge(
-                        old = local,
-                        dto = dto,
-                        isFull = finalIsFull
-                    )
-                }
-            dao.insert(entity)
-        }
     }
 
     // Regular videos are stored in the Video Room table.
