@@ -463,17 +463,15 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         }
         val audioCount = playlistItems.count { it.contentType == ContentType.SONG }
 
-        collectionType = ContentType.PLAYLIST
+        collectionType = null
         bindHeader(
             title = playlist.name,
             subtitle = "",
             artwork = playlist.thumbnail,
             audioCount = audioCount,
-            videoCount = videoCount
+            videoCount = videoCount,
+            artworkPlaceholder = ir.scorika.core.R.drawable.bg_placeholder_playlist
         )
-        val favoriteId = playlist.remoteId?.toLongOrNull()
-            ?: playlist.localId.removePrefix("remote_").toLongOrNull()
-        bindBookmark(favoriteId, ContentType.PLAYLIST)
         // Render the collection and its author row before making the optional
         // network request for the playlist description.
         bindAbout()
@@ -566,8 +564,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.collectionMeta.isVisible = countText.isNotEmpty()
         binding.collectionMetaLand.isVisible = countText.isNotEmpty()
         val placeholderRes = artworkPlaceholder ?: when (collectionType) {
-            ContentType.PLAYLIST -> ir.scorika.core.R.drawable.bg_placeholder_playlist
-            ContentType.VIDEO -> ir.scorika.core.R.drawable.bg_placeholder_video
+            ContentType.BOOK -> ir.scorika.core.R.drawable.bg_placeholder_book
+            ContentType.AUTHOR -> ir.scorika.core.R.drawable.bg_placeholder_author
             ContentType.SONG, null -> ir.scorika.core.R.drawable.bg_placeholder_song
         }
         fun newArtworkPlaceholder(): LayerDrawable {
