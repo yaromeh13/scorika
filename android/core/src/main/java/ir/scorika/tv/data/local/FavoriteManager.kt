@@ -24,6 +24,10 @@ object FavoriteManager {
         mediaId: Long,
         type: ContentType
     ) {
+        // Legacy Album/Artist/Podcast/Video favorites are local playback
+        // data, not the new Song/Book/Author account contract. Only Song
+        // can be sent from this legacy manager; Book/Author use account storage.
+        if (type != ContentType.SONG) return
         val token = accessToken ?: return
         runCatching {
             val response = ApiClient.api.favoriteAccountAction(
