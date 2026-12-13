@@ -5,7 +5,6 @@ import ir.scorika.tv.data.MediaMeta
 import ir.scorika.tv.data.MediaSource
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.domain.LocalizedTitle
-import ir.scorika.tv.domain.artist.Artist
 import ir.scorika.tv.util.ImageResolver
 
 data class Video(
@@ -13,7 +12,6 @@ data class Video(
     override val name: String?,
     override val names: Map<String, String> = emptyMap(),
     val url: String? = null,
-    val artists: List<Artist> = emptyList(),
     val songs: List<String> = emptyList(),
     val meta: MediaMeta? = null,
     val sources: List<MediaSource> = emptyList(),
