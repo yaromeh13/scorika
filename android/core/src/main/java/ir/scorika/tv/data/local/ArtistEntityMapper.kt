@@ -33,8 +33,8 @@ object ArtistEntityMapper {
             ins = n.ins ?: oldMeta?.ins, tlg = n.tlg ?: oldMeta?.tlg,
             bd = n.bd ?: oldMeta?.bd, tmv = n.tmv ?: oldMeta?.tmv,
             cvr = n.cvr ?: oldMeta?.cvr, nca = n.nca ?: oldMeta?.nca,
-            ncs = n.ncs ?: oldMeta?.ncs, ncm = n.ncm ?: oldMeta?.ncm,
-            ncv = n.ncv ?: oldMeta?.ncv, ncp = n.ncp ?: oldMeta?.ncp
+            ncs = n.ncs ?: oldMeta?.ncs,
+            ncv = n.ncv ?: oldMeta?.ncv
         )
         return old.copy(
             name = dto.name ?: old.name,
