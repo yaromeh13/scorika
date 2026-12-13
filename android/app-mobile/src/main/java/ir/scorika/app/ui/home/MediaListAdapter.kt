@@ -7,6 +7,13 @@ import androidx.recyclerview.widget.RecyclerView
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.playback.PlaybackSource
 import ir.scorika.app.databinding.ItemMediaListBinding
+import ir.scorika.tv.utils.AppState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Every list row has a More button unless its section ID is listed here. */
 private val SECTIONS_WITHOUT_MORE = emptySet<String>()
@@ -26,9 +33,49 @@ class MediaListAdapter(
 
     class Holder(val binding: ItemMediaListBinding) : RecyclerView.ViewHolder(binding.root)
 
+    private val subtitleScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var subtitleJob: Job? = null
+    private var subtitleSignature: Int? = null
+
     fun submitCards(cards: List<HomeCard>) {
         section = section.copy(cards = cards)
+        subtitleJob?.cancel()
+        subtitleSignature = null
         notifyDataSetChanged()
+    }
+
+    private fun loadCatalogSubtitles() {
+        val relatedCards = section.cards.filter { it.catalogKind != null && !it.isLoadMore }
+        if (relatedCards.isEmpty()) return
+
+        fun signature(cards: List<HomeCard>): Int =
+            31 * cards.map { listOf(it.id, it.catalogKind, it.relatedBookIds, it.relatedAuthorIds) }.hashCode() +
+                AppState.language.hashCode()
+
+        val requestedSignature = signature(relatedCards)
+        if (subtitleSignature == requestedSignature) return
+        subtitleSignature = requestedSignature
+        subtitleJob?.cancel()
+        subtitleJob = subtitleScope.launch {
+            val resolved = withContext(Dispatchers.IO) {
+                CatalogSubtitleResolver.resolve(relatedCards)
+            }
+            val currentCards = section.cards.filter { it.catalogKind != null && !it.isLoadMore }
+            if (signature(currentCards) != requestedSignature) return@launch
+
+            section = section.copy(cards = section.cards.map { card ->
+                if (card.catalogKind != null && !card.isLoadMore) {
+                    card.copy(subtitle = resolved[card].orEmpty())
+                } else card
+            })
+            notifyDataSetChanged()
+        }
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        subtitleJob?.cancel()
+        subtitleSignature = null
+        super.onDetachedFromRecyclerView(recyclerView)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
@@ -41,6 +88,7 @@ class MediaListAdapter(
     override fun getItemCount(): Int = section.cards.size
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
+        loadCatalogSubtitles()
         val card = section.cards[position]
         val binding = holder.binding
         binding.title.text = card.title
