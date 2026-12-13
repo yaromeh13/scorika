@@ -42,10 +42,6 @@ class SongRepository {
 
         val local = dao.get(id)
 
-        if (local != null && SongEntityMapper.jsonToMeta(local.meta)?.type == "podcast") {
-            error("Item $id is a podcast; use PodcastRepository")
-        }
-
         if (
             local != null &&
             local.isFull &&
@@ -84,10 +80,6 @@ class SongRepository {
             throw error
         }
 
-        if (response.song.meta?.type == "podcast") {
-            error("Item $id is a podcast; use PodcastRepository")
-        }
-
         response.song.artists?.forEach { DatabaseUpdater.artist.syncMini(it.toArtistDto()) }
         syncCatalogRelations(response.song)
         DatabaseUpdater.syncParents(response.song.parents ?: emptyList())
@@ -116,9 +108,7 @@ class SongRepository {
      * Unlike playback resolution, an API failure never invalidates an available Mini record.
      */
     fun observeForDetail(id: String): Flow<Song> = flow {
-        var local = dao.get(id)?.takeIf {
-            SongEntityMapper.jsonToMeta(it.meta)?.type != "podcast"
-        }
+        var local = dao.get(id)
         if (local != null) {
             val artists = artistRepository.getByIds(SongEntityMapper.jsonToIds(local!!.artistIds))
             emit(SongEntityMapper.toDomain(local!!, artists))
@@ -133,16 +123,11 @@ class SongRepository {
 
         try {
             val response = ApiClient.api.getSong(id)
-            if (response.song.meta?.type == "podcast") {
-                error("Item $id is a podcast; use PodcastRepository")
-            }
             response.song.artists?.forEach { DatabaseUpdater.artist.syncMini(it.toArtistDto()) }
             syncCatalogRelations(response.song)
             DatabaseUpdater.syncParents(response.song.parents ?: emptyList())
             DatabaseUpdater.song.syncFull(response.song)
-            local = dao.get(id)?.takeIf {
-                SongEntityMapper.jsonToMeta(it.meta)?.type != "podcast"
-            }
+            local = dao.get(id)
             val updated = local
             if (updated != null && updated != cached) {
                 val artists = artistRepository.getByIds(SongEntityMapper.jsonToIds(updated.artistIds))
@@ -203,7 +188,6 @@ class SongRepository {
 
         return try {
 
-            // Request only Songs; Podcasts use the same endpoint with t=podcast.
             val dto = ApiClient.api.getTopSongs(type = "song")
 
             dto.forEach { song ->
@@ -264,7 +248,7 @@ class SongRepository {
         )
     }
 
-    /** Fetches one ordered page from /song/latest; Podcast records are excluded by the API. */
+    /** Fetches one ordered page from /song/latest. */
     suspend fun getLatestSongsPage(page: Int, pageSize: Int = PageResult.PAGE_SIZE): SongPageResult {
         require(page >= 1)
         val response = try {
@@ -309,7 +293,6 @@ class SongRepository {
     suspend fun getAll(): List<Song> {
 
         return dao.getAll()
-            .filter { SongEntityMapper.jsonToMeta(it.meta)?.type != "podcast" }
             .map { entity ->
 
             val artists =
@@ -333,9 +316,7 @@ class SongRepository {
 
         if (requireFull) {
             return ids.map { id ->
-                var entity = dao.get(id)?.takeIf {
-                    SongEntityMapper.jsonToMeta(it.meta)?.type != "podcast"
-                }
+                var entity = dao.get(id)
                 if (entity?.isFull != true) {
                     val response = try {
                         ApiClient.api.getSong(id)
@@ -348,18 +329,13 @@ class SongRepository {
                         null
                     }
                     if (response != null) {
-                        if (response.song.meta?.type == "podcast") {
-                            error("Item $id is a podcast; use PodcastRepository")
-                        }
                         response.song.artists?.forEach {
                             DatabaseUpdater.artist.syncMini(it.toArtistDto())
                         }
                         syncCatalogRelations(response.song)
                         DatabaseUpdater.syncParents(response.song.parents ?: emptyList())
                         DatabaseUpdater.song.syncFull(response.song)
-                        entity = dao.get(id)?.takeIf {
-                            SongEntityMapper.jsonToMeta(it.meta)?.type != "podcast"
-                        }
+                        entity = dao.get(id)
                     }
                 }
                 val full = entity?.takeIf { it.isFull }
@@ -371,9 +347,7 @@ class SongRepository {
             }
         }
 
-        val map = dao.getByIds(ids)
-            .filter { SongEntityMapper.jsonToMeta(it.meta)?.type != "podcast" }
-            .associateBy { it.id }
+        val map = dao.getByIds(ids).associateBy { it.id }
         return ids.mapNotNull { id ->
             val entity = map[id] ?: return@mapNotNull null
             val artists = artistRepository.getByIds(
