@@ -28,7 +28,7 @@ enum class LibraryCategory(
 ) {
     SONGS("home_favorite_songs", ir.scorika.core.R.string.Songs, ir.scorika.core.R.drawable.ic_song, ir.scorika.core.R.color.library_shortcut_song),
     BOOKS("home_favorite_books", ir.scorika.core.R.string.Books, ir.scorika.core.R.drawable.ic_book, ir.scorika.core.R.color.library_shortcut_album),
-    AUTHORS("home_favorite_authors", ir.scorika.core.R.string.Authors, ir.scorika.core.R.drawable.ic_artist, ir.scorika.core.R.color.library_shortcut_artist),
+    AUTHORS("home_favorite_authors", ir.scorika.core.R.string.Authors, ir.scorika.core.R.drawable.ic_author, ir.scorika.core.R.color.library_shortcut_artist),
 }
 
 data class HomeCard(
@@ -36,7 +36,7 @@ data class HomeCard(
     val title: String,
     val subtitle: String,
     val image: String?,
-    /** Null for items that cannot be played yet (artist, album, playlist). */
+    /** Null for items that cannot be played yet (author, album, playlist). */
     val contentType: ContentType?,
     val playCount: Long? = null,
     /** Original one-based position in a mixed server feed, when applicable. */
