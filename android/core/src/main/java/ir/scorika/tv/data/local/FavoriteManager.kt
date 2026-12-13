@@ -7,7 +7,6 @@ import ir.scorika.tv.data.favorite.AccountFavoriteManager
 import ir.scorika.tv.data.local.AccountContentType
 import ir.scorika.tv.player.MediaType
 import ir.scorika.tv.player.PlayerMedia
-import ir.scorika.tv.domain.video.Video
 
 object FavoriteManager {
 
@@ -143,8 +142,6 @@ object FavoriteManager {
         return syncRepository.pullAndSync(accessToken, userId)
     }
 
-    fun contentTypeOf(video: Video): ContentType = video.contentType
-
     fun contentTypeOf(media: PlayerMedia): ContentType =
         media.contentType ?: contentTypeOf(media.type)
 
@@ -153,7 +150,6 @@ object FavoriteManager {
     ): ContentType {
         return when (mediaType) {
             MediaType.AUDIO -> ContentType.SONG
-            MediaType.VIDEO -> ContentType.SONG
         }
     }
 
