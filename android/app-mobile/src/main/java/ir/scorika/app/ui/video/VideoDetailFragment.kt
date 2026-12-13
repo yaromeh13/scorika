@@ -58,7 +58,6 @@ import ir.scorika.tv.util.formatCompactCount
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.live.LiveItem
 import ir.scorika.tv.data.live.LiveRepository
-import ir.scorika.tv.data.musicvideo.MusicVideoRepository
 import ir.scorika.tv.data.video.VideoRepository
 import ir.scorika.tv.domain.artist.Artist
 import ir.scorika.tv.favorite.FavoriteManager
@@ -152,7 +151,7 @@ class VideoDetailFragment : Fragment(R.layout.fragment_video_detail_mobile) {
             runCatching { ContentType.valueOf(value) }.getOrNull()
         } ?: PlayerManager.getCurrentMedia()?.contentType
             ?: if (mediaId.startsWith("live_")) ContentType.LIVE else ContentType.VIDEO
-        if (mediaType !in setOf(ContentType.VIDEO, ContentType.MUSICVIDEO, ContentType.LIVE)) {
+        if (mediaType !in setOf(ContentType.VIDEO, ContentType.LIVE)) {
             mediaType = if (mediaId.startsWith("live_")) ContentType.LIVE else ContentType.VIDEO
         }
 
@@ -312,25 +311,6 @@ class VideoDetailFragment : Fragment(R.layout.fragment_video_detail_mobile) {
                                 live.meta?.des
                             )
                             bindBookmark(id, ContentType.LIVE)
-                        }
-                    }
-                    ContentType.MUSICVIDEO -> {
-                        MusicVideoRepository().observeForDetail(mediaId).collect { video ->
-                            mediaDurationSeconds = video.meta?.dur
-                            mediaPlayCount = video.meta?.ncp
-                            artists = video.artists
-                            mediaTitle = video.displayTitle()
-                            mediaSubtitle = artists.joinToString(" · ") { it.displayTitle() }
-                            artworkUrl = video.thumb
-                            bindMediaText(mediaTitle, mediaSubtitle, artworkUrl)
-                            detailLyricsBody = LyricsParser.selectEntry(video.lyrics, "fa")?.body
-                            bindLyricsPreview()
-                            bindAbout(
-                                video.meta?.rls,
-                                video.meta?.genres.orEmpty().mapNotNull { it.name?.trim()?.takeIf(String::isNotEmpty) },
-                                video.meta?.des
-                            )
-                            bindBookmark(video.id, ContentType.MUSICVIDEO)
                         }
                     }
                     else -> {
