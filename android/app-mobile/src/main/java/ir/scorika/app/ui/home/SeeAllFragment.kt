@@ -265,9 +265,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         "mobile_search_song" -> "songs"
         "mobile_search_book" -> "books"
         "mobile_search_author" -> "authors"
-        "mobile_search_podcast" -> "podcast"
         "mobile_search_video" -> "video"
-        "mobile_search_musicvideo" -> "musicvideo"
         "mobile_search_artist" -> "artist"
         "mobile_search_album" -> "album"
         "mobile_search_live_tv", "mobile_search_live_radio" -> "live"
@@ -525,9 +523,9 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
             val type = card?.contentType
             if (card != null && type != null) {
                 val openAudioDetail = !AudioAutoPlayPreferences.isEnabled(requireContext()) &&
-                    (type == ContentType.SONG || type == ContentType.PODCAST)
+                    type == ContentType.SONG
                 val openVideoInline = !VideoAutoPlayPreferences.isEnabled(requireContext()) &&
-                    (type == ContentType.VIDEO || type == ContentType.MUSICVIDEO)
+                    type == ContentType.VIDEO
                 when {
                     type == ContentType.PLAYLIST ->
                         (activity as? MainActivity)?.openPlaylist(card.id)
@@ -568,8 +566,6 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         private val PAGED_HOME_SECTION_IDS = setOf(
             "home_song",
             "home_latest_songs",
-            "home_musicvideo",
-            "home_latest_musicvideos",
             "home_artist",
             "home_videos",
             "home_latest_albums"
