@@ -17,8 +17,6 @@ import androidx.recyclerview.widget.RecyclerView
 import ir.scorika.app.MainActivity
 import ir.scorika.app.R
 import ir.scorika.app.ui.AccountSyncAction
-import ir.scorika.app.ui.AudioAutoPlayPreferences
-import ir.scorika.app.ui.VideoAutoPlayPreferences
 import ir.scorika.app.ui.home.CardStyle
 import ir.scorika.app.ui.home.HomeViewModel
 import ir.scorika.app.ui.home.LibraryCategory
@@ -132,16 +130,17 @@ class LibraryFragment : Fragment(R.layout.fragment_library_mobile) {
             return
         }
 
-        val openAudioDetail = !AudioAutoPlayPreferences.isEnabled(requireContext()) &&
-            type == ContentType.SONG
-        val openVideoDetail = !VideoAutoPlayPreferences.isEnabled(requireContext()) &&
-            type == ContentType.VIDEO
-
         when {
             type == ContentType.PLAYLIST -> activity.openPlaylist(card.id)
             type == ContentType.ALBUM -> activity.openAlbum(card.id)
-            openAudioDetail -> activity.openAudioDetail(card.id, type, section, index)
-            openVideoDetail -> activity.openVideoDetail(card.id, card.title, card.subtitle, card.image, type)
+            type == ContentType.SONG -> activity.openSongMusicXmlPlayer(
+                card.id,
+                card.title,
+                MusicXmlAutoPlayPreferences.isEnabled(requireContext())
+            )
+            type == ContentType.VIDEO -> activity.openVideoDetail(
+                card.id, card.title, card.subtitle, card.image, type
+            )
             else -> PlayerPlaybackStarter.open(requireContext(), section, index)
         }
     }
