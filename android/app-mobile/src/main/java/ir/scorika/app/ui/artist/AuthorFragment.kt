@@ -2,6 +2,7 @@ package ir.scorika.app.ui.artist
 
 import android.os.Bundle
 import android.view.View
+import android.view.MenuItem
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -17,6 +18,8 @@ import ir.scorika.app.ui.home.HomeSection
 import ir.scorika.app.ui.home.MediaListAdapter
 import ir.scorika.app.ui.player.PlaybackStarter
 import ir.scorika.tv.data.author.AuthorRepository
+import ir.scorika.tv.data.favorite.AccountFavoriteManager
+import ir.scorika.tv.data.local.AccountContentType
 import ir.scorika.tv.data.book.BookRepository
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.song.SongRepository
@@ -40,6 +43,49 @@ class AuthorFragment : Fragment(R.layout.fragment_see_all) {
         val authorId = requireArguments().getString(ARG_AUTHOR_ID).orEmpty()
 
         binding.toolbar.setNavigationOnClickListener { parentFragmentManager.popBackStack() }
+        val numericAuthorId = authorId.toLongOrNull()
+        val followItem = numericAuthorId?.let {
+            binding.toolbar.menu.add(0, MENU_FOLLOW, 0, getString(R.string.author_follow)).apply {
+                setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+            }
+        }
+        var followed = false
+        fun updateFollowItem() {
+            followItem?.title = getString(
+                if (followed) R.string.author_following else R.string.author_follow
+            )
+            followItem?.setIcon(
+                if (followed) R.drawable.ic_bookmark else R.drawable.ic_bookmark_outline
+            )
+        }
+        binding.toolbar.setOnMenuItemClickListener { item ->
+            if (item.itemId != MENU_FOLLOW || numericAuthorId == null) {
+                false
+            } else {
+                followItem?.isEnabled = false
+                viewLifecycleOwner.lifecycleScope.launch {
+                    try {
+                        followed = AccountFavoriteManager.toggle(
+                            requireContext(), numericAuthorId, AccountContentType.AUTHOR
+                        )
+                        updateFollowItem()
+                    } catch (error: Exception) {
+                        android.util.Log.e("AuthorFragment", "Failed to update author follow", error)
+                    } finally {
+                        followItem?.isEnabled = true
+                    }
+                }
+                true
+            }
+        }
+        if (numericAuthorId != null) {
+            viewLifecycleOwner.lifecycleScope.launch {
+                followed = AccountFavoriteManager.isFavorite(
+                    numericAuthorId, AccountContentType.AUTHOR
+                )
+                updateFollowItem()
+            }
+        }
         binding.grid.layoutManager = LinearLayoutManager(requireContext())
         binding.grid.isVisible = false
         binding.empty.isVisible = false
@@ -131,6 +177,7 @@ class AuthorFragment : Fragment(R.layout.fragment_see_all) {
 
     companion object {
         private const val ARG_AUTHOR_ID = "author_id"
+        private const val MENU_FOLLOW = 7101
 
         fun newInstance(id: String) = AuthorFragment().apply {
             arguments = Bundle().apply { putString(ARG_AUTHOR_ID, id) }
