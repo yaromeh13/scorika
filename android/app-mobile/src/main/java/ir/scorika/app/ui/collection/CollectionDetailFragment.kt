@@ -107,6 +107,10 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                 false
             }
         }
+        binding.books.layoutManager = LinearLayoutManager(requireContext())
+        binding.books.isNestedScrollingEnabled = false
+        binding.booksLand.layoutManager = LinearLayoutManager(requireContext())
+        binding.booksLand.isNestedScrollingEnabled = false
         binding.tracks.layoutManager = LinearLayoutManager(requireContext())
         binding.tracks.isNestedScrollingEnabled = false
         binding.tracksLand.layoutManager = LinearLayoutManager(requireContext())
@@ -310,7 +314,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             HomeCard(
                 id = book.id,
                 title = bookTitle,
-                subtitle = getString(R.string.collection_book_title),
+                subtitle = "",
                 image = ImageResolver.book(book.meta),
                 contentType = null
             )
@@ -326,16 +330,44 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                 playCount = song.meta?.ncp
             )
         }
-        bindTracks(
-            HomeSection(
-                id = "author_$id",
-                title = title,
-                source = PlaybackSource.ARTIST,
-                style = CardStyle.SQUARE,
-                cards = bookCards + songCards
-            ),
-            showTitle = false
+        bindAuthorLists(id, bookCards, songCards)
+    }
+
+    private fun bindAuthorLists(id: String, bookCards: List<HomeCard>, songCards: List<HomeCard>) {
+        val bookSection = HomeSection(
+            id = "author_books_$id",
+            title = getString(ir.scorika.core.R.string.Books),
+            source = PlaybackSource.ARTIST,
+            style = CardStyle.BOOK,
+            cards = bookCards
         )
+        val songSection = HomeSection(
+            id = "author_songs_$id",
+            title = getString(ir.scorika.core.R.string.Songs),
+            source = PlaybackSource.ARTIST,
+            style = CardStyle.SQUARE,
+            cards = songCards
+        )
+
+        binding.booksTitle.text = bookSection.title
+        binding.booksTitleLand.text = bookSection.title
+        binding.booksTitle.isVisible = bookCards.isNotEmpty()
+        binding.booksTitleLand.isVisible = bookCards.isNotEmpty()
+        binding.books.isVisible = bookCards.isNotEmpty()
+        binding.booksLand.isVisible = bookCards.isNotEmpty()
+        binding.books.adapter = if (bookCards.isNotEmpty()) createTracksAdapter(bookSection) else null
+        binding.booksLand.adapter = if (bookCards.isNotEmpty()) createTracksAdapter(bookSection) else null
+
+        section = songSection
+        binding.tracksTitle.text = songSection.title
+        binding.tracksTitleLand.text = songSection.title
+        binding.tracksTitle.isVisible = songCards.isNotEmpty()
+        binding.tracksTitleLand.isVisible = songCards.isNotEmpty()
+        binding.tracks.isVisible = songCards.isNotEmpty()
+        binding.tracksLand.isVisible = songCards.isNotEmpty()
+        binding.tracks.adapter = if (songCards.isNotEmpty()) createTracksAdapter(songSection) else null
+        binding.tracksLand.adapter = if (songCards.isNotEmpty()) createTracksAdapter(songSection) else null
+        refreshContentVisibility()
     }
 
     private suspend fun loadAlbum(id: String) {
@@ -417,6 +449,10 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             style = CardStyle.SQUARE,
             cards = listOf(HomeCard(id, title, subtitle, artwork, type, artists, playCount))
         )
+        binding.booksTitle.isVisible = false
+        binding.booksTitleLand.isVisible = false
+        binding.books.isVisible = false
+        binding.booksLand.isVisible = false
         binding.tracksTitle.isVisible = false
         binding.tracksTitleLand.isVisible = false
         binding.tracks.isVisible = false
@@ -947,6 +983,12 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
     private fun bindTracks(next: HomeSection, showTitle: Boolean = true) {
         section = next
+        binding.booksTitle.isVisible = false
+        binding.booksTitleLand.isVisible = false
+        binding.books.isVisible = false
+        binding.booksLand.isVisible = false
+        binding.books.adapter = null
+        binding.booksLand.adapter = null
         val hasItems = next.cards.isNotEmpty()
         binding.tracksTitle.isVisible = showTitle && hasItems
         binding.tracksTitleLand.isVisible = showTitle && hasItems
