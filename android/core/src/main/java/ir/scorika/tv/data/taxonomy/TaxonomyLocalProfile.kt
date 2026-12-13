@@ -1,11 +1,9 @@
 package ir.scorika.tv.data.taxonomy
 
 import ir.scorika.tv.data.MediaMeta
-import ir.scorika.tv.data.artist.ArtistMeta
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.DatabaseProvider
 import ir.scorika.tv.data.local.AlbumEntityMapper
-import ir.scorika.tv.data.local.ArtistEntityMapper
 import ir.scorika.tv.data.local.SongEntityMapper
 import ir.scorika.tv.data.local.VideoEntityMapper
 
@@ -81,12 +79,6 @@ internal object TaxonomyLocalProfile {
                 ContentType.ALBUM.value ->
                     database.albumDao().get(key)?.let { runCatching { AlbumEntityMapper.jsonToMeta(it.meta) }.getOrNull() }
                         .asTaxonomyTags()
-                ContentType.ARTIST.value -> {
-                    val meta: ArtistMeta? = database.artistDao().get(key)?.let {
-                        runCatching { ArtistEntityMapper.jsonToMeta(it.meta) }.getOrNull()
-                    }
-                    (meta?.gnr.orEmpty() to meta?.mod.orEmpty())
-                }
                 ContentType.PLAYLIST.value -> playlistTags(mediaId)
                 else -> emptyList<Int>() to emptyList()
             }

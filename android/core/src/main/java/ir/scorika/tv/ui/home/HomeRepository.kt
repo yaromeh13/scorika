@@ -1,14 +1,14 @@
 package ir.scorika.tv.data.home
 
-import ir.scorika.tv.data.artist.ArtistRepository
+
 import ir.scorika.tv.data.author.AuthorRepository
 import ir.scorika.tv.data.book.BookRepository
-import ir.scorika.tv.data.album.AlbumRepository
+
 import ir.scorika.tv.favorite.FavoriteManager
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.DatabaseProvider
 import ir.scorika.tv.data.local.playback.PlaybackHistoryRepository
-import ir.scorika.tv.data.video.VideoRepository
+
 import ir.scorika.tv.data.song.SongRepository
 import ir.scorika.tv.playback.PlaybackSource
 import ir.scorika.tv.domain.home.HomeFeedSection
