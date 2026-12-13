@@ -10,7 +10,6 @@ data class VideoDto(
     val name: String?,
     val names: Map<String, String>? = null,
     val url: String? = null,
-    val artists: List<VideoArtistDto>? = null,
     val songs: List<SongDto>? = null,
     val meta: MediaMeta? = null,
     val sources: List<MediaSource>? = null,
