@@ -385,10 +385,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing) {
 
                         // Prefer queue item content type (song / MV / podcast) over coarse mediaType.
                         val type = PlaybackManager.currentItem.value?.contentType
-                            ?: when (info.mediaType) {
-                                MediaType.VIDEO -> ContentType.VIDEO
-                                else -> ContentType.SONG
-                            }
+                            ?: if (info.mediaType == MediaType.VIDEO) null else ContentType.SONG
                         refreshFavoriteIcon(info.mediaId, type)
                     }
                 }
@@ -463,12 +460,15 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing) {
             ?: raw.filter { it.isDigit() }.toLongOrNull()
     }
 
-    private fun currentContentType(): ContentType =
-        PlaybackManager.currentItem.value?.contentType ?: ContentType.SONG
+    private fun currentContentType(): ContentType? =
+        PlaybackManager.currentItem.value?.contentType
+            ?: if (PlayerState.playbackInfo.value.mediaType == MediaType.VIDEO) null
+            else ContentType.SONG
 
-    private fun refreshFavoriteIcon(mediaId: String?, type: ContentType) {
+    private fun refreshFavoriteIcon(mediaId: String?, type: ContentType?) {
         favoriteJob?.cancel()
-        val idLong = resolveMediaId(mediaId) ?: run {
+        val idLong = resolveMediaId(mediaId)
+        if (type == null || idLong == null) {
             setBookmarkFilled(false)
             return
         }
@@ -481,7 +481,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing) {
     private fun toggleFavorite() {
         val info = PlayerState.playbackInfo.value
         val idLong = resolveMediaId(info.mediaId) ?: return
-        val type = currentContentType()
+        val type = currentContentType() ?: return
         viewLifecycleOwner.lifecycleScope.launch {
             val added = FavoriteManager.toggle(idLong, type)
             setBookmarkFilled(added)
