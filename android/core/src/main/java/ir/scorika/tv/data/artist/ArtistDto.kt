@@ -1,7 +1,6 @@
 package ir.scorika.tv.data.artist
 
 import ir.scorika.tv.data.album.AlbumDto
-import ir.scorika.tv.data.song.SongDto
 import ir.scorika.tv.data.video.VideoDto
 
 data class ArtistDto(
@@ -12,8 +11,6 @@ data class ArtistDto(
     val meta: ArtistMeta? = null,
     val albums: List<AlbumDto>? = null,
     val songs: List<SongDto>? = null,
-    val musicvideos: List<VideoDto>? = null,
     val videos: List<VideoDto>? = null,
-    val podcasts: List<SongDto>? = null,
     val full: Boolean? = null
 )
