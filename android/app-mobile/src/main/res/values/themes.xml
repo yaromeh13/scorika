@@ -7,26 +7,6 @@
         <item name="android:colorBackground">#1E1E1E</item>
         <item name="android:indeterminateTint">#FFFFFF</item>
         <item name="bottomNavigationStyle">@style/Widget.Scorika.BottomNav</item>
-        <item name="mediaRouteTheme">@style/Theme.Scorika.MediaRouter</item>
-    </style>
-
-    <!-- Cast dialogs reuse the app's custom AlertDialog colors and typography. -->
-    <style name="Theme.Scorika.MediaRouter" parent="Theme.MediaRouter">
-        <item name="isLightTheme">false</item>
-        <item name="colorPrimary">#202027</item>
-        <item name="colorAccent">#BB231A</item>
-        <item name="android:colorAccent">#BB231A</item>
-        <item name="android:colorBackground">#202027</item>
-        <item name="mediaRouteHeaderTextAppearance">@style/TextAppearance.Scorika.MediaRouter.Header</item>
-        <item name="mediaRouteBodyTextAppearance">@style/TextAppearance.Scorika.MediaRouter.Body</item>
-    </style>
-
-    <style name="TextAppearance.Scorika.MediaRouter.Header" parent="TextAppearance.MediaRouter.Dynamic.Header">
-        <item name="android:textColor">#FFFFFF</item>
-    </style>
-
-    <style name="TextAppearance.Scorika.MediaRouter.Body" parent="TextAppearance.MediaRouter.Dynamic.Body">
-        <item name="android:textColor">#D0D0D6</item>
     </style>
 
     <!-- Default (non-Persian) keeps the system font. -->
@@ -61,6 +41,4 @@
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">8dp</item>
     </style>
-
-
 </resources>
