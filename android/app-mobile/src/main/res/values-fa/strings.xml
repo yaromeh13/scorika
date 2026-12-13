@@ -320,4 +320,6 @@
     <string name="musicxml_tempo_settings">تنظیم سرعت پخش</string>
     <string name="collection_book_title">کتاب</string>
     <string name="collection_authors_title">نویسندگان</string>
+    <string name="home_authors_title">نویسندگان برتر</string>
+    <string name="home_books_title">کتاب‌های برتر</string>
 </resources>
