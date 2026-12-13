@@ -13,7 +13,6 @@ import ir.scorika.tv.data.author.AuthorRepository
 import ir.scorika.tv.domain.book.Book
 import ir.scorika.tv.domain.author.Author
 import ir.scorika.tv.domain.home.HomeFeedSection
-import ir.scorika.tv.favorite.FavoriteManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -74,7 +73,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         _homeHasMore.update { it + (sectionId to hasMore) }
         val hasItems = when (section) {
             is HomeFeedSection.Songs -> section.items.isNotEmpty()
-            is HomeFeedSection.Videos -> section.items.isNotEmpty()
+            else -> false
             is HomeFeedSection.Authors -> section.items.isNotEmpty()
             is HomeFeedSection.Books -> section.items.isNotEmpty()
         }
