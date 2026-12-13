@@ -58,9 +58,7 @@ import java.text.DateFormat
 import java.util.Date
 import ir.scorika.tv.data.MediaSource
 import ir.scorika.tv.data.song.SongRepository
-import ir.scorika.tv.data.podcast.PodcastRepository
 import ir.scorika.tv.data.video.VideoRepository
-import ir.scorika.tv.data.musicvideo.MusicVideoRepository
 import ir.scorika.tv.data.playlist.PlaylistRepository
 import ir.scorika.tv.data.artist.ArtistRepository
 import ir.scorika.tv.playback.PlaybackItem
@@ -1088,24 +1086,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                             it.meta?.rls
                         )
                     }
-                    "podcast" -> PodcastRepository().getByIds(listOf(data.id), requireFull = true).single().let {
-                        LoadedDetails(
-                            it.artists.map { artist -> artist.displayTitle() },
-                            it.artists.map { artist -> artist.id },
-                            it.sources,
-                            it.meta?.ncp,
-                            it.meta?.rls
-                        )
-                    }
-                    "musicvideo" -> MusicVideoRepository().getByIds(listOf(data.id), requireFull = true).single().let {
-                        LoadedDetails(
-                            it.artists.map { artist -> artist.displayTitle() },
-                            it.artists.map { artist -> artist.id },
-                            it.sources,
-                            it.meta?.ncp,
-                            it.meta?.rls
-                        )
-                    }
                     "video" -> VideoRepository().getByIds(listOf(data.id), requireFull = true).single().let {
                         LoadedDetails(
                             it.artists.map { artist -> artist.displayTitle() },
@@ -1174,13 +1154,13 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             }
         }
 
-        if (type in setOf(ContentType.SONG, ContentType.PODCAST, ContentType.VIDEO, ContentType.MUSICVIDEO, ContentType.LIVE)) {
+        if (type in setOf(ContentType.SONG, ContentType.VIDEO, ContentType.LIVE)) {
             addActionRow(body, ir.scorika.core.R.drawable.ic_playlist, getString(R.string.more_add_to_playlist)) {
                 showAddToPlaylist(data, type, body)
             }
         }
 
-        if (type in setOf(ContentType.SONG, ContentType.PODCAST, ContentType.VIDEO, ContentType.MUSICVIDEO)) {
+        if (type in setOf(ContentType.SONG, ContentType.VIDEO)) {
             addActionRow(body, if (queued) android.R.drawable.ic_menu_delete else R.drawable.ic_add_circle,
                 getString(if (queued) R.string.more_remove_queue else R.string.more_add_queue)) {
                 if (queued) {
@@ -1197,8 +1177,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
         val destinationLabel = when (type) {
             ContentType.SONG -> R.string.more_go_song
-            ContentType.PODCAST -> R.string.more_go_podcast
-            ContentType.MUSICVIDEO -> R.string.more_go_musicvideo
             ContentType.VIDEO -> R.string.more_go_video
             ContentType.LIVE -> R.string.more_go_channel
             ContentType.ALBUM -> R.string.more_go_album
@@ -1207,8 +1185,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         }
         val destinationIcon = when (type) {
             ContentType.SONG -> ir.scorika.core.R.drawable.ic_song
-            ContentType.PODCAST -> ir.scorika.core.R.drawable.ic_podcast
-            ContentType.MUSICVIDEO -> ir.scorika.core.R.drawable.ic_music_video
             ContentType.VIDEO -> ir.scorika.core.R.drawable.ic_video
             ContentType.LIVE -> ir.scorika.core.R.drawable.ic_live
             ContentType.ALBUM -> ir.scorika.core.R.drawable.ic_album
@@ -1232,7 +1208,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         }
 
         addActionRow(body, R.drawable.ic_share, getString(R.string.more_share)) {
-            val routeType = if (type == ContentType.MUSICVIDEO) "video" else data.type
+            val routeType = data.type
             val shareText = data.title + " — " + data.artists.joinToString(" · ") +
                 "\nhttps://hamrahang.ir/" + routeType + "/" + data.id
             val send = Intent(Intent.ACTION_SEND).apply {
@@ -1472,7 +1448,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             }
             sources.forEachIndexed { index, source ->
                 val bit = source.bit?.toIntOrNull() ?: 0
-                val video = data.type == "video" || data.type == "musicvideo"
+                val video = data.type == "video"
                 val quality = when {
                     bit <= 0 -> source.type ?: getString(R.string.more_source_number, index + 1)
                     video && bit >= 240 -> bit.toString() + "p"
@@ -1490,9 +1466,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private suspend fun loadSources(data: ItemData): List<MediaSource> {
         return when (data.type) {
             "song" -> SongRepository().getByIds(listOf(data.id), requireFull = true).single().sources
-            "podcast" -> PodcastRepository().getByIds(listOf(data.id), requireFull = true).single().sources
             "video" -> VideoRepository().getByIds(listOf(data.id), requireFull = true).single().sources
-            "musicvideo" -> MusicVideoRepository().getByIds(listOf(data.id), requireFull = true).single().sources
             else -> emptyList()
         }
     }
@@ -1540,15 +1514,14 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
     private fun openContentPage(data: ItemData, type: ContentType) {
         val host = activity as? MainActivity ?: return
-        val queueToken = if (type == ContentType.SONG || type == ContentType.PODCAST) {
+        val queueToken = if (type == ContentType.SONG) {
             originQueueToken.also { originQueueToken = null }
         } else null
         dismiss()
         host.window.decorView.post {
             when (type) {
-                ContentType.SONG, ContentType.PODCAST ->
-                    host.openAudioDetail(data.id, type, queueToken = queueToken)
-                ContentType.VIDEO, ContentType.MUSICVIDEO -> host.openVideoDetail(
+                ContentType.SONG -> host.openAudioDetail(data.id, type, queueToken = queueToken)
+                ContentType.VIDEO -> host.openVideoDetail(
                     data.id, data.title, data.artists.joinToString(" · "), data.artwork, type
                 )
                 ContentType.LIVE -> {
@@ -1581,9 +1554,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 val cached = ArtistRepository().getByIds(ids)
                 if (cached.isNotEmpty()) cached else when (data.type) {
                     "song" -> SongRepository().getByIds(listOf(data.id), requireFull = true).single().artists
-                    "podcast" -> PodcastRepository().getByIds(listOf(data.id), requireFull = true).single().artists
                     "video" -> VideoRepository().getByIds(listOf(data.id), requireFull = true).single().artists
-                    "musicvideo" -> MusicVideoRepository().getByIds(listOf(data.id), requireFull = true).single().artists
                     else -> emptyList()
                 }
             }.getOrDefault(emptyList())
@@ -1608,13 +1579,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                     ContentType.SONG -> SongRepository().getSong(data.id).let {
                         PlaybackItem(it.id, it.displayTitle(), it.thumb, it.artists, type)
                     }
-                    ContentType.PODCAST -> PodcastRepository().getPodcast(data.id).let {
-                        PlaybackItem(it.id, it.displayTitle(), it.thumb, it.artists, type)
-                    }
                     ContentType.VIDEO -> VideoRepository().getVideo(data.id).let {
-                        PlaybackItem(it.id, it.displayTitle(), it.thumb, it.artists, type)
-                    }
-                    ContentType.MUSICVIDEO -> MusicVideoRepository().getMusicVideo(data.id).let {
                         PlaybackItem(it.id, it.displayTitle(), it.thumb, it.artists, type)
                     }
                     else -> return@launch
