@@ -2,7 +2,7 @@ package ir.scorika.tv.ui.search
 
 enum class SearchTab {
     ALL,
-    ARTISTS,
+    AUTHORS,
     SONGS,
     VIDEOS,
     ALBUMS

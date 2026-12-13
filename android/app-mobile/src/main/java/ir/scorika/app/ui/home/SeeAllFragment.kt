@@ -239,7 +239,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         "mobile_search_book" -> "books"
         "mobile_search_author" -> "authors"
         "mobile_search_video" -> "video"
-        "mobile_search_artist" -> "artist"
+        "mobile_search_author" -> "authors"
         "mobile_search_album" -> "album"
         else -> null
     }
@@ -450,7 +450,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
                 val host = activity as? MainActivity
                 when (clicked.id) {
                     "home_author", "mobile_search_author", "home_favorite_authors" -> host?.openAuthor(card.id)
-                    else -> host?.openArtist(card.id)
+                    else -> host?.openAuthor(card.id)
                 }
             }
         } else {
@@ -502,7 +502,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         private val PAGED_HOME_SECTION_IDS = setOf(
             "home_song",
             "home_latest_songs",
-            "home_artist",
+            "home_author",
             "home_videos",
             "home_latest_albums"
         )

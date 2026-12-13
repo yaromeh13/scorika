@@ -224,10 +224,6 @@ class SearchCoordinator(
 
     /** Personalize Genre-tree browsing and text results without overriding text relevance. */
     private fun rankSearchData(data: SearchDto): SearchDto = data.copy(
-        artists = SearchResultRanker.rank(
-            data.artists, currentQuery.orEmpty(), currentTaxonomyType,
-            currentGenreBranchIds, currentGenreAffinity, { it.meta?.gnr }, { it.name }, currentModeAffinity, { it.meta?.mod }
-        ),
         albums = SearchResultRanker.rank(
             data.albums, currentQuery.orEmpty(), currentTaxonomyType,
             currentGenreBranchIds, currentGenreAffinity, { it.meta?.gnr }, { it.name }, currentModeAffinity, { it.meta?.mod }
@@ -247,7 +243,6 @@ class SearchCoordinator(
         return rankSearchData(current.copy(
             books = appendUnique(current.books, page.books) { it.id },
             authors = appendUnique(current.authors, page.authors) { it.id },
-            artists = appendUnique(current.artists, page.artists) { it.id },
             albums = appendUnique(current.albums, page.albums) { it.id },
             songs = appendUnique(current.songs, page.songs) { it.id },
             videos = appendUnique(current.videos, page.videos) { it.id },

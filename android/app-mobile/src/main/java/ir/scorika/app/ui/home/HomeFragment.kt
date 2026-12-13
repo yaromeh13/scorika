@@ -42,7 +42,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 section.cards.getOrNull(index)?.let { card ->
                     val host = activity as? MainActivity
                     if (section.id == "home_author") host?.openAuthor(card.id)
-                    else host?.openArtist(card.id)
+                    else host?.openAuthor(card.id)
                 }
             } else {
                 val card = section.cards.getOrNull(index)

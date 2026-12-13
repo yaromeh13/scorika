@@ -43,7 +43,6 @@ import com.google.common.util.concurrent.ListenableFuture
 import ir.scorika.app.R
 import ir.scorika.app.playback.MobilePlaybackService
 import ir.scorika.app.ui.MoreSheetDialogFragment
-import ir.scorika.app.ui.collection.CollectionArtistsBinder
 import ir.scorika.app.ui.home.CardAdapter
 import ir.scorika.app.ui.home.CardMetrics
 import ir.scorika.app.ui.home.CardStyle
@@ -56,7 +55,6 @@ import ir.scorika.app.ui.player.VideoActivity
 import ir.scorika.tv.util.formatCompactCount
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.video.VideoRepository
-import ir.scorika.tv.domain.artist.Artist
 import ir.scorika.tv.favorite.FavoriteManager
 import ir.scorika.tv.playback.PlaybackItem
 import ir.scorika.tv.playback.PlaybackSource
@@ -109,7 +107,6 @@ class VideoDetailFragment : Fragment(R.layout.fragment_video_detail_mobile) {
     private var hasUserRequestedPlayback = false
     // Keep the last rendered frame visible while the same video's source is re-prepared.
     private var hasDisplayedVideoFrame = false
-    private var artists = emptyList<ir.scorika.tv.domain.artist.Artist>()
     private var detailLyricsBody: String? = null
     private val lyricsEngine = LyricsEngine()
 
@@ -205,7 +202,7 @@ class VideoDetailFragment : Fragment(R.layout.fragment_video_detail_mobile) {
                             publicId = mediaId,
                             title = mediaTitle,
                             artwork = artworkUrl,
-                            artists = artists,
+
                             contentType = mediaType
                         )
                     )
@@ -285,9 +282,8 @@ class VideoDetailFragment : Fragment(R.layout.fragment_video_detail_mobile) {
                 VideoRepository().observeForDetail(mediaId).collect { video ->
                     mediaDurationSeconds = video.meta?.dur
                     mediaPlayCount = video.meta?.ncp
-                    artists = video.artists
+
                     mediaTitle = video.displayTitle()
-                    mediaSubtitle = artists.joinToString(" · ") { it.displayTitle() }
                     artworkUrl = video.thumb
                     bindMediaText(mediaTitle, mediaSubtitle, artworkUrl)
                     detailLyricsBody = LyricsParser.selectEntry(video.lyrics, "fa")?.body
@@ -319,43 +315,11 @@ class VideoDetailFragment : Fragment(R.layout.fragment_video_detail_mobile) {
             isVisible = subtitle.isNotBlank()
         }
         updatePlaybackTime()
-        bindArtistsSection()
         view?.findViewById<ImageView>(R.id.videoDetailPoster)?.let { poster ->
             Glide.with(poster).load(artwork?.takeIf { it.isNotBlank() })
                 .placeholder(ir.scorika.core.R.drawable.bg_placeholder_video)
                 .error(ir.scorika.core.R.drawable.bg_placeholder_video)
                 .centerCrop().into(poster)
-        }
-    }
-
-    private fun bindArtistsSection() {
-        val section = CollectionArtistsBinder.createSection(requireContext(), artists)
-        val container = view?.findViewById<View>(R.id.videoDetailArtistsSection) ?: return
-        val recycler = view?.findViewById<RecyclerView>(R.id.videoDetailArtistsCards) ?: return
-        if (section == null) {
-            container.isVisible = false
-            recycler.adapter = null
-            return
-        }
-
-        container.isVisible = true
-        recycler.layoutManager = recycler.layoutManager ?: LinearLayoutManager(
-            requireContext(), LinearLayoutManager.HORIZONTAL, false
-        )
-        recycler.adapter = null
-        recycler.doOnLayout {
-            if (!isAdded || view == null || recycler.width <= 0) return@doOnLayout
-            val visibleCards = CardMetrics.visibleCards(resources.configuration, CardStyle.CIRCLE)
-            val cardWidth = (recycler.width / visibleCards).toInt().coerceAtLeast(1)
-            recycler.adapter = CardAdapter(
-                section = section,
-                cardWidth = cardWidth,
-                onClick = { _, index ->
-                    section.cards.getOrNull(index)?.let { card ->
-                        (activity as? ir.scorika.app.MainActivity)?.openArtist(card.id)
-                    }
-                }
-            )
         }
     }
 
@@ -435,7 +399,7 @@ class VideoDetailFragment : Fragment(R.layout.fragment_video_detail_mobile) {
                 publicId = mediaId,
                 title = mediaTitle,
                 artwork = artworkUrl,
-                artists = artists,
+
                 contentType = mediaType
             )
         )
@@ -716,7 +680,7 @@ class VideoDetailFragment : Fragment(R.layout.fragment_video_detail_mobile) {
                         subtitle = mediaSubtitle,
                         image = artworkUrl,
                         contentType = mediaType,
-                        artists = artists
+
                     )
                 )
             )

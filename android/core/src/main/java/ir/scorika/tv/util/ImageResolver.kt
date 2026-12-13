@@ -25,7 +25,7 @@ object ImageResolver {
         thumb(meta["tmb"] as? String)
 
     /**
-     * Author detail artwork follows the existing Artist detail priority:
+     * Author detail artwork uses the API's wide art before its portrait thumbnail:
      * wide art first, then the portrait thumbnail. Author tmb may be a string
      * or the array form used by the API.
      */

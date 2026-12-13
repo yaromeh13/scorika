@@ -56,7 +56,6 @@ object PlaybackStarter {
             id = card.id,
             title = card.title,
             artwork = card.image,
-            artists = card.artists,
             contentType = contentType,
             playCount = card.playCount
         )

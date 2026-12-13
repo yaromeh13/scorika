@@ -898,24 +898,6 @@ object PlaybackManager {
             playCount = fullSong.meta?.ncp,
             albumName = album?.displayTitle()
         )
-        /*PlayerState.updateMetadata(
-            song = fullSong,
-            album = album,
-            artists = artists,
-            liked = false,
-            favorite = false,
-            downloaded = false
-        )*/
-
-        /*PlayerState.update {
-            copy(
-                visible = true,
-                mediaId = fullSong.id,
-                artwork = cover,
-                title = fullSong.displayTitle(),
-                artist = artists.joinToString(" - ") {it.displayTitle()}
-            )
-        }*/
         PlayerState.updatePlaybackInfo {
 
             copy(

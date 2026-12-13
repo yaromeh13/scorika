@@ -1,4 +1,4 @@
-package ir.scorika.app.ui.artist
+package ir.scorika.app.ui.author
 
 import android.os.Bundle
 import android.view.View
@@ -31,8 +31,7 @@ import kotlinx.coroutines.launch
 /**
  * Native detail page for Scorika Authors.
  *
- * It intentionally uses the existing See All surface so the new catalog route
- * does not depend on the legacy Artist entity or its playback ContentType IDs.
+ * It intentionally uses the existing See All surface and the independent Author catalog.
  */
 class AuthorFragment : Fragment(R.layout.fragment_see_all) {
 
@@ -122,10 +121,9 @@ class AuthorFragment : Fragment(R.layout.fragment_see_all) {
                     HomeCard(
                         id = song.id,
                         title = song.displayTitle(),
-                        subtitle = song.artists.joinToString(" · ") { it.displayTitle() },
+                        subtitle = "",
                         image = song.thumb,
                         contentType = ContentType.SONG,
-                        artists = song.artists,
                         playCount = song.meta?.ncp
                     )
                 }
@@ -133,7 +131,7 @@ class AuthorFragment : Fragment(R.layout.fragment_see_all) {
                 val section = HomeSection(
                     id = "author_$authorId",
                     title = title,
-                    source = PlaybackSource.ARTIST,
+                    source = PlaybackSource.AUTHOR,
                     style = CardStyle.SQUARE,
                     cards = cards
                 )
@@ -159,7 +157,6 @@ class AuthorFragment : Fragment(R.layout.fragment_see_all) {
                                     id = card.id,
                                     title = card.title,
                                     artwork = card.image,
-                                    artists = card.artists,
                                     contentType = ContentType.SONG,
                                     playCount = card.playCount
                                 ),

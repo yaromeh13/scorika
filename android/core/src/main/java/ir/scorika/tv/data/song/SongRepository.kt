@@ -3,7 +3,6 @@ package ir.scorika.tv.data.song
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.Flow
 import ir.scorika.tv.data.PageResult
-import ir.scorika.tv.data.artist.ArtistRepository
 import ir.scorika.tv.data.author.AuthorRepository
 import ir.scorika.tv.data.book.BookRepository
 import ir.scorika.tv.data.author.AuthorDto
@@ -26,7 +25,6 @@ class SongRepository {
         private const val CACHE_TIME =
             3L * 24 * 60 * 60 * 1000
     }
-    private val artistRepository = ArtistRepository()
     private val dao =
         DatabaseProvider
             .database()
@@ -51,15 +49,7 @@ class SongRepository {
                 SongEntityMapper.jsonToIds(local.bookIds),
                 SongEntityMapper.jsonToIds(local.authorIds)
             )
-            val artists =
-                artistRepository.getByIds(
-                    SongEntityMapper.jsonToIds(local.artistIds)
-                )
-
-            return SongEntityMapper.toDomain(
-                local,
-                artists
-            )
+            return SongEntityMapper.toDomain(local)
         }
 
         val response = try {
@@ -72,15 +62,11 @@ class SongRepository {
                     SongEntityMapper.jsonToIds(local.bookIds),
                     SongEntityMapper.jsonToIds(local.authorIds)
                 )
-                val artists = artistRepository.getByIds(
-                    SongEntityMapper.jsonToIds(local.artistIds)
-                )
-                return SongEntityMapper.toDomain(local, artists)
+                return SongEntityMapper.toDomain(local)
             }
             throw error
         }
 
-        response.song.artists?.forEach { DatabaseUpdater.artist.syncMini(it.toArtistDto()) }
         syncCatalogRelations(response.song)
         DatabaseUpdater.syncParents(response.song.parents ?: emptyList())
         DatabaseUpdater.song.syncFull(response.song)
@@ -92,15 +78,7 @@ class SongRepository {
             SongEntityMapper.jsonToIds(entity.authorIds)
         )
 
-        val artists =
-            artistRepository.getByIds(
-                SongEntityMapper.jsonToIds(entity.artistIds)
-            )
-
-        return SongEntityMapper.toDomain(
-            entity,
-            artists
-        )
+        return SongEntityMapper.toDomain(entity)
     }
 
     /**
@@ -110,8 +88,7 @@ class SongRepository {
     fun observeForDetail(id: String): Flow<Song> = flow {
         var local = dao.get(id)
         if (local != null) {
-            val artists = artistRepository.getByIds(SongEntityMapper.jsonToIds(local!!.artistIds))
-            emit(SongEntityMapper.toDomain(local!!, artists))
+            emit(SongEntityMapper.toDomain(local!!))
             ensureCatalogRelationCaches(
                 SongEntityMapper.jsonToIds(local!!.bookIds),
                 SongEntityMapper.jsonToIds(local!!.authorIds)
@@ -123,15 +100,13 @@ class SongRepository {
 
         try {
             val response = ApiClient.api.getSong(id)
-            response.song.artists?.forEach { DatabaseUpdater.artist.syncMini(it.toArtistDto()) }
             syncCatalogRelations(response.song)
             DatabaseUpdater.syncParents(response.song.parents ?: emptyList())
             DatabaseUpdater.song.syncFull(response.song)
             local = dao.get(id)
             val updated = local
             if (updated != null && updated != cached) {
-                val artists = artistRepository.getByIds(SongEntityMapper.jsonToIds(updated.artistIds))
-                emit(SongEntityMapper.toDomain(updated, artists))
+                emit(SongEntityMapper.toDomain(updated))
             } else if (updated == null && cached == null) {
                 error("Detail data unavailable for id=$id")
             }
@@ -144,13 +119,8 @@ class SongRepository {
     }
 
     /**
-     * Cache the canonical Scorika catalog relations returned by full Song detail.
-     * Artist remains a separate legacy performer concept and is not substituted
-     * for Author.
-     */
-    /**
-     * Repair incomplete relation caches using the public IDs stored on the Song row.
-     * Room is checked first; only missing Book/Author summaries are requested.
+     * Repair incomplete Book and Author caches using the public IDs stored on the Song row.
+     * Room is checked first; only missing summaries are requested.
      */
     private suspend fun ensureCatalogRelationCaches(
         bookIds: List<String>,
@@ -191,7 +161,6 @@ class SongRepository {
             val dto = ApiClient.api.getTopSongs(type = "song")
 
             dto.forEach { song ->
-                song.artists?.forEach { DatabaseUpdater.artist.syncMini(it.toArtistDto()) }
                 DatabaseUpdater.syncParents(song.parents ?: emptyList())
             }
 
@@ -237,7 +206,6 @@ class SongRepository {
         val pageItems = response.take(pageSize)
 
         pageItems.forEach { song ->
-            song.artists?.forEach { DatabaseUpdater.artist.syncMini(it.toArtistDto()) }
             DatabaseUpdater.syncParents(song.parents ?: emptyList())
         }
         pageItems.forEach { DatabaseUpdater.song.syncMini(it) }
@@ -263,7 +231,6 @@ class SongRepository {
         val hasMore = response.size > pageSize
         val items = response.take(pageSize)
         items.forEach { song ->
-            song.artists?.forEach { DatabaseUpdater.artist.syncMini(it.toArtistDto()) }
             DatabaseUpdater.syncParents(song.parents ?: emptyList())
         }
         items.forEach { DatabaseUpdater.song.syncMini(it) }
@@ -275,7 +242,6 @@ class SongRepository {
             val dto = ApiClient.api.getLatestSongs(type = "song")
 
             dto.forEach { song ->
-                song.artists?.forEach { DatabaseUpdater.artist.syncMini(it.toArtistDto()) }
                 DatabaseUpdater.syncParents(song.parents ?: emptyList())
             }
 
@@ -292,18 +258,7 @@ class SongRepository {
     suspend fun getAll(): List<Song> {
 
         return dao.getAll()
-            .map { entity ->
-
-            val artists =
-                artistRepository.getByIds(
-                    SongEntityMapper.jsonToIds(entity.artistIds)
-                )
-
-            SongEntityMapper.toDomain(
-                entity,
-                artists
-            )
-        }
+            .map(SongEntityMapper::toDomain)
 
     }
 
@@ -328,9 +283,6 @@ class SongRepository {
                         null
                     }
                     if (response != null) {
-                        response.song.artists?.forEach {
-                            DatabaseUpdater.artist.syncMini(it.toArtistDto())
-                        }
                         syncCatalogRelations(response.song)
                         DatabaseUpdater.syncParents(response.song.parents ?: emptyList())
                         DatabaseUpdater.song.syncFull(response.song)
@@ -339,20 +291,14 @@ class SongRepository {
                 }
                 val full = entity?.takeIf { it.isFull }
                     ?: error("Full song metadata unavailable for id=$id")
-                val artists = artistRepository.getByIds(
-                    SongEntityMapper.jsonToIds(full.artistIds)
-                )
-                SongEntityMapper.toDomain(full, artists)
+                SongEntityMapper.toDomain(full)
             }
         }
 
         val map = dao.getByIds(ids).associateBy { it.id }
         return ids.mapNotNull { id ->
             val entity = map[id] ?: return@mapNotNull null
-            val artists = artistRepository.getByIds(
-                SongEntityMapper.jsonToIds(entity.artistIds)
-            )
-            SongEntityMapper.toDomain(entity, artists)
+            SongEntityMapper.toDomain(entity)
         }
     }
 

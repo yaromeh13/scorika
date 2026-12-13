@@ -34,12 +34,10 @@
 
     <string name="library_songs">آهنگ‌ها</string>
     <string name="library_videos">ویدیوها</string>
-    <string name="library_artists">هنرمندان</string>
     <string name="library_playlists">پلی‌لیست‌ها</string>
     <string name="library_empty">هنوز موردی در این بخش وجود ندارد.</string>
 
 
-    <string name="more_artists">هنرمندان</string>
     <string name="more_sources">سورس‌های پخش</string>
     <string name="more_no_sources">سورسی در دسترس نیست</string>
     <string name="more_play_to_view_sources">برای دیدن سورس‌ها ابتدا این مورد را پخش کنید</string>
@@ -68,8 +66,6 @@
     <string name="more_go_video">رفتن به ویدئو</string>
     <string name="more_go_album">رفتن به آلبوم</string>
     <string name="more_go_playlist">رفتن به فهرست پخش</string>
-    <string name="more_go_artist">رفتن به هنرمند</string>
-    <string name="more_go_artists">رفتن به هنرمندان</string>
     <string name="more_playback_sources">سورس‌های پخش</string>
     <string name="more_share">اشتراک‌گذاری</string>
     <string name="more_report">گزارش</string>
@@ -78,10 +74,6 @@
     <string name="more_action_failed">انجام این عملیات ممکن نشد</string>
 
     <string name="more_download_permission_denied">برای دانلود باید اجازهٔ دسترسی به حافظه را بدهید</string>
-    <string name="artist_play_all">پخش همه</string>
-    <string name="artist_more">گزینه‌های بیشتر</string>
-    <string name="artist_follow">دنبال‌کردن</string>
-    <string name="artist_following">دنبال می‌کنید</string>
     <string name="collection_search_books">جست‌وجوی کتاب‌ها</string>
     <string name="collection_search_songs">جست‌وجوی آهنگ‌ها</string>
     <string name="collection_search_no_results">موردی با این عبارت پیدا نشد.</string>
@@ -92,26 +84,6 @@
     <string name="collection_genres">ژانر</string>
     <string name="collection_description">توضیحات</string>
     <string name="collection_bookmarked">نشان‌شده</string>
-    <string name="artist_stats">%1$s دنبال‌کننده · %2$s آهنگ</string>
-    <string name="artist_followers_label">دنبال‌کننده</string>
-    <string name="artist_songs_label">آهنگ</string>
-    <string name="artist_top_songs">آهنگ‌های برتر</string>
-    <string name="artist_latest_songs">آخرین آهنگ‌ها</string>
-    <string name="artist_albums">آلبوم‌ها</string>
-    <string name="artist_type_label">هنرمند</string>
-    <string name="artist_about">دربارهٔ هنرمند</string>
-    <string name="artist_album_count">آلبوم‌ها</string>
-    <string name="artist_also_known_as">نام‌های دیگر</string>
-    <string name="artist_video_count">ویدیوها</string>
-    <string name="artist_instagram">اینستاگرام</string>
-    <string name="artist_telegram">تلگرام</string>
-    <string name="artist_youtube_music">یوتیوب موزیک</string>
-    <string name="artist_country">کشور: %1$s</string>
-    <string name="artist_born">تاریخ تولد: %1$s</string>
-    <string name="artist_born_label">متولد</string>
-    <string name="artist_country_label">زادگاه</string>
-    <string name="artist_all_songs">%1$s · همهٔ آهنگ‌ها</string>
-    <string name="artist_no_songs">آهنگی برای این هنرمند پیدا نشد.</string>
     <string name="settings_theme">پوسته</string>
     <string name="settings_theme_dark">تیره</string>
     <string name="settings_theme_light">روشن</string>

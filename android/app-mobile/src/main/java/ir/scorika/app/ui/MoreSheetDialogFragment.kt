@@ -60,7 +60,6 @@ import ir.scorika.tv.data.MediaSource
 import ir.scorika.tv.data.song.SongRepository
 import ir.scorika.tv.data.video.VideoRepository
 import ir.scorika.tv.data.playlist.PlaylistRepository
-import ir.scorika.tv.data.artist.ArtistRepository
 import ir.scorika.tv.playback.PlaybackItem
 import ir.scorika.tv.player.PlayerManager
 import ir.scorika.tv.player.PlayerState
@@ -82,8 +81,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         val id: String,
         val title: String,
         val artwork: String?,
-        val artists: List<String>,
-        val artistIds: List<String>,
         val type: String,
         val playCount: Long?,
         val albumName: String?,
@@ -1029,13 +1026,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         val data = item ?: return
         root.findViewById<TextView>(R.id.moreSheetTitle).text = data.title
         root.findViewById<TextView>(R.id.moreSheetSubtitle).text =
-            data.artists.joinToString(" · ").ifBlank {
-                if (data.type.equals("artist", ignoreCase = true)) {
-                    getString(R.string.artist_type_label)
-                } else {
-                    data.type.replaceFirstChar { it.uppercase() }
-                }
-            }
+            data.albumName?.takeIf { it.isNotBlank() }
+                ?: data.type.replaceFirstChar { it.uppercase() }
 
         Glide.with(root.findViewById<ImageView>(R.id.moreSheetArtwork))
             .load(data.artwork)
@@ -1064,8 +1056,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     }
 
     private data class LoadedDetails(
-        val artists: List<String>,
-        val artistIds: List<String>,
         val sources: List<MediaSource>,
         val playCount: Long?,
         val release: String?
@@ -1078,18 +1068,14 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 when (data.type) {
                     "song" -> SongRepository().getByIds(listOf(data.id), requireFull = true).single().let {
                         LoadedDetails(
-                            it.artists.map { artist -> artist.displayTitle() },
-                            it.artists.map { artist -> artist.id },
-                            it.sources,
+                                            it.sources,
                             it.meta?.ncp,
                             it.meta?.rls
                         )
                     }
                     "video" -> VideoRepository().getByIds(listOf(data.id), requireFull = true).single().let {
                         LoadedDetails(
-                            it.artists.map { artist -> artist.displayTitle() },
-                            it.artists.map { artist -> artist.id },
-                            it.sources,
+                                            it.sources,
                             it.meta?.ncp,
                             it.meta?.rls
                         )
@@ -1105,8 +1091,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             if (item?.id != data.id || !isAdded || view == null) return@launch
             loadedSources = details.sources
             item = data.copy(
-                artists = details.artists.ifEmpty { data.artists },
-                artistIds = details.artistIds.ifEmpty { data.artistIds },
                 playCount = data.playCount ?: details.playCount,
                 release = data.release ?: details.release
             )
@@ -1125,19 +1109,12 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         val queueIndex = session?.items?.indexOfFirst { it.id == data.id && it.contentType == type } ?: -1
         val queued = queueIndex >= 0
 
-        val isArtist = type == ContentType.ARTIST
-        val likeText = if (isArtist) R.string.artist_follow else R.string.more_like
-        val unlikeText = if (isArtist) R.string.artist_following else R.string.more_unlike
+        val likeText = R.string.more_like
+        val unlikeText = R.string.more_unlike
         val likeRow = addActionRow(body, R.drawable.ic_favorite, getString(likeText)) {
             if (mediaId == null) return@addActionRow
             viewLifecycleOwner.lifecycleScope.launch {
                 val added = FavoriteManager.toggle(mediaId, type)
-                if (isArtist) {
-                    parentFragmentManager.setFragmentResult(
-                        followResultKey(data.id),
-                        bundleOf(RESULT_FOLLOWED to added)
-                    )
-                }
                 showMessage(getString(if (added) R.string.more_liked else R.string.more_unliked))
                 body.removeAllViews()
                 renderMenu(body, item ?: data)
@@ -1179,26 +1156,18 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             ContentType.VIDEO -> R.string.more_go_video
             ContentType.ALBUM -> R.string.more_go_album
             ContentType.PLAYLIST -> R.string.more_go_playlist
-            ContentType.ARTIST -> R.string.more_go_artist
         }
         val destinationIcon = when (type) {
             ContentType.SONG -> ir.scorika.core.R.drawable.ic_song
             ContentType.VIDEO -> ir.scorika.core.R.drawable.ic_video
             ContentType.ALBUM -> ir.scorika.core.R.drawable.ic_album
             ContentType.PLAYLIST -> ir.scorika.core.R.drawable.ic_playlist
-            ContentType.ARTIST -> ir.scorika.core.R.drawable.ic_artist
         }
         addActionRow(body, destinationIcon, getString(destinationLabel)) {
             openContentPage(data, type)
         }
 
-        if (data.artistIds.isNotEmpty() || data.artists.isNotEmpty()) {
-            addActionRow(body, ir.scorika.core.R.drawable.ic_artist, getString(R.string.more_go_artists)) {
-                showArtists(data, body)
-            }
-        }
-
-        if (!isArtist && isCurrent && media?.sources?.isNotEmpty() == true) {
+        if (isCurrent && media?.sources?.isNotEmpty() == true) {
             addActionRow(body, R.drawable.ic_disk, getString(R.string.more_playback_sources)) {
                 renderPlaybackSources(data, body)
             }
@@ -1206,8 +1175,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
         addActionRow(body, R.drawable.ic_share, getString(R.string.more_share)) {
             val routeType = data.type
-            val shareText = data.title + " — " + data.artists.joinToString(" · ") +
-                "\nhttps://hamrahang.ir/" + routeType + "/" + data.id
+            val shareText = data.title + "\nhttps://scorika.ir/" + routeType + "/" + data.id
             val send = Intent(Intent.ACTION_SEND).apply {
                 setType("text/plain")
                 putExtra(Intent.EXTRA_TEXT, shareText)
@@ -1245,8 +1213,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                                 id = data.id,
                                 title = data.title,
                                 artwork = data.artwork,
-                                artists = emptyList(),
-                                contentType = type,
+                                                contentType = type,
                                 publicId = data.id
                             )
                             val added = repository.addItem(playlist, playbackItem)
@@ -1290,13 +1257,13 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         val avatar = ImageView(requireContext()).apply {
             layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
             scaleType = ImageView.ScaleType.CENTER_CROP
-            setBackgroundResource(ir.scorika.core.R.drawable.bg_placeholder_artist)
+            setBackgroundResource(ir.scorika.core.R.drawable.bg_placeholder_author)
             clipToOutline = true
         }
         Glide.with(this)
             .load(ImageResolver.owner(source.owner))
-            .placeholder(ir.scorika.core.R.drawable.bg_placeholder_artist)
-            .error(ir.scorika.core.R.drawable.bg_placeholder_artist)
+            .placeholder(ir.scorika.core.R.drawable.bg_placeholder_author)
+            .error(ir.scorika.core.R.drawable.bg_placeholder_author)
             .circleCrop()
             .into(avatar)
         row.addView(avatar)
@@ -1519,43 +1486,10 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                     MusicXmlAutoPlayPreferences.isEnabled(requireContext())
                 )
                 ContentType.VIDEO -> host.openVideoDetail(
-                    data.id, data.title, data.artists.joinToString(" · "), data.artwork, type
+                    data.id, data.title, "", data.artwork, type
                 )
                 ContentType.ALBUM -> host.openAlbum(data.id)
                 ContentType.PLAYLIST -> host.openPlaylist(data.id)
-                ContentType.ARTIST -> host.openArtist(data.id)
-            }
-        }
-    }
-
-    private fun showArtists(data: ItemData, body: LinearLayout) {
-        body.removeAllViews()
-        setHeaderBackAction {
-            body.removeAllViews()
-            setHeaderBackAction(null)
-            renderMenu(body, data)
-        }
-        addSectionTitle(body, getString(R.string.more_artists))
-        viewLifecycleOwner.lifecycleScope.launch {
-            val artists = runCatching {
-                val ids = data.artistIds
-                val cached = ArtistRepository().getByIds(ids)
-                if (cached.isNotEmpty()) cached else when (data.type) {
-                    "song" -> SongRepository().getByIds(listOf(data.id), requireFull = true).single().artists
-                    "video" -> VideoRepository().getByIds(listOf(data.id), requireFull = true).single().artists
-                    else -> emptyList()
-                }
-            }.getOrDefault(emptyList())
-            if (artists.isEmpty()) {
-                data.artists.forEach { addInfoRow(body, it, null) }
-            } else {
-                artists.forEach { artist ->
-                    addActionRow(body, ir.scorika.core.R.drawable.ic_artist, artist.displayTitle()) {
-                        val host = activity as? MainActivity
-                        dismiss()
-                        host?.window?.decorView?.post { host.openArtist(artist.id) }
-                    }
-                }
             }
         }
     }
@@ -1565,10 +1499,10 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             val next = try {
                 when (type) {
                     ContentType.SONG -> SongRepository().getSong(data.id).let {
-                        PlaybackItem(it.id, it.displayTitle(), it.thumb, it.artists, type)
+                        PlaybackItem(it.id, it.displayTitle(), it.thumb, type)
                     }
                     ContentType.VIDEO -> VideoRepository().getVideo(data.id).let {
-                        PlaybackItem(it.id, it.displayTitle(), it.thumb, it.artists, type)
+                        PlaybackItem(it.id, it.displayTitle(), it.thumb, type)
                     }
                     else -> return@launch
                 }
@@ -1625,8 +1559,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         id = bundle.getString(ARG_ID).orEmpty(),
         title = bundle.getString(ARG_TITLE).orEmpty(),
         artwork = bundle.getString(ARG_ARTWORK),
-        artists = bundle.getStringArrayList(ARG_ARTISTS).orEmpty(),
-        artistIds = bundle.getStringArrayList(ARG_ARTIST_IDS).orEmpty(),
         type = bundle.getString(ARG_TYPE).orEmpty(),
         playCount = (bundle.get(ARG_PLAY_COUNT) as? Number)?.toLong(),
         albumName = bundle.getString(ARG_ALBUM),
@@ -1677,7 +1609,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         const val RESULT_TRACK_ID = "track_id"
         const val RESULT_TRACK_PROGRAM = "track_program"
 
-        fun followResultKey(artistId: String) = "artist_follow_$artistId"
         private const val KEY_SAVED_ITEM = "saved_more_item"
         private const val KEY_QUEUE_TOKEN = "saved_origin_queue_token"
         private const val ARG_QUEUE_TOKEN = "origin_queue_token"
@@ -1704,8 +1635,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         private const val ARG_ID = "item_id"
         private const val ARG_TITLE = "item_title"
         private const val ARG_ARTWORK = "item_artwork"
-        private const val ARG_ARTISTS = "item_artists"
-        private const val ARG_ARTIST_IDS = "item_artist_ids"
         private const val ARG_TYPE = "item_type"
         private const val ARG_PLAY_COUNT = "item_play_count"
         private const val ARG_ALBUM = "item_album"
@@ -1715,8 +1644,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             ARG_ID to item.id,
             ARG_TITLE to item.title,
             ARG_ARTWORK to item.artwork,
-            ARG_ARTISTS to ArrayList(item.artists),
-            ARG_ARTIST_IDS to ArrayList(item.artistIds),
             ARG_TYPE to item.type,
             ARG_PLAY_COUNT to item.playCount,
             ARG_ALBUM to item.albumName,
@@ -1730,8 +1657,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 id = item.publicId ?: item.id,
                 title = item.title,
                 artwork = item.artwork?.toString(),
-                artists = item.artists.map { it.displayTitle() },
-                artistIds = item.artists.map { it.id },
                 type = item.contentType.apiKey,
                 playCount = item.playCount ?: if (isCurrent) info.metadata?.ncp else null,
                 albumName = if (isCurrent) info.album?.displayTitle() else null,
@@ -1864,7 +1789,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 publicId = info.mediaId,
                 title = info.title,
                 artwork = info.artwork,
-                artists = info.artists,
                 contentType = when (info.mediaType) {
                     MediaType.VIDEO -> ContentType.VIDEO
                     else -> ContentType.SONG
@@ -1882,7 +1806,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 publicId = info.mediaId,
                 title = info.title,
                 artwork = info.artwork,
-                artists = info.artists,
                 contentType = if (info.mediaType == MediaType.VIDEO) ContentType.VIDEO else ContentType.SONG
             )
             if (DeviceQueue.isDeviceId(playbackItem.id)) {

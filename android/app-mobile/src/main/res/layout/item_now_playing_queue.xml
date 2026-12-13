@@ -38,14 +38,6 @@
             android:textColor="#FFFFFF"
             android:textSize="14sp" />
 
-        <TextView
-            android:id="@+id/queueArtist"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="#99FFFFFF"
-            android:textSize="12sp" />
     </LinearLayout>
 
     <ImageButton

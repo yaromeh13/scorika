@@ -184,8 +184,6 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing) {
             val info = PlayerState.playbackInfo.value
             val text = buildString {
                 append(info.title)
-                val artists = info.artists.joinToString(" · ") { it.displayTitle() }
-                if (artists.isNotBlank()) append(" — ").append(artists)
                 append("\nhttps://hamrahang.ir")
             }
             val intent = Intent(Intent.ACTION_SEND).apply {
@@ -376,13 +374,8 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing) {
                     PlayerState.playbackInfo.collect { info ->
                         title.text = info.title
                         titleLand.text = info.title
-                        val artistLine = info.artists.joinToString(" · ") { it.displayTitle() }
-                            .ifBlank {
-                                // Prepared media such as device files carry their own subtitle.
-                                PlaybackManager.currentItem.value?.preparedMedia?.artist
-                                    ?: info.mediaId.orEmpty()
-                            }
-                        subtitle.text = artistLine
+                        // Prepared local media may carry a free-form ID3 artist tag.
+                        subtitle.text = PlaybackManager.currentItem.value?.preparedMedia?.artist.orEmpty()
 
                         loadArt(art, info.artwork)
                         loadArt(artLand, info.artwork)
@@ -603,7 +596,6 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing) {
         override fun onBindViewHolder(holder: VH, position: Int) {
             val item = items[position]
             holder.title.text = item.title
-            holder.artist.text = item.artists.joinToString(" · ") { it.displayTitle() }
             Glide.with(holder.thumb)
                 .load(item.artwork)
                 .placeholder(ir.scorika.core.R.drawable.bg_placeholder_song)
@@ -618,7 +610,6 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing) {
         class VH(v: View) : RecyclerView.ViewHolder(v) {
             val thumb: ShapeableImageView = v.findViewById(R.id.queueThumb)
             val title: TextView = v.findViewById(R.id.queueTitle)
-            val artist: TextView = v.findViewById(R.id.queueArtist)
             val more: ImageButton = v.findViewById(R.id.queueMore)
         }
     }
