@@ -38,10 +38,10 @@ class AccountSyncRepository(@Suppress("UNUSED_PARAMETER") context: Context) {
 
     suspend fun hasLocalDataToSync(): Boolean {
         // Account favorites use their own table and the canonical API IDs.
-        val hasSongFavorites = database.accountFavoriteDao()
+        val hasAccountFavorites = database.accountFavoriteDao()
             .getAllFavorites(0)
             .any { AccountContentType.fromValue(it.type) != null }
-        if (hasSongFavorites) return true
+        if (hasAccountFavorites) return true
 
         return database.playbackHistoryDao()
             .getLastPlayed(AccountContentType.SONG.value, 0, 50)
@@ -49,7 +49,7 @@ class AccountSyncRepository(@Suppress("UNUSED_PARAMETER") context: Context) {
     }
 
     suspend fun syncLocalData(accessToken: String): Boolean {
-        val favoritesResult = FavoriteSyncRepository(database.favoriteDao())
+        val favoritesResult = FavoriteSyncRepository(database.accountFavoriteDao())
             .pullAndSync(accessToken, 0)
 
         val historyResult = runCatching {
@@ -83,7 +83,7 @@ class AccountSyncRepository(@Suppress("UNUSED_PARAMETER") context: Context) {
     }
 
     private suspend fun mergeFavorites(favorites: Map<String, List<String>>) {
-        val dao = database.favoriteDao()
+        val dao = database.accountFavoriteDao()
         favorites.forEach { (typeName, ids) ->
             val type = AccountContentType.fromApiKey(typeName) ?: return@forEach
             ids.forEach idLoop@{ publicId ->
