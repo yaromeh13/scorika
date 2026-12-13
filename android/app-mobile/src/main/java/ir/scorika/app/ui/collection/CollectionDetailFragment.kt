@@ -287,7 +287,10 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private suspend fun loadAuthor(id: String) {
         val author = AuthorRepository().getAuthor(id)
         val books = BookRepository().getByIds(author.bookIds)
+        // A Book's authors do not automatically become the authors of its Songs.
+        // Filter by each Song's own song2author relation, including when Author IDs are cached.
         val songs = SongRepository().getByIds(author.songIds)
+            .filter { author.id in it.authorIds }
         val title = author.name?.takeIf { it.isNotBlank() }
             ?: author.names.values.firstOrNull { it.isNotBlank() }
             ?: author.id
