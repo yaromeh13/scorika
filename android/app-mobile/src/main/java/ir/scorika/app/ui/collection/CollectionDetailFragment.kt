@@ -1007,16 +1007,17 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
     private fun toggleBookmark() {
         val id = collectionFavoriteId ?: return
-        val type = collectionFavoriteType ?: return
+        val accountType = collectionAccountFavoriteType
+        val type = collectionFavoriteType
+        if (accountType == null && type == null) return
         binding.bookmark.isEnabled = false
         binding.bookmarkLand.isEnabled = false
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val accountType = collectionAccountFavoriteType
                 bookmarked = if (accountType != null) {
                     AccountFavoriteManager.toggle(requireContext(), id, accountType)
                 } else {
-                    FavoriteManager.toggle(id, type)
+                    FavoriteManager.toggle(id, requireNotNull(type))
                 }
                 updateBookmarkButton()
             } catch (error: Exception) {
