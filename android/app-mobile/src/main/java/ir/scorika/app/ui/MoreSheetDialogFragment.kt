@@ -36,7 +36,6 @@ import ir.scorika.app.R
 import ir.scorika.app.audio.AudioBootstrap
 import ir.scorika.app.audio.SynthAudioPreferences
 import ir.scorika.app.MainActivity
-import ir.scorika.app.ui.device.DeviceMoreSheet
 import ir.scorika.app.ui.home.HomeSection
 import ir.scorika.app.ui.home.DetailPlaybackQueueStore
 import ir.scorika.tv.data.local.ContentType
