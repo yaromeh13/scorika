@@ -12,8 +12,6 @@ import ir.scorika.tv.data.favorite.UacRequest
 import ir.scorika.tv.data.favorite.UacResponse
 import ir.scorika.tv.data.auth.AuthRequest
 import ir.scorika.tv.data.auth.AuthResponse
-import ir.scorika.tv.data.video.VideoDto
-import ir.scorika.tv.data.video.VideoResponseDto
 import ir.scorika.tv.data.playlist.PlaylistEnvelope
 import ir.scorika.tv.data.home.HomeFeedResponse
 import com.google.gson.JsonObject
@@ -62,14 +60,6 @@ interface ApiService {
         @Query("q1") action: String = "resolve",
         @Body body: ir.scorika.tv.data.ResolveMediaRequest
     ): List<SongDto>
-
-    @POST("/")
-    suspend fun resolveVideos(
-        @Query("_qjs") qjs: String = "ep",
-        @Query("p") page: String = "video",
-        @Query("q1") action: String = "resolve",
-        @Body body: ir.scorika.tv.data.ResolveMediaRequest
-    ): List<VideoDto>
 
     @GET("song/top")
     suspend fun getTopSongs(
@@ -151,12 +141,6 @@ interface ApiService {
         @Query(SearchApiContract.QUERY_TAXONOMY_SCOPE) taxonomyScope: String? = null,
         @Header("Authorization") authorization: String? = null
     ): ir.scorika.tv.data.search.SearchDto
-
-    @GET("video/{id}")
-    suspend fun getVideo(
-        @retrofit2.http.Path("id") id: String,
-        @Query("_qjs") qjs: String = "ep"
-    ): VideoResponseDto
 
     @GET("playlist/{id}")
     suspend fun getPlaylist(

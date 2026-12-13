@@ -22,13 +22,11 @@
     <string name="play_pause">Play or pause</string>
     <string name="back">Back</string>
     <string name="collection_more_options">More options</string>
-    <string name="fullscreen_audio_only">Fullscreen is available for video</string>
     <string name="no_lyrics">No lyrics for this track</string>
     <string name="lyrics">Lyrics</string>
     <string name="share">Share</string>
 
     <string name="library_songs">Songs</string>
-    <string name="library_videos">Videos</string>
     <string name="library_playlists">Playlists</string>
     <string name="library_empty">There is nothing here yet.</string>
 
@@ -57,7 +55,6 @@
     <string name="more_download_started">Download started</string>
     <string name="more_download_failed">Could not start download</string>
     <string name="more_go_song">Go to Song</string>
-    <string name="more_go_video">Go to Video</string>
     <string name="more_go_playlist">Go to Playlist</string>
     <string name="more_playback_sources">Playback sources</string>
     <string name="more_share">Share</string>
@@ -86,19 +83,11 @@
     <string name="settings_theme_light">Light</string>
     <string name="settings_streaming_quality">Streaming quality</string>
     <string name="settings_audio_quality">Audio quality</string>
-    <string name="settings_video_quality">Video quality</string>
     <string name="settings_audio_low">LQ</string>
     <string name="settings_audio_medium">MQ</string>
     <string name="settings_audio_high">HQ</string>
-    <string name="settings_video_480">480P</string>
-    <string name="settings_video_720">720P</string>
-    <string name="settings_video_1080">1080P</string>
     <string name="settings_general">General</string>
     <string name="settings_audio_auto_play">MusicXML auto-play</string>
-    <string name="video_detail_settings">Settings</string>
-    <string name="video_detail_fullscreen">Fullscreen</string>
-    <string name="video_detail_play_pause">Play or pause video</string>
-    <string name="video_detail_no_sources">No alternate video sources are available</string>
     <string name="settings_notification">Notifications</string>
     <string name="settings_receive_notification">Receive notifications</string>
     <string name="settings_notification_alert">Notification alert</string>

@@ -7,7 +7,6 @@ import ir.scorika.tv.settings.ThemeMode
 object AppState {
 
     lateinit var audioQuality: QualityLevel
-    lateinit var videoQuality: QualityLevel
     lateinit var theme: ThemeMode
     lateinit var exitMode: ExitMode
     @Volatile

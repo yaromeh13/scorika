@@ -42,9 +42,6 @@ object ImageResolver {
 
     fun playlist(meta: MediaMeta?): String = thumb(meta?.tmb)
 
-    fun video(meta: MediaMeta?): String =
-        thumb(clean(meta?.cvr) ?: meta?.tmb)
-
     /**
      * Hero wide background is intentionally independent from card thumbnails:
      * meta.art first, then meta.tmv, and no other fallback.

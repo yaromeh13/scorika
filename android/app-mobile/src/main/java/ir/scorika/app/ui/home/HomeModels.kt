@@ -94,7 +94,7 @@ fun HomeData.toUi(context: Context): List<HomeSection> = buildList {
                     feedPosition = entry.position
                 )
 
-                is HomeFeedContent.VideoItem, null -> null
+                null -> null
             }
         }
         if (promotedCards.isNotEmpty()) {
@@ -236,7 +236,6 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
             }
         }
         else -> {
-            // Legacy video/music-video sections are intentionally not shown on Home.
             style = CardStyle.WIDE
             cards = emptyList()
         }

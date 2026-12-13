@@ -68,18 +68,6 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             SettingsManager.saveAudioQuality(quality)
             PlaybackQualityManager.clearSessionQuality(MediaType.AUDIO)
         }
-        bindQuality(
-            mapOf(
-                QualityLevel.LOW to binding.videoLow,
-                QualityLevel.MEDIUM to binding.videoMedium,
-                QualityLevel.HIGH to binding.videoHigh
-            ),
-            current = AppState.videoQuality
-        ) { quality ->
-            SettingsManager.saveVideoQuality(quality)
-            PlaybackQualityManager.clearSessionQuality(MediaType.VIDEO)
-        }
-
         // Only the dark theme exists on mobile for now.
         binding.themeDarkRadio.isChecked = true
         binding.audioAutoPlaySwitch.isChecked = MusicXmlAutoPlayPreferences.isEnabled(requireContext())
@@ -260,7 +248,6 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                 }
                 PaginationPreferences.setAutoEnabled(requireContext(), false)
                 PlaybackQualityManager.clearSessionQuality(MediaType.AUDIO)
-                PlaybackQualityManager.clearSessionQuality(MediaType.VIDEO)
 
                 // Refresh the visible selections immediately, including when the locale
                 // was already Persian and AppCompat does not recreate this screen.
@@ -268,9 +255,6 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                 currentBinding.audioLow.isSelected = false
                 currentBinding.audioMedium.isSelected = true
                 currentBinding.audioHigh.isSelected = false
-                currentBinding.videoLow.isSelected = false
-                currentBinding.videoMedium.isSelected = true
-                currentBinding.videoHigh.isSelected = false
                 currentBinding.languageEnRadio.isChecked = false
                 currentBinding.languageFaRadio.isChecked = true
                 currentBinding.audioAutoPlaySwitch.isChecked = true

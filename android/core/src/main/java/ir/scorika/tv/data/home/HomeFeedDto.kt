@@ -2,7 +2,6 @@ package ir.scorika.tv.data.home
 
 import ir.scorika.tv.data.MediaMeta
 import ir.scorika.tv.data.song.SongDto
-import ir.scorika.tv.data.video.VideoDto
 
 /**
  * Promoted cards are grouped by their canonical server table.
@@ -10,28 +9,18 @@ import ir.scorika.tv.data.video.VideoDto
  */
 data class HomeFeedResponse(
     val song: List<HomeFeedItemDto> = emptyList(),
-    val video: List<HomeFeedItemDto> = emptyList()
 )
 
 data class HomeFeedItemDto(
     val position: Int,
     val id: String,
     val name: String? = null,
-    val url: String? = null,
     val names: Map<String, String>? = null,
     val meta: MediaMeta? = null
 ) {
     fun toSongDto(contentType: String) = SongDto(
         id = id,
         name = name,
-        names = names,
-        meta = meta?.copy(type = contentType) ?: MediaMeta(type = contentType)
-    )
-
-    fun toVideoDto(contentType: String) = VideoDto(
-        id = id,
-        name = name,
-        url = url,
         names = names,
         meta = meta?.copy(type = contentType) ?: MediaMeta(type = contentType)
     )

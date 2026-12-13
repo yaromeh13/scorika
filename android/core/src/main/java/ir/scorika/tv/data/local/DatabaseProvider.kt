@@ -137,6 +137,14 @@ object DatabaseProvider {
         }
     }
 
+    private val MIGRATION_8_9 = object : Migration(8, 9) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL("DROP TABLE IF EXISTS videos")
+            database.execSQL("DELETE FROM home_feed_items WHERE type = 'video'")
+            database.execSQL("DELETE FROM home_feed_cache WHERE feedKey = 'promoted'")
+        }
+    }
+
     private lateinit var db: AppDatabase
 
     fun init(context: Context) {
@@ -144,7 +152,7 @@ object DatabaseProvider {
             context.applicationContext,
             AppDatabase::class.java,
             "scorika.db"
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9).build()
     }
 
     fun database() = db

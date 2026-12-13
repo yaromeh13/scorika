@@ -32,7 +32,6 @@ import ir.scorika.tv.lyrics.LyricsEngine
 import ir.scorika.tv.lyrics.LyricsScope
 import ir.scorika.tv.playback.PlaybackItem
 import ir.scorika.tv.playback.PlaybackManager
-import ir.scorika.tv.player.MediaType
 import ir.scorika.tv.player.PlaybackState
 import ir.scorika.tv.player.PlayerManager
 import ir.scorika.tv.player.PlayerState
@@ -168,16 +167,6 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing) {
         bookmark.setOnClickListener { toggleFavorite() }
         bookmarkLand.setOnClickListener { toggleFavorite() }
 
-        val openFullscreen = {
-            if (PlayerState.playbackInfo.value.mediaType == MediaType.VIDEO) {
-                startActivity(Intent(requireContext(), VideoActivity::class.java))
-            } else {
-                Toast.makeText(requireContext(), R.string.fullscreen_audio_only, Toast.LENGTH_SHORT)
-                    .show()
-            }
-        }
-        view.findViewById<ImageButton>(R.id.nowPlayingFullscreen).setOnClickListener { openFullscreen() }
-        view.findViewById<ImageButton>(R.id.nowPlayingFullscreenLand).setOnClickListener { openFullscreen() }
 
         val shareTrack = {
             val info = PlayerState.playbackInfo.value
@@ -383,9 +372,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing) {
                         loadLyricsSource(info.lyrics, info.lyricsEntries.mapNotNull { it.body })
                         renderLyricsFocus(PlayerState.uiState.value.position)
 
-                        // Prefer queue item content type (song / MV / podcast) over coarse mediaType.
-                        val type = PlaybackManager.currentItem.value?.contentType
-                            ?: if (info.mediaType == MediaType.VIDEO) null else ContentType.SONG
+                        val type = PlaybackManager.currentItem.value?.contentType ?: ContentType.SONG
                         refreshFavoriteIcon(info.mediaId, type)
                     }
                 }
@@ -461,9 +448,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing) {
     }
 
     private fun currentContentType(): ContentType? =
-        PlaybackManager.currentItem.value?.contentType
-            ?: if (PlayerState.playbackInfo.value.mediaType == MediaType.VIDEO) null
-            else ContentType.SONG
+        PlaybackManager.currentItem.value?.contentType ?: ContentType.SONG
 
     private fun refreshFavoriteIcon(mediaId: String?, type: ContentType?) {
         favoriteJob?.cancel()

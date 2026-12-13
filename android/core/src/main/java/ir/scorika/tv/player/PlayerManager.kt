@@ -480,8 +480,7 @@ object PlayerManager {
 }
 
 enum class MediaType {
-    AUDIO,
-    VIDEO
+    AUDIO
 }
 
 data class PlayerMedia(

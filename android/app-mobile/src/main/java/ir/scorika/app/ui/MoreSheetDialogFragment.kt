@@ -58,12 +58,10 @@ import java.text.DateFormat
 import java.util.Date
 import ir.scorika.tv.data.MediaSource
 import ir.scorika.tv.data.song.SongRepository
-import ir.scorika.tv.data.video.VideoRepository
 import ir.scorika.tv.data.playlist.PlaylistRepository
 import ir.scorika.tv.playback.PlaybackItem
 import ir.scorika.tv.player.PlayerManager
 import ir.scorika.tv.player.PlayerState
-import ir.scorika.tv.player.MediaType
 import ir.scorika.tv.playback.PlaybackManager
 import ir.scorika.tv.util.displayTitle
 import ir.scorika.tv.util.ImageResolver
@@ -1063,23 +1061,11 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         detailJob?.cancel()
         detailJob = viewLifecycleOwner.lifecycleScope.launch {
             val details = try {
-                when (data.type) {
-                    "song" -> SongRepository().getByIds(listOf(data.id), requireFull = true).single().let {
-                        LoadedDetails(
-                            it.sources,
-                            it.meta?.ncp,
-                            it.meta?.rls
-                        )
+                if (data.type == "song") {
+                    SongRepository().getByIds(listOf(data.id), requireFull = true).single().let {
+                        LoadedDetails(it.sources, it.meta?.ncp, it.meta?.rls)
                     }
-                    "video" -> VideoRepository().getByIds(listOf(data.id), requireFull = true).single().let {
-                        LoadedDetails(
-                            it.sources,
-                            it.meta?.ncp,
-                            it.meta?.rls
-                        )
-                    }
-                    else -> null
-                }
+                } else null
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
@@ -1425,11 +1411,10 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         sources.forEachIndexed { index, source ->
             val selected = source.url == selectedUrl
             val bit = source.bit?.toIntOrNull() ?: 0
-            val video = media?.type == MediaType.VIDEO
-            val quality = when {
-                bit <= 0 -> source.type ?: getString(R.string.more_source_number, index + 1)
-                video && bit >= 240 -> bit.toString() + "p"
-                else -> bit.toString() + "k"
+            val quality = if (bit <= 0) {
+                source.type ?: getString(R.string.more_source_number, index + 1)
+            } else {
+                bit.toString() + "k"
             }
             val row = addSourceRow(body, quality, selected, R.drawable.ic_disk) {
                 if (!selected) {
@@ -1460,11 +1445,10 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             }
             sources.forEachIndexed { index, source ->
                 val bit = source.bit?.toIntOrNull() ?: 0
-                val video = data.type == "video"
-                val quality = when {
-                    bit <= 0 -> source.type ?: getString(R.string.more_source_number, index + 1)
-                    video && bit >= 240 -> bit.toString() + "p"
-                    else -> bit.toString() + "k"
+                val quality = if (bit <= 0) {
+                    source.type ?: getString(R.string.more_source_number, index + 1)
+                } else {
+                    bit.toString() + "k"
                 }
                 addSourceRow(body, quality, false, R.drawable.ic_download) {
                     downloadSource(source, data, index)
@@ -1474,11 +1458,9 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     }
 
     private suspend fun loadSources(data: ItemData): List<MediaSource> {
-        return when (data.type) {
-            "song" -> SongRepository().getByIds(listOf(data.id), requireFull = true).single().sources
-            "video" -> VideoRepository().getByIds(listOf(data.id), requireFull = true).single().sources
-            else -> emptyList()
-        }
+        return if (data.type == "song") {
+            SongRepository().getByIds(listOf(data.id), requireFull = true).single().sources
+        } else emptyList()
     }
 
     private fun downloadSource(source: MediaSource, data: ItemData, index: Int) {
@@ -1498,12 +1480,10 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
     private fun enqueueDownload(source: MediaSource, data: ItemData, index: Int) {
         try {
-            val video = data.type == "video"
             val base = data.title.ifBlank { "scorika-" + data.id }
             val safeBase = base.filter { it.isLetterOrDigit() || it == ' ' || it == '-' || it == '_' }
                 .trim().ifBlank { "scorika-" + data.id }
-            val filename = safeBase + "-" + (source.bit ?: index.toString()) +
-                if (video) ".mp4" else ".mp3"
+            val filename = safeBase + "-" + (source.bit ?: index.toString()) + ".mp3"
             val request = DownloadManager.Request(Uri.parse(source.url))
                 .setTitle(base)
                 .setDescription(getString(R.string.more_download))

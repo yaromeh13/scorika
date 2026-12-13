@@ -8,15 +8,12 @@ import ir.scorika.tv.data.local.dao.HomeFeedDao
 import ir.scorika.tv.data.local.entity.HomeFeedCacheEntity
 import ir.scorika.tv.data.local.entity.HomeFeedItemEntity
 import ir.scorika.tv.data.song.SongRepository
-import ir.scorika.tv.data.video.VideoRepository
 import ir.scorika.tv.domain.song.Song
-import ir.scorika.tv.domain.video.Video
 import ir.scorika.tv.network.ApiClient
 import kotlinx.coroutines.CancellationException
 
 sealed interface HomeFeedContent {
     data class SongItem(val value: Song) : HomeFeedContent
-    data class VideoItem(val value: Video) : HomeFeedContent
 }
 
 data class HomeFeedEntry(
@@ -38,12 +35,11 @@ private data class PositionedPromotedItem(
 class HomeFeedRepository(
     private val dao: HomeFeedDao = DatabaseProvider.database().homeFeedDao(),
     private val songRepository: SongRepository = SongRepository(),
-    private val videoRepository: VideoRepository = VideoRepository(),
 ) {
 
     companion object {
         const val PROMOTED_FEED = "promoted"
-        private val SUPPORTED_TYPES = setOf("song", "video")
+        private val SUPPORTED_TYPES = setOf("song")
     }
 
     suspend fun getPromotedFeed(forceRefresh: Boolean = false): List<HomeFeedEntry> {
@@ -69,7 +65,6 @@ class HomeFeedRepository(
         val response = ApiClient.api.getPromotedFeed()
         val items = buildList {
             response.song.forEach { add(PositionedPromotedItem(it, it.meta?.type.orEmpty())) }
-            response.video.forEach { add(PositionedPromotedItem(it, it.meta?.type.orEmpty())) }
         }.filter { it.type in SUPPORTED_TYPES }
 
         if (items.any { entry ->
@@ -90,7 +85,6 @@ class HomeFeedRepository(
             val item = entry.item
             when (entry.type) {
                 "song" -> DatabaseUpdater.song.syncMini(item.toSongDto("song"))
-                "video" -> DatabaseUpdater.video.syncMini(item.toVideoDto("video"))
             }
         }
 
@@ -127,17 +121,12 @@ class HomeFeedRepository(
         if (items.isEmpty()) return emptyList()
 
         val songIds = items.filter { it.type == "song" }.map { it.contentId }
-        val videoIds = items.filter { it.type == "video" }.map { it.contentId }
-
         val songs = songRepository.getByIds(songIds).associateBy { it.id }
-        val videos = videoRepository.getByIds(videoIds).associateBy { it.id }
 
         return items.sortedBy { it.position }.map { item ->
-            val content = when (item.type) {
-                "song" -> songs[item.contentId]?.let { HomeFeedContent.SongItem(it) }
-                "video" -> videos[item.contentId]?.let { HomeFeedContent.VideoItem(it) }
-                else -> null
-            }
+            val content = if (item.type == "song") {
+                songs[item.contentId]?.let { HomeFeedContent.SongItem(it) }
+            } else null
             HomeFeedEntry(item.position, item.type, item.contentId, content)
         }
     }

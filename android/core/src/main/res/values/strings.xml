@@ -1,19 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="Recently_played">Recently Played</string>
-    <string name="Recently_played_videos">Recently Played Videos</string>
     <string name="Promoted">Promoted</string>
     <string name="Top_songs">Top Songs</string>
     <string name="Latest_songs">Latest Songs</string>
-    <string name="Videos">Videos</string>
-    <string name="Video">Video</string>
     <string name="Audio">Audio</string>
     <string name="Authors">Authors</string>
     <string name="Songs">Songs</string>
     <string name="Books">Books</string>
     <string name="Playlists">Playlists</string>
     <string name="Favorite_songs">Favorite Songs</string>
-    <string name="Favorite_videos">Bookmarked Videos</string>
     <string name="Your_playlists">Your Playlists</string>
     <string name="Bookmarked_playlists">Bookmarked Playlists</string>
     <string name="home">Home</string>

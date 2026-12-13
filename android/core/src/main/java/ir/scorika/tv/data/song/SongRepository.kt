@@ -68,7 +68,6 @@ class SongRepository {
         }
 
         syncCatalogRelations(response.song)
-        DatabaseUpdater.syncParents(response.song.parents ?: emptyList())
         DatabaseUpdater.song.syncFull(response.song)
 
         val entity = dao.get(id)
@@ -101,7 +100,6 @@ class SongRepository {
         try {
             val response = ApiClient.api.getSong(id)
             syncCatalogRelations(response.song)
-            DatabaseUpdater.syncParents(response.song.parents ?: emptyList())
             DatabaseUpdater.song.syncFull(response.song)
             local = dao.get(id)
             val updated = local
@@ -161,7 +159,6 @@ class SongRepository {
             val dto = ApiClient.api.getTopSongs(type = "song")
 
             dto.forEach { song ->
-                DatabaseUpdater.syncParents(song.parents ?: emptyList())
             }
 
             dto.forEach {DatabaseUpdater.song.syncMini(it)}
@@ -206,7 +203,6 @@ class SongRepository {
         val pageItems = response.take(pageSize)
 
         pageItems.forEach { song ->
-            DatabaseUpdater.syncParents(song.parents ?: emptyList())
         }
         pageItems.forEach { DatabaseUpdater.song.syncMini(it) }
 
@@ -231,7 +227,6 @@ class SongRepository {
         val hasMore = response.size > pageSize
         val items = response.take(pageSize)
         items.forEach { song ->
-            DatabaseUpdater.syncParents(song.parents ?: emptyList())
         }
         items.forEach { DatabaseUpdater.song.syncMini(it) }
         return SongPageResult(getByIds(items.mapNotNull { it.id }), hasMore)
@@ -242,7 +237,6 @@ class SongRepository {
             val dto = ApiClient.api.getLatestSongs(type = "song")
 
             dto.forEach { song ->
-                DatabaseUpdater.syncParents(song.parents ?: emptyList())
             }
 
             dto.forEach { DatabaseUpdater.song.syncMini(it) }
@@ -284,7 +278,6 @@ class SongRepository {
                     }
                     if (response != null) {
                         syncCatalogRelations(response.song)
-                        DatabaseUpdater.syncParents(response.song.parents ?: emptyList())
                         DatabaseUpdater.song.syncFull(response.song)
                         entity = dao.get(id)
                     }

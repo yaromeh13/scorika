@@ -57,11 +57,8 @@ import ir.scorika.app.ui.instruments.CPianoFragment
 import ir.scorika.app.ui.player.ArtworkAtmosphere
 import ir.scorika.app.ui.player.NowPlayingFragment
 import ir.scorika.app.ui.player.LyricsDetailFragment
-import ir.scorika.app.ui.video.VideoDetailFragment
-import ir.scorika.app.ui.player.VideoActivity
 import ir.scorika.tv.playback.PlaybackManager
 import ir.scorika.tv.data.local.ContentType
-import ir.scorika.tv.player.MediaType
 import ir.scorika.tv.player.PlaybackInfoState
 import ir.scorika.tv.player.PlaybackState
 import ir.scorika.tv.player.PlayerManager
@@ -259,12 +256,6 @@ class MainActivity : AppCompatActivity() {
                 collection.onHostConfigurationChanged(newConfig)
             }
 
-        supportFragmentManager.fragments
-            .filterIsInstance<VideoDetailFragment>()
-            .filter { it.isAdded && !it.isHidden }
-            .forEach { video ->
-                video.onHostConfigurationChanged(newConfig)
-            }
         applyContentInsets()
     }
 
@@ -272,12 +263,11 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         updateSystemBarsForOrientation()
         ViewCompat.requestApplyInsets(binding.root)
-        // Returning from VideoActivity or after player UI closed.
+        // Returning after the player UI is closed.
         val playerOpen = supportFragmentManager.findFragmentByTag(TAG_NOW_PLAYING) != null ||
             supportFragmentManager.findFragmentByTag(TAG_MUSICXML_PLAYER) != null
         if (playerUiOpen && !playerOpen) {
-            // Still open if we are about to show VideoActivity only while resumed? Video leaves this activity paused.
-            // When we resume and no now-playing fragment, restore chrome unless we just launched video in same frame.
+            // If no player fragment remains, restore the normal app chrome.
             if (!isFinishing) {
                 playerUiOpen = false
                 restoreChrome()
@@ -551,10 +541,6 @@ class MainActivity : AppCompatActivity() {
         playerUiOpen = true
         setMiniPlayerVisible(false, animate = true)
         setProgressVisible(false, animate = true)
-        if (info.mediaType == MediaType.VIDEO) {
-            startActivity(Intent(this, VideoActivity::class.java))
-            return
-        }
         if (supportFragmentManager.findFragmentByTag(TAG_NOW_PLAYING) != null) return
         supportFragmentManager.beginTransaction()
             .setReorderingAllowed(true)
@@ -775,7 +761,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyContentInsets() {
         val immersiveDetail = isLandscape() && supportFragmentManager.fragments.any {
-            it.isVisible && (it is CollectionDetailFragment || it is VideoDetailFragment)
+            it.isVisible && it is CollectionDetailFragment
         }
         binding.content.setPadding(
             systemLeftInset,

@@ -313,29 +313,6 @@
                     android:text="@string/settings_audio_high" />
             </LinearLayout>
 
-            <LinearLayout
-                android:id="@+id/videoQualityRow"
-                style="@style/SettingsRow">
-
-                <TextView
-                    style="@style/SettingsRowLabel"
-                    android:text="@string/settings_video_quality" />
-
-                <TextView
-                    android:id="@+id/videoLow"
-                    style="@style/SettingsSegment"
-                    android:text="@string/settings_video_480" />
-
-                <TextView
-                    android:id="@+id/videoMedium"
-                    style="@style/SettingsSegment"
-                    android:text="@string/settings_video_720" />
-
-                <TextView
-                    android:id="@+id/videoHigh"
-                    style="@style/SettingsSegment"
-                    android:text="@string/settings_video_1080" />
-            </LinearLayout>
 
             <TextView
                 style="@style/SettingsSectionTitle"

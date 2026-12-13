@@ -52,26 +52,6 @@ object SourceQualityUtils {
             .sorted()
     }
 
-    /**
-     * کیفیت‌های قابل نمایش برای Video
-     *
-     * مثلاً:
-     * 480
-     * 720
-     * 1080
-     */
-    fun videoQualities(
-        sources: List<MediaSource>
-    ): List<Int> {
-
-        return playableSources(sources)
-            .mapNotNull {
-                parseBit(it.bit)
-            }
-            .distinct()
-            .sorted()
-    }
-
     fun parseBit(
         bit: String?
     ): Int? {

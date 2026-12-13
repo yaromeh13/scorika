@@ -9,9 +9,7 @@ object SettingsManager {
 
     private const val KEY_LANGUAGE = "language"
     private const val KEY_AUDIO_QUALITY = "audio_quality"
-    private const val KEY_VIDEO_QUALITY = "video_quality"
     private const val KEY_AUDIO_AUTO_PLAY = "audio_auto_play"
-    private const val KEY_VIDEO_AUTO_PLAY = "video_auto_play"
     private const val KEY_SEARCH_AUTO_PAGINATION = "search_auto_pagination"
     private const val KEY_THEME = "theme"
     private const val KEY_EXIT_MODE = "exit_mode"
@@ -42,14 +40,6 @@ object SettingsManager {
             QualityLevel.valueOf(
                 prefs.getString(
                     KEY_AUDIO_QUALITY,
-                    QualityLevel.MEDIUM.name
-                )!!
-            )
-
-        AppState.videoQuality =
-            QualityLevel.valueOf(
-                prefs.getString(
-                    KEY_VIDEO_QUALITY,
                     QualityLevel.MEDIUM.name
                 )!!
             )
@@ -95,26 +85,10 @@ object SettingsManager {
 
     }
 
-    fun saveVideoQuality(value: QualityLevel) {
-
-        prefs.edit()
-            .putString(KEY_VIDEO_QUALITY, value.name)
-            .apply()
-
-        AppState.videoQuality = value
-
-    }
-
     fun isAudioAutoPlayEnabled(): Boolean = prefs.getBoolean(KEY_AUDIO_AUTO_PLAY, true)
 
     fun saveAudioAutoPlayEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_AUDIO_AUTO_PLAY, enabled).apply()
-    }
-
-    fun isVideoAutoPlayEnabled(): Boolean = prefs.getBoolean(KEY_VIDEO_AUTO_PLAY, true)
-
-    fun saveVideoAutoPlayEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_VIDEO_AUTO_PLAY, enabled).apply()
     }
 
     fun isSearchAutoPaginationEnabled(): Boolean = prefs.getBoolean(KEY_SEARCH_AUTO_PAGINATION, false)
