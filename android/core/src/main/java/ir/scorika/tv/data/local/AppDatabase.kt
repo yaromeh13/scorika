@@ -37,11 +37,8 @@ import ir.scorika.tv.data.local.entity.VideoEntity
 import ir.scorika.tv.data.local.playback.PlaybackHistoryEntity
 
 /**
- * Scorika's Room database.
- *
- * The canonical API-backed catalog is Song/Book/Author. Legacy playback and
- * collection tables remain registered temporarily while their repositories
- * are migrated; they are not part of the account content-type contract.
+ * Scorika's Room database. Account-synced catalog types are Song, Book and
+ * Author; the remaining tables support local collections and playback.
  */
 @Database(
     entities = [
