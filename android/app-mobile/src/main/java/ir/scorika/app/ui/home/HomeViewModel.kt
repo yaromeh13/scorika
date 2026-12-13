@@ -76,6 +76,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             is HomeFeedSection.Videos -> section.items.isNotEmpty()
             is HomeFeedSection.MusicVideos -> section.items.isNotEmpty()
             is HomeFeedSection.Artists -> section.items.isNotEmpty()
+            is HomeFeedSection.Authors -> section.items.isNotEmpty()
+            is HomeFeedSection.Books -> section.items.isNotEmpty()
             is HomeFeedSection.Albums -> section.items.isNotEmpty()
         }
         return section.takeIf { hasItems }
@@ -100,6 +102,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 remote { repository.buildLatestPodcastsRow() },
                 remote { loadInitialHomePage("home_latest_musicvideos") },
                 remote { loadInitialHomePage("home_artist") },
+                remote { loadInitialHomePage("home_author") },
+                remote { loadInitialHomePage("home_book") },
                 remote { loadInitialHomePage("home_videos") },
                 remote { loadInitialHomePage("home_latest_albums") },
                 local(repository.observePlaybackHistorySongsRow()),
