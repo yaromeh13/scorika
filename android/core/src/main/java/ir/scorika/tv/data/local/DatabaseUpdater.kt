@@ -9,10 +9,8 @@ import ir.scorika.tv.data.album.AlbumDto
 import ir.scorika.tv.data.artist.ArtistDto
 import ir.scorika.tv.data.video.VideoDto
 import ir.scorika.tv.data.song.SongDto
-import ir.scorika.tv.data.local.entity.PodcastEntity
 import ir.scorika.tv.data.local.entity.OwnerEntity
 import ir.scorika.tv.data.local.VideoEntityMapper
-import ir.scorika.tv.data.local.MusicVideoEntityMapper
 
 object DatabaseUpdater {
 
@@ -72,11 +70,6 @@ object DatabaseUpdater {
             dto: SongDto,
             isFull: Boolean
         ) {
-            if (dto.meta?.type == "podcast") {
-                podcast.sync(dto, isFull)
-                return
-            }
-
             val id = dto.id ?: return
             val local = dao.get(id)
             val finalIsFull = (local?.isFull == true) || isFull
@@ -93,57 +86,6 @@ object DatabaseUpdater {
                         finalIsFull
                     )
                 }
-            dao.insert(entity)
-            DatabaseUpdater.syncSourceOwners(dto.sources)
-        }
-    }
-
-    //==================================================
-    // Podcast
-    //==================================================
-
-    object podcast : EntityUpdater<SongDto> {
-
-        private val dao =
-            DatabaseProvider
-                .database()
-                .podcastDao()
-
-        override suspend fun syncMini(dto: SongDto) {
-            sync(dto, false)
-        }
-
-        override suspend fun syncFull(dto: SongDto) {
-            sync(dto, true)
-        }
-
-        internal suspend fun sync(
-            dto: SongDto,
-            isFull: Boolean
-        ) {
-
-            if (dto.meta?.type != "podcast") return
-
-            val id = dto.id ?: return
-            val local = dao.get(id)
-
-
-            val finalIsFull = (local?.isFull == true) || isFull
-
-            val entity =
-                if (local == null) {
-                    PodcastEntityMapper.fromDto(
-                        dto,
-                        finalIsFull
-                    )
-                } else {
-                    PodcastEntityMapper.merge(
-                        local,
-                        dto,
-                        finalIsFull
-                    )
-                }
-
             dao.insert(entity)
             DatabaseUpdater.syncSourceOwners(dto.sources)
         }
@@ -175,7 +117,7 @@ object DatabaseUpdater {
 
                 }
 
-                "musicvideo", "video" -> {
+                "video" -> {
 
                     video.syncMini(
 
@@ -191,29 +133,6 @@ object DatabaseUpdater {
 
                 }
 
-                /*
-                "video" -> {
-                    video.syncMini(
-                        VideoDto(
-                            id = parent.id,
-                            name = parent.name,
-                            names = parent.names,
-                            meta = parent.meta
-                        )
-                    )
-                }
-
-                "podcast" -> {
-                    podcast.syncMini(
-                        PodcastDto(
-                            id = parent.id,
-                            name = parent.name,
-                            names = parent.names,
-                            meta = parent.meta
-                        )
-                    )
-                }
-                */
 
             }
 
@@ -315,7 +234,7 @@ object DatabaseUpdater {
         }
     }
 
-    // Video and MusicVideo are routed into independent Room tables.
+    // Regular videos are stored in the Video Room table.
 
     object video : EntityUpdater<VideoDto> {
         private val dao = DatabaseProvider.database().videoDao()
@@ -324,10 +243,6 @@ object DatabaseUpdater {
         override suspend fun syncFull(dto: VideoDto) = sync(dto, true)
 
         private suspend fun sync(dto: VideoDto, isFull: Boolean) {
-            if (dto.meta?.type == "musicvideo") {
-                musicvideo.sync(dto, isFull)
-                return
-            }
             val normalized = dto.copy(meta = (dto.meta ?: MediaMeta()).copy(type = dto.meta?.type ?: "video"))
             val id = normalized.id ?: return
             val local = dao.get(id)
@@ -339,27 +254,6 @@ object DatabaseUpdater {
             }
             dao.insert(entity)
             DatabaseUpdater.syncSourceOwners(normalized.sources)
-        }
-    }
-
-    object musicvideo : EntityUpdater<VideoDto> {
-        private val dao = DatabaseProvider.database().musicVideoDao()
-
-        override suspend fun syncMini(dto: VideoDto) = sync(dto, false)
-        override suspend fun syncFull(dto: VideoDto) = sync(dto, true)
-
-        internal suspend fun sync(dto: VideoDto, isFull: Boolean) {
-            if (dto.meta?.type != "musicvideo") return
-            val id = dto.id ?: return
-            val local = dao.get(id)
-            val full = (local?.isFull == true) || isFull
-            val entity = if (local == null) {
-                MusicVideoEntityMapper.fromDto(dto, full)
-            } else {
-                MusicVideoEntityMapper.merge(local, dto, full)
-            }
-            dao.insert(entity)
-            DatabaseUpdater.syncSourceOwners(dto.sources)
         }
     }
 
