@@ -8,7 +8,6 @@ import ir.scorika.app.ui.home.HomeSection
 import ir.scorika.tv.data.album.AlbumDto
 import ir.scorika.tv.data.book.BookDto
 import ir.scorika.tv.data.author.AuthorDto
-import ir.scorika.tv.data.artist.ArtistDto
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.song.SongDto
 import ir.scorika.tv.data.video.VideoDto
@@ -19,10 +18,8 @@ const val SEARCH_SONGS_SECTION_ID = "mobile_search_song"
 const val SEARCH_BOOKS_SECTION_ID = "mobile_search_book"
 const val SEARCH_AUTHORS_SECTION_ID = "mobile_search_author"
 
-/** One search result category: its tab label and its complete list. */
 data class SearchCategory(val tabTitle: Int, val section: HomeSection)
 
-/** Categories in tab order; empty ones are left out. */
 fun SearchState.toCategories(context: Context): List<SearchCategory> = buildList {
     fun addCategory(tab: Int, id: String, title: Int, style: CardStyle, cards: List<HomeCard>) {
         if (cards.isEmpty()) return
@@ -53,10 +50,6 @@ fun SearchState.toCategories(context: Context): List<SearchCategory> = buildList
             CardStyle.CIRCLE, found.authors.orEmpty().mapNotNull { it.toCard() }
         )
         addCategory(
-            R.string.search_tab_artists, "mobile_search_artist", ir.scorika.core.R.string.Artists,
-            CardStyle.CIRCLE, found.artists.orEmpty().mapNotNull { it.toCard() }
-        )
-        addCategory(
             R.string.search_tab_videos, "mobile_search_video", ir.scorika.core.R.string.Videos,
             CardStyle.WIDE, found.videos.orEmpty().mapNotNull { it.toCard(ContentType.VIDEO) }
         )
@@ -65,7 +58,6 @@ fun SearchState.toCategories(context: Context): List<SearchCategory> = buildList
             CardStyle.SQUARE, found.albums.orEmpty().mapNotNull { it.toCard() }
         )
     }
-
 }
 
 private fun BookDto.toCard(): HomeCard? {
@@ -83,31 +75,17 @@ private fun AuthorDto.toCard(): HomeCard? {
 private fun SongDto.toCard(type: ContentType): HomeCard? {
     val id = id?.takeIf(String::isNotBlank) ?: return null
     val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
-    val artistsText = artists.orEmpty().mapNotNull { it.name?.takeIf(String::isNotBlank) ?: it.names?.values?.firstOrNull() }
-        .joinToString(" · ")
-    val image = ImageResolver.song(meta)
-    return HomeCard(id, title.ifBlank { id }, artistsText, image, type, playCount = meta?.ncp)
-}
-
-private fun ArtistDto.toCard(): HomeCard? {
-    val id = id.takeIf(String::isNotBlank) ?: return null
-    val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
-    return HomeCard(id, title.ifBlank { id }, "", ImageResolver.artist(meta), ContentType.ARTIST)
+    return HomeCard(id, title.ifBlank { id }, "", ImageResolver.song(meta), type, playCount = meta?.ncp)
 }
 
 private fun AlbumDto.toCard(): HomeCard? {
     val id = id.takeIf(String::isNotBlank) ?: return null
     val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
-    val artistsText = artists.orEmpty().mapNotNull { it.name?.takeIf(String::isNotBlank) ?: it.names?.values?.firstOrNull() }
-        .joinToString(" · ")
-    return HomeCard(id, title.ifBlank { id }, artistsText, ImageResolver.album(meta), ContentType.ALBUM)
+    return HomeCard(id, title.ifBlank { id }, "", ImageResolver.album(meta), ContentType.ALBUM)
 }
 
 private fun VideoDto.toCard(type: ContentType): HomeCard? {
     val id = id?.takeIf(String::isNotBlank) ?: return null
     val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
-    val artistsText = artists.orEmpty().mapNotNull { it.name?.takeIf(String::isNotBlank) ?: it.names?.values?.firstOrNull() }
-        .joinToString(" · ")
-    val image = ImageResolver.video(meta)
-    return HomeCard(id, title.ifBlank { id }, artistsText, image, type, playCount = meta?.ncp)
+    return HomeCard(id, title.ifBlank { id }, "", ImageResolver.video(meta), type, playCount = meta?.ncp)
 }
