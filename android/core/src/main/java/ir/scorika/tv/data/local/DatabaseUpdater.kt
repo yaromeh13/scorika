@@ -1,46 +1,14 @@
 package ir.scorika.tv.data.local
 
 import ir.scorika.tv.data.ParentMini
-import com.google.gson.Gson
 import ir.scorika.tv.data.MediaMeta
 import ir.scorika.tv.data.MediaSource
-import ir.scorika.tv.data.SourceOwner
 import ir.scorika.tv.data.album.AlbumDto
 import ir.scorika.tv.data.video.VideoDto
 import ir.scorika.tv.data.song.SongDto
-import ir.scorika.tv.data.local.entity.OwnerEntity
 import ir.scorika.tv.data.local.VideoEntityMapper
 
 object DatabaseUpdater {
-
-    private val ownerDao = DatabaseProvider.database().ownerDao()
-    private val ownerGson = Gson()
-
-    /** The web client keeps the first cached owner for each public ID. */
-    internal suspend fun syncSourceOwners(sources: List<MediaSource>?) {
-        ownerDao.insertIfAbsent(
-            OwnerEntity(id = 0L, name = "Scorika", meta = "{}", updatedAt = 0L)
-        )
-
-        sources.orEmpty().forEach { source ->
-            val owner = source.owner ?: source.user
-                ?.takeIf { it >= 0L }
-                ?.let { SourceOwner(id = it, name = if (it == 0L) "Scorika" else "User #$it") }
-                ?: return@forEach
-
-            if (owner.id < 0L) return@forEach
-            ownerDao.insertIfAbsent(
-                OwnerEntity(
-                    id = owner.id,
-                    name = owner.name?.takeIf { it.isNotBlank() }
-                        ?: if (owner.id == 0L) "Scorika" else "User #${owner.id}",
-                    meta = owner.meta?.let { ownerGson.toJson(it) } ?: "{}",
-                    updatedAt = System.currentTimeMillis()
-                )
-            )
-        }
-    }
-
 
     //==================================================
     // Song
@@ -86,7 +54,6 @@ object DatabaseUpdater {
                     )
                 }
             dao.insert(entity)
-            DatabaseUpdater.syncSourceOwners(dto.sources)
         }
     }
 
@@ -202,7 +169,6 @@ object DatabaseUpdater {
                 VideoEntityMapper.merge(local, normalized, full)
             }
             dao.insert(entity)
-            DatabaseUpdater.syncSourceOwners(normalized.sources)
         }
     }
 
