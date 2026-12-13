@@ -62,7 +62,9 @@ object CardPlaceholders {
 
     @DrawableRes
     fun forCard(section: HomeSection, card: HomeCard): Int {
-        if (section.style == CardStyle.BOOK) return ir.scorika.core.R.drawable.bg_placeholder_book
+        if (section.style == CardStyle.BOOK ||
+            (section.source == ir.scorika.tv.playback.PlaybackSource.ARTIST && card.contentType == null)
+        ) return ir.scorika.core.R.drawable.bg_placeholder_book
         if (section.style == CardStyle.CIRCLE) return ir.scorika.core.R.drawable.bg_placeholder_artist
         val key = card.contentType?.toMediaPlaceholderKey()
         return when (key) {
