@@ -676,10 +676,6 @@ class MainActivity : AppCompatActivity() {
         openCollectionDetail(CollectionDetailFragment.newBook(id), "book_$id")
     }
 
-    fun openPlaylist(playlistId: String) {
-        openCollectionDetail(CollectionDetailFragment.newPlaylist(playlistId), "playlist_$playlistId")
-    }
-
     fun openAudioDetail(
         mediaId: String,
         type: ContentType,
