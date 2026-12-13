@@ -6,18 +6,12 @@
     <string name="nav_search">جستجو</string>
     <string name="nav_library">کتابخانه</string>
     <string name="nav_settings">تنظیمات</string>
-    <string name="nav_device">روی دستگاه</string>
     <string name="nav_files">فایل‌ها</string>
     <string name="nav_player">کنترل پخش</string>
     <string name="nav_repeat">تکرار</string>
     <string name="nav_previous">قبلی</string>
     <string name="nav_next">بعدی</string>
     <string name="nav_shuffle">تصادفی</string>
-    <string name="device_music">موسیقی</string>
-    <string name="device_videos">ویدیوها</string>
-    <string name="device_empty">موسیقی یا ویدیویی روی این دستگاه پیدا نشد.</string>
-    <string name="device_permission">برای نمایش موسیقی و ویدیوهای داخل دستگاه اجازه دسترسی بدهید.</string>
-    <string name="device_allow">اجازه</string>
     <string name="see_all">بیشتر</string>
     <string name="coming_soon">به‌زودی</string>
     <string name="retry">تلاش دوباره</string>
@@ -124,17 +118,6 @@
     <string name="settings_reset_message">تمام تنظیمات برنامه به حالت پیش‌فرض برمی‌گردند. حساب کاربری و محتوای ذخیره‌شده حذف نمی‌شوند.</string>
     <string name="settings_reset_success">تنظیمات به حالت پیش‌فرض بازگشتند.</string>
     <string name="library_channels">کانال‌ها</string>
-    <string name="device_view_grid">نمایش کارتی</string>
-    <string name="device_view_list">نمایش لیستی</string>
-    <string name="device_play_next">پخش بعدی</string>
-    <string name="device_play_next_done">بعد از آیتم فعلی پخش می‌شود</string>
-    <string name="device_file_info">مشخصات فایل</string>
-    <string name="device_info_name">نام فایل</string>
-    <string name="device_info_size">حجم</string>
-    <string name="device_info_format">قالب</string>
-    <string name="device_info_duration">مدت</string>
-    <string name="device_info_line">%1$s: %2$s</string>
-    <string name="device_no_bookmark">برای فایل‌های دستگاه در دسترس نیست</string>
 
     <string name="settings_login">ورود</string>
     <string name="settings_account">حساب اسکوریکا</string>
