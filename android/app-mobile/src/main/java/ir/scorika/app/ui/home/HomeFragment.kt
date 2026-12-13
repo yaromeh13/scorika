@@ -56,8 +56,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                             )
                         type == ContentType.PLAYLIST ->
                             (activity as? MainActivity)?.openPlaylist(card.id)
-                        type == ContentType.ALBUM ->
-                            (activity as? MainActivity)?.openAlbum(card.id)
                         type == ContentType.VIDEO ->
                             (activity as? MainActivity)?.openVideoDetail(
                                 card.id, card.title, card.subtitle, card.image, type
@@ -67,8 +65,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 } else if (card != null) {
                     when {
                         section.id == "home_book" -> (activity as? MainActivity)?.openBook(card.id)
-                        section.id.contains("album", ignoreCase = true) ->
-                            (activity as? MainActivity)?.openAlbum(card.id)
                         section.id.contains("playlist", ignoreCase = true) ->
                             (activity as? MainActivity)?.openPlaylist(card.id)
                     }
