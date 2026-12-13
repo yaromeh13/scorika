@@ -1,6 +1,5 @@
 package ir.scorika.app.ui.home
 
-import android.content.res.Configuration
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.GridLayoutManager
@@ -9,7 +8,8 @@ import ir.scorika.app.databinding.ItemLibraryShortcutsBinding
 import ir.scorika.app.databinding.ItemLibraryShortcutBinding
 
 class LibraryShortcutsAdapter(
-    /** Settings shows every box in portrait too; Home keeps the extra ones for landscape. */
+    /** Kept for call-site compatibility; all three favorite shortcuts are always shown. */
+    @Suppress("UNUSED_PARAMETER")
     private val showAllInPortrait: Boolean = false,
     private val onClick: (LibraryCategory) -> Unit
 ) : RecyclerView.Adapter<LibraryShortcutsAdapter.Holder>() {
@@ -28,19 +28,12 @@ class LibraryShortcutsAdapter(
     override fun getItemCount(): Int = 1
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
-        val landscape = holder.itemView.resources.configuration.orientation ==
-            Configuration.ORIENTATION_LANDSCAPE
-        val categories = if (landscape || showAllInPortrait) {
-            LibraryCategory.entries.toList()
-        } else {
-            LibraryCategory.entries.filter { it < LibraryCategory.BOOKS }
-        }
-        holder.binding.shortcuts.layoutManager =
-            GridLayoutManager(holder.itemView.context, if (landscape) 4 else 2)
+        val categories = LibraryCategory.entries.toList()
+        holder.binding.shortcuts.layoutManager = GridLayoutManager(holder.itemView.context, 3)
         holder.binding.shortcuts.adapter = ShortcutItemsAdapter(categories, onClick)
     }
 
-    /** 2 columns in portrait and 4 in landscape; call after a rotation. */
+    /** Rebind after rotation so the three shortcuts retain their single-row layout. */
     fun updateOrientation() {
         notifyItemChanged(0)
     }
@@ -67,7 +60,19 @@ class LibraryShortcutsAdapter(
             val binding = holder.binding
             binding.title.setText(category.titleRes)
             binding.icon.setImageResource(category.iconRes)
-            binding.iconPanel.setBackgroundColor(holder.itemView.context.getColor(category.accentColorRes))
+            binding.root.setCardBackgroundColor(
+                holder.itemView.context.getColor(category.accentColorRes)
+            )
+
+            // Each card uses its measured grid-cell width as its height.
+            holder.itemView.post {
+                val width = holder.itemView.width
+                val params = holder.itemView.layoutParams
+                if (width > 0 && params.height != width) {
+                    params.height = width
+                    holder.itemView.layoutParams = params
+                }
+            }
             holder.itemView.setOnClickListener { onClick(category) }
         }
     }
