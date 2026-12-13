@@ -36,7 +36,7 @@ data class HomeCard(
     val title: String,
     val subtitle: String,
     val image: String?,
-    /** Null for items that cannot be played yet (author, album, playlist). */
+    /** Null for items that cannot be played yet (author, playlist). */
     val contentType: ContentType?,
     val playCount: Long? = null,
     /** Original one-based position in a mixed server feed, when applicable. */
@@ -96,10 +96,6 @@ fun HomeData.toUi(context: Context): List<HomeSection> = buildList {
                     feedPosition = entry.position
                 )
                 is HomeFeedContent.VideoItem -> videoCard(item.value, ContentType.VIDEO, CardStyle.WIDE).copy(feedPosition = entry.position)
-                is HomeFeedContent.AlbumItem -> HomeCard(
-                    item.value.id, item.value.displayTitle(), "", cardArtwork(item.value.meta, CardStyle.WIDE), ContentType.ALBUM,
-                    feedPosition = entry.position
-                )
                 null -> null
             }
         }
@@ -260,12 +256,6 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
                 )
             }
         }
-        is HomeFeedSection.Albums -> {
-            style = CardStyle.SQUARE
-            cards = items.map {
-                HomeCard(it.id, it.displayTitle(), "", cardArtwork(it.meta, CardStyle.SQUARE), ContentType.ALBUM)
-            }
-        }
     }
     val titleRes = sectionTitle(sessionId)
     return HomeSection(
@@ -310,9 +300,7 @@ private fun sectionTitle(id: String): Int? = when (id) {
     "home_videos" -> ir.scorika.core.R.string.Videos
     "home_author" -> R.string.home_authors_title
     "home_book" -> R.string.home_books_title
-    "home_latest_albums" -> ir.scorika.core.R.string.Latest_albums
     "home_favorite_songs" -> ir.scorika.core.R.string.Favorite_songs
     "home_favorite_videos" -> ir.scorika.core.R.string.Favorite_videos
-    "home_favorite_albums" -> ir.scorika.core.R.string.Favorite_albums
     else -> null
 }
