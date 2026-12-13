@@ -34,6 +34,10 @@ class LibraryShortcutsAdapter(
         val height = if (landscape) parent.height
             else ViewGroup.LayoutParams.WRAP_CONTENT
         binding.root.layoutParams = RecyclerView.LayoutParams(width, height)
+        binding.shortcuts.layoutParams = binding.shortcuts.layoutParams.apply {
+            height = if (landscape) ViewGroup.LayoutParams.MATCH_PARENT
+                else ViewGroup.LayoutParams.WRAP_CONTENT
+        }
         return Holder(binding)
     }
 
@@ -42,11 +46,12 @@ class LibraryShortcutsAdapter(
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val binding = holder.binding
         val categories = LibraryCategory.entries.toList()
+        val density = holder.itemView.resources.displayMetrics.density
         binding.root.setPadding(
-            (if (landscape) 3 else 3) * holder.itemView.resources.displayMetrics.density.toInt(),
-            (if (landscape) 3 else 16) * holder.itemView.resources.displayMetrics.density.toInt(),
-            3 * holder.itemView.resources.displayMetrics.density.toInt(),
-            3 * holder.itemView.resources.displayMetrics.density.toInt()
+            (3 * density).toInt(),
+            ((if (landscape) 3 else 16) * density).toInt(),
+            (3 * density).toInt(),
+            (3 * density).toInt()
         )
         binding.shortcuts.layoutManager = if (landscape) {
             LinearLayoutManager(holder.itemView.context, RecyclerView.VERTICAL, false)
@@ -69,10 +74,11 @@ class LibraryShortcutsAdapter(
             val binding = ItemLibraryShortcutBinding.inflate(
                 LayoutInflater.from(parent.context), parent, false
             )
-            val width = ViewGroup.LayoutParams.MATCH_PARENT
             val height = if (landscape) parent.height / categories.size
                 else ViewGroup.LayoutParams.WRAP_CONTENT
-            binding.root.layoutParams = RecyclerView.LayoutParams(width, height)
+            binding.root.layoutParams = RecyclerView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, height
+            )
             return ItemHolder(binding)
         }
 
