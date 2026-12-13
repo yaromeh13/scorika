@@ -13,11 +13,8 @@ import ir.scorika.tv.network.ApiClient
  * Favorites support Song/Book/Author; playback history is Song-only.
  * Local playlists remain a separate app feature and are not account-synced here.
  */
-class AccountSyncRepository(context: Context) {
+class AccountSyncRepository(@Suppress("UNUSED_PARAMETER") context: Context) {
     private val database get() = DatabaseProvider.database()
-
-    @Suppress("UNUSED_PARAMETER")
-    constructor(context: Context, unused: Unit = Unit) : this(context)
 
     suspend fun pullServerData(accessToken: String) {
         val authorization = "Bearer $accessToken"
