@@ -58,6 +58,7 @@ class MusicXmlPlayerFragment : Fragment() {
     private lateinit var trackBarToggle: TextView
     private var trackBarExpanded = false
     private var selectedTempo = ScorePlaybackController.DEFAULT_TEMPO_BPM
+    private var autoPlayWhenScoreLoads = false
     private var repeatEnabled = false
     private var playableBars: List<PlaybackBar> = emptyList()
     private var transportMeasureOverlay: View? = null
@@ -411,6 +412,7 @@ class MusicXmlPlayerFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        autoPlayWhenScoreLoads = requireArguments().getBoolean(ARG_AUTO_PLAY, false)
         CoreTransport.update(
             TransportSnapshot(title = requireArguments().getString(ARG_TITLE).orEmpty())
         )
@@ -431,6 +433,14 @@ class MusicXmlPlayerFragment : Fragment() {
 
     private fun loadScore() {
         val asset = requireArguments().getString(ARG_ASSET).orEmpty()
+        if (asset.isBlank()) {
+            // Catalog Song routing is in place, but the API MusicXML source is not
+            // connected yet. Keep the player ready without opening or executing a file.
+            progress.visibility = View.GONE
+            playButton.isEnabled = false
+            trackBarToggle.visibility = View.GONE
+            return
+        }
         val appContext = requireContext().applicationContext
         loadJob = viewLifecycleOwner.lifecycleScope.launch {
             try {
@@ -587,11 +597,22 @@ class MusicXmlPlayerFragment : Fragment() {
     companion object {
         private const val ARG_ASSET = "musicxml_asset"
         private const val ARG_TITLE = "musicxml_title"
+        private const val ARG_SONG_ID = "musicxml_song_id"
+        private const val ARG_AUTO_PLAY = "musicxml_auto_play"
 
         fun newInstance(assetPath: String, title: String) = MusicXmlPlayerFragment().apply {
             arguments = Bundle().apply {
                 putString(ARG_ASSET, assetPath)
                 putString(ARG_TITLE, title)
+            }
+        }
+
+        /** Route-only catalog entry. The ID and auto-play choice are retained for later XML loading. */
+        fun newSongInstance(songId: String, title: String, autoPlay: Boolean) = MusicXmlPlayerFragment().apply {
+            arguments = Bundle().apply {
+                putString(ARG_SONG_ID, songId)
+                putString(ARG_TITLE, title)
+                putBoolean(ARG_AUTO_PLAY, autoPlay)
             }
         }
     }

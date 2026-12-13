@@ -13,7 +13,7 @@ import ir.scorika.app.ui.home.HomeCard
 import ir.scorika.app.ui.home.HomeSection
 import ir.scorika.app.ui.home.MediaListAdapter
 import ir.scorika.app.ui.MoreSheetDialogFragment
-import ir.scorika.app.ui.AudioAutoPlayPreferences
+import ir.scorika.app.ui.MusicXmlAutoPlayPreferences
 import ir.scorika.app.MainActivity
 import ir.scorika.app.ui.player.PlaybackStarter
 import ir.scorika.tv.data.local.ContentType
@@ -65,12 +65,11 @@ class ArtistSongsFragment : Fragment(R.layout.fragment_see_all) {
                     section = section,
                     onClick = { clicked, index ->
                         val card = clicked.cards.getOrNull(index)
-                        if (card != null && !AudioAutoPlayPreferences.isEnabled(requireContext())) {
-                            (activity as? MainActivity)?.openAudioDetail(
-                                card.id, ContentType.SONG, clicked, index
+                        if (card != null) {
+                            (activity as? MainActivity)?.openSongMusicXmlPlayer(
+                                card.id, card.title,
+                                MusicXmlAutoPlayPreferences.isEnabled(requireContext())
                             )
-                        } else {
-                            PlaybackStarter.open(requireContext(), clicked, index)
                         }
                     },
                     onMore = { clicked, index ->

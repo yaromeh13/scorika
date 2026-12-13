@@ -147,17 +147,11 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         val type = collectionType
         val selectedId = current.cards.firstOrNull()?.id
         if (type == ContentType.SONG && selectedId != null) {
-            val wasSelectedItemPlaying = isSelectedAudioCurrent(selectedId, type) && PlayerManager.isPlaying()
-            val queue = detailPlaybackQueue as? DetailPlaybackQueue.Section
-            if (queue != null && queue.section.cards.getOrNull(queue.index)?.id == selectedId) {
-                PlaybackStarter.open(requireContext(), queue.section, queue.index)
-            } else {
-                PlaybackStarter.open(requireContext(), current, 0)
-            }
-            // Even when this item was already active, install the originating row
-            // as the queue first; then preserve the Play/Pause toggle behavior.
-            if (wasSelectedItemPlaying) PlayerManager.pause()
-            updateSingleMediaPlayButton()
+            val first = current.cards.first()
+            (activity as? MainActivity)?.openSongMusicXmlPlayer(
+                first.id, first.title,
+                ir.scorika.app.ui.MusicXmlAutoPlayPreferences.isEnabled(requireContext())
+            )
         } else PlaybackStarter.open(requireContext(), current, 0)
     }
 
@@ -933,13 +927,11 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         onClick = { clicked, index ->
             val card = clicked.cards.getOrNull(index)
             val type = card?.contentType
-            if (
-                card != null &&
-                type == ContentType.SONG &&
-                !ir.scorika.app.ui.AudioAutoPlayPreferences.isEnabled(requireContext())
-            ) {
-                (activity as? ir.scorika.app.MainActivity)
-                    ?.openAudioDetail(card.id, type, clicked, index)
+            if (card != null && type == ContentType.SONG) {
+                (activity as? ir.scorika.app.MainActivity)?.openSongMusicXmlPlayer(
+                    card.id, card.title,
+                    ir.scorika.app.ui.MusicXmlAutoPlayPreferences.isEnabled(requireContext())
+                )
             } else {
                 PlaybackStarter.open(requireContext(), clicked, index)
             }

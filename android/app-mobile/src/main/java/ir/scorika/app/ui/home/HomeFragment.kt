@@ -15,8 +15,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import ir.scorika.app.MainActivity
 import ir.scorika.app.R
 import ir.scorika.app.databinding.FragmentHomeBinding
-import ir.scorika.app.ui.AudioAutoPlayPreferences
-import ir.scorika.app.ui.VideoAutoPlayPreferences
+import ir.scorika.app.ui.MusicXmlAutoPlayPreferences
 import ir.scorika.app.ui.player.PlaybackStarter
 import ir.scorika.tv.data.local.ContentType
 import kotlinx.coroutines.launch
@@ -43,19 +42,16 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     val card = section.cards.getOrNull(index)
                     val type = card?.contentType
                     if (card != null && type != null) {
-                        val openAudioDetail = !AudioAutoPlayPreferences.isEnabled(requireContext()) &&
-                            type == ContentType.SONG
-                        val openVideoInline = !VideoAutoPlayPreferences.isEnabled(requireContext()) &&
-                            type == ContentType.VIDEO
                         when {
+                            type == ContentType.SONG ->
+                                (activity as? MainActivity)?.openSongMusicXmlPlayer(
+                                    card.id, card.title,
+                                    MusicXmlAutoPlayPreferences.isEnabled(requireContext())
+                                )
                             type == ContentType.PLAYLIST ->
                                 (activity as? MainActivity)?.openPlaylist(card.id)
                             type == ContentType.ALBUM ->
                                 (activity as? MainActivity)?.openAlbum(card.id)
-                            openAudioDetail -> (activity as? MainActivity)?.openAudioDetail(card.id, type, section, index)
-                            openVideoInline -> {
-                                (activity as? MainActivity)?.openVideoDetail(card.id, card.title, card.subtitle, card.image, type)
-                            }
                             else -> PlaybackStarter.open(requireContext(), section, index)
                         }
                     } else if (card != null) {

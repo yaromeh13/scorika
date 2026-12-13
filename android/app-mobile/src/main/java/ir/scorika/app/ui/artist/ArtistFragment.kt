@@ -35,8 +35,7 @@ import ir.scorika.app.ui.home.HomeCard
 import ir.scorika.app.ui.home.HomeSection
 import ir.scorika.app.ui.home.MediaListAdapter
 import ir.scorika.app.ui.MoreSheetDialogFragment
-import ir.scorika.app.ui.AudioAutoPlayPreferences
-import ir.scorika.app.ui.VideoAutoPlayPreferences
+import ir.scorika.app.ui.MusicXmlAutoPlayPreferences
 import ir.scorika.app.ui.player.PlaybackStarter
 import ir.scorika.tv.data.album.AlbumRepository
 import ir.scorika.tv.data.artist.ArtistRepository
@@ -464,33 +463,16 @@ class ArtistFragment : Fragment(R.layout.fragment_artist) {
         )
     }
 
-    /**
-     * Artist-page cards follow the same mobile auto-play preferences as Home.
-     * Disabled auto-play opens the matching detail screen; explicit Play there
-     * remains available and is not blocked by this preference.
-     */
+    /** Artist Song cards use the same MusicXML player route as Home and Search. */
     private fun openArtistCard(section: HomeSection, index: Int) {
         val card = section.cards.getOrNull(index) ?: return
         val type = card.contentType ?: return
-        val context = requireContext()
-        when {
-            type == ContentType.SONG -> {
-                if (!AudioAutoPlayPreferences.isEnabled(context)) {
-                    (activity as? MainActivity)?.openAudioDetail(card.id, type, section, index)
-                } else {
-                    PlaybackStarter.open(context, section, index)
-                }
-            }
-            type == ContentType.VIDEO -> {
-                if (!VideoAutoPlayPreferences.isEnabled(context)) {
-                    (activity as? MainActivity)?.openVideoDetail(
-                        card.id, card.title, card.subtitle, card.image, type
-                    )
-                } else {
-                    PlaybackStarter.open(context, section, index)
-                }
-            }
-            else -> PlaybackStarter.open(context, section, index)
+        when (type) {
+            ContentType.SONG -> (activity as? MainActivity)?.openSongMusicXmlPlayer(
+                card.id, card.title,
+                MusicXmlAutoPlayPreferences.isEnabled(requireContext())
+            )
+            else -> PlaybackStarter.open(requireContext(), section, index)
         }
     }
 

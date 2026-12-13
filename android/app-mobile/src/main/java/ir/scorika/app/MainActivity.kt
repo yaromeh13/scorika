@@ -740,6 +740,32 @@ class MainActivity : AppCompatActivity() {
         openCollectionDetail(LyricsDetailFragment.newPlayer(), "player_lyrics_detail")
     }
 
+    /** Opens the native MusicXML player route for a catalog Song without loading its file yet. */
+    fun openSongMusicXmlPlayer(songId: String, title: String, autoPlay: Boolean) {
+        val id = songId.trim()
+        if (id.isEmpty()) return
+        val current = supportFragmentManager.fragments.firstOrNull {
+            it.isVisible && it.id == R.id.fragmentContainer
+        } ?: return
+        playerUiOpen = true
+        setMiniPlayerVisible(false, animate = true)
+        setProgressVisible(false, animate = true)
+        supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
+            .hide(current)
+            .add(
+                R.id.fragmentContainer,
+                MusicXmlPlayerFragment.newSongInstance(id, title, autoPlay),
+                TAG_MUSICXML_PLAYER
+            )
+            .addToBackStack(TAG_MUSICXML_PLAYER)
+            .commit()
+        binding.root.post {
+            applyOrientationUi(animateMini = false)
+            applyContentInsets()
+        }
+    }
+
     /** Opens the selected bundled or imported MusicXML file in its dedicated score player. */
     fun openMusicXmlPlayer(assetPath: String, title: String) {
         val current = supportFragmentManager.fragments.firstOrNull {

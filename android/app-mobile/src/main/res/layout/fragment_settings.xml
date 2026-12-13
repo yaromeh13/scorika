@@ -339,7 +339,7 @@
 
             <TextView
                 style="@style/SettingsSectionTitle"
-                android:text="@string/settings_auto_play" />
+                android:text="@string/settings_general" />
 
             <LinearLayout
                 android:id="@+id/audioAutoPlay"
@@ -352,27 +352,6 @@
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/audioAutoPlaySwitch"
-                    android:saveEnabled="false"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:clickable="false"
-                    android:focusable="false"
-                    app:thumbTint="@color/settings_switch_thumb"
-                    app:trackDecorationTint="@android:color/transparent"
-                    app:trackTint="@color/settings_switch_track" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/videoAutoPlay"
-                style="@style/SettingsRow"
-                android:paddingEnd="16dp">
-
-                <TextView
-                    style="@style/SettingsRowLabel"
-                    android:text="@string/settings_video_auto_play" />
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/videoAutoPlaySwitch"
                     android:saveEnabled="false"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"

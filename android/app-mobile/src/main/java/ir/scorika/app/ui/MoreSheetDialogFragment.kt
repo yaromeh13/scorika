@@ -1511,13 +1511,13 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
     private fun openContentPage(data: ItemData, type: ContentType) {
         val host = activity as? MainActivity ?: return
-        val queueToken = if (type == ContentType.SONG) {
-            originQueueToken.also { originQueueToken = null }
-        } else null
         dismiss()
         host.window.decorView.post {
             when (type) {
-                ContentType.SONG -> host.openAudioDetail(data.id, type, queueToken = queueToken)
+                ContentType.SONG -> host.openSongMusicXmlPlayer(
+                    data.id, data.title,
+                    MusicXmlAutoPlayPreferences.isEnabled(requireContext())
+                )
                 ContentType.VIDEO -> host.openVideoDetail(
                     data.id, data.title, data.artists.joinToString(" · "), data.artwork, type
                 )

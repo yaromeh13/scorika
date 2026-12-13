@@ -86,7 +86,7 @@ class SongsFragment : Fragment() {
         card.addView(row)
         card.setOnClickListener {
             (activity as? MainActivity)?.openMusicXmlPlayer(
-                SAMPLE_ASSET,
+                "",
                 SAMPLE_FILE
             )
         }

@@ -121,11 +121,10 @@
     <string name="settings_video_480">۴۸۰p</string>
     <string name="settings_video_720">۷۲۰p</string>
     <string name="settings_video_1080">۱۰۸۰p</string>
-    <string name="settings_auto_play">پخش خودکار</string>
-    <string name="settings_audio_auto_play">پخش خودکار صدا</string>
+    <string name="settings_general">عمومی</string>
+    <string name="settings_audio_auto_play">پخش خودکار MusicXML</string>
     <string name="media_play">پخش</string>
     <string name="media_pause">مکث</string>
-    <string name="settings_video_auto_play">پخش خودکار ویدیو</string>
     <string name="video_detail_settings">تنظیمات</string>
     <string name="video_detail_fullscreen">تمام‌صفحه</string>
     <string name="video_detail_play_pause">پخش یا توقف ویدیو</string>
@@ -278,7 +277,7 @@
     <string name="instrument_show_measure_lines">نمایش خط میزان</string>
 
     <string name="nav_songs">آهنگ‌ها</string>
-    <string name="songs_test_score_subtitle">فایل MusicXML آزمایشی</string>
+    <string name="songs_test_score_subtitle">MusicXML · مسیر پلیر</string>
     <string name="musicxml_loading">در حال بارگذاری و پارس فایل MusicXML…</string>
     <string name="musicxml_load_failed">بازکردن این فایل MusicXML ممکن نشد.</string>
     <string name="musicxml_loaded">پارتیتور بارگذاری شد</string>
