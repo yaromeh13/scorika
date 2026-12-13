@@ -1488,7 +1488,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
     private fun enqueueDownload(source: MediaSource, data: ItemData, index: Int) {
         try {
-            val video = data.type == "video" || data.type == "musicvideo"
+            val video = data.type == "video"
             val base = data.title.ifBlank { "scorika-" + data.id }
             val safeBase = base.filter { it.isLetterOrDigit() || it == ' ' || it == '-' || it == '_' }
                 .trim().ifBlank { "scorika-" + data.id }
