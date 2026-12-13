@@ -32,6 +32,8 @@ enum class LibraryCategory(
     MUSIC_VIDEOS("home_favorite_musicvideos", ir.scorika.core.R.string.Music_videos, ir.scorika.core.R.drawable.ic_music_video, ir.scorika.core.R.color.library_shortcut_music_video),
     VIDEOS("home_favorite_videos", ir.scorika.core.R.string.Videos, ir.scorika.core.R.drawable.ic_video, ir.scorika.core.R.color.library_shortcut_video),
     ARTISTS("home_favorite_artists", ir.scorika.core.R.string.Artists, ir.scorika.core.R.drawable.ic_artist, ir.scorika.core.R.color.library_shortcut_artist),
+    AUTHORS("home_favorite_authors", R.string.favorite_authors, ir.scorika.core.R.drawable.ic_artist, ir.scorika.core.R.color.library_shortcut_artist),
+    BOOKS("home_favorite_books", R.string.favorite_books, ir.scorika.core.R.drawable.ic_album, ir.scorika.core.R.color.library_shortcut_album),
     PLAYLISTS("home_favorite_playlists", ir.scorika.core.R.string.Playlists, ir.scorika.core.R.drawable.ic_playlist, ir.scorika.core.R.color.library_shortcut_playlist),
     // Keep these two last: portrait Home shows only the boxes before them.
     ALBUMS("home_favorite_albums", ir.scorika.core.R.string.Albums, ir.scorika.core.R.drawable.ic_album, ir.scorika.core.R.color.library_shortcut_album),
@@ -158,7 +160,9 @@ fun HomeData.toLibrarySections(context: Context): List<HomeSection> {
         LibraryCategory.MUSIC_VIDEOS.sectionId,
         LibraryCategory.VIDEOS.sectionId,
         LibraryCategory.ARTISTS.sectionId,
-        LibraryCategory.ALBUMS.sectionId
+        LibraryCategory.ALBUMS.sectionId,
+        LibraryCategory.AUTHORS.sectionId,
+        LibraryCategory.BOOKS.sectionId
     )
     return orderedIds.mapNotNull { sectionsById[it] }
         .filter { it.cards.isNotEmpty() }
@@ -174,7 +178,7 @@ fun HomeData.toHomePreview(context: Context): List<HomeSection> =
         val savedCollection = LibraryCategory.entries.any { it.sectionId == section.id } ||
             section.id == FAVORITE_LIVE_TV_SECTION_ID ||
             section.id == FAVORITE_LIVE_RADIO_SECTION_ID
-        if (savedCollection) preview.takeIf { it.cards.isNotEmpty() } else preview
+        if (section.id == LibraryCategory.AUTHORS.sectionId || section.id == LibraryCategory.BOOKS.sectionId) null\n        else if (savedCollection) preview.takeIf { it.cards.isNotEmpty() } else preview
     }
 
 private fun HomeData.librarySection(
@@ -185,6 +189,28 @@ private fun HomeData.librarySection(
     if (feedSection != null) return feedSection.toUi(context)
 
     val cards = when (category) {
+        LibraryCategory.AUTHORS -> accountFavoriteAuthors.map { author ->
+            HomeCard(
+                author.id,
+                author.name?.takeIf(String::isNotBlank)
+                    ?: author.names.values.firstOrNull(String::isNotBlank)
+                    ?: author.id,
+                "",
+                null,
+                null
+            )
+        }
+        LibraryCategory.BOOKS -> accountFavoriteBooks.map { book ->
+            HomeCard(
+                book.id,
+                book.name?.takeIf(String::isNotBlank)
+                    ?: book.names.values.firstOrNull(String::isNotBlank)
+                    ?: book.id,
+                "",
+                null,
+                null
+            )
+        }
         LibraryCategory.PLAYLISTS -> favoritePlaylists.map {
             HomeCard(it.localId, it.name, "", it.thumbnail, ContentType.PLAYLIST)
         }
