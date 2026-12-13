@@ -18,6 +18,7 @@ import ir.scorika.app.MainActivity
 import ir.scorika.app.R
 import ir.scorika.app.ui.AccountSyncAction
 import ir.scorika.app.ui.MusicXmlAutoPlayPreferences
+import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.ui.home.CardStyle
 import ir.scorika.app.ui.home.HomeViewModel
 import ir.scorika.app.ui.home.LibraryCategory
@@ -44,6 +45,11 @@ class LibraryFragment : Fragment(R.layout.fragment_library_mobile) {
 
         val adapter = SectionAdapter(
             onCardClick = ::onCardClick,
+            onCardMore = { section, index ->
+                section.cards.getOrNull(index)
+                    ?.let(PlayerPlaybackStarter::toPlaybackItem)
+                    ?.let { MoreSheetDialogFragment.show(parentFragmentManager, it, section, index) }
+            },
             onSeeAll = { section ->
                 (activity as? MainActivity)?.openSection(section.id)
             }
