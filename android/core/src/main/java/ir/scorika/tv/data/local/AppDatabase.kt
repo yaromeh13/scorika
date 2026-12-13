@@ -69,7 +69,7 @@ import ir.scorika.tv.data.local.playback.PlaybackHistoryEntity
         HomeFeedCacheEntity::class,
         TaxonomyCacheEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(RoomConverters::class)

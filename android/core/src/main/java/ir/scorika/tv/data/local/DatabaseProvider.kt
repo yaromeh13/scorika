@@ -14,6 +14,14 @@ object DatabaseProvider {
         }
     }
 
+    private val MIGRATION_2_3 = object : Migration(2, 3) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            // v2 rows predate the API's independent Song↔Book and Song↔Author
+            // relations. Force one detail refresh so Room receives those IDs.
+            database.execSQL("UPDATE songs SET isFull = 0")
+        }
+    }
+
     private lateinit var db: AppDatabase
 
     fun init(context: Context) {
@@ -21,7 +29,7 @@ object DatabaseProvider {
             context.applicationContext,
             AppDatabase::class.java,
             "scorika.db"
-        ).addMigrations(MIGRATION_1_2).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
     }
 
     fun database() = db

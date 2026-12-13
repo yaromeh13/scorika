@@ -48,8 +48,13 @@ class SongRepository {
 
         if (
             local != null &&
+            local.isFull &&
             System.currentTimeMillis() - local.updatedAt < CACHE_TIME
         ) {
+            ensureCatalogRelationCaches(
+                SongEntityMapper.jsonToIds(local.bookIds),
+                SongEntityMapper.jsonToIds(local.authorIds)
+            )
             val artists =
                 artistRepository.getByIds(
                     SongEntityMapper.jsonToIds(local.artistIds)
@@ -67,6 +72,10 @@ class SongRepository {
             throw error
         } catch (error: Exception) {
             if (local != null) {
+                ensureCatalogRelationCaches(
+                    SongEntityMapper.jsonToIds(local.bookIds),
+                    SongEntityMapper.jsonToIds(local.authorIds)
+                )
                 val artists = artistRepository.getByIds(
                     SongEntityMapper.jsonToIds(local.artistIds)
                 )
@@ -86,6 +95,10 @@ class SongRepository {
 
         val entity = dao.get(id)
             ?: error("Song sync failed for id=$id")
+        ensureCatalogRelationCaches(
+            SongEntityMapper.jsonToIds(entity.bookIds),
+            SongEntityMapper.jsonToIds(entity.authorIds)
+        )
 
         val artists =
             artistRepository.getByIds(
@@ -109,6 +122,10 @@ class SongRepository {
         if (local != null) {
             val artists = artistRepository.getByIds(SongEntityMapper.jsonToIds(local!!.artistIds))
             emit(SongEntityMapper.toDomain(local!!, artists))
+            ensureCatalogRelationCaches(
+                SongEntityMapper.jsonToIds(local!!.bookIds),
+                SongEntityMapper.jsonToIds(local!!.authorIds)
+            )
             if (local!!.isFull) return@flow
         }
 
@@ -146,6 +163,18 @@ class SongRepository {
      * Artist remains a separate legacy performer concept and is not substituted
      * for Author.
      */
+    /**
+     * Repair incomplete relation caches using the public IDs stored on the Song row.
+     * Room is checked first; only missing Book/Author summaries are requested.
+     */
+    private suspend fun ensureCatalogRelationCaches(
+        bookIds: List<String>,
+        authorIds: List<String>
+    ) {
+        BookRepository().ensureCachedByIds(bookIds)
+        AuthorRepository().ensureCachedByIds(authorIds)
+    }
+
     private suspend fun syncCatalogRelations(dto: SongDto) {
         val authorRepository = AuthorRepository()
         dto.authors.orEmpty().forEach { authorRepository.cacheMini(it) }
