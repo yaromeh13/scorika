@@ -9,8 +9,6 @@ import ir.scorika.tv.data.local.dao.PlaylistDao
 import ir.scorika.tv.data.local.entity.PlaylistEntity
 import ir.scorika.tv.data.local.entity.PlaylistItemEntity
 import ir.scorika.tv.data.song.SongRepository
-import ir.scorika.tv.data.podcast.PodcastRepository
-import ir.scorika.tv.data.musicvideo.MusicVideoRepository
 import ir.scorika.tv.data.video.VideoRepository
 import ir.scorika.tv.data.live.LiveRepository
 import ir.scorika.tv.network.ApiClient
@@ -130,8 +128,6 @@ class PlaylistRepository(context: Context) {
             try {
                 when (row.itemType) {
                     "song" -> result.add(PlaylistMedia.SongItem(SongRepository().getSong(row.itemId)))
-                    "podcast" -> result.add(PlaylistMedia.PodcastItem(PodcastRepository().getPodcast(row.itemId)))
-                    "musicvideo" -> result.add(PlaylistMedia.MusicVideoItem(MusicVideoRepository().getMusicVideo(row.itemId)))
                     "video" -> result.add(PlaylistMedia.VideoItem(VideoRepository().getVideo(row.itemId)))
                     "live" -> lives[row.itemId]?.let { result.add(PlaylistMedia.LiveChannelItem(it)) }
                 }
@@ -404,11 +400,12 @@ class PlaylistRepository(context: Context) {
     ) {
         val remoteItems = buildList {
             dto.songs.orEmpty().forEachIndexed { index, item ->
+                if (item.meta?.type == "podcast") return@forEachIndexed
                 val id = item.id?.toString() ?: return@forEachIndexed
                 add(
                     PlaylistItemEntity(
                         localPlaylistId = playlist.localId,
-                        itemType = if (item.meta?.type == "podcast") "podcast" else "song",
+                        itemType = "song",
                         itemId = id,
                         position = item.position ?: index,
                         synced = true
@@ -416,11 +413,12 @@ class PlaylistRepository(context: Context) {
                 )
             }
             dto.videos.orEmpty().forEachIndexed { index, item ->
+                if (item.meta?.type == "musicvideo") return@forEachIndexed
                 val id = item.id?.toString() ?: return@forEachIndexed
                 add(
                     PlaylistItemEntity(
                         localPlaylistId = playlist.localId,
-                        itemType = if (item.meta?.type == "musicvideo") "musicvideo" else "video",
+                        itemType = "video",
                         itemId = id,
                         position = item.position ?: (dto.songs.orEmpty().size + index),
                         synced = true
@@ -464,6 +462,6 @@ class PlaylistRepository(context: Context) {
 
     companion object {
         private val syncMutex = Mutex()
-        private val PLAYABLE_TYPES = setOf("song", "podcast", "musicvideo", "video", "live")
+        private val PLAYABLE_TYPES = setOf("song", "video", "live")
     }
 }
