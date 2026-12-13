@@ -82,6 +82,9 @@
     <string name="artist_more">گزینه‌های بیشتر</string>
     <string name="artist_follow">دنبال‌کردن</string>
     <string name="artist_following">دنبال می‌کنید</string>
+    <string name="collection_search_books">جست‌وجوی کتاب‌ها</string>
+    <string name="collection_search_songs">جست‌وجوی آهنگ‌ها</string>
+    <string name="collection_search_no_results">موردی با این عبارت پیدا نشد.</string>
     <string name="collection_bookmark">نشان‌کردن</string>
     <string name="tracks">ترک‌ها</string>
     <string name="collection_about">درباره</string>
