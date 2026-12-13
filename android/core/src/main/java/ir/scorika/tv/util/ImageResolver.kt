@@ -28,14 +28,10 @@ object ImageResolver {
         thumb(meta["tmb"] as? String)
 
     /**
-     * Author detail artwork uses the API's wide art before its portrait thumbnail:
-     * wide art first, then the portrait thumbnail. Author tmb may be a string
-     * or the array form used by the API.
+     * Author card thumbnail follows Hamrahang's artist thumbnail rule:
+     * use tmb (the first legacy tmb[] item), not the wide art image.
      */
-    fun author(meta: Map<String, Any?>): String? {
-        val art = clean(meta["art"] as? String)
-        if (art != null) return thumb(art)
-
+    fun authorThumb(meta: Map<String, Any?>): String? {
         val thumbnail = when (val value = meta["tmb"]) {
             is String -> value
             is List<*> -> value.firstOrNull() as? String
@@ -43,6 +39,10 @@ object ImageResolver {
         }
         return clean(thumbnail)?.let(::thumb)
     }
+
+    /** Author detail artwork keeps the wide art first, with tmb as fallback. */
+    fun author(meta: Map<String, Any?>): String? =
+        clean(meta["art"] as? String)?.let(::thumb) ?: authorThumb(meta)
 
     fun playlist(meta: MediaMeta?): String = thumb(meta?.tmb)
 
