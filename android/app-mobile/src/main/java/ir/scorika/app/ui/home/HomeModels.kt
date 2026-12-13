@@ -44,7 +44,9 @@ data class HomeCard(
     /** Original one-based position in a mixed server feed, when applicable. */
     val feedPosition: Int? = null,
     /** Synthetic search continuation item; never treated as real media. */
-    val isLoadMore: Boolean = false
+    val isLoadMore: Boolean = false,
+    /** Additional localized names used by local detail filtering. */
+    val searchText: String = ""
 )
 
 data class HomeSection(
