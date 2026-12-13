@@ -465,7 +465,7 @@ object PlaybackManager {
                             item.copy(title = it.displayTitle(), artwork = CoverArtBinder.resolve(it))
                         }
                         ContentType.VIDEO -> videoRepository.getVideo(item.id).let {
-                            item.copy(title = it.displayTitle(), artwork = it.thumb, artists = it.artists)
+                            item.copy(title = it.displayTitle(), artwork = it.thumb)
                         }
                         else -> item
                     }
@@ -574,7 +574,6 @@ object PlaybackManager {
                 mediaType = media.type,
                 artwork = artwork,
                 title = media.title.orEmpty(),
-                artists = emptyList(),
                 metadata = null,
                 lyrics = null,
                 lyricsEntries = emptyList(),
@@ -870,7 +869,12 @@ object PlaybackManager {
                 id = fullSong.id,
                 title = fullSong.displayTitle(),
                 artist = "",
-                artist = "", requireFull = true).single()
+                artist = "",
+                artwork = fullSong.thumb,
+                sources = sources,
+                type = MediaType.AUDIO
+            )
+        )
         updateCurrentSong(fullSong)
 
         //----------------------Album--------------------------
