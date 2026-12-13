@@ -512,7 +512,9 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
             }
         } else if (clicked.style == CardStyle.CIRCLE) {
             clicked.cards.getOrNull(index)?.let { card ->
-                (activity as? MainActivity)?.openArtist(card.id)
+                val host = activity as? MainActivity
+                if (clicked.id == "home_author") host?.openAuthor(card.id)
+                else host?.openArtist(card.id)
             }
         } else {
             val card = clicked.cards.getOrNull(index)
@@ -535,6 +537,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
                 }
             } else if (card != null) {
                 when {
+                    clicked.id == "home_book" -> (activity as? MainActivity)?.openBook(card.id)
                     clicked.id.contains("album", ignoreCase = true) ->
                         (activity as? MainActivity)?.openAlbum(card.id)
                     clicked.id.contains("playlist", ignoreCase = true) ->
