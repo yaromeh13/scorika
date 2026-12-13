@@ -311,7 +311,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                 id = book.id,
                 title = bookTitle,
                 subtitle = getString(R.string.collection_book_title),
-                image = null,
+                image = ImageResolver.book(book.meta),
                 contentType = null
             )
         }
