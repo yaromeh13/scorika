@@ -5,7 +5,6 @@ import ir.scorika.app.R
 import ir.scorika.app.ui.home.CardStyle
 import ir.scorika.app.ui.home.HomeCard
 import ir.scorika.app.ui.home.HomeSection
-import ir.scorika.tv.data.album.AlbumDto
 import ir.scorika.tv.data.book.BookDto
 import ir.scorika.tv.data.author.AuthorDto
 import ir.scorika.tv.data.local.ContentType
@@ -48,14 +47,6 @@ fun SearchState.toCategories(context: Context): List<SearchCategory> = buildList
         addCategory(
             R.string.search_tab_authors, SEARCH_AUTHORS_SECTION_ID, R.string.home_authors_title,
             CardStyle.CIRCLE, found.authors.orEmpty().mapNotNull { it.toCard() }
-        )
-        addCategory(
-            R.string.search_tab_videos, "mobile_search_video", ir.scorika.core.R.string.Videos,
-            CardStyle.WIDE, found.videos.orEmpty().mapNotNull { it.toCard(ContentType.VIDEO) }
-        )
-        addCategory(
-            R.string.search_tab_albums, "mobile_search_album", R.string.library_albums,
-            CardStyle.SQUARE, found.albums.orEmpty().mapNotNull { it.toCard() }
         )
     }
 }
