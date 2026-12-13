@@ -145,7 +145,8 @@ interface ApiService {
 
     @GET("author/{id}")
     suspend fun getAuthor(
-        @retrofit2.http.Path("id") id: String
+        @retrofit2.http.Path("id") id: String,
+        @Query("_qjs") qjs: String = "ep"
     ): AuthorResponseDto
 
 
