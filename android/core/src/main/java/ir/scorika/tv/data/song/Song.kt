@@ -13,6 +13,8 @@ data class Song(
     override val name: String? = null,
     override val names: Map<String, String> = emptyMap(),
     val artists: List<Artist> = emptyList(),
+    val bookIds: List<String> = emptyList(),
+    val authorIds: List<String> = emptyList(),
     val parents: List<ParentMini> = emptyList(),
     val meta: MediaMeta? = null,
     val sources: List<MediaSource> = emptyList(),

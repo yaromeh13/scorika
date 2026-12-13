@@ -10,6 +10,8 @@ data class SongEntity(
     val name: String?,
     val names: String,
     val artistIds: String,
+    @ColumnInfo(defaultValue = "'[]'") val bookIds: String = "[]",
+    @ColumnInfo(defaultValue = "'[]'") val authorIds: String = "[]",
     val parentIds: String,
     val meta: String,
     val sources: String,
