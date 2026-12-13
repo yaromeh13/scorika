@@ -48,12 +48,8 @@ import ir.scorika.tv.data.favorite.AccountFavoriteManager
 import ir.scorika.tv.lyrics.LyricsEngine
 import ir.scorika.tv.lyrics.LyricsParser
 import ir.scorika.tv.lyrics.LyricsScope
-import ir.scorika.tv.data.playlist.PlaylistMedia
-import ir.scorika.tv.data.playlist.PlaylistRepository
-import ir.scorika.tv.data.video.VideoRepository
 import ir.scorika.tv.data.song.SongRepository
 import ir.scorika.tv.favorite.FavoriteManager
-import ir.scorika.tv.network.ApiClient
 import ir.scorika.tv.playback.PlaybackItem
 import ir.scorika.tv.playback.PlaybackSource
 import ir.scorika.tv.util.displayTitle
@@ -211,7 +207,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                 when (kind) {
                     KIND_BOOK -> loadBook(id)
                     KIND_AUTHOR -> loadAuthor(id)
-                    KIND_PLAYLIST -> loadPlaylist(id)
                     KIND_SONG -> loadSong(id)
                     else -> showError()
                 }
@@ -438,65 +433,11 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         refreshContentVisibility()
     }
 
-
-    private suspend fun loadPlaylist(id: String) {
-        val repository = PlaylistRepository(requireContext())
-        val playlist = repository.getPlaylist(id)
-            ?: repository.getFavoritePlaylists(listOf(id.removePrefix("remote_"))).firstOrNull()
-            ?: error("Playlist not found")
-
-        val mediaItems = repository.getPlaylistContent(playlist.localId)
-        val playlistItems = mediaItems.mapNotNull { media ->
-            when (media) {
-                is PlaylistMedia.SongItem -> {
-                    val song = media.value
-                    HomeCard(
-                        id = song.id,
-                        title = song.displayTitle(),
-                subtitle = "",
-                        image = song.thumb,
-                        contentType = ContentType.SONG,
-                        playCount = song.meta?.ncp
-                    )
-                }
-            }
-        }
-        val audioCount = playlistItems.count { it.contentType == ContentType.SONG }
-
-        collectionType = null
-        bindHeader(
-            title = playlist.name,
-            subtitle = "",
-            artwork = playlist.thumbnail,
-            audioCount = audioCount,
-            videoCount = videoCount,
-            artworkPlaceholder = ir.scorika.core.R.drawable.bg_placeholder_playlist
-        )
-        // Render the collection and its author row before making the optional
-        // network request for the playlist description.
-        bindAbout()
-        bindTracks(
-            HomeSection(
-                id = "playlist_${playlist.localId}",
-                title = playlist.name,
-                source = PlaybackSource.PLAYLIST,
-                style = CardStyle.SQUARE,
-                cards = playlistItems
-            )
-        )
-
-        val playlistDescription = playlist.remoteId?.let { remoteId ->
-            runCatching { ApiClient.api.getPlaylist(remoteId).playlist?.meta?.des }.getOrNull()
-        }
-        if (_binding != null) bindAbout(description = playlistDescription)
-    }
-
     private fun bindHeader(
         title: String,
         subtitle: String,
         artwork: String?,
         audioCount: Int,
-        videoCount: Int = 0,
         durationSeconds: Long? = null,
         metaLabel: String? = null,
         showCount: Boolean = true,
@@ -541,7 +482,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         }
         if (showCount) {
             appendCount(audioCount, ir.scorika.core.R.drawable.ic_song)
-            appendCount(videoCount, ir.scorika.core.R.drawable.ic_video)
         }
         durationSeconds?.takeIf { it > 0L }?.let { duration ->
             appendSeparator()
@@ -1139,12 +1079,10 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         private const val ARG_QUEUE_TOKEN = "detail_queue_token"
         private const val KIND_BOOK = "book"
         private const val KIND_AUTHOR = "author"
-        private const val KIND_PLAYLIST = "playlist"
         private const val KIND_SONG = "song"
 
         fun newBook(id: String) = newInstance(KIND_BOOK, id)
         fun newAuthor(id: String) = newInstance(KIND_AUTHOR, id)
-        fun newPlaylist(id: String) = newInstance(KIND_PLAYLIST, id)
         fun newSong(id: String, queueToken: String? = null) = newInstance(KIND_SONG, id, queueToken)
 
         private fun newInstance(kind: String, id: String, queueToken: String? = null) =
