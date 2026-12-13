@@ -211,7 +211,7 @@ interface ApiService {
         @Query(SearchApiContract.QUERY_QJS) qjs: String = SearchApiContract.QJS,
         @Query(SearchApiContract.QUERY_PAGE) page: String = SearchApiContract.PAGE,
         @Query(SearchApiContract.QUERY_TEXT) query: String,
-        @Query(SearchApiContract.QUERY_TYPE) type: String = SearchApiContract.DEFAULT_TYPE,
+        @Query(SearchApiContract.QUERY_CATEGORY) category: String? = null,
         @Query(SearchApiContract.QUERY_NUMBER) pageNumber: Int = SearchApiContract.FIRST_PAGE,
         @Query(SearchApiContract.QUERY_TAXONOMY) taxonomyType: String? = null,
         @Query(SearchApiContract.QUERY_TAXONOMY_ID) taxonomyId: Int? = null,
