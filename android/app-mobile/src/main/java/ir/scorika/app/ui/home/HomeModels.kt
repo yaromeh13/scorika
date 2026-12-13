@@ -8,8 +8,6 @@ import ir.scorika.tv.data.live.LiveItem
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.entity.PlaylistEntity
 import ir.scorika.tv.domain.artist.Artist
-import ir.scorika.tv.domain.author.Author
-import ir.scorika.tv.domain.book.Book
 import ir.scorika.tv.domain.home.HomeFeedSection
 import ir.scorika.tv.data.home.HomeFeedContent
 import ir.scorika.tv.domain.video.Video
