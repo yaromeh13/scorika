@@ -154,9 +154,9 @@ class LibraryFragment : Fragment(R.layout.fragment_library_mobile) {
         }
 
         val openAudioDetail = !AudioAutoPlayPreferences.isEnabled(requireContext()) &&
-            (type == ContentType.SONG || type == ContentType.PODCAST)
+            type == ContentType.SONG
         val openVideoDetail = !VideoAutoPlayPreferences.isEnabled(requireContext()) &&
-            (type == ContentType.VIDEO || type == ContentType.MUSICVIDEO)
+            type == ContentType.VIDEO
 
         when {
             type == ContentType.PLAYLIST -> activity.openPlaylist(card.id)
