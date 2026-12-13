@@ -5,8 +5,6 @@ import ir.scorika.tv.data.book.BookResponseDto
 import ir.scorika.tv.data.author.AuthorDto
 import ir.scorika.tv.data.author.AuthorResponseDto
 import ir.scorika.tv.data.album.AlbumDto
-import ir.scorika.tv.data.artist.ArtistDto
-import ir.scorika.tv.data.artist.ArtistResponseDto
 import ir.scorika.tv.data.song.SongDto
 import ir.scorika.tv.data.search.SearchApiContract
 import ir.scorika.tv.data.search.SearchResponseDto
@@ -75,13 +73,6 @@ interface ApiService {
         @Query("q1") action: String = "resolve",
         @Body body: ir.scorika.tv.data.ResolveMediaRequest
     ): List<VideoDto>
-
-    @GET("artist/top")
-    suspend fun getTopArtists(
-        @Query("_qjs") qjs: String = "ep",
-        @Query("page") pageNumber: Int? = null,
-        @Query("per_page") perPage: Int? = null
-    ): List<ArtistDto>
 
     @GET("song/top")
     suspend fun getTopSongs(
@@ -163,13 +154,6 @@ interface ApiService {
         @Query(SearchApiContract.QUERY_TAXONOMY_SCOPE) taxonomyScope: String? = null,
         @Header("Authorization") authorization: String? = null
     ): ir.scorika.tv.data.search.SearchDto
-
-    // Web API detail response: { "artist": { ... } }
-    @GET("artist/{id}")
-    suspend fun getArtist(
-        @retrofit2.http.Path("id") id: String,
-        @Query("_qjs") qjs: String = "ep"
-    ): ArtistResponseDto
 
     @GET("video/{id}")
     suspend fun getVideo(
