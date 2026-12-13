@@ -55,7 +55,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     }
                 } else if (section.style == CardStyle.CIRCLE) {
                     section.cards.getOrNull(index)?.let { card ->
-                        (activity as? MainActivity)?.openArtist(card.id)
+                        val host = activity as? MainActivity
+                        if (section.id == "home_author") host?.openAuthor(card.id)
+                        else host?.openArtist(card.id)
                     }
                 } else {
                     val card = section.cards.getOrNull(index)
@@ -78,6 +80,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                         }
                     } else if (card != null) {
                         when {
+                            section.id == "home_book" -> (activity as? MainActivity)?.openBook(card.id)
                             section.id.contains("album", ignoreCase = true) ->
                                 (activity as? MainActivity)?.openAlbum(card.id)
                             section.id.contains("playlist", ignoreCase = true) ->
