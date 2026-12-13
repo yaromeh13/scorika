@@ -280,8 +280,6 @@ object PlaybackManager {
         val enabled = !PlayerState.uiState.value.shuffle
         PlayerState.setShuffle(enabled)
         resetShuffleMemory()
-        _session.value?.let { current ->
-        }
         if (enabled && PlayerManager.isPlaying()) {
             _session.value?.let { session ->
                 session.items.getOrNull(session.currentIndex)?.let(::markPlayed)
@@ -298,12 +296,10 @@ object PlaybackManager {
         setRepeatMode(nextMode)
     }
 
-    /** Applies a validated repeat-mode update and advances the queue revision. */
+    /** Applies a validated repeat-mode update. */
     fun setRepeatMode(mode: Int) {
         if (mode !in setOf(Player.REPEAT_MODE_OFF, Player.REPEAT_MODE_ONE, Player.REPEAT_MODE_ALL)) return
         PlayerState.setRepeatMode(mode)
-        _session.value?.let { current ->
-        }
         SettingsManager.saveRepeatMode(
             when (mode) {
                 Player.REPEAT_MODE_ONE -> "one"
