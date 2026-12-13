@@ -11,7 +11,7 @@ object SearchApiContract {
     const val QUERY_QJS = "_qjs"
     const val QUERY_PAGE = "p"
     const val QUERY_TEXT = "q1"
-    const val QUERY_TYPE = "t"
+    const val QUERY_TYPE = "category"
     const val QUERY_NUMBER = "page"
     const val QUERY_TAXONOMY = "tax"
     const val QUERY_TAXONOMY_ID = "tax_id"
@@ -25,7 +25,6 @@ object SearchApiContract {
     const val LOOKAHEAD_ROWS = 1
 
     val TYPES = setOf(
-        "all", "artist", "album", "song", "podcast",
-        "video", "musicvideo", "live", "playlist"
+        "all", "songs", "books", "authors", "live"
     )
 }
