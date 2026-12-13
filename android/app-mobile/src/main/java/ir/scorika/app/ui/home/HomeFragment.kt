@@ -151,10 +151,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         binding.sections.isVisible = !landscape
         binding.landscapeHome.isVisible = landscape
         if (landscape) {
-            landscapeShortcutsAdapter?.updateOrientation(true)
             homeSectionsAdapter?.submit(emptyList())
         } else {
-            shortcutsAdapter?.updateOrientation(false)
             homeSectionsAdapter?.submit(latestHomeSections)
             binding.sections.scrollToPosition(0)
         }
