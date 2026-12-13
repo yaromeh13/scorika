@@ -69,7 +69,8 @@ object CardPlaceholders {
         return when (key) {
             MediaPlaceholderKey.SONG -> ir.scorika.core.R.drawable.bg_placeholder_song
             MediaPlaceholderKey.BOOK -> ir.scorika.core.R.drawable.bg_placeholder_book
-                        null -> when (section.style) {
+            MediaPlaceholderKey.AUTHOR -> ir.scorika.core.R.drawable.bg_placeholder_author
+            null -> when (section.style) {
                 CardStyle.WIDE -> ir.scorika.core.R.drawable.bg_placeholder_video
                 CardStyle.CIRCLE -> ir.scorika.core.R.drawable.bg_placeholder_author
                 CardStyle.SQUARE -> ir.scorika.core.R.drawable.bg_placeholder_song
