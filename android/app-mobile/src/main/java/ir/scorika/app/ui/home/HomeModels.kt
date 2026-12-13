@@ -17,7 +17,8 @@ import ir.scorika.tv.util.displayTitle
 enum class CardStyle(val heightRatio: Float) {
     SQUARE(1f),
     CIRCLE(1f),
-    WIDE(9f / 16f)
+    WIDE(9f / 16f),
+    PORTRAIT(16f / 9f)
 }
 
 enum class LibraryCategory(
@@ -185,7 +186,7 @@ private fun HomeData.librarySection(
         LibraryCategory.AUTHORS -> R.string.favorite_authors
     }
     val style = when (category) {
-        LibraryCategory.BOOKS -> CardStyle.WIDE
+        LibraryCategory.BOOKS -> CardStyle.PORTRAIT
         LibraryCategory.AUTHORS -> CardStyle.CIRCLE
         else -> CardStyle.SQUARE
     }
@@ -250,7 +251,7 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
             }
         }
         is HomeFeedSection.Books -> {
-            style = CardStyle.SQUARE
+            style = CardStyle.PORTRAIT
             cards = items.map {
                 HomeCard(
                     it.id,
