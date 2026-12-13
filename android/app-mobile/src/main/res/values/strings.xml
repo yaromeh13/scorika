@@ -106,6 +106,9 @@
     <string name="collection_play_all">Play all</string>
     <string name="media_play">Play</string>
     <string name="media_pause">Pause</string>
+    <string name="collection_search_books">Search books</string>
+    <string name="collection_search_songs">Search songs</string>
+    <string name="collection_search_no_results">No matching items found.</string>
     <string name="collection_bookmark">Bookmark</string>
     <string name="collection_bookmarked">Bookmarked</string>
     <string name="tracks">Tracks</string>
