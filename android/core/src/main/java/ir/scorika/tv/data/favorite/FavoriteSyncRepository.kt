@@ -6,7 +6,7 @@ import ir.scorika.tv.data.local.entity.AccountFavoriteEntity
 import ir.scorika.tv.network.ApiClient
 
 /**
- * Add-only synchronization for Scorika's three account content types:
+ * Synchronization for Scorika's three account content types:
  * Song=0, Book=1, Author=2.
  */
 class FavoriteSyncRepository(
