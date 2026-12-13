@@ -27,6 +27,7 @@ import com.bumptech.glide.load.resource.bitmap.CenterInside
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners
 import com.google.common.util.concurrent.ListenableFuture
 import ir.scorika.app.R
+import ir.scorika.app.MainActivity
 import ir.scorika.app.playback.MobilePlaybackService
 import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import ir.scorika.app.databinding.FragmentCollectionDetailBinding
