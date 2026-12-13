@@ -14,7 +14,7 @@ private val SECTIONS_WITHOUT_MORE = emptySet<String>()
 private fun hasMoreButton(sectionId: String) = sectionId !in SECTIONS_WITHOUT_MORE
 
 class MediaListAdapter(
-    private val section: HomeSection,
+    private var section: HomeSection,
     private val onClick: (HomeSection, Int) -> Unit,
     private val onMore: (HomeSection, Int) -> Unit,
     /**
@@ -25,6 +25,11 @@ class MediaListAdapter(
 ) : RecyclerView.Adapter<MediaListAdapter.Holder>() {
 
     class Holder(val binding: ItemMediaListBinding) : RecyclerView.ViewHolder(binding.root)
+
+    fun submitCards(cards: List<HomeCard>) {
+        section = section.copy(cards = cards)
+        notifyDataSetChanged()
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val binding = ItemMediaListBinding.inflate(
