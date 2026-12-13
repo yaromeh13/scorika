@@ -339,9 +339,8 @@ function S_get_song($conn, $idOffset, $songId) {
     $stmt=$conn->prepare("SELECT id_song,song_name,song_data,song_act FROM song WHERE id_song=? AND song_act<>0 LIMIT 1");
     if(!$stmt)return[];$stmt->bind_param('i',$songId);if(!$stmt->execute()){$stmt->close();return[];}
     $result=$stmt->get_result();$row=$result->fetch_assoc();$stmt->close();if(!$row)return[];
+    // S_song_summary already expands the independent books/authors relations.
     $song=S_song_summary($row,$idOffset,$conn);
-    $stmtBooks=$conn->prepare("SELECT b.id_book,b.book_name,b.book_data,b.book_act FROM book2song bs INNER JOIN book b ON b.id_book=bs.id_book WHERE bs.id_song=? AND b.book_act<>0 ORDER BY bs.trk_num ASC,b.id_book ASC");
-    if($stmtBooks){$stmtBooks->bind_param('i',$songId);if($stmtBooks->execute()){$br=$stmtBooks->get_result();while($bookRow=$br->fetch_assoc()){$book=S_book_summary($bookRow,$idOffset,$conn);unset($book['authors']);$song['books'][]=$book;}}$stmtBooks->close();}
     $song['full']=true;
     return[$song];
 }
