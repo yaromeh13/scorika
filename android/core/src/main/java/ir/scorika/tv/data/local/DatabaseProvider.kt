@@ -30,6 +30,7 @@ object DatabaseProvider {
             database.execSQL("DELETE FROM playback_history WHERE type IN (1, 2)")
             database.execSQL("DELETE FROM playlist_items WHERE itemType IN ('podcast', 'musicvideo')")
             database.execSQL("DELETE FROM home_feed_items WHERE type IN ('podcast', 'musicvideo')")
+            database.execSQL("DELETE FROM home_feed_cache WHERE feedKey = 'promoted'")
 
             database.execSQL("""
                 CREATE TABLE artists_new (
