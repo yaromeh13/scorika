@@ -9,7 +9,6 @@ import ir.scorika.tv.data.book.BookDto
 import ir.scorika.tv.data.author.AuthorDto
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.song.SongDto
-import ir.scorika.tv.data.video.VideoDto
 import ir.scorika.tv.playback.PlaybackSource
 import ir.scorika.tv.util.ImageResolver
 
@@ -69,14 +68,3 @@ private fun SongDto.toCard(type: ContentType): HomeCard? {
     return HomeCard(id, title.ifBlank { id }, "", ImageResolver.song(meta), type, playCount = meta?.ncp)
 }
 
-private fun AlbumDto.toCard(): HomeCard? {
-    val id = id.takeIf(String::isNotBlank) ?: return null
-    val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
-    return HomeCard(id, title.ifBlank { id }, "", ImageResolver.album(meta), ContentType.ALBUM)
-}
-
-private fun VideoDto.toCard(type: ContentType): HomeCard? {
-    val id = id?.takeIf(String::isNotBlank) ?: return null
-    val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
-    return HomeCard(id, title.ifBlank { id }, "", ImageResolver.video(meta), type, playCount = meta?.ncp)
-}
