@@ -1150,7 +1150,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         }
 
         addActionRow(body, R.drawable.ic_share, getString(R.string.more_share)) {
-            val shareText = data.title + "\\nhttps://scorika.ir/" + type.apiKey + "/" + data.id
+            val shareText = data.title + "\nhttps://scorika.ir/" + type.apiKey + "/" + data.id
             val send = Intent(Intent.ACTION_SEND).apply {
                 setType("text/plain")
                 putExtra(Intent.EXTRA_TEXT, shareText)
