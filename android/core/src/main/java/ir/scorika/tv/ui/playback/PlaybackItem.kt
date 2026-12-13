@@ -12,17 +12,10 @@ data class PlaybackItem(
     val contentType: ContentType = ContentType.SONG,
     val playCount: Long? = null,
     /**
-     * Ready-made stream payload when the item must not be resolved from the server:
-     * phone-local files, or a Live row that already carries sources in-memory.
+     * Ready-made media payload for sources that must not be resolved from the server,
+     * such as phone-local files.
      */
-    val liveMedia: PlayerMedia? = null,
+    val preparedMedia: PlayerMedia? = null,
     /** Public API ID used for account actions; queue IDs may remain namespaced. */
     val publicId: String? = null
-) {
-    /**
-     * True only for a real Live station. liveMedia is also used for ready-made streams such as
-     * phone-local files (contentType SONG/VIDEO), which are finite and must not be treated as Live.
-     */
-    val isLiveStation: Boolean
-        get() = liveMedia != null && contentType == ContentType.LIVE
-}
+)

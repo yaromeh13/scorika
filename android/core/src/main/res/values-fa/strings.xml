@@ -13,14 +13,10 @@
     <string name="Songs">آهنگ‌ها</string>
     <string name="Playlists">پلی‌لیست‌ها</string>
     <string name="Albums">آلبوم‌ها</string>
-    <string name="Live">زنده</string>
     <string name="Favorite_songs">آهنگ‌های محبوب</string>
     <string name="Favorite_artists">هنرمندان دنبال‌شده</string>
     <string name="Favorite_videos">ویدیوهای نشان‌شده</string>
     <string name="Favorite_albums">آلبوم‌های نشان‌شده</string>
-    <string name="Followed_channels">کانال‌های زندهٔ دنبال‌شده</string>
-    <string name="Favorite_live_tv">تلویزیون‌های محبوب</string>
-    <string name="Favorite_live_radio">رادیوهای محبوب</string>
     <string name="Your_playlists">پلی‌لیست‌های شما</string>
     <string name="Bookmarked_playlists">پلی‌لیست‌های نشان‌شده</string>
     <string name="home">خانه</string>
@@ -30,8 +26,6 @@
     <string name="settings">تنظیمات</string>
     <string name="bookmarks">نشان‌شده‌ها</string>
     <string name="profile">پروفایل</string>
-    <string name="Live_radio">رادیو زنده</string>
-    <string name="Live_tv">تلویزیون زنده</string>
     <string name="More">بیشتر</string>
     <string name="dialog_cancel">لغو</string>
     <string name="Genres">ژانرها</string>

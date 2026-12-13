@@ -378,8 +378,8 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing) {
                         titleLand.text = info.title
                         val artistLine = info.artists.joinToString(" · ") { it.displayTitle() }
                             .ifBlank {
-                                // Live channels and device files carry their own subtitle.
-                                PlaybackManager.currentItem.value?.liveMedia?.artist
+                                // Prepared media such as device files carry their own subtitle.
+                                PlaybackManager.currentItem.value?.preparedMedia?.artist
                                     ?: info.mediaId.orEmpty()
                             }
                         subtitle.text = artistLine

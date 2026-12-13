@@ -1,14 +1,13 @@
 package ir.scorika.tv.data.local
 
 /** Stable semantic key shared by Mobile and TV renderers. */
-enum class MediaPlaceholderKey { SONG, VIDEO, ALBUM, ARTIST, PLAYLIST, LIVE_AUDIO, LIVE_VIDEO }
+enum class MediaPlaceholderKey { SONG, VIDEO, ALBUM, ARTIST, PLAYLIST }
 
 /** Central content-to-placeholder contract; Android resources stay in each app's renderer. */
-fun ContentType.toMediaPlaceholderKey(isVideoLive: Boolean = false): MediaPlaceholderKey = when (this) {
+fun ContentType.toMediaPlaceholderKey(): MediaPlaceholderKey = when (this) {
     ContentType.SONG -> MediaPlaceholderKey.SONG
     ContentType.VIDEO -> MediaPlaceholderKey.VIDEO
     ContentType.ALBUM -> MediaPlaceholderKey.ALBUM
     ContentType.ARTIST -> MediaPlaceholderKey.ARTIST
     ContentType.PLAYLIST -> MediaPlaceholderKey.PLAYLIST
-    ContentType.LIVE -> if (isVideoLive) MediaPlaceholderKey.LIVE_VIDEO else MediaPlaceholderKey.LIVE_AUDIO
 }

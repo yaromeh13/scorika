@@ -5,7 +5,6 @@ import ir.scorika.app.R
 import ir.scorika.app.ui.home.CardStyle
 import ir.scorika.app.ui.home.HomeCard
 import ir.scorika.app.ui.home.HomeSection
-import ir.scorika.app.ui.home.liveSection
 import ir.scorika.tv.data.album.AlbumDto
 import ir.scorika.tv.data.book.BookDto
 import ir.scorika.tv.data.author.AuthorDto
@@ -19,8 +18,6 @@ import ir.scorika.tv.util.ImageResolver
 const val SEARCH_SONGS_SECTION_ID = "mobile_search_song"
 const val SEARCH_BOOKS_SECTION_ID = "mobile_search_book"
 const val SEARCH_AUTHORS_SECTION_ID = "mobile_search_author"
-const val SEARCH_LIVE_TV_SECTION_ID = "mobile_search_live_tv"
-const val SEARCH_LIVE_RADIO_SECTION_ID = "mobile_search_live_radio"
 
 /** One search result category: its tab label and its complete list. */
 data class SearchCategory(val tabTitle: Int, val section: HomeSection)
@@ -68,24 +65,7 @@ fun SearchState.toCategories(context: Context): List<SearchCategory> = buildList
             CardStyle.SQUARE, found.albums.orEmpty().mapNotNull { it.toCard() }
         )
     }
-    listOf(true, false).forEach { isVideo ->
-        val channels = lives.filter { it.isVideo == isVideo }
-        if (channels.isEmpty()) return@forEach
-        val tab = if (isVideo) R.string.search_tab_tv else R.string.search_tab_radio
-        add(
-            SearchCategory(
-                tab,
-                liveSection(
-                    context = context,
-                    id = if (isVideo) SEARCH_LIVE_TV_SECTION_ID else SEARCH_LIVE_RADIO_SECTION_ID,
-                    title = context.getString(tab),
-                    source = PlaybackSource.SEARCH,
-                    isVideo = isVideo,
-                    items = channels
-                )
-            )
-        )
-    }
+
 }
 
 private fun BookDto.toCard(): HomeCard? {

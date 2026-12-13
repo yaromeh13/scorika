@@ -4,16 +4,12 @@ import ir.scorika.tv.data.album.AlbumRepository
 import ir.scorika.tv.data.book.BookRepository
 import ir.scorika.tv.data.author.AuthorRepository
 import ir.scorika.tv.data.local.DatabaseUpdater
-import ir.scorika.tv.data.podcast.PodcastRepository
 import ir.scorika.tv.data.video.VideoRepository
-import ir.scorika.tv.data.musicvideo.MusicVideoRepository
 import ir.scorika.tv.network.ApiClient
 
 class SearchRepository(
     private val albumRepository: AlbumRepository = AlbumRepository(),
     private val videoRepository: VideoRepository = VideoRepository(),
-    private val musicVideoRepository: MusicVideoRepository = MusicVideoRepository(),
-    private val podcastRepository: PodcastRepository = PodcastRepository(),
     private val bookRepository: BookRepository = BookRepository(),
     private val authorRepository: AuthorRepository = AuthorRepository()
 ) {
@@ -53,8 +49,6 @@ class SearchRepository(
         response.albums?.let { if (it.isNotEmpty()) DatabaseUpdater.album.syncMini(it) }
         response.songs?.let { if (it.isNotEmpty()) DatabaseUpdater.song.syncMini(it) }
         response.videos?.let { if (it.isNotEmpty()) videoRepository.sync(it) }
-        response.musicvideos?.let { if (it.isNotEmpty()) musicVideoRepository.sync(it) }
-        response.podcasts?.let { if (it.isNotEmpty()) podcastRepository.sync(it) }
 
         return response
     }

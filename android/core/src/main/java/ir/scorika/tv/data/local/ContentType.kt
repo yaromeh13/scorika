@@ -9,8 +9,7 @@ enum class ContentType(val value: Int) {
     VIDEO(3),
     ALBUM(4),
     ARTIST(5),
-    PLAYLIST(6),
-    LIVE(7);
+    PLAYLIST(6);
 
     val apiKey: String
         get() = when (this) {
@@ -19,6 +18,5 @@ enum class ContentType(val value: Int) {
             ARTIST -> "artist"
             ALBUM -> "album"
             PLAYLIST -> "playlist"
-            LIVE -> "live"
         }
 }

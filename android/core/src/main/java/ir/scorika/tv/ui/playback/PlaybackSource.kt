@@ -12,7 +12,5 @@ enum class PlaybackSource {
 
     FAVORITES,
 
-    PLAYLIST,
-
-    LIVE
+    PLAYLIST
 }

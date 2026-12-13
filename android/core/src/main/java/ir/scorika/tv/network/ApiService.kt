@@ -19,7 +19,6 @@ import ir.scorika.tv.data.auth.AuthRequest
 import ir.scorika.tv.data.auth.AuthResponse
 import ir.scorika.tv.data.video.VideoDto
 import ir.scorika.tv.data.video.VideoResponseDto
-import ir.scorika.tv.data.live.LiveDto
 import ir.scorika.tv.data.playlist.PlaylistEnvelope
 import ir.scorika.tv.data.home.HomeFeedResponse
 import com.google.gson.JsonObject
@@ -58,35 +57,8 @@ interface ApiService {
     @GET("app/ping")
     suspend fun ping(): Response<PingResponse>
 
-    @GET("live/latest")
-    suspend fun getLatestLives(
-        @Query("_qjs") qjs: String = "ep"
-    ): List<LiveDto>
-
     // Search returns 20 cards per type/page; PHP reads one look-ahead row only for has_more.
     // Query parameters and endpoint path are centralized in SearchApiContract.
-    @GET(SearchApiContract.ENDPOINT_PATH)
-    suspend fun searchLives(
-        @Query(SearchApiContract.QUERY_QJS) qjs: String = SearchApiContract.QJS,
-        @Query(SearchApiContract.QUERY_PAGE) page: String = SearchApiContract.PAGE,
-        @Query(SearchApiContract.QUERY_TEXT) query: String,
-        @Query(SearchApiContract.QUERY_TYPE) type: String = SearchApiContract.LIVE_TYPE,
-        @Query(SearchApiContract.QUERY_NUMBER) pageNumber: Int = SearchApiContract.FIRST_PAGE,
-        @Query(SearchApiContract.QUERY_TAXONOMY) taxonomyType: String? = null,
-        @Query(SearchApiContract.QUERY_TAXONOMY_ID) taxonomyId: Int? = null,
-        @Query(SearchApiContract.QUERY_TAXONOMY_SCOPE) taxonomyScope: String? = null,
-        @Header("Authorization") authorization: String? = null
-    ): SearchResponseDto
-
-    // Resolve incomplete public Live cards without incrementing play counts.
-    @POST("/")
-    suspend fun resolveLives(
-        @Query("_qjs") qjs: String = "ep",
-        @Query("p") page: String = "live",
-        @Query("q1") action: String = "resolve",
-        @Body body: ir.scorika.tv.data.live.ResolveLivesRequest
-    ): List<LiveDto>
-
     // Lightweight public media cards for display/queue metadata; never fetch detail payloads here.
     @POST("/")
     suspend fun resolveSongs(

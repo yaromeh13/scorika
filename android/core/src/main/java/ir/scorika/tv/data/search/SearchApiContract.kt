@@ -20,7 +20,6 @@ object SearchApiContract {
     const val QJS = "ep"
     const val PAGE = "search"
     const val DEFAULT_TYPE = "all"
-    const val LIVE_TYPE = "live"
     const val FIRST_PAGE = 1
     const val PAGE_SIZE = 20
     const val LOOKAHEAD_ROWS = 1

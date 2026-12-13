@@ -48,14 +48,14 @@ object DeviceQueue {
             type = if (video) MediaType.VIDEO else MediaType.AUDIO,
             contentType = type
         )
-        // liveMedia carries ready-made stream data, so nothing is requested from the server.
+        // preparedMedia carries ready-made stream data, so nothing is requested from the server.
         return PlaybackItem(
             id = id(uri),
             title = title,
             artwork = artwork,
             artists = emptyList(),
             contentType = type,
-            liveMedia = media
+            preparedMedia = media
         )
     }
 

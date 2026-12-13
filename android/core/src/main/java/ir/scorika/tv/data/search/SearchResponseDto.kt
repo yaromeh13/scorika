@@ -6,7 +6,6 @@ import ir.scorika.tv.data.author.AuthorDto
 import ir.scorika.tv.data.artist.ArtistDto
 import ir.scorika.tv.data.song.SongDto
 import ir.scorika.tv.data.video.VideoDto
-import ir.scorika.tv.data.live.LiveDto
 
 data class SearchResponseDto(
     val search: SearchDto
@@ -20,7 +19,6 @@ data class SearchDto(
     val albums: List<AlbumDto>? = null,
     val songs: List<SongDto>? = null,
     val videos: List<VideoDto>? = null,
-    val lives: List<LiveDto>? = null,
     val playlists: List<com.google.gson.JsonObject>? = null,
     val pagination: Map<String, SearchPaginationDto>? = null
 )

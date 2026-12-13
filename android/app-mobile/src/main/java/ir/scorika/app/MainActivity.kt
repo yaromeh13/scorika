@@ -58,8 +58,6 @@ import ir.scorika.app.ui.artist.ArtistSongsFragment
 import ir.scorika.app.ui.collection.CollectionDetailFragment
 import ir.scorika.app.ui.instruments.InstrumentsFragment
 import ir.scorika.app.ui.instruments.CPianoFragment
-import ir.scorika.tv.data.live.LiveItem
-import ir.scorika.app.ui.live.LiveDetailFragment
 import ir.scorika.app.ui.player.ArtworkAtmosphere
 import ir.scorika.app.ui.player.NowPlayingFragment
 import ir.scorika.app.ui.player.LyricsDetailFragment
@@ -717,16 +715,6 @@ class MainActivity : AppCompatActivity() {
         openCollectionDetail(fragment, tag)
     }
 
-    fun openLiveDetail(
-        liveId: String,
-        selected: LiveItem? = null,
-        ownerItems: List<LiveItem> = emptyList()
-    ) {
-        val id = liveId.trim()
-        if (id.isEmpty()) return
-        val queueToken = selected?.let { DetailPlaybackQueueStore.putLive(it, ownerItems) }
-        openCollectionDetail(CollectionDetailFragment.newLiveAudio(id, queueToken), "live_$id")
-    }
 
     fun openVideoDetail(
         mediaId: String,

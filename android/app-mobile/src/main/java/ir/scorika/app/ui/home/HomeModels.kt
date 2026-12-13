@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.annotation.StringRes
 import ir.scorika.app.R
 import ir.scorika.tv.data.MediaMeta
-import ir.scorika.tv.data.live.LiveItem
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.entity.PlaylistEntity
 import ir.scorika.tv.domain.artist.Artist
@@ -33,9 +32,7 @@ enum class LibraryCategory(
     AUTHORS("home_favorite_authors", R.string.favorite_authors, ir.scorika.core.R.drawable.ic_artist, ir.scorika.core.R.color.library_shortcut_artist),
     BOOKS("home_favorite_books", R.string.favorite_books, ir.scorika.core.R.drawable.ic_album, ir.scorika.core.R.color.library_shortcut_album),
     PLAYLISTS("home_favorite_playlists", ir.scorika.core.R.string.Playlists, ir.scorika.core.R.drawable.ic_playlist, ir.scorika.core.R.color.library_shortcut_playlist),
-    // Keep these two last: portrait Home shows only the boxes before them.
-    ALBUMS("home_favorite_albums", ir.scorika.core.R.string.Albums, ir.scorika.core.R.drawable.ic_album, ir.scorika.core.R.color.library_shortcut_album),
-    CHANNELS("home_favorite_channels", ir.scorika.core.R.string.Live, ir.scorika.core.R.drawable.ic_live, ir.scorika.core.R.color.library_shortcut_live)
+    ALBUMS("home_favorite_albums", ir.scorika.core.R.string.Albums, ir.scorika.core.R.drawable.ic_album, ir.scorika.core.R.color.library_shortcut_album)
 }
 
 data class HomeCard(
@@ -47,7 +44,6 @@ data class HomeCard(
     val contentType: ContentType?,
     val artists: List<Artist> = emptyList(),
     val playCount: Long? = null,
-    val liveItem: LiveItem? = null,
     /** Original one-based position in a mixed server feed, when applicable. */
     val feedPosition: Int? = null,
     /** Synthetic search continuation item; never treated as real media. */
@@ -64,7 +60,6 @@ data class HomeSection(
 
 sealed interface DetailPlaybackQueue {
     data class Section(val section: HomeSection, val index: Int) : DetailPlaybackQueue
-    data class Live(val selected: LiveItem, val ownerItems: List<LiveItem>) : DetailPlaybackQueue
 }
 
 /** Keeps the originating row queue while its selected item is shown in a detail page. */
@@ -77,12 +72,6 @@ object DetailPlaybackQueueStore {
             section = section,
             index = index.coerceIn(0, (section.cards.size - 1).coerceAtLeast(0))
         )
-        return token
-    }
-
-    fun putLive(selected: LiveItem, ownerItems: List<LiveItem>): String {
-        val token = java.util.UUID.randomUUID().toString()
-        queues[token] = DetailPlaybackQueue.Live(selected, ownerItems.toList())
         return token
     }
 
@@ -133,11 +122,9 @@ fun HomeData.toUi(context: Context): List<HomeSection> = buildList {
         .filterNot { row -> LibraryCategory.entries.any { it.sectionId == row.sessionId } }
         .forEach { add(it.toUi(context)) }
     playlistSection(context, "home_playlists", ir.scorika.core.R.string.Your_playlists, playlists)?.let(::add)
-    LibraryCategory.entries.filterNot { it == LibraryCategory.CHANNELS }.forEach { category ->
+    LibraryCategory.entries.forEach { category ->
         add(librarySection(category, context))
     }
-    add(liveFavoriteSection(isVideo = true, context = context))
-    add(liveFavoriteSection(isVideo = false, context = context))
 }
 
 /** Ordered favorites shown by the mobile Library tab. IDs stay identical to Home so See All can reuse its normal data path. */
@@ -148,8 +135,6 @@ fun HomeData.toLibrarySections(context: Context): List<HomeSection> {
         LibraryCategory.SONGS.sectionId,
         LibraryCategory.BOOKS.sectionId,
         LibraryCategory.AUTHORS.sectionId,
-        FAVORITE_LIVE_RADIO_SECTION_ID,
-        FAVORITE_LIVE_TV_SECTION_ID,
         LibraryCategory.VIDEOS.sectionId,
         LibraryCategory.ARTISTS.sectionId,
         LibraryCategory.ALBUMS.sectionId
@@ -165,9 +150,7 @@ const val HOME_PREVIEW_CARD_LIMIT = 10
 fun HomeData.toHomePreview(context: Context): List<HomeSection> =
     toUi(context).mapNotNull { section ->
         val preview = section.copy(cards = section.cards.take(HOME_PREVIEW_CARD_LIMIT))
-        val savedCollection = LibraryCategory.entries.any { it.sectionId == section.id } ||
-            section.id == FAVORITE_LIVE_TV_SECTION_ID ||
-            section.id == FAVORITE_LIVE_RADIO_SECTION_ID
+        val savedCollection = LibraryCategory.entries.any { it.sectionId == section.id }
         if (section.id == LibraryCategory.AUTHORS.sectionId || section.id == LibraryCategory.BOOKS.sectionId) null
         else if (savedCollection) preview.takeIf { it.cards.isNotEmpty() } else preview
     }
@@ -205,17 +188,6 @@ private fun HomeData.librarySection(
         LibraryCategory.PLAYLISTS -> favoritePlaylists.map {
             HomeCard(it.localId, it.name, "", it.thumbnail, ContentType.PLAYLIST)
         }
-        LibraryCategory.CHANNELS -> liveChannels.map {
-            HomeCard(
-                it.id,
-                it.title,
-                it.owner?.takeIf { owner -> owner.id != 0L }?.name
-                    ?: context.getString(if (it.isVideo) R.string.live_video else R.string.live_audio),
-                cardArtwork(it.meta, if (it.isVideo) CardStyle.WIDE else CardStyle.SQUARE),
-                ContentType.LIVE,
-                liveItem = it
-            )
-        }
         else -> emptyList()
     }
     val titleRes = when (category) {
@@ -226,7 +198,6 @@ private fun HomeData.librarySection(
         LibraryCategory.BOOKS -> R.string.favorite_books
         LibraryCategory.ALBUMS -> ir.scorika.core.R.string.Favorite_albums
         LibraryCategory.PLAYLISTS -> ir.scorika.core.R.string.Bookmarked_playlists
-        LibraryCategory.CHANNELS -> ir.scorika.core.R.string.Followed_channels
     }
     val style = when (category) {
         LibraryCategory.VIDEOS -> CardStyle.WIDE
@@ -241,48 +212,6 @@ private fun HomeData.librarySection(
         cards = cards.distinctBy { it.id }
     )
 }
-
-const val FAVORITE_LIVE_TV_SECTION_ID = "home_favorite_live_tv"
-const val FAVORITE_LIVE_RADIO_SECTION_ID = "home_favorite_live_radio"
-
-/** Maps followed live channels to one media-type-specific mobile section. */
-fun HomeData.liveFavoriteSection(isVideo: Boolean, context: Context): HomeSection =
-    liveSection(
-        context = context,
-        id = if (isVideo) FAVORITE_LIVE_TV_SECTION_ID else FAVORITE_LIVE_RADIO_SECTION_ID,
-        title = context.getString(
-            if (isVideo) ir.scorika.core.R.string.Favorite_live_tv else ir.scorika.core.R.string.Favorite_live_radio
-        ),
-        source = PlaybackSource.LIVE,
-        isVideo = isVideo,
-        items = liveChannels.filter { it.isVideo == isVideo }
-    )
-
-/** Live channel cards: TV is wide, Radio is square. */
-fun liveSection(
-    context: Context,
-    id: String,
-    title: String,
-    source: PlaybackSource,
-    isVideo: Boolean,
-    items: List<LiveItem>
-): HomeSection = HomeSection(
-    id = id,
-    title = title,
-    source = source,
-    style = if (isVideo) CardStyle.WIDE else CardStyle.SQUARE,
-    cards = items.map {
-        HomeCard(
-            id = it.id,
-            title = it.title,
-            subtitle = it.owner?.takeIf { owner -> owner.id != 0L }?.name
-                ?: context.getString(if (it.isVideo) R.string.live_video else R.string.live_audio),
-            image = cardArtwork(it.meta, if (it.isVideo) CardStyle.WIDE else CardStyle.SQUARE),
-            contentType = ContentType.LIVE,
-            liveItem = it
-        )
-    }
-)
 
 private fun playlistSection(
     context: Context,

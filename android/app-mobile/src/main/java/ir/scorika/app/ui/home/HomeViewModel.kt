@@ -6,8 +6,6 @@ import androidx.lifecycle.viewModelScope
 import ir.scorika.tv.data.home.HomeRepository
 import ir.scorika.tv.data.home.HomeFeedEntry
 import ir.scorika.tv.data.home.HomeFeedRepository
-import ir.scorika.tv.data.live.LiveItem
-import ir.scorika.tv.data.live.LiveRepository
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.AccountContentType
 import ir.scorika.tv.data.local.DatabaseProvider
@@ -39,14 +37,13 @@ data class HomeData(
     val sections: List<HomeFeedSection> = emptyList(),
     val playlists: List<PlaylistEntity> = emptyList(),
     val favoritePlaylists: List<PlaylistEntity> = emptyList(),
-    val liveChannels: List<LiveItem> = emptyList(),
     val promotedFeed: List<HomeFeedEntry> = emptyList(),
     val accountFavoriteBooks: List<Book> = emptyList(),
     val accountFavoriteAuthors: List<Author> = emptyList()
 ) {
     val isEmpty: Boolean
         get() = sections.isEmpty() && playlists.isEmpty() &&
-            favoritePlaylists.isEmpty() && liveChannels.isEmpty() && accountFavoriteBooks.isEmpty() &&
+            favoritePlaylists.isEmpty() && accountFavoriteBooks.isEmpty() &&
             accountFavoriteAuthors.isEmpty() && promotedFeed.none { it.content != null }
 }
 
@@ -55,7 +52,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = HomeRepository()
     private val homeFeedRepository = HomeFeedRepository()
     private val playlistRepository = PlaylistRepository(application)
-    private val liveRepository = LiveRepository()
     private val accountFavoriteDao = DatabaseProvider.database().accountFavoriteDao()
     private val bookRepository = BookRepository()
     private val authorRepository = AuthorRepository()
@@ -164,26 +160,18 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 .onStart { emit(emptyList()) }
                 .catch { emit(emptyList()) }
 
-            // Followed live channels (used by the Library box only).
-            val liveChannels = FavoriteManager
-                .observeFavorites(ContentType.LIVE)
-                .map { favorites -> followedLives(favorites.map { it.mediaId.toString() }) }
-                .onStart { emit(emptyList()) }
-                .catch { emit(emptyList()) }
-
             val accountCatalog = combine(accountFavoriteBooks, accountFavoriteAuthors) { books, authors ->
                 books to authors
             }
 
             val homeState = combine(
-                sections, playlists, favoritePlaylists, liveChannels, accountCatalog
-            ) { results, own, favorites, lives, catalog ->
+                sections, playlists, favoritePlaylists, accountCatalog
+            ) { results, own, favorites, catalog ->
                 HomeData(
                     loading = results.any { it.pending },
                     sections = results.mapNotNull { it.section },
                     playlists = own,
                     favoritePlaylists = favorites,
-                    liveChannels = lives,
                     accountFavoriteBooks = catalog.first,
                     accountFavoriteAuthors = catalog.second
                 )
@@ -197,20 +185,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             combine(homeState, promotedFeed) { state, promoted ->
                 state.copy(promotedFeed = promoted)
             }.collect { _data.value = it }
-        }
-    }
-
-    /** Reads from the cache and asks the server only when a followed channel is missing. */
-    private suspend fun followedLives(ids: List<String>): List<LiveItem> {
-        val cached = liveRepository.getByIds(ids)
-        if (cached.size == ids.size) return cached
-        return try {
-            liveRepository.refresh()
-            liveRepository.getByIds(ids)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            cached
         }
     }
 

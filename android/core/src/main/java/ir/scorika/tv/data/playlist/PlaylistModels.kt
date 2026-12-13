@@ -1,7 +1,6 @@
 package ir.scorika.tv.data.playlist
 
 import com.google.gson.annotations.SerializedName
-import ir.scorika.tv.data.live.LiveDto
 
 data class PlaylistMetaDto(
     val nci: Int? = null,
@@ -23,8 +22,7 @@ data class PlaylistDto(
     @SerializedName("public") val isPublic: Boolean? = null,
     val meta: PlaylistMetaDto? = null,
     val songs: List<PlaylistContentDto>? = null,
-    val videos: List<PlaylistContentDto>? = null,
-    val lives: List<LiveDto>? = null
+    val videos: List<PlaylistContentDto>? = null
 )
 
 data class PlaylistContentMetaDto(

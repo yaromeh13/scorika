@@ -27,19 +27,6 @@
     <string name="play_pause">پخش یا توقف</string>
     <string name="back">بازگشت</string>
     <string name="collection_more_options">گزینه‌های بیشتر</string>
-    <string name="live_title">پخش زنده</string>
-    <string name="live_scorika">اسکوریکا</string>
-    <string name="live_creator">سازنده</string>
-    <string name="live_audio">پخش زنده صوتی</string>
-    <string name="live_video">پخش زنده تصویری</string>
-    <string name="live_tv">تلویزیون</string>
-    <string name="live_radio">رادیو</string>
-    <string name="live_empty">در حال حاضر پخش زنده‌ای برای نمایش وجود ندارد.</string>
-    <string name="live_load_failed">دریافت پخش‌های زنده ممکن نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید.</string>
-    <string name="live_detail_title">رادیوی زنده</string>
-    <string name="live_detail_owner">کانال</string>
-    <string name="live_detail_genres">ژانرها</string>
-    <string name="live_detail_languages">زبان‌ها</string>
     <string name="fullscreen_audio_only">تمام‌صفحه فقط برای ویدیو است</string>
     <string name="no_lyrics">این قطعه لیریک ندارد</string>
     <string name="lyrics">متن ترانه</string>
@@ -79,7 +66,6 @@
     <string name="more_download_failed">شروع دانلود ممکن نشد</string>
     <string name="more_go_song">رفتن به آهنگ</string>
     <string name="more_go_video">رفتن به ویدئو</string>
-    <string name="more_go_channel">رفتن به کانال</string>
     <string name="more_go_album">رفتن به آلبوم</string>
     <string name="more_go_playlist">رفتن به فهرست پخش</string>
     <string name="more_go_artist">رفتن به هنرمند</string>

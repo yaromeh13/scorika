@@ -51,13 +51,10 @@ import ir.scorika.app.ui.home.HomeCard
 import ir.scorika.app.ui.home.HomeSection
 import ir.scorika.app.ui.home.HomeViewModel
 import ir.scorika.app.ui.home.toUi
-import ir.scorika.app.ui.live.LivePlayback
 import ir.scorika.app.ui.player.PlaybackStarter
 import ir.scorika.app.ui.player.VideoActivity
 import ir.scorika.tv.util.formatCompactCount
 import ir.scorika.tv.data.local.ContentType
-import ir.scorika.tv.data.live.LiveItem
-import ir.scorika.tv.data.live.LiveRepository
 import ir.scorika.tv.data.video.VideoRepository
 import ir.scorika.tv.domain.artist.Artist
 import ir.scorika.tv.favorite.FavoriteManager
@@ -79,7 +76,6 @@ import java.util.concurrent.Executor
 /** Inline video detail page sharing the active mobile MediaSession player. */
 class VideoDetailFragment : Fragment(R.layout.fragment_video_detail_mobile) {
     private val homeViewModel: HomeViewModel by activityViewModels()
-    private var liveChannels: List<LiveItem> = emptyList()
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var mediaController: MediaController? = null
     private val directExecutor = Executor { command -> command.run() }
@@ -147,13 +143,7 @@ class VideoDetailFragment : Fragment(R.layout.fragment_video_detail_mobile) {
         mediaTitle = requireArguments().getString(ARG_TITLE).orEmpty()
         mediaSubtitle = requireArguments().getString(ARG_SUBTITLE).orEmpty()
         artworkUrl = requireArguments().getString(ARG_ARTWORK)
-        mediaType = requireArguments().getString(ARG_CONTENT_TYPE)?.let { value ->
-            runCatching { ContentType.valueOf(value) }.getOrNull()
-        } ?: PlayerManager.getCurrentMedia()?.contentType
-            ?: if (mediaId.startsWith("live_")) ContentType.LIVE else ContentType.VIDEO
-        if (mediaType !in setOf(ContentType.VIDEO, ContentType.LIVE)) {
-            mediaType = if (mediaId.startsWith("live_")) ContentType.LIVE else ContentType.VIDEO
-        }
+        mediaType = ContentType.VIDEO
 
         view.findViewById<MaterialToolbar>(R.id.videoDetailToolbar).apply {
             title = ""
@@ -212,7 +202,7 @@ class VideoDetailFragment : Fragment(R.layout.fragment_video_detail_mobile) {
                         parentFragmentManager,
                         PlaybackItem(
                             id = mediaId,
-                            publicId = mediaId.removePrefix("live_"),
+                            publicId = mediaId,
                             title = mediaTitle,
                             artwork = artworkUrl,
                             artists = artists,
@@ -292,46 +282,22 @@ class VideoDetailFragment : Fragment(R.layout.fragment_video_detail_mobile) {
     private fun loadMediaDetails() {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                when (mediaType) {
-                    ContentType.LIVE -> {
-                        val id = mediaId.removePrefix("live_")
-                        LiveRepository().observeForDetail(id).collect { live ->
-                            liveChannels = LiveRepository().getCached()
-                            mediaTitle = live.displayTitle()
-                            mediaDurationSeconds = null
-                            mediaPlayCount = null
-                            mediaSubtitle = live.owner?.takeIf { it.id != 0L }?.name.orEmpty()
-                            artworkUrl = live.thumb
-                            bindMediaText(mediaTitle, mediaSubtitle, artworkUrl)
-                            detailLyricsBody = null
-                            bindLyricsPreview()
-                            bindAbout(
-                                live.meta?.rls,
-                                live.genres.mapNotNull { it.name?.trim()?.takeIf(String::isNotEmpty) },
-                                live.meta?.des
-                            )
-                            bindBookmark(id, ContentType.LIVE)
-                        }
-                    }
-                    else -> {
-                        VideoRepository().observeForDetail(mediaId).collect { video ->
-                            mediaDurationSeconds = video.meta?.dur
-                            mediaPlayCount = video.meta?.ncp
-                            artists = video.artists
-                            mediaTitle = video.displayTitle()
-                            mediaSubtitle = artists.joinToString(" · ") { it.displayTitle() }
-                            artworkUrl = video.thumb
-                            bindMediaText(mediaTitle, mediaSubtitle, artworkUrl)
-                            detailLyricsBody = LyricsParser.selectEntry(video.lyrics, "fa")?.body
-                            bindLyricsPreview()
-                            bindAbout(
-                                video.meta?.rls,
-                                video.meta?.genres.orEmpty().mapNotNull { it.name?.trim()?.takeIf(String::isNotEmpty) },
-                                video.meta?.des
-                            )
-                            bindBookmark(video.id, ContentType.VIDEO)
-                        }
-                    }
+                VideoRepository().observeForDetail(mediaId).collect { video ->
+                    mediaDurationSeconds = video.meta?.dur
+                    mediaPlayCount = video.meta?.ncp
+                    artists = video.artists
+                    mediaTitle = video.displayTitle()
+                    mediaSubtitle = artists.joinToString(" · ") { it.displayTitle() }
+                    artworkUrl = video.thumb
+                    bindMediaText(mediaTitle, mediaSubtitle, artworkUrl)
+                    detailLyricsBody = LyricsParser.selectEntry(video.lyrics, "fa")?.body
+                    bindLyricsPreview()
+                    bindAbout(
+                        video.meta?.rls,
+                        video.meta?.genres.orEmpty().mapNotNull { it.name?.trim()?.takeIf(String::isNotEmpty) },
+                        video.meta?.des
+                    )
+                    bindBookmark(video.id, ContentType.VIDEO)
                 }
             } catch (error: CancellationException) {
                 throw error
@@ -339,7 +305,7 @@ class VideoDetailFragment : Fragment(R.layout.fragment_video_detail_mobile) {
                 android.util.Log.w("VideoDetail", "Unable to load video details for $mediaId", error)
                 detailLyricsBody = null
                 bindLyricsPreview()
-                bindBookmark(mediaId.removePrefix("live_"), mediaType)
+                bindBookmark(mediaId, ContentType.VIDEO)
                 bindAbout(null, emptyList(), null)
             }
         }
@@ -462,12 +428,11 @@ class VideoDetailFragment : Fragment(R.layout.fragment_video_detail_mobile) {
     }
 
     private fun showMore() {
-        val id = mediaId.removePrefix("live_")
         MoreSheetDialogFragment.show(
             parentFragmentManager,
             PlaybackItem(
                 id = mediaId,
-                publicId = id,
+                publicId = mediaId,
                 title = mediaTitle,
                 artwork = artworkUrl,
                 artists = artists,
@@ -672,11 +637,6 @@ class VideoDetailFragment : Fragment(R.layout.fragment_video_detail_mobile) {
 
     private fun updatePlaybackTime() {
         val label = view?.findViewById<TextView>(R.id.videoDetailDuration) ?: return
-        if (mediaType == ContentType.LIVE) {
-            label.text = "LIVE"
-            label.isVisible = true
-            return
-        }
         val controller = mediaController
         val started = isInlinePlaybackStarted()
         val durationMs = if (started) {
@@ -736,38 +696,6 @@ class VideoDetailFragment : Fragment(R.layout.fragment_video_detail_mobile) {
 
     private fun startSelectedPlayback() {
         val context = context ?: return
-        if (mediaType == ContentType.LIVE) {
-            viewLifecycleOwner.lifecycleScope.launch {
-                try {
-                    if (liveChannels.isEmpty()) {
-                        liveChannels = LiveRepository().getCached()
-                    }
-                    val selected = liveChannels.firstOrNull {
-                        it.id == mediaId.removePrefix("live_") && it.isVideo
-                    }
-                    if (selected == null) {
-                        Toast.makeText(context, R.string.coming_soon, Toast.LENGTH_SHORT).show()
-                        return@launch
-                    }
-                    hasUserRequestedPlayback = true
-                    inlineControlsVisible = false
-                    controlsHandler.removeCallbacks(hideInlineControlsRunnable)
-                    LivePlayback.play(
-                        context,
-                        selected,
-                        liveChannels,
-                        launchFullscreen = false,
-                        autoPlay = true
-                    )
-                    updatePlayerSurface()
-                } catch (error: Exception) {
-                    android.util.Log.e("VideoDetail", "Unable to start live video $mediaId", error)
-                    Toast.makeText(context, R.string.coming_soon, Toast.LENGTH_SHORT).show()
-                }
-            }
-            return
-        }
-
         val data = homeViewModel.data.value
         val match = data.toUi(context).firstNotNullOfOrNull { section ->
             val index = section.cards.indexOfFirst {

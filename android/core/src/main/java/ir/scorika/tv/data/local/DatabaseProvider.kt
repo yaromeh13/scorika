@@ -56,6 +56,18 @@ object DatabaseProvider {
         }
     }
 
+    private val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            // Live stations are no longer part of Scorika. Remove only their cached
+            // rows and references; local playlists and other media remain intact.
+            database.execSQL("DROP TABLE IF EXISTS live")
+            database.execSQL("DELETE FROM favorites WHERE type = 7")
+            database.execSQL("DELETE FROM playback_history WHERE type = 7")
+            database.execSQL("DELETE FROM playlist_items WHERE itemType = 'live'")
+            database.execSQL("DELETE FROM home_feed_items WHERE type = 'live'")
+        }
+    }
+
     private lateinit var db: AppDatabase
 
     fun init(context: Context) {
@@ -63,7 +75,7 @@ object DatabaseProvider {
             context.applicationContext,
             AppDatabase::class.java,
             "scorika.db"
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
     }
 
     fun database() = db

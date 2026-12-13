@@ -28,8 +28,7 @@ object PlaybackStarter {
             return
         }
         val selectedCard = section.cards[index]
-        val video = selectedCard.contentType in setOf(ContentType.VIDEO) ||
-            selectedCard.liveItem?.isVideo == true
+        val video = selectedCard.contentType == ContentType.VIDEO
         val items = section.cards.mapNotNull { card -> toPlaybackItem(card) }
         // The manager does not restart the item that is already loaded; resume it instead.
         val alreadyLoaded = PlayerManager.getCurrentMedia()?.id == items[index].id
@@ -53,27 +52,13 @@ object PlaybackStarter {
 
     fun toPlaybackItem(card: ir.scorika.app.ui.home.HomeCard): PlaybackItem? {
         val contentType = card.contentType ?: return null
-        val live = card.liveItem
-        val liveMedia = live?.let {
-            PlayerMedia(
-                id = "live_${it.id}",
-                title = it.title,
-                artist = it.owner?.name.orEmpty(),
-                artwork = it.thumb.takeIf(String::isNotBlank),
-                sources = it.sources,
-                type = if (it.isVideo) MediaType.VIDEO else MediaType.AUDIO,
-                contentType = ContentType.LIVE
-            )
-        }
         return PlaybackItem(
-            id = liveMedia?.id ?: card.id,
+            id = card.id,
             title = card.title,
             artwork = card.image,
             artists = card.artists,
             contentType = contentType,
-            playCount = card.playCount,
-            publicId = live?.id,
-            liveMedia = liveMedia
+            playCount = card.playCount
         )
     }
 }

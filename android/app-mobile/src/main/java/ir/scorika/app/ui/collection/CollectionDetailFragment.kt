@@ -56,9 +56,6 @@ import ir.scorika.tv.lyrics.LyricsScope
 import ir.scorika.tv.data.playlist.PlaylistMedia
 import ir.scorika.tv.data.playlist.PlaylistRepository
 import ir.scorika.tv.data.video.VideoRepository
-import ir.scorika.tv.data.live.LiveItem
-import ir.scorika.tv.data.live.LiveRepository
-import ir.scorika.app.ui.live.LivePlayback
 import ir.scorika.tv.data.song.SongRepository
 import ir.scorika.tv.domain.artist.Artist
 import ir.scorika.tv.favorite.FavoriteManager
@@ -97,9 +94,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private var collectionType: ContentType? = null
     private var detailLyricsBody: String? = null
     private val lyricsEngine = LyricsEngine()
-    private var selectedLiveAudio: LiveItem? = null
-    private var liveAudioOwnerItems: List<LiveItem> = emptyList()
-    private var playlistLiveItems: List<LiveItem> = emptyList()
     private var detailPlaybackQueueToken: String? = null
     private var detailPlaybackQueue: DetailPlaybackQueue? = null
     private var contentLoaded = false
@@ -152,13 +146,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         if (current.cards.isEmpty()) return
         val type = collectionType
         val selectedId = current.cards.firstOrNull()?.id
-        if (type == ContentType.LIVE) {
-            val queue = detailPlaybackQueue as? DetailPlaybackQueue.Live
-            val selected = queue?.selected ?: selectedLiveAudio ?: return
-            val ownerItems = queue?.ownerItems ?: liveAudioOwnerItems
-            LivePlayback.play(requireContext(), selected, ownerItems)
-            updateSingleMediaPlayButton()
-        } else if (type == ContentType.SONG && selectedId != null) {
+        if (type == ContentType.SONG && selectedId != null) {
             val wasSelectedItemPlaying = isSelectedAudioCurrent(selectedId, type) && PlayerManager.isPlaying()
             val queue = detailPlaybackQueue as? DetailPlaybackQueue.Section
             if (queue != null && queue.section.cards.getOrNull(queue.index)?.id == selectedId) {
@@ -253,7 +241,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                     KIND_BOOK -> loadBook(id)
                     KIND_PLAYLIST -> loadPlaylist(id)
                     KIND_SONG -> loadSong(id)
-                    KIND_LIVE_AUDIO -> loadLiveAudio(id)
                     else -> showError()
                 }
             } catch (error: CancellationException) {
@@ -422,71 +409,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     }
 
 
-    private suspend fun loadLiveAudio(id: String) {
-        LiveRepository().observeForDetail(id).collect { selected ->
-            if (selected.isVideo) error("Requested Live item is not audio")
-            val cached = LiveRepository().getCached()
-            val ownerId = selected.owner?.id ?: 0L
-            val ownerItems = cached.filter { !it.isVideo && (it.owner?.id ?: 0L) == ownerId }
-            selectedLiveAudio = selected
-            liveAudioOwnerItems = ownerItems
-            collectionArtists = emptyList()
-            collectionType = ContentType.LIVE
-            bindArtistsSection(emptyList())
-
-            val genres = selected.genres.mapNotNull { it.name?.trim()?.takeIf(String::isNotEmpty) }
-            val languages = selected.languages.map { it.trim() }.filter { it.isNotEmpty() }
-            bindHeader(
-                title = selected.displayTitle(),
-                subtitle = selected.owner?.name.orEmpty(),
-                artwork = selected.thumb,
-                audioCount = 0,
-                metaLabel = "LIVE",
-                showCount = false
-            )
-            bindBookmark(selected.id.toLongOrNull(), ContentType.LIVE)
-            bindAbout(
-                genres = (genres + languages).distinct(),
-                description = selected.meta?.des
-            )
-            detailLyricsBody = null
-            binding.detailLyricsSection.isVisible = false
-            binding.detailLyricsSectionLand.isVisible = false
-
-            // A Live Audio detail represents one radio station, not an album or
-            // playlist collection. Keep its selected item as the Play target, but
-            // do not render a duplicate card under a Tracks section.
-            section = HomeSection(
-                id = "live_audio_$id",
-                title = selected.displayTitle(),
-                source = PlaybackSource.LIVE,
-                style = CardStyle.SQUARE,
-                cards = listOf(
-                    HomeCard(
-                        id = selected.id,
-                        title = selected.displayTitle(),
-                        subtitle = selected.owner?.name.orEmpty(),
-                        image = selected.thumb,
-                        contentType = ContentType.LIVE,
-                        playCount = null
-                    )
-                )
-            )
-            binding.tracksTitle.isVisible = false
-            binding.tracksTitleLand.isVisible = false
-            binding.tracks.isVisible = false
-            binding.tracksLand.isVisible = false
-            binding.empty.isVisible = false
-            binding.emptyLand.isVisible = false
-            binding.playAll.contentDescription = getString(R.string.media_play)
-            binding.playAllLand.contentDescription = getString(R.string.media_play)
-            binding.playAll.isEnabled = true
-            binding.playAllLand.isEnabled = true
-            refreshContentVisibility()
-            updateSingleMediaPlayButton()
-        }
-    }
-
     private suspend fun loadPlaylist(id: String) {
         val repository = PlaylistRepository(requireContext())
         val playlist = repository.getPlaylist(id)
@@ -494,7 +416,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             ?: error("Playlist not found")
 
         val mediaItems = repository.getPlaylistContent(playlist.localId)
-        playlistLiveItems = mediaItems.filterIsInstance<PlaylistMedia.LiveChannelItem>().map { it.value }
         val playlistItems = mediaItems.mapNotNull { media ->
             when (media) {
                 is PlaylistMedia.SongItem -> {
@@ -520,27 +441,10 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                         artists = video.artists
                     )
                 }
-                is PlaylistMedia.LiveChannelItem -> {
-                    val live = media.value
-                    HomeCard(
-                        id = live.id,
-                        title = live.title,
-                        subtitle = live.owner?.name.orEmpty(),
-                        image = live.thumb.takeIf(String::isNotBlank),
-                        contentType = ContentType.LIVE,
-                        liveItem = live
-                    )
-                }
             }
         }
-        val audioCount = playlistItems.count {
-            it.contentType == ContentType.SONG
-                (it.contentType == ContentType.LIVE && it.liveItem?.isVideo == false)
-        }
-        val videoCount = playlistItems.count {
-            it.contentType == ContentType.VIDEO
-                (it.contentType == ContentType.LIVE && it.liveItem?.isVideo == true)
-        }
+        val audioCount = playlistItems.count { it.contentType == ContentType.SONG }
+        val videoCount = playlistItems.count { it.contentType == ContentType.VIDEO }
 
         collectionArtists = playlistItems
             .flatMap { it.artists }
@@ -649,7 +553,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             ContentType.ALBUM -> ir.scorika.core.R.drawable.bg_placeholder_album
             ContentType.PLAYLIST -> ir.scorika.core.R.drawable.bg_placeholder_playlist
             ContentType.ARTIST -> ir.scorika.core.R.drawable.bg_placeholder_artist
-            ContentType.VIDEO, ContentType.LIVE -> ir.scorika.core.R.drawable.bg_placeholder_video
+            ContentType.VIDEO -> ir.scorika.core.R.drawable.bg_placeholder_video
             ContentType.SONG, null -> ir.scorika.core.R.drawable.bg_placeholder_song
         }
         fun newArtworkPlaceholder(): LayerDrawable {
@@ -1036,26 +940,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             ) {
                 (activity as? ir.scorika.app.MainActivity)
                     ?.openAudioDetail(card.id, type, clicked, index)
-            } else if (type == ContentType.LIVE) {
-                val live = card?.let { selected -> playlistLiveItems.firstOrNull { it.id == selected.id } }
-                    ?: selectedLiveAudio
-                if (live != null) {
-                    val autoPlay = if (live.isVideo) {
-                        ir.scorika.app.ui.VideoAutoPlayPreferences.isEnabled(requireContext())
-                    } else {
-                        ir.scorika.app.ui.AudioAutoPlayPreferences.isEnabled(requireContext())
-                    }
-                    if (autoPlay) {
-                        PlaybackStarter.open(requireContext(), clicked, index)
-                    } else {
-                        val host = activity as? ir.scorika.app.MainActivity
-                        if (live.isVideo) {
-                            host?.openVideoDetail(live.id, live.title, live.owner?.name.orEmpty(), live.thumb, ContentType.LIVE)
-                        } else {
-                            host?.openLiveDetail(live.id, live, playlistLiveItems.ifEmpty { liveAudioOwnerItems })
-                        }
-                    }
-                }
             } else {
                 PlaybackStarter.open(requireContext(), clicked, index)
             }
@@ -1085,9 +969,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         val type = collectionType
         val id = section?.cards?.firstOrNull()?.id
         val isSingleAudio = type == ContentType.SONG
-        val isLiveCurrent = type == ContentType.LIVE && id != null &&
-            PlayerManager.getCurrentMedia()?.let { it.id == "live_$id" && it.contentType == ContentType.LIVE } == true
-        val isCurrent = (isSingleAudio && id != null && isSelectedAudioCurrent(id, type!!)) || isLiveCurrent
+        val isCurrent = isSingleAudio && id != null && isSelectedAudioCurrent(id, type!!)
         val isPlaying = isCurrent && (mediaController?.isPlaying ?: PlayerManager.isPlaying())
         buttons.forEach { button ->
             button.setIconResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
@@ -1170,14 +1052,11 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         private const val KIND_BOOK = "book"
         private const val KIND_PLAYLIST = "playlist"
         private const val KIND_SONG = "song"
-        private const val KIND_LIVE_AUDIO = "live_audio"
 
         fun newAlbum(id: String) = newInstance(KIND_ALBUM, id)
         fun newBook(id: String) = newInstance(KIND_BOOK, id)
         fun newPlaylist(id: String) = newInstance(KIND_PLAYLIST, id)
         fun newSong(id: String, queueToken: String? = null) = newInstance(KIND_SONG, id, queueToken)
-        fun newLiveAudio(id: String, queueToken: String? = null) =
-            newInstance(KIND_LIVE_AUDIO, id, queueToken)
 
         private fun newInstance(kind: String, id: String, queueToken: String? = null) =
             CollectionDetailFragment().apply {

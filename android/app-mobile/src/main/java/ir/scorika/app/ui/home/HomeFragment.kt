@@ -15,7 +15,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import ir.scorika.app.MainActivity
 import ir.scorika.app.R
 import ir.scorika.app.databinding.FragmentHomeBinding
-import ir.scorika.app.ui.live.LivePlayback
 import ir.scorika.app.ui.AudioAutoPlayPreferences
 import ir.scorika.app.ui.VideoAutoPlayPreferences
 import ir.scorika.app.ui.player.PlaybackStarter
@@ -34,26 +33,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentHomeBinding.bind(view)
         val onCardClick: (HomeSection, Int) -> Unit = { section, index ->
-                if (section.id == FAVORITE_LIVE_TV_SECTION_ID ||
-                    section.id == FAVORITE_LIVE_RADIO_SECTION_ID
-                ) {
-                    val channels = viewModel.data.value.liveChannels
-                    channels.firstOrNull { it.id == section.cards.getOrNull(index)?.id }?.let { live ->
-                        when {
-                            live.isVideo && !VideoAutoPlayPreferences.isEnabled(requireContext()) ->
-                                (activity as? MainActivity)?.openVideoDetail(
-                                    "live_${live.id}",
-                                    live.title,
-                                    live.owner?.takeIf { it.id != 0L }?.name.orEmpty(),
-                                    live.thumb,
-                                    ContentType.LIVE
-                                )
-                            !live.isVideo && !AudioAutoPlayPreferences.isEnabled(requireContext()) ->
-                                (activity as? MainActivity)?.openLiveDetail(live.id, live, channels)
-                            else -> LivePlayback.play(requireContext(), live, channels)
-                        }
-                    }
-                } else if (section.style == CardStyle.CIRCLE) {
+                if (section.style == CardStyle.CIRCLE) {
                     section.cards.getOrNull(index)?.let { card ->
                         val host = activity as? MainActivity
                         if (section.id == "home_author") host?.openAuthor(card.id)

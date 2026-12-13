@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.Log
 import androidx.media3.common.Player
 import ir.scorika.tv.data.album.AlbumRepository
-import ir.scorika.tv.data.live.LiveRepository
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.DatabaseProvider
 import ir.scorika.tv.data.local.playback.PlaybackHistoryRepository
@@ -38,7 +37,6 @@ object PlaybackManager {
     private val songRepository = SongRepository()
     private val videoRepository = VideoRepository()
     private val albumRepository = AlbumRepository()
-    private val liveRepository = LiveRepository()
 
     private val playbackHistoryRepository =
         PlaybackHistoryRepository(
@@ -115,7 +113,7 @@ object PlaybackManager {
     // SESSION
     // ==================================================
     /**
-     * Detach any previous queue before starting standalone media such as Live.
+     * Detach any previous queue before starting standalone media such as a standalone item.
      * This prevents PlayerManager error/end callbacks from advancing an old song queue.
      */
     fun clearSession() {
@@ -394,13 +392,7 @@ object PlaybackManager {
         val currentItem = session.items.getOrNull(session.currentIndex) ?: return
         val isPendingLoad = PlayerManager.isMediaPending()
 
-        // Live has no meaningful restart point: Previous must navigate the queue.
-        // For finite media, preserve the usual 3-second restart behavior.
-        if (
-            currentItem.contentType != ContentType.LIVE &&
-            !isPendingLoad &&
-            PlayerManager.getCurrentPosition() > 3_000L
-        ) {
+        if (!isPendingLoad && PlayerManager.getCurrentPosition() > 3_000L) {
             PlayerManager.restartCurrent()
             return
         }
@@ -463,7 +455,7 @@ object PlaybackManager {
         queueMetadataJob = scope.launch {
             val initial = _session.value?.takeIf { it.sessionId == sessionId } ?: return@launch
             initial.items.forEachIndexed { index, item ->
-                if (index == initial.currentIndex || item.liveMedia != null) return@forEachIndexed
+                if (index == initial.currentIndex || item.preparedMedia != null) return@forEachIndexed
                 if (item.title.isNotBlank() && item.artwork != null && item.artists.isNotEmpty()) {
                     return@forEachIndexed
                 }
@@ -474,18 +466,6 @@ object PlaybackManager {
                         }
                         ContentType.VIDEO -> videoRepository.getVideo(item.id).let {
                             item.copy(title = it.displayTitle(), artwork = it.thumb, artists = it.artists)
-                        }
-                        ContentType.LIVE -> {
-                            val apiId = item.publicId?.takeIf { it.isNotBlank() }
-                                ?: item.id.removePrefix("live_").takeIf { it.isNotBlank() && it != item.id }
-                                ?: item.id
-                            val candidates = linkedSetOf(apiId, item.id).filter { it.isNotBlank() }
-                            val live = liveRepository.resolveByIds(candidates).firstOrNull()
-                                ?: liveRepository.getByIds(candidates).firstOrNull()
-                            if (live == null) item else item.copy(
-                                title = live.displayTitle(),
-                                artwork = live.thumb.takeIf { it.isNotBlank() }
-                            )
                         }
                         else -> item
                     }
@@ -535,24 +515,16 @@ object PlaybackManager {
         val item = _currentItem.value ?: return
         val autoPlay = _session.value?.autoPlay ?: true
 
-        // Ready-made streams (phone-local files, or Live already carrying sources).
-        if (item.liveMedia != null) {
-            val media = item.liveMedia
+        // Ready-made media such as phone-local files carries its sources in-memory.
+        if (item.preparedMedia != null) {
+            val media = item.preparedMedia
             val currentMedia = PlayerManager.getCurrentMedia()
             if (
                 currentMedia?.id == (media.id ?: item.id) &&
                 currentMedia.type == media.type &&
                 currentContentType == item.contentType
             ) return
-            playLive(context, item, autoPlay)
-            return
-        }
-
-        // Identity-only Live queue items are resolved from the API/DB like other types.
-        if (item.contentType == ContentType.LIVE) {
-            val currentMedia = PlayerManager.getCurrentMedia()
-            if (currentMedia?.id == item.id && currentContentType == ContentType.LIVE) return
-            playLiveStation(context, item, autoPlay)
+            playPreparedMedia(context, item, autoPlay)
             return
         }
 
@@ -575,9 +547,9 @@ object PlaybackManager {
         else playVideo(context, item, autoPlay)
     }
 
-    /** Plays a Live station selected from the active Owner queue (sources already on the item). */
-    private fun playLive(context: Context, item: PlaybackItem, autoPlay: Boolean) {
-        val media = item.liveMedia ?: return
+    /** Plays media whose source list is already attached to the queue item. */
+    private fun playPreparedMedia(context: Context, item: PlaybackItem, autoPlay: Boolean) {
+        val media = item.preparedMedia ?: return
         val playableSources = media.sources.mapNotNull { source ->
             val rawUrl = source.url.trim()
             if (rawUrl.isEmpty()) return@mapNotNull null
@@ -615,46 +587,6 @@ object PlaybackManager {
         PlaybackArtwork.show(artwork)
         currentContentType = item.contentType
         PlayerManager.play(context, media.copy(sources = playableSources), autoPlay = autoPlay)
-    }
-
-    /**
-     * Resolves a Live channel by id from the shared Live repository (same path as catalog items)
-     * and plays it. Used for identity-only Live queue rows.
-     */
-    private suspend fun playLiveStation(context: Context, item: PlaybackItem, autoPlay: Boolean) {
-        val apiId = item.publicId?.takeIf { it.isNotBlank() }
-            ?: item.id.removePrefix("live_").takeIf { it.isNotBlank() && it != item.id }
-            ?: item.id
-        val candidates = linkedSetOf(apiId, item.id).filter { it.isNotBlank() }
-        val resolved = liveRepository.resolveByIds(candidates).firstOrNull() ?: return
-        if (resolved.sources.isEmpty()) return
-
-        val mediaType = if (resolved.isVideo) MediaType.VIDEO else MediaType.AUDIO
-        val queueId = item.id.ifBlank { "live_${resolved.id}" }
-        val title = resolved.displayTitle()
-        val artwork = resolved.thumb.takeIf { it.isNotBlank() }
-        updateQueueItemMetadata(item, title, artwork, item.artists)
-        val media = PlayerMedia(
-            id = queueId,
-            title = title,
-            artist = resolved.owner?.name.orEmpty(),
-            artwork = artwork,
-            sources = resolved.sources,
-            type = mediaType,
-            contentType = ContentType.LIVE
-        )
-        playLive(
-            context,
-            item.copy(
-                id = queueId,
-                title = title,
-                artwork = artwork,
-                contentType = ContentType.LIVE,
-                liveMedia = media,
-                publicId = resolved.id
-            ),
-            autoPlay
-        )
     }
 
     // PLAY SONG

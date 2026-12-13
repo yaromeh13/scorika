@@ -25,7 +25,6 @@ import com.google.android.material.tabs.TabLayout
 import ir.scorika.app.R
 import ir.scorika.app.MainActivity
 import ir.scorika.app.databinding.FragmentSeeAllBinding
-import ir.scorika.app.ui.live.LivePlayback
 import ir.scorika.app.ui.AudioAutoPlayPreferences
 import ir.scorika.app.ui.VideoAutoPlayPreferences
 import ir.scorika.app.ui.player.PlaybackStarter
@@ -38,15 +37,12 @@ import ir.scorika.app.ui.PaginationPreferences
 import ir.scorika.tv.data.local.ContentType
 import kotlinx.coroutines.launch
 
-/** Shared full-list screen for Home sections, the TV/Radio live favorites tabs and search results. */
+/** Shared full-list screen for Home sections and search results. */
 class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
 
     private val viewModel: HomeViewModel by activityViewModels()
     private var binding: FragmentSeeAllBinding? = null
     private var section: HomeSection? = null
-    private var latestData: HomeData? = null
-    private var isLiveFavorites = false
-    private var selectedLiveVideo = true
     /** The user's choice lasts only while this screen stays open; it is never saved. */
     private val chosenLayouts = mutableMapOf<String, SeeAllLayout>()
     private var layoutButtonView: AppCompatImageButton? = null
@@ -72,10 +68,6 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         taxonomyId = requireArguments().getInt(ARG_TAXONOMY_ID).takeIf { it > 0 }
         val sectionId = requireArguments().getString(ARG_SECTION_ID).orEmpty()
         tabKeys = emptyList()
-        isLiveFavorites = sectionId == LibraryCategory.CHANNELS.sectionId ||
-            sectionId == FAVORITE_LIVE_TV_SECTION_ID ||
-            sectionId == FAVORITE_LIVE_RADIO_SECTION_ID
-        selectedLiveVideo = sectionId != FAVORITE_LIVE_RADIO_SECTION_ID
 
         // The grid gets its new width only after the layout pass that follows a
         // rotation (or when this screen is shown again), so size cells from it.
@@ -162,23 +154,10 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
             }
             return
         }
-        if (isLiveFavorites) {
-            showTabs(
-                listOf(FAVORITE_LIVE_TV_SECTION_ID, FAVORITE_LIVE_RADIO_SECTION_ID),
-                listOf(getString(R.string.live_tv), getString(R.string.live_radio)),
-                if (selectedLiveVideo) 0 else 1,
-                TabLayout.MODE_FIXED
-            )
-        }
-
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.data.collect { data ->
-                    latestData = data
-                    if (isLiveFavorites) {
-                        renderLiveTab()
-                    } else {
-                        val loaded = data.toUi(requireContext())
+                    val loaded = data.toUi(requireContext())
                             .firstOrNull { it.id == sectionId } ?: return@collect
                         val next = if (sectionId in PAGED_HOME_SECTION_IDS) {
                             if (homePage == 1) homeHasMore = viewModel.hasMore(sectionId)
@@ -193,7 +172,6 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
                         updateLayoutButton()
                         if (next.cards.isEmpty()) bound.grid.adapter = null
                         else bound.grid.post { bindContent(next) }
-                    }
                 }
             }
         }
@@ -201,15 +179,11 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
 
     private fun onTabChosen(position: Int) {
         val bound = binding ?: return
-        // A new tab starts at its top instead of inheriting the previous scroll position.
         bound.grid.adapter = null
         bound.grid.layoutManager = null
         if (searchQuery != null || taxonomyType != null) {
             selectedCategoryId = tabKeys.getOrNull(position)
             showSelectedCategory()
-        } else {
-            selectedLiveVideo = position == 0
-            renderLiveTab()
         }
     }
 
@@ -268,7 +242,6 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         "mobile_search_video" -> "video"
         "mobile_search_artist" -> "artist"
         "mobile_search_album" -> "album"
-        "mobile_search_live_tv", "mobile_search_live_radio" -> "live"
         else -> null
     }
 
@@ -331,26 +304,9 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
     }
 
     private fun onItemMore(clicked: HomeSection, index: Int) {
-        // Live channels need their media attached, which this builds.
         clicked.cards.getOrNull(index)
             ?.let(PlaybackStarter::toPlaybackItem)
             ?.let { MoreSheetDialogFragment.show(parentFragmentManager, it, clicked, index) }
-    }
-
-    private fun renderLiveTab() {
-        val bound = binding ?: return
-        val data = latestData ?: return
-        val next = data.liveFavoriteSection(selectedLiveVideo, requireContext())
-        section = next
-        bound.toolbar.title = next.title
-        bound.empty.isVisible = next.cards.isEmpty()
-        bound.grid.isVisible = next.cards.isNotEmpty()
-        updateLayoutButton()
-        if (next.cards.isEmpty()) {
-            bound.grid.adapter = null
-        } else {
-            bound.grid.post { bindContent(next) }
-        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -490,27 +446,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
             }
             return
         }
-        val selectedLive = clicked.cards.getOrNull(index)?.liveItem
-        if (selectedLive != null) {
-            val favorites = clicked.id == FAVORITE_LIVE_TV_SECTION_ID ||
-                clicked.id == FAVORITE_LIVE_RADIO_SECTION_ID
-            val channels = if (favorites) {
-                viewModel.data.value.liveChannels
-            } else {
-                clicked.cards.mapNotNull { it.liveItem }
-            }
-            selectedLive.let { live ->
-                when {
-                    live.isVideo && !VideoAutoPlayPreferences.isEnabled(requireContext()) ->
-                        (activity as? MainActivity)?.openVideoDetail(
-                            "live_${live.id}", live.title, live.owner?.name.orEmpty(), live.thumb, ContentType.LIVE
-                        )
-                    !live.isVideo && !AudioAutoPlayPreferences.isEnabled(requireContext()) ->
-                        (activity as? MainActivity)?.openLiveDetail(live.id, live, channels)
-                    else -> LivePlayback.play(requireContext(), live, channels)
-                }
-            }
-        } else if (clicked.style == CardStyle.CIRCLE) {
+        if (clicked.style == CardStyle.CIRCLE) {
             clicked.cards.getOrNull(index)?.let { card ->
                 val host = activity as? MainActivity
                 when (clicked.id) {

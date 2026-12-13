@@ -1,14 +1,10 @@
 package ir.scorika.tv.data.taxonomy
 
-import com.google.gson.Gson
-import ir.scorika.tv.data.MediaMeta
 import ir.scorika.tv.data.artist.ArtistMeta
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.DatabaseProvider
 import ir.scorika.tv.data.local.AlbumEntityMapper
 import ir.scorika.tv.data.local.ArtistEntityMapper
-import ir.scorika.tv.data.local.MusicVideoEntityMapper
-import ir.scorika.tv.data.local.PodcastEntityMapper
 import ir.scorika.tv.data.local.SongEntityMapper
 import ir.scorika.tv.data.local.VideoEntityMapper
 
@@ -22,7 +18,6 @@ internal data class TaxonomyLocalAffinity(
 )
 
 internal object TaxonomyLocalProfile {
-    private val gson = Gson()
 
     suspend fun load(genres: List<TaxonomyOption>): TaxonomyLocalAffinity {
         val database = DatabaseProvider.database()
@@ -31,8 +26,6 @@ internal object TaxonomyLocalProfile {
 
         val historyTypes = listOf(
             ContentType.SONG,
-            ContentType.PODCAST,
-            ContentType.MUSICVIDEO,
             ContentType.VIDEO
         )
         val history = historyTypes.flatMap { type ->
@@ -64,18 +57,9 @@ internal object TaxonomyLocalProfile {
                     "song" -> database.songDao().get(key)
                         ?.let { runCatching { SongEntityMapper.jsonToMeta(it.meta) }.getOrNull() }
                         .asTaxonomyTags()
-                    "podcast" -> database.podcastDao().get(key)
-                        ?.let { runCatching { PodcastEntityMapper.jsonToMeta(it.meta) }.getOrNull() }
-                        .asTaxonomyTags()
-                    "musicvideo" -> database.musicVideoDao().get(key)
-                        ?.let { runCatching { VideoEntityMapper.jsonToMeta(it.meta) }.getOrNull() }
-                        .asTaxonomyTags()
                     "video" -> database.videoDao().get(key)
                         ?.let { runCatching { VideoEntityMapper.jsonToMeta(it.meta) }.getOrNull() }
                         .asTaxonomyTags()
-                    "live" -> database.liveDao().get(key)?.let {
-                        runCatching { gson.fromJson(it.meta, MediaMeta::class.java) }.getOrNull()
-                    }.asTaxonomyTags()
                     else -> emptyList<Int>() to emptyList()
                 }
                 itemTags += tags
@@ -90,12 +74,6 @@ internal object TaxonomyLocalProfile {
                 ContentType.SONG.value ->
                     database.songDao().get(key)?.let { runCatching { SongEntityMapper.jsonToMeta(it.meta) }.getOrNull() }
                         .asTaxonomyTags()
-                ContentType.PODCAST.value ->
-                    database.podcastDao().get(key)?.let { runCatching { PodcastEntityMapper.jsonToMeta(it.meta) }.getOrNull() }
-                        .asTaxonomyTags()
-                ContentType.MUSICVIDEO.value ->
-                    database.musicVideoDao().get(key)?.let { runCatching { VideoEntityMapper.jsonToMeta(it.meta) }.getOrNull() }
-                        .asTaxonomyTags()
                 ContentType.VIDEO.value ->
                     database.videoDao().get(key)?.let { runCatching { VideoEntityMapper.jsonToMeta(it.meta) }.getOrNull() }
                         .asTaxonomyTags()
@@ -107,12 +85,6 @@ internal object TaxonomyLocalProfile {
                         runCatching { ArtistEntityMapper.jsonToMeta(it.meta) }.getOrNull()
                     }
                     (meta?.gnr.orEmpty() to meta?.mod.orEmpty())
-                }
-                ContentType.LIVE.value -> {
-                    val meta: MediaMeta? = database.liveDao().get(key)?.let {
-                        runCatching { gson.fromJson(it.meta, MediaMeta::class.java) }.getOrNull()
-                    }
-                    meta.asTaxonomyTags()
                 }
                 ContentType.PLAYLIST.value -> playlistTags(mediaId)
                 else -> emptyList<Int>() to emptyList()

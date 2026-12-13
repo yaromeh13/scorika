@@ -229,7 +229,7 @@ class DeviceMoreSheet : BottomSheetDialogFragment() {
         /** [item] must be one built by [DeviceQueue.item]. */
         fun show(manager: FragmentManager, item: PlaybackItem) {
             if (manager.isStateSaved || manager.findFragmentByTag(TAG) != null) return
-            val media = item.liveMedia ?: return
+            val media = item.preparedMedia ?: return
             val url = media.sources.firstOrNull()?.url ?: return
             DeviceMoreSheet().apply {
                 arguments = bundleOf(

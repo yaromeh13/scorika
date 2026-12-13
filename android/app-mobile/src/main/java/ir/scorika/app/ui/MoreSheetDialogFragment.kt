@@ -88,7 +88,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         val playCount: Long?,
         val albumName: String?,
         val release: String?,
-        val liveIsVideo: Boolean = false
     )
 
     private var item: ItemData? = null
@@ -1154,7 +1153,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             }
         }
 
-        if (type in setOf(ContentType.SONG, ContentType.VIDEO, ContentType.LIVE)) {
+        if (type in setOf(ContentType.SONG, ContentType.VIDEO)) {
             addActionRow(body, ir.scorika.core.R.drawable.ic_playlist, getString(R.string.more_add_to_playlist)) {
                 showAddToPlaylist(data, type, body)
             }
@@ -1178,7 +1177,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         val destinationLabel = when (type) {
             ContentType.SONG -> R.string.more_go_song
             ContentType.VIDEO -> R.string.more_go_video
-            ContentType.LIVE -> R.string.more_go_channel
             ContentType.ALBUM -> R.string.more_go_album
             ContentType.PLAYLIST -> R.string.more_go_playlist
             ContentType.ARTIST -> R.string.more_go_artist
@@ -1186,7 +1184,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         val destinationIcon = when (type) {
             ContentType.SONG -> ir.scorika.core.R.drawable.ic_song
             ContentType.VIDEO -> ir.scorika.core.R.drawable.ic_video
-            ContentType.LIVE -> ir.scorika.core.R.drawable.ic_live
             ContentType.ALBUM -> ir.scorika.core.R.drawable.ic_album
             ContentType.PLAYLIST -> ir.scorika.core.R.drawable.ic_playlist
             ContentType.ARTIST -> ir.scorika.core.R.drawable.ic_artist
@@ -1524,15 +1521,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 ContentType.VIDEO -> host.openVideoDetail(
                     data.id, data.title, data.artists.joinToString(" · "), data.artwork, type
                 )
-                ContentType.LIVE -> {
-                    if (data.liveIsVideo) {
-                        host.openVideoDetail(
-                            data.id, data.title, data.artists.joinToString(" · "), data.artwork, ContentType.LIVE
-                        )
-                    } else {
-                        host.openLiveDetail(data.id.removePrefix("live_"))
-                    }
-                }
                 ContentType.ALBUM -> host.openAlbum(data.id)
                 ContentType.PLAYLIST -> host.openPlaylist(data.id)
                 ContentType.ARTIST -> host.openArtist(data.id)
@@ -1643,7 +1631,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         playCount = (bundle.get(ARG_PLAY_COUNT) as? Number)?.toLong(),
         albumName = bundle.getString(ARG_ALBUM),
         release = bundle.getString(ARG_RELEASE),
-        liveIsVideo = bundle.getBoolean(ARG_LIVE_IS_VIDEO)
     )
 
     private fun updateItemForDownload(next: ItemData) {
@@ -1723,7 +1710,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         private const val ARG_PLAY_COUNT = "item_play_count"
         private const val ARG_ALBUM = "item_album"
         private const val ARG_RELEASE = "item_release"
-        private const val ARG_LIVE_IS_VIDEO = "item_live_is_video"
 
         private fun bundleFor(item: ItemData) = bundleOf(
             ARG_ID to item.id,
@@ -1735,7 +1721,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             ARG_PLAY_COUNT to item.playCount,
             ARG_ALBUM to item.albumName,
             ARG_RELEASE to item.release,
-            ARG_LIVE_IS_VIDEO to item.liveIsVideo
         )
 
         private fun from(item: PlaybackItem): ItemData {
@@ -1751,7 +1736,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 playCount = item.playCount ?: if (isCurrent) info.metadata?.ncp else null,
                 albumName = if (isCurrent) info.album?.displayTitle() else null,
                 release = if (isCurrent) info.metadata?.rls else null,
-                liveIsVideo = item.liveMedia?.type == MediaType.VIDEO
             )
         }
 

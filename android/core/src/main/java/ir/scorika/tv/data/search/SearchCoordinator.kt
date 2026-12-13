@@ -1,7 +1,5 @@
 package ir.scorika.tv.data.search
 
-import ir.scorika.tv.data.live.LiveItem
-import ir.scorika.tv.data.live.LiveRepository
 import ir.scorika.tv.data.taxonomy.TaxonomyOption
 import ir.scorika.tv.data.taxonomy.TaxonomyRelations
 import kotlinx.coroutines.CancellationException
@@ -18,17 +16,14 @@ import kotlinx.coroutines.currentCoroutineContext
 /**
  * UI-independent state and orchestration for the shared Mobile and TV Search screens.
  *
- * The coordinator owns request lifecycle, independent Content/Live failures, paging cursors,
+ * The coordinator owns request lifecycle, content failures, paging cursors,
  * duplicate prevention and ID-based page merging. Apps remain responsible for presentation
  * models, adapters, rows, tabs and focus.
  */
 data class SearchCoordinatorState(
     val content: SearchDto? = null,
-    val lives: List<LiveItem> = emptyList(),
     val contentLoading: Boolean = false,
-    val liveLoading: Boolean = false,
     val contentFailed: Boolean = false,
-    val liveFailed: Boolean = false,
     val pageLoading: Set<String> = emptySet(),
     val pageFailed: Set<String> = emptySet(),
     val hasMore: Map<String, Boolean> = emptyMap(),
@@ -36,13 +31,12 @@ data class SearchCoordinatorState(
     val taxonomyType: String? = null,
     val taxonomyId: Int? = null
 ) {
-    val loading: Boolean get() = contentLoading || liveLoading
+    val loading: Boolean get() = contentLoading
 }
 
 class SearchCoordinator(
     private val scope: CoroutineScope,
     private val searchRepository: SearchRepository = SearchRepository(),
-    private val liveRepository: LiveRepository = LiveRepository()
 ) {
     private val mutableState = MutableStateFlow(SearchCoordinatorState())
     val state: StateFlow<SearchCoordinatorState> = mutableState.asStateFlow()
@@ -56,7 +50,6 @@ class SearchCoordinator(
     private var currentAuthorization: String? = null
     private var generation = 0
     private var contentJob: Job? = null
-    private var liveJob: Job? = null
     private val pageJobs = mutableMapOf<String, Job>()
 
     fun search(
@@ -108,7 +101,6 @@ class SearchCoordinator(
         currentTaxonomyId = taxonomyId
         mutableState.value = SearchCoordinatorState(
             contentLoading = true,
-            liveLoading = false,
             taxonomyType = taxonomyType,
             taxonomyId = taxonomyId
         )
@@ -120,12 +112,10 @@ class SearchCoordinator(
         val term = currentQuery ?: return
         val snapshot = mutableState.value
         val retryContent = snapshot.contentFailed && !snapshot.contentLoading
-        val retryLive = snapshot.liveFailed && !snapshot.liveLoading
-        if (!retryContent && !retryLive) return
+        if (!retryContent) return
 
         val token = generation
         if (retryContent) requestContent(term, token)
-        if (retryLive) requestLive(term, token)
     }
 
     /** Reset to idle and cancel every request without touching SearchHistoryStore. */
@@ -159,19 +149,6 @@ class SearchCoordinator(
 
         val pageJob = scope.launch(start = CoroutineStart.LAZY) {
             try {
-                if (type == LIVE_TYPE) {
-                    val response = liveRepository.searchPage(
-                        term, page, currentTaxonomyType, currentTaxonomyId, currentAuthorization
-                    )
-                    if (!isCurrent(term, token)) return@launch
-                    mutableState.update { current ->
-                        current.copy(
-                            lives = rankLives(appendUnique(current.lives, response.items) { it.id }),
-                            hasMore = current.hasMore + (type to response.hasMore),
-                            nextPage = current.nextPage + (type to (page + 1))
-                        )
-                    }
-                } else {
                     val response = searchRepository.search(
                         term, type, page, currentTaxonomyType, currentTaxonomyId, currentAuthorization
                     )
@@ -184,7 +161,6 @@ class SearchCoordinator(
                             nextPage = current.nextPage + (type to ((pagination?.page ?: page) + 1))
                         )
                     }
-                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -236,44 +212,12 @@ class SearchCoordinator(
         }
     }
 
-    private fun requestLive(query: String, token: Int) {
-        liveJob?.cancel()
-        mutableState.update { it.copy(liveLoading = true, liveFailed = false) }
-        liveJob = scope.launch {
-            try {
-                val response = liveRepository.searchPage(
-                    query, SearchApiContract.FIRST_PAGE, currentTaxonomyType, currentTaxonomyId, currentAuthorization
-                )
-                if (!isCurrent(query, token)) return@launch
-                mutableState.update { current ->
-                    current.copy(
-                        lives = rankLives(response.items),
-                        hasMore = current.hasMore + (LIVE_TYPE to response.hasMore),
-                        nextPage = current.nextPage + (LIVE_TYPE to (SearchApiContract.FIRST_PAGE + 1))
-                    )
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                if (isCurrent(query, token)) {
-                    mutableState.update { it.copy(liveFailed = true) }
-                }
-            } finally {
-                if (isCurrent(query, token)) {
-                    mutableState.update { it.copy(liveLoading = false) }
-                }
-            }
-        }
-    }
-
     private fun isCurrent(query: String, token: Int): Boolean =
         currentQuery == query && generation == token
 
     private fun cancelRequests() {
         contentJob?.cancel()
-        liveJob?.cancel()
         contentJob = null
-        liveJob = null
         pageJobs.values.forEach { it.cancel() }
         pageJobs.clear()
     }
@@ -292,29 +236,11 @@ class SearchCoordinator(
             data.songs, currentQuery.orEmpty(), currentTaxonomyType,
             currentGenreBranchIds, currentGenreAffinity, { it.meta?.gnr }, { it.name }, currentModeAffinity, { it.meta?.mod }
         ),
-        musicvideos = SearchResultRanker.rank(
-            data.musicvideos, currentQuery.orEmpty(), currentTaxonomyType,
-            currentGenreBranchIds, currentGenreAffinity, { it.meta?.gnr }, { it.name }, currentModeAffinity, { it.meta?.mod }
-        ),
-        podcasts = SearchResultRanker.rank(
-            data.podcasts, currentQuery.orEmpty(), currentTaxonomyType,
-            currentGenreBranchIds, currentGenreAffinity, { it.meta?.gnr }, { it.name }, currentModeAffinity, { it.meta?.mod }
-        ),
         videos = SearchResultRanker.rank(
             data.videos, currentQuery.orEmpty(), currentTaxonomyType,
             currentGenreBranchIds, currentGenreAffinity, { it.meta?.gnr }, { it.name }, currentModeAffinity, { it.meta?.mod }
         ),
-        lives = SearchResultRanker.rank(
-            data.lives, currentQuery.orEmpty(), currentTaxonomyType,
-            currentGenreBranchIds, currentGenreAffinity, { it.meta?.gnr }, { it.name }, currentModeAffinity, { it.meta?.mod }
-        )
     )
-
-    private fun rankLives(items: List<LiveItem>): List<LiveItem> =
-        SearchResultRanker.rank(
-            items, currentQuery.orEmpty(), currentTaxonomyType,
-            currentGenreBranchIds, currentGenreAffinity, { it.meta?.gnr }, { it.name }, currentModeAffinity, { it.meta?.mod }
-        ) ?: items
 
     private fun mergeSearchData(old: SearchDto?, page: SearchDto): SearchDto {
         val current = old ?: SearchDto()
@@ -324,10 +250,7 @@ class SearchCoordinator(
             artists = appendUnique(current.artists, page.artists) { it.id },
             albums = appendUnique(current.albums, page.albums) { it.id },
             songs = appendUnique(current.songs, page.songs) { it.id },
-            musicvideos = appendUnique(current.musicvideos, page.musicvideos) { it.id },
-            podcasts = appendUnique(current.podcasts, page.podcasts) { it.id },
             videos = appendUnique(current.videos, page.videos) { it.id },
-            lives = appendUnique(current.lives, page.lives) { it.id },
             playlists = appendUnique(current.playlists, page.playlists) {
                 it.get("id")?.takeUnless { value -> value.isJsonNull }?.asString
             },
@@ -351,7 +274,6 @@ class SearchCoordinator(
     }
 
     private companion object {
-        const val LIVE_TYPE = SearchApiContract.LIVE_TYPE
         val PAGED_TYPES = SearchApiContract.TYPES - SearchApiContract.DEFAULT_TYPE
     }
 }

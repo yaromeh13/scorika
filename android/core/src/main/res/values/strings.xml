@@ -13,14 +13,10 @@
     <string name="Songs">Songs</string>
     <string name="Playlists">Playlists</string>
     <string name="Albums">Albums</string>
-    <string name="Live">Live</string>
     <string name="Favorite_songs">Favorite Songs</string>
     <string name="Favorite_artists">Followed Artists</string>
     <string name="Favorite_videos">Bookmarked Videos</string>
     <string name="Favorite_albums">Bookmarked Albums</string>
-    <string name="Followed_channels">Followed Live Channels</string>
-    <string name="Favorite_live_tv">Favorite TV</string>
-    <string name="Favorite_live_radio">Favorite Radio</string>
     <string name="Your_playlists">Your Playlists</string>
     <string name="Bookmarked_playlists">Bookmarked Playlists</string>
     <string name="home">Home</string>
@@ -30,8 +26,6 @@
     <string name="settings">Settings</string>
     <string name="bookmarks">Bookmarks</string>
     <string name="profile">Profile</string>
-    <string name="Live_radio">Live Radio</string>
-    <string name="Live_tv">Live TV</string>
     <string name="More">More</string>
     <string name="dialog_cancel">Cancel</string>
     <string name="Genres">Genres</string>

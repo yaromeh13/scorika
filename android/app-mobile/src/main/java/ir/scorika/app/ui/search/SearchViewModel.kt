@@ -3,7 +3,6 @@ package ir.scorika.app.ui.search
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ir.scorika.tv.data.live.LiveItem
 import ir.scorika.tv.data.search.SearchCoordinator
 import ir.scorika.tv.data.search.SearchDto
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,18 +16,15 @@ import ir.scorika.tv.data.auth.AuthSessionStore
 
 data class SearchState(
     val data: SearchDto? = null,
-    val lives: List<LiveItem> = emptyList(),
     val contentLoading: Boolean = false,
-    val livesLoading: Boolean = false,
     val contentFailed: Boolean = false,
-    val livesFailed: Boolean = false,
     val hasMore: Map<String, Boolean> = emptyMap(),
     val nextPage: Map<String, Int> = emptyMap(),
     val loadingTypes: Set<String> = emptySet(),
     val pageFailed: Set<String> = emptySet()
 ) {
-    val loading: Boolean get() = contentLoading || livesLoading
-    val failed: Boolean get() = contentFailed || livesFailed
+    val loading: Boolean get() = contentLoading
+    val failed: Boolean get() = contentFailed
 }
 
 /** Mobile adapter around the UI-independent Core search coordinator. */
@@ -46,11 +42,8 @@ class SearchViewModel : ViewModel() {
             coordinator.state.collect { shared ->
                 mutableState.value = SearchState(
                     data = shared.content,
-                    lives = shared.lives,
                     contentLoading = shared.contentLoading,
-                    livesLoading = shared.liveLoading,
                     contentFailed = shared.contentFailed,
-                    livesFailed = shared.liveFailed,
                     hasMore = shared.hasMore,
                     nextPage = shared.nextPage,
                     loadingTypes = shared.pageLoading,

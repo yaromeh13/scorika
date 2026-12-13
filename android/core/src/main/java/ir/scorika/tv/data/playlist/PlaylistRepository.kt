@@ -10,7 +10,6 @@ import ir.scorika.tv.data.local.entity.PlaylistEntity
 import ir.scorika.tv.data.local.entity.PlaylistItemEntity
 import ir.scorika.tv.data.song.SongRepository
 import ir.scorika.tv.data.video.VideoRepository
-import ir.scorika.tv.data.live.LiveRepository
 import ir.scorika.tv.network.ApiClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -116,20 +115,11 @@ class PlaylistRepository(context: Context) {
     suspend fun getPlaylistContent(localId: String): List<PlaylistMedia> {
         val rows = dao.getItems(localId)
         val result = ArrayList<PlaylistMedia>(rows.size)
-        val liveIds = rows.filter { it.itemType == "live" }.map { it.itemId }
-        val lives = try {
-            LiveRepository().resolveByIds(liveIds).associateBy { it.id }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            emptyMap()
-        }
         rows.forEach { row ->
             try {
                 when (row.itemType) {
                     "song" -> result.add(PlaylistMedia.SongItem(SongRepository().getSong(row.itemId)))
                     "video" -> result.add(PlaylistMedia.VideoItem(VideoRepository().getVideo(row.itemId)))
-                    "live" -> lives[row.itemId]?.let { result.add(PlaylistMedia.LiveChannelItem(it)) }
                 }
             } catch (error: CancellationException) {
                 throw error
@@ -426,20 +416,7 @@ class PlaylistRepository(context: Context) {
                 )
             }
         }.toMutableList()
-        dto.lives.orEmpty().forEachIndexed { index, item ->
-            val id = item.id ?: return@forEachIndexed
-            remoteItems.add(
-                PlaylistItemEntity(
-                    localPlaylistId = playlist.localId,
-                    itemType = "live",
-                    itemId = id,
-                    position = item.position ?: (dto.songs.orEmpty().size + dto.videos.orEmpty().size + index),
-                    synced = true
-                )
-            )
-        }
         if (remoteItems.isNotEmpty()) dao.upsertItems(remoteItems)
-        LiveRepository().cacheResolved(dto.lives.orEmpty())
     }
 
     private suspend fun applyServerPlaylist(
@@ -462,6 +439,6 @@ class PlaylistRepository(context: Context) {
 
     companion object {
         private val syncMutex = Mutex()
-        private val PLAYABLE_TYPES = setOf("song", "video", "live")
+        private val PLAYABLE_TYPES = setOf("song", "video")
     }
 }
