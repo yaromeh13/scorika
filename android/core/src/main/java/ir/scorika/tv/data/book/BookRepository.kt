@@ -5,7 +5,7 @@ import ir.scorika.tv.data.author.AuthorDto
 import ir.scorika.tv.data.author.AuthorRepository
 import ir.scorika.tv.data.local.BookEntityMapper
 import ir.scorika.tv.data.local.DatabaseProvider
-import ir.scorika.tv.data.song.SongRepository
+import ir.scorika.tv.data.local.DatabaseUpdater
 import ir.scorika.tv.domain.book.Book
 import ir.scorika.tv.network.ApiClient
 import kotlinx.coroutines.CancellationException
@@ -62,15 +62,16 @@ class BookRepository {
                     )
                 )
             }
-            dto.songs.orEmpty().forEach { song ->
-                song.id?.let { SongRepository().getSong(it) }
-            }
             cacheMini(dto.copy(full = true))
+            dto.songs.orEmpty().forEach { song ->
+                DatabaseUpdater.song.syncMini(song)
+            }
             return BookEntityMapper.toDomain(dao.get(id) ?: error("Book cache missing: $id"))
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            if (local != null) return BookEntityMapper.toDomain(local)
+            val cached = dao.get(id)
+            if (cached?.isFull == true) return BookEntityMapper.toDomain(cached)
             throw error
         }
     }
