@@ -326,4 +326,6 @@
     <string name="search_tab_authors">نویسندگان</string>
     <string name="author_follow">دنبال‌کردن</string>
     <string name="author_following">دنبال‌شده</string>
+    <string name="favorite_books">کتاب‌های نشان‌شده</string>
+    <string name="favorite_authors">نویسندگان دنبال‌شده</string>
 </resources>
