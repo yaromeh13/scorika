@@ -560,7 +560,7 @@ object PlaybackManager {
             return
         }
 
-        // Live identity-only (remote queue handoff): resolve from API/DB like other types.
+        // Identity-only Live queue items are resolved from the API/DB like other types.
         if (item.contentType == ContentType.LIVE) {
             val currentMedia = PlayerManager.getCurrentMedia()
             if (currentMedia?.id == item.id && currentContentType == ContentType.LIVE) return
@@ -635,7 +635,7 @@ object PlaybackManager {
 
     /**
      * Resolves a Live channel by id from the shared Live repository (same path as catalog items)
-     * and plays it. Used when the remote queue sends identity-only Live rows.
+     * and plays it. Used for identity-only Live queue rows.
      */
     private suspend fun playLiveStation(context: Context, item: PlaybackItem, autoPlay: Boolean) {
         val apiId = item.publicId?.takeIf { it.isNotBlank() }
