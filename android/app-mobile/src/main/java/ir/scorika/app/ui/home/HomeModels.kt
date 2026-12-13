@@ -29,6 +29,8 @@ enum class LibraryCategory(
     AUTHORS("home_favorite_authors", ir.scorika.core.R.string.Authors, ir.scorika.core.R.drawable.ic_author, ir.scorika.core.R.color.library_shortcut_author),
 }
 
+enum class CatalogItemKind { SONG, BOOK, AUTHOR }
+
 data class HomeCard(
     val id: String,
     val title: String,
@@ -42,7 +44,11 @@ data class HomeCard(
     /** Synthetic search continuation item; never treated as real media. */
     val isLoadMore: Boolean = false,
     /** Additional localized names used by local detail filtering. */
-    val searchText: String = ""
+    val searchText: String = "",
+    /** Catalog identity and relation IDs used by every compact list presentation. */
+    val catalogKind: CatalogItemKind? = null,
+    val relatedBookIds: List<String> = emptyList(),
+    val relatedAuthorIds: List<String> = emptyList()
 )
 
 data class HomeSection(
@@ -91,7 +97,10 @@ fun HomeData.toUi(context: Context): List<HomeSection> = buildList {
                 is HomeFeedContent.SongItem -> HomeCard(
                     item.value.id, item.value.displayTitle(), "",
                     cardArtwork(item.value.meta, CardStyle.WIDE), ContentType.SONG, playCount = item.value.meta?.ncp,
-                    feedPosition = entry.position
+                    feedPosition = entry.position,
+                    catalogKind = CatalogItemKind.SONG,
+                    relatedBookIds = item.value.bookIds,
+                    relatedAuthorIds = item.value.authorIds
                 )
 
                 null -> null
@@ -163,7 +172,8 @@ private fun HomeData.librarySection(
                     ?: author.id,
                 "",
                 null,
-                null
+                null,
+                catalogKind = CatalogItemKind.AUTHOR
             )
         }
         LibraryCategory.BOOKS -> accountFavoriteBooks.map { book ->
@@ -174,7 +184,9 @@ private fun HomeData.librarySection(
                     ?: book.id,
                 "",
                 bookArtwork(book.meta),
-                null
+                null,
+                catalogKind = CatalogItemKind.BOOK,
+                relatedAuthorIds = book.authorIds
             )
         }
         else -> emptyList()
@@ -207,7 +219,10 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
             cards = items.map {
                 HomeCard(
                     it.id, it.displayTitle(), "", cardArtwork(it.meta, CardStyle.SQUARE),
-                    ContentType.SONG, playCount = it.meta?.ncp
+                    ContentType.SONG, playCount = it.meta?.ncp,
+                    catalogKind = CatalogItemKind.SONG,
+                    relatedBookIds = it.bookIds,
+                    relatedAuthorIds = it.authorIds
                 )
             }
         }
@@ -221,7 +236,8 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
                         ?: it.id,
                     "",
                     null,
-                    null
+                    null,
+                    catalogKind = CatalogItemKind.AUTHOR
                 )
             }
         }
@@ -235,7 +251,9 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
                         ?: it.id,
                     "",
                     bookArtwork(it.meta),
-                    null
+                    null,
+                    catalogKind = CatalogItemKind.BOOK,
+                    relatedAuthorIds = it.authorIds
                 )
             }
         }
