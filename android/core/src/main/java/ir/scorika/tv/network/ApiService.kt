@@ -179,14 +179,6 @@ interface ApiService {
         @Query("_qjs") qjs: String = "ep"
     ): AlbumResponseDto
 
-    // Existing web endpoint: ?_qjs=own&ids=publicId,publicId
-    @GET("/")
-    suspend fun getOwners(
-        @Query("_qjs") qjs: String = "own",
-        @Query("ids") ids: String
-    ): ir.scorika.tv.data.SourceOwnersResponse
-
-
     // Same authenticated account API used by the web client.
     @POST("/")
     suspend fun authAction(
