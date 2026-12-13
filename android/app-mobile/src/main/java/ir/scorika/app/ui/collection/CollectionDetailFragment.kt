@@ -800,7 +800,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.artistsSectionLand.isVisible = visible
         artistsSection = if (visible) HomeSection(
             id = "book_authors",
-            title = getString(ir.scorika.core.R.string.Authors),
+            title = getString(R.string.collection_authors_title),
             source = PlaybackSource.HOME,
             style = CardStyle.CIRCLE,
             cards = cards
