@@ -8,7 +8,5 @@ data class MediaSource(
     val type: String? = null,
     val mime: String? = null,
     val size: Long? = null,
-    val owner: SourceOwner? = null,
-    val user: Long? = null
 
 )
