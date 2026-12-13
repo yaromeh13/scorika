@@ -374,7 +374,7 @@ class NowPlayingFragment : Fragment(R.layout.fragment_now_playing) {
                     PlayerState.playbackInfo.collect { info ->
                         title.text = info.title
                         titleLand.text = info.title
-                        // Prepared local media may carry a free-form ID3 artist tag.
+                        // Prepared local media may carry free-form ID3 metadata.
                         subtitle.text = PlaybackManager.currentItem.value?.preparedMedia?.artist.orEmpty()
 
                         loadArt(art, info.artwork)

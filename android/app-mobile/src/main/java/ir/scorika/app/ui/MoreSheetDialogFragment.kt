@@ -1068,14 +1068,14 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 when (data.type) {
                     "song" -> SongRepository().getByIds(listOf(data.id), requireFull = true).single().let {
                         LoadedDetails(
-                                            it.sources,
+                            it.sources,
                             it.meta?.ncp,
                             it.meta?.rls
                         )
                     }
                     "video" -> VideoRepository().getByIds(listOf(data.id), requireFull = true).single().let {
                         LoadedDetails(
-                                            it.sources,
+                            it.sources,
                             it.meta?.ncp,
                             it.meta?.rls
                         )
