@@ -328,4 +328,5 @@
     <string name="musicxml_select_instrument">Select instrument</string>
     <string name="musicxml_tempo_settings">Tempo</string>
     <string name="collection_book_title">Book</string>
+    <string name="collection_authors_title">Authors</string>
 </resources>
