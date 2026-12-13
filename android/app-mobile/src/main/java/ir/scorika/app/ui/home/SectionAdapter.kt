@@ -12,6 +12,7 @@ import ir.scorika.app.databinding.ItemSectionBinding
 
 class SectionAdapter(
     private val onCardClick: (HomeSection, Int) -> Unit,
+    private val onCardMore: (HomeSection, Int) -> Unit,
     private val onSeeAll: (HomeSection) -> Unit,
     /** Shared by the rows of one screen; card styles are separated by view type. */
     private val cardPool: RecyclerView.RecycledViewPool = newCardPool()
@@ -112,6 +113,53 @@ class SectionAdapter(
         if (currentSection.id != section.id) return
 
         val cards = holder.binding.cards
+        val bound = holder.boundSection
+        val listSection = section.id in LIST_SECTION_IDS
+
+        if (listSection) {
+            val manager = cards.layoutManager as? LinearLayoutManager
+            if (manager?.orientation != RecyclerView.VERTICAL) {
+                cards.layoutManager = LinearLayoutManager(cards.context, RecyclerView.VERTICAL, false)
+            }
+            cards.setHasFixedSize(false)
+            val params = cards.layoutParams
+            if (params.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+                params.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                cards.layoutParams = params
+            }
+
+            val existing = cards.adapter as? MediaListAdapter
+            val sameRow = existing != null && bound?.id == section.id
+            if (sameRow) {
+                if (bound != section) {
+                    holder.boundSection = section
+                    existing!!.submitCards(section.cards)
+                }
+                return
+            }
+
+            val state = if (bound?.id == section.id) {
+                cards.layoutManager?.onSaveInstanceState()
+            } else {
+                scrollStates[section.id]
+            }
+            holder.boundSection = section
+            holder.cardWidth = 0
+            cards.adapter = MediaListAdapter(
+                section = section,
+                onClick = onCardClick,
+                onMore = onCardMore
+            )
+            state?.let { cards.layoutManager?.onRestoreInstanceState(it) }
+            return
+        }
+
+        val manager = cards.layoutManager as? LinearLayoutManager
+        if (manager?.orientation != RecyclerView.HORIZONTAL) {
+            cards.layoutManager = LinearLayoutManager(cards.context, RecyclerView.HORIZONTAL, false)
+        }
+        cards.setHasFixedSize(true)
+
         val density = cards.resources.displayMetrics.density
         // screenWidthDp is available before this nested RecyclerView is measured.
         val calculatedWidth = CardMetrics.homeCardWidthPx(
@@ -122,7 +170,6 @@ class SectionAdapter(
         if (calculatedWidth <= 0) return
 
         val existing = cards.adapter as? CardAdapter
-        val bound = holder.boundSection
         val sameRow = existing != null && bound != null &&
             bound.id == section.id && bound.style == section.style
 
@@ -132,11 +179,11 @@ class SectionAdapter(
             if (bound != section) {
                 // Keep a row that rests at its start there when cards are
                 // inserted before the first one, such as new playback history.
-                val manager = cards.layoutManager as LinearLayoutManager
-                val atStart = manager.findFirstCompletelyVisibleItemPosition() == 0
+                val horizontalManager = cards.layoutManager as LinearLayoutManager
+                val atStart = horizontalManager.findFirstCompletelyVisibleItemPosition() == 0
                 holder.boundSection = section
                 existing!!.submit(section)
-                if (atStart) manager.scrollToPosition(0)
+                if (atStart) horizontalManager.scrollToPosition(0)
             }
             // Ignore sub-threshold width changes.
             if (abs(calculatedWidth - holder.cardWidth) >=
@@ -196,6 +243,7 @@ class SectionAdapter(
         private const val PAYLOAD_WIDTH = "section-width"
         private const val PAYLOAD_CONTENT = "section-content"
         private const val MAX_POOLED_CARDS_PER_STYLE = 24
+        private val LIST_SECTION_IDS = setOf("home_history_songs", "home_favorite_songs")
 
         fun newCardPool(): RecyclerView.RecycledViewPool =
             RecyclerView.RecycledViewPool().apply {
