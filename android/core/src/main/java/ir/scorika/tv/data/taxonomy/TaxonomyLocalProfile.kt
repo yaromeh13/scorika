@@ -1,5 +1,6 @@
 package ir.scorika.tv.data.taxonomy
 
+import ir.scorika.tv.data.MediaMeta
 import ir.scorika.tv.data.artist.ArtistMeta
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.DatabaseProvider

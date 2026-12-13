@@ -1,6 +1,7 @@
 package ir.scorika.tv.data.artist
 
 import ir.scorika.tv.data.album.AlbumDto
+import ir.scorika.tv.data.song.SongDto
 import ir.scorika.tv.data.video.VideoDto
 
 data class ArtistDto(
