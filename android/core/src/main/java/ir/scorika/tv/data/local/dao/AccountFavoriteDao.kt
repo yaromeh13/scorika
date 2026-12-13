@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
 import ir.scorika.tv.data.local.entity.AccountFavoriteEntity
 
 @Dao
@@ -24,6 +25,13 @@ interface AccountFavoriteDao {
         ORDER BY createdAt DESC
     """)
     suspend fun getAllFavorites(userId: Long = 0): List<AccountFavoriteEntity>
+
+    @Query("""
+        SELECT * FROM account_favorites
+        WHERE userId = :userId AND type = :type AND deleted = 0
+        ORDER BY createdAt DESC
+    """)
+    fun observeFavorites(type: Int, userId: Long = 0): Flow<List<AccountFavoriteEntity>>
 
     @Query("""
         SELECT * FROM account_favorites
