@@ -299,7 +299,7 @@ function S_get_books($conn, $idOffset, $bookId = null, $actFilter = null, $page 
         if($bookId!==null){
             $book['songs']=[];
             $stmtSongs=$conn->prepare("SELECT s.id_song,s.song_name,s.song_data,s.song_act FROM book2song bs INNER JOIN song s ON s.id_song=bs.id_song WHERE bs.id_book=? AND s.song_act<>0 ORDER BY bs.trk_num ASC,s.id_song ASC");
-            if($stmtSongs){$rawBookId=(int)$row['id_book'];$stmtSongs->bind_param('i',$rawBookId);if($stmtSongs->execute()){$sr=$stmtSongs->get_result();while($songRow=$sr->fetch_assoc()){$song=S_song_summary($songRow,$idOffset,$conn);/* Song data fields are retained in nested summary records. */$book['songs'][]=$song;}}$stmtSongs->close();}
+            if($stmtSongs){$rawBookId=(int)$row['id_book'];$stmtSongs->bind_param('i',$rawBookId);if($stmtSongs->execute()){$sr=$stmtSongs->get_result();while($songRow=$sr->fetch_assoc()){$song=S_song_summary($songRow,$idOffset,$conn);$book['songs'][]=$song;}}$stmtSongs->close();}
             $book['full']=true;
         }
         $output[]=$book;
