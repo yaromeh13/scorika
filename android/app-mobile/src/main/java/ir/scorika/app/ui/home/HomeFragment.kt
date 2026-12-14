@@ -65,9 +65,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             }
         }
         val onCardMore: (HomeSection, Int) -> Unit = { section, index ->
-            section.cards.getOrNull(index)
-                ?.let(PlaybackStarter::toPlaybackItem)
-                ?.let { MoreSheetDialogFragment.show(parentFragmentManager, it, section, index) }
+            section.cards.getOrNull(index)?.let { card ->
+                MoreSheetDialogFragment.showForCard(parentFragmentManager, card, section)
+            }
         }
         val onSeeAll: (HomeSection) -> Unit = { section ->
             (activity as? MainActivity)?.openSection(section.id)
