@@ -62,6 +62,7 @@ dependencies {
     implementation(libs.material)
     implementation(libs.androidx.fragment.ktx)
     implementation(libs.androidx.recyclerview)
+    implementation(libs.androidx.viewpager2)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     // Mobile playback stack: keep every Media3 artifact on the same stable version.
     implementation(libs.androidx.media3.exoplayer.mobile)
