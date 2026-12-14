@@ -57,7 +57,9 @@ data class HomeCard(
  */
 data class SectionPresentation(
     val showHeader: Boolean = true,
-    val showSeeAll: Boolean = true
+    val showSeeAll: Boolean = true,
+    /** Extra space above the cards, in dp. */
+    val topSpacingDp: Int = 0
 )
 
 data class HomeSection(
