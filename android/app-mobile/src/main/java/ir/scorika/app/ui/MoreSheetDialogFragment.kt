@@ -1194,18 +1194,44 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                     host.window.decorView.post { host.openBook(book.id) }
                 }
             }
-            authors.forEach { author ->
-                val title = author.name?.takeIf(String::isNotBlank)
-                    ?: author.names.values.firstOrNull(String::isNotBlank)
-                    ?: author.id
-                addCatalogDestinationRow(
-                    body, ir.scorika.core.R.drawable.ic_author,
-                    ImageResolver.authorThumb(author.meta), title
+            if (authors.isNotEmpty()) {
+                addActionRow(
+                    body,
+                    ir.scorika.core.R.drawable.ic_author,
+                    getString(R.string.more_go_to_authors)
                 ) {
-                    val host = activity as? MainActivity ?: return@addCatalogDestinationRow
-                    dismiss()
-                    host.window.decorView.post { host.openAuthor(author.id) }
+                    showRelatedAuthors(data, body, authors)
                 }
+            }
+        }
+    }
+
+    private fun showRelatedAuthors(
+        data: ItemData,
+        body: LinearLayout,
+        authors: List<ir.scorika.tv.domain.author.Author>
+    ) {
+        body.removeAllViews()
+        setHeaderBackAction {
+            body.removeAllViews()
+            setHeaderBackAction(null)
+            renderMenu(body, data)
+            loadRelatedCatalogRows(data, body)
+        }
+        addSectionTitle(body, getString(R.string.more_go_to_authors))
+        authors.forEach { author ->
+            val title = author.name?.takeIf(String::isNotBlank)
+                ?: author.names.values.firstOrNull(String::isNotBlank)
+                ?: author.id
+            addCatalogDestinationRow(
+                body,
+                ir.scorika.core.R.drawable.ic_author,
+                ImageResolver.authorThumb(author.meta),
+                title
+            ) {
+                val host = activity as? MainActivity ?: return@addCatalogDestinationRow
+                dismiss()
+                host.window.decorView.post { host.openAuthor(author.id) }
             }
         }
     }
