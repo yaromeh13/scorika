@@ -1,8 +1,6 @@
 package ir.scorika.app.ui.library
 
-import android.content.Intent
 import android.content.res.Configuration
-import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.ProgressBar
@@ -46,15 +44,7 @@ class LibraryFragment : Fragment(R.layout.fragment_library_mobile) {
 
         val adapter = SectionAdapter(
             onCardClick = ::onCardClick,
-            onCardBuy = { section, index ->
-                section.cards.getOrNull(index)?.purchaseUrl
-                    ?.takeIf(String::isNotBlank)
-                    ?.let { url ->
-                        runCatching {
-                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                        }
-                    }
-            },
+            onCardBuy = { _, _ -> },
             onCardMore = { section, index ->
                 section.cards.getOrNull(index)?.let { card ->
                     MoreSheetDialogFragment.showForCard(parentFragmentManager, card, section)
