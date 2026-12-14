@@ -1073,28 +1073,43 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         detailJob = viewLifecycleOwner.lifecycleScope.launch {
             val details = try {
                 when (data.type) {
-                    AccountContentType.SONG.apiKey ->
-                        SongRepository().getByIds(listOf(data.id), requireFull = true).single().let {
-                            LoadedDetails(
-                                sources = it.sources,
-                                playCount = it.meta?.ncp,
-                                release = it.meta?.rls,
-                                relatedBookIds = it.bookIds,
-                                relatedAuthorIds = it.authorIds,
-                                seller = it.seller
-                            )
+                    AccountContentType.SONG.apiKey -> {
+                        val repository = SongRepository()
+                        val song = try {
+                            repository.getByIds(listOf(data.id), requireFull = true).single()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            repository.getByIds(listOf(data.id)).singleOrNull() ?: return@launch
                         }
-                    AccountContentType.BOOK.apiKey ->
-                        BookRepository().getBook(data.id).let {
-                            LoadedDetails(
-                                sources = emptyList(),
-                                playCount = null,
-                                release = null,
-                                relatedBookIds = emptyList(),
-                                relatedAuthorIds = it.authorIds,
-                                seller = it.seller
-                            )
+                        LoadedDetails(
+                            sources = song.sources,
+                            playCount = song.meta?.ncp,
+                            release = song.meta?.rls,
+                            relatedBookIds = song.bookIds,
+                            relatedAuthorIds = song.authorIds,
+                            seller = song.seller
+                        )
+                    }
+                    AccountContentType.BOOK.apiKey -> {
+                        val repository = BookRepository()
+                        val cached = repository.getByIds(listOf(data.id)).singleOrNull()
+                        val book = try {
+                            repository.getBook(data.id)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            cached ?: return@launch
                         }
+                        LoadedDetails(
+                            sources = emptyList(),
+                            playCount = null,
+                            release = null,
+                            relatedBookIds = emptyList(),
+                            relatedAuthorIds = book.authorIds,
+                            seller = book.seller
+                        )
+                    }
                     else -> null
                 }
             } catch (error: CancellationException) {
@@ -1319,7 +1334,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 return
             }
             val attributedUri = baseUri.buildUpon()
-                .appendQueryParameter("utm_source", "scorika")
+                .setQueryParameter("utm_source", "scorika")
                 .build()
             dismiss()
             startActivity(Intent(Intent.ACTION_VIEW, attributedUri))
