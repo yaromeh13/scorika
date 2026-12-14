@@ -302,9 +302,9 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
     }
 
     private fun onItemMore(clicked: HomeSection, index: Int) {
-        clicked.cards.getOrNull(index)
-            ?.let(PlaybackStarter::toPlaybackItem)
-            ?.let { MoreSheetDialogFragment.show(parentFragmentManager, it, clicked, index) }
+        clicked.cards.getOrNull(index)?.let { card ->
+            MoreSheetDialogFragment.showForCard(parentFragmentManager, card, clicked)
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
