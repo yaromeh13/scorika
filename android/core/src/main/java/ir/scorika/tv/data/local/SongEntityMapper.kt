@@ -23,6 +23,7 @@ object SongEntityMapper {
         parentIds = gson.toJson(dto.parents ?: emptyList<ParentMini>()),
         meta = gson.toJson(dto.meta),
         sources = gson.toJson(dto.sources ?: emptyList<MediaSource>()),
+        xmlSources = gson.toJson(dto.xmls ?: emptyList<String>()),
         lyrics = gson.toJson(dto.lyrics ?: emptyList<LyricsEntry>()),
         isFull = isFull,
         updatedAt = System.currentTimeMillis()
@@ -36,6 +37,9 @@ object SongEntityMapper {
         parentIds = dto.parents?.let { gson.toJson(it) } ?: old.parentIds,
         meta = gson.toJson(mergeMeta(jsonToMeta(old.meta), dto.meta)),
         sources = dto.sources?.let { gson.toJson(it) } ?: old.sources,
+        // null means a summary response omitted XML metadata; [] from a full
+        // response is authoritative and clears the previous source list.
+        xmlSources = dto.xmls?.let { gson.toJson(it) } ?: old.xmlSources,
         lyrics = dto.lyrics?.let { gson.toJson(it) } ?: old.lyrics,
         isFull = old.isFull || isFull,
         updatedAt = System.currentTimeMillis()
@@ -50,6 +54,7 @@ object SongEntityMapper {
         parents = jsonToParents(entity.parentIds),
         meta = jsonToMeta(entity.meta),
         sources = jsonToSources(entity.sources),
+        xmlSources = jsonToStringList(entity.xmlSources),
         lyrics = jsonToLyrics(entity.lyrics)
     )
 
@@ -70,6 +75,9 @@ object SongEntityMapper {
 
     fun jsonToLyrics(json: String): List<LyricsEntry> =
         if (json.isBlank()) emptyList() else gson.fromJson(json, object : TypeToken<List<LyricsEntry>>() {}.type)
+
+    fun jsonToStringList(json: String): List<String> =
+        if (json.isBlank()) emptyList() else gson.fromJson(json, object : TypeToken<List<String>>() {}.type)
 
     fun jsonToSources(json: String): List<MediaSource> =
         if (json.isBlank()) emptyList() else gson.fromJson(json, object : TypeToken<List<MediaSource>>() {}.type)
