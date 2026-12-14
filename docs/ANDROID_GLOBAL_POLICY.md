@@ -299,6 +299,19 @@ Before modifying this widget, inspect the current implementations and callers in
 - Any change to advertisement JSON fields, seller selection, order, or URL meaning requires checking the current PHP API implementation and Web App policy first. Do not infer a new server contract from the Android mapping alone.
 - When changing this section's behavior or presentation, update this policy in the same change and state clearly which of the two placements is affected.
 
+
+#### Full-screen advertisement video player
+
+Tapping an advertisement card opens `AdvertisePlayerActivity` as a dedicated immersive landscape Activity. Its manifest orientation remains landscape; the Activity hides system bars and returns to the originating screen when Back is tapped or the Activity is closed.
+
+- The player uses Media3/ExoPlayer with the native `PlayerView`, but its default controller is disabled. Do not expose the standard Media3 transport controls or seek bar.
+- The player surface fills the landscape screen. A persistent Back icon remains at the upper-left, using the same `ic_back_chevron` visual as the landscape MusicXML player header; it finishes only the advertisement Activity and returns to the screen that launched it.
+- When a usable seller URL exists, show the same 48dp green circular localized Buy action at the physical bottom-right (12dp from right and bottom), using `@drawable/bg_collection_buy` and Core's `@string/Buy`. It opens the external URL and must not toggle playback.
+- The only transport affordance is a centered Play/Pause icon displayed in response to a tap on the video. It reflects the current state; while playing it auto-hides after a short interval, and while paused it remains visible so playback can be resumed. Do not show the normal Media3 controller.
+- Show elapsed and remaining time persistently at the lower-right, immediately to the left of the Buy action. Show the independent 3dp horizontal progress strip along the bottom edge at all times. Preserve the existing strip's red progress tint (`#FF0000`) and translucent white track tint (`#66FFFFFF`); update it from the advertisement ExoPlayer's current position and duration.
+- The progress strip is now exclusive to the advertisement video player. Remove it from the MainActivity app shell above bottom navigation; do not keep a second copy or tie this strip to music/score playback.
+- Keep the Home and Collection Detail advertisement card launchers and their existing `EXTRA_VIDEO_URL` / `EXTRA_BUY_URL` contract unchanged. Do not alter carousel ordering, card click behavior, or the separate Buy-on-card action.
+
 ## 9. Security, networking, and lifecycle
 
 - Use the existing Android network stack and current base-URL configuration. Do not create a second Retrofit/OkHttp stack without a concrete requirement.

@@ -451,11 +451,6 @@ class MainActivity : AppCompatActivity() {
                 setMiniPlayerVisible(false, animateMini)
             }
         }
-        if (!playerUiOpen) {
-            setProgressVisible(hasSession, animateMini)
-        } else {
-            setProgressVisible(false, animateMini)
-        }
     }
 
     private fun refreshLandscapeIcons() {
@@ -526,21 +521,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun updateProgressBar(position: Long, duration: Long) {
-        val bar = binding.playbackProgress
-        if (duration <= 0L) {
-            bar.progress = 0
-            return
-        }
-        bar.progress = ((position.coerceAtLeast(0L) * 1000L) / duration).toInt().coerceIn(0, 1000)
-    }
-
     private fun openPlayerScreen() {
         val info = PlayerState.playbackInfo.value
         if (!info.visible) return
         playerUiOpen = true
         setMiniPlayerVisible(false, animate = true)
-        setProgressVisible(false, animate = true)
         if (supportFragmentManager.findFragmentByTag(TAG_NOW_PLAYING) != null) return
         supportFragmentManager.beginTransaction()
             .setReorderingAllowed(true)
@@ -555,41 +540,6 @@ class MainActivity : AppCompatActivity() {
             setMiniPlayerVisible(false, animate = true)
         } else {
             setMiniPlayerVisible(hasSession, animate = true)
-        }
-        setProgressVisible(hasSession, animate = true)
-    }
-
-    private fun setProgressVisible(show: Boolean, animate: Boolean) {
-        val view = binding.playbackProgress
-        if (!animate) {
-            view.animate().cancel()
-            view.isVisible = show
-            view.alpha = 1f
-            return
-        }
-        if (show) {
-            if (view.isVisible && view.alpha >= 0.99f) return
-            view.animate().cancel()
-            view.isVisible = true
-            if (view.alpha >= 0.99f) view.alpha = 0f
-            view.animate()
-                .alpha(1f)
-                .setDuration(280L)
-                .setInterpolator(DecelerateInterpolator())
-                .withEndAction(null)
-                .start()
-        } else {
-            if (!view.isVisible) return
-            view.animate().cancel()
-            view.animate()
-                .alpha(0f)
-                .setDuration(240L)
-                .setInterpolator(AccelerateInterpolator())
-                .withEndAction {
-                    view.isVisible = false
-                    view.alpha = 1f
-                }
-                .start()
         }
     }
 
@@ -699,7 +649,6 @@ class MainActivity : AppCompatActivity() {
         } ?: return
         playerUiOpen = true
         setMiniPlayerVisible(false, animate = true)
-        setProgressVisible(false, animate = true)
         supportFragmentManager.beginTransaction()
             .setReorderingAllowed(true)
             .hide(current)
@@ -723,7 +672,6 @@ class MainActivity : AppCompatActivity() {
         } ?: return
         playerUiOpen = true
         setMiniPlayerVisible(false, animate = true)
-        setProgressVisible(false, animate = true)
         supportFragmentManager.beginTransaction()
             .setReorderingAllowed(true)
             .hide(current)
@@ -800,13 +748,10 @@ class MainActivity : AppCompatActivity() {
                         ArtworkAtmosphere.applySolidColor(binding.miniPlayer, info.artwork.takeIf { info.visible })
                         if (playerUiOpen) {
                             setMiniPlayerVisible(false, animate = true)
-                            setProgressVisible(false, animate = true)
                         } else if (isLandscape()) {
                             setMiniPlayerVisible(false, animate = true)
-                            setProgressVisible(info.visible, animate = true)
                         } else {
                             setMiniPlayerVisible(info.visible, animate = true)
-                            setProgressVisible(info.visible, animate = true)
                         }
                     }
                 }
@@ -816,7 +761,6 @@ class MainActivity : AppCompatActivity() {
                         binding.miniPlayPause.setImageResource(
                             if (playing) R.drawable.ic_pause else R.drawable.ic_play
                         )
-                        updateProgressBar(state.position, state.duration)
                     }
                 }
             }
