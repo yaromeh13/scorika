@@ -220,6 +220,16 @@ The current public song response contract uses `xmls` as the MusicXML source fie
 - Keep imported source files, parsed score state, and user edits conceptually distinct. A user edit must not silently overwrite the original imported source.
 - Define file naming, atomic writes, validation, cleanup, and recovery before changing MusicXML download/storage behavior. A partial download must not be mistaken for a complete source file.
 
+### 7.1 Recently opened Songs and Home history
+
+- A catalog Song is added to the local Recently Played row only after its MusicXML document has loaded successfully and the playback plan has been built. Merely tapping a Song card, opening a route, or encountering a failed/empty MusicXML source must not create a history entry.
+- Record Song history in the existing Room playback_history table through PlaybackHistoryRepository.record, using ContentType.SONG.value and the local anonymous profile key userId = 0, consistent with the current Home history observer.
+- Song IDs used by this table are numeric Long media IDs. Do not silently coerce arbitrary/non-numeric identifiers into a different ID.
+- Reopening a previously recorded Song updates its lastPlayed timestamp; the existing unique key (mediaId, type, userId) keeps one row per Song/profile.
+- Home's HomeRepository.observePlaybackHistorySongsRow() observes Room reactively. A successful history write should therefore update the Home Recently Played row without a separate Home refresh or a server request.
+- History persistence is secondary to score access: a Room/history write failure must not prevent a successfully loaded score from being displayed or played. Cancellation must still propagate normally.
+- Keep this local Home history behavior distinct from account playback-history synchronization. Do not add a server request or change the API contract unless a separately approved feature requires account sync.
+
 ## 8. Mobile UI and interaction
 
 - Android mobile is touch-first. Use native Android controls, touch targets, scrolling, and the existing app navigation patterns.
