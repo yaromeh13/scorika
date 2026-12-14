@@ -1147,16 +1147,15 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
     private fun openAccountContentPage(data: ItemData, type: AccountContentType) {
         val host = activity as? MainActivity ?: return
+        val autoPlay = if (type == AccountContentType.SONG) {
+            MusicXmlAutoPlayPreferences.isEnabled(requireContext())
+        } else false
         dismiss()
         host.window.decorView.post {
             when (type) {
                 AccountContentType.BOOK -> host.openBook(data.id)
                 AccountContentType.AUTHOR -> host.openAuthor(data.id)
-                AccountContentType.SONG -> host.openSongMusicXmlPlayer(
-                    data.id,
-                    data.title,
-                    MusicXmlAutoPlayPreferences.isEnabled(requireContext())
-                )
+                AccountContentType.SONG -> host.openSongMusicXmlPlayer(data.id, data.title, autoPlay)
             }
         }
     }
@@ -1166,47 +1165,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         renderAccountContentMenu(body, data, accountType)
     }
 
-
-    private fun showAddToPlaylist(data: ItemData, type: ContentType, body: LinearLayout) {
-        body.removeAllViews()
-        setHeaderBackAction {
-            body.removeAllViews()
-            setHeaderBackAction(null)
-            renderMenu(body, data)
-        }
-        addSectionTitle(body, getString(R.string.more_add_to_playlist))
-        viewLifecycleOwner.lifecycleScope.launch {
-            val repository = PlaylistRepository(requireContext())
-            runCatching { repository.refreshFromServer() }
-            val playlists = runCatching { repository.getPlaylists() }.getOrDefault(emptyList())
-            if (playlists.isEmpty()) {
-                addInfoRow(body, getString(R.string.more_no_playlists), null)
-                return@launch
-            }
-            playlists.forEach { playlist ->
-                addActionRow(body, ir.scorika.core.R.drawable.ic_playlist, playlist.name) {
-                    viewLifecycleOwner.lifecycleScope.launch {
-                        try {
-                            val playbackItem = PlaybackItem(
-                                id = data.id,
-                                title = data.title,
-                                artwork = data.artwork,
-                                                contentType = type,
-                                publicId = data.id
-                            )
-                            val added = repository.addItem(playlist, playbackItem)
-                            showMessage(getString(if (added) R.string.more_added_to_playlist else R.string.more_already_in_playlist))
-                            body.removeAllViews()
-                            setHeaderBackAction(null)
-                            renderMenu(body, data)
-                        } catch (_: Exception) {
-                            showMessage(getString(R.string.more_playlist_add_failed))
-                        }
-                    }
-                }
-            }
-        }
-    }
 
     private fun setHeaderBackAction(onClick: (() -> Unit)?) {
         view?.findViewById<ImageView>(R.id.moreSheetBackButton)?.apply {
@@ -1417,41 +1375,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             dismiss()
         } catch (_: Exception) {
             showMessage(getString(R.string.more_download_failed))
-        }
-    }
-
-    private fun openContentPage(data: ItemData, type: ContentType) {
-        val host = activity as? MainActivity ?: return
-        dismiss()
-        host.window.decorView.post {
-            when (type) {
-                ContentType.SONG -> host.openSongMusicXmlPlayer(
-                    data.id, data.title,
-                    MusicXmlAutoPlayPreferences.isEnabled(requireContext())
-                )
-                ContentType.BOOK -> host.openBook(data.id)
-                ContentType.AUTHOR -> host.openAuthor(data.id)
-            }
-        }
-    }
-
-    private fun addItemToQueue(data: ItemData, type: ContentType) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            val next = try {
-                when (type) {
-                    ContentType.SONG -> SongRepository().getSong(data.id).let {
-                        PlaybackItem(it.id, it.displayTitle(), it.thumb, type)
-                    }
-                    else -> return@launch
-                }
-            } catch (_: Exception) {
-                showMessage(getString(R.string.more_action_failed))
-                return@launch
-            }
-            if (PlaybackManager.addToQueue(next)) {
-                showMessage(getString(R.string.more_added_queue))
-                bodyRefresh()
-            } else showMessage(getString(R.string.more_queue_unavailable))
         }
     }
 
