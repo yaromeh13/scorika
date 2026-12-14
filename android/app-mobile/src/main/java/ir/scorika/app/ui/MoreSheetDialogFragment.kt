@@ -1061,7 +1061,9 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private data class LoadedDetails(
         val sources: List<MediaSource>,
         val playCount: Long?,
-        val release: String?
+        val release: String?,
+        val relatedBookIds: List<String>,
+        val relatedAuthorIds: List<String>
     )
 
     private fun loadTrackDetails(data: ItemData, root: View) {
@@ -1070,7 +1072,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             val details = try {
                 if (data.type == "song") {
                     SongRepository().getByIds(listOf(data.id), requireFull = true).single().let {
-                        LoadedDetails(it.sources, it.meta?.ncp, it.meta?.rls)
+                        LoadedDetails(it.sources, it.meta?.ncp, it.meta?.rls, it.bookIds, it.authorIds)
                     }
                 } else null
             } catch (error: CancellationException) {
@@ -1083,7 +1085,9 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             loadedSources = details.sources
             item = data.copy(
                 playCount = data.playCount ?: details.playCount,
-                release = data.release ?: details.release
+                release = data.release ?: details.release,
+                relatedBookIds = data.relatedBookIds.ifEmpty { details.relatedBookIds },
+                relatedAuthorIds = data.relatedAuthorIds.ifEmpty { details.relatedAuthorIds }
             )
             render(root, fetchDetails = false)
         }
@@ -1246,7 +1250,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             })
         }
         row.setOnClickListener { onClick() }
-        parent.addView(row, LinearLayout.LayoutParams(
+        val insertAt = (parent.childCount - 2).coerceAtLeast(0)
+        parent.addView(row, insertAt, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = dp(2) })
     }
