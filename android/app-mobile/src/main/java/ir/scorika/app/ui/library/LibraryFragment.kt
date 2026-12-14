@@ -118,28 +118,25 @@ class LibraryFragment : Fragment(R.layout.fragment_library_mobile) {
 
     private fun onCardClick(section: ir.scorika.app.ui.home.HomeSection, index: Int) {
         val card = section.cards.getOrNull(index) ?: return
-        val activity = activity as? MainActivity ?: return
+        val host = activity as? MainActivity ?: return
 
-        if (section.style == CardStyle.CIRCLE) {
-            activity.openAuthor(card.id)
-            return
-        }
-
-        val type = card.contentType
-        if (type == null) {
-            when {
-                section.id.contains("book", ignoreCase = true) -> activity.openBook(card.id)
-            }
-            return
-        }
-
-        when {
-            type == ContentType.SONG -> activity.openSongMusicXmlPlayer(
+        when (card.catalogKind) {
+            ir.scorika.app.ui.home.CatalogItemKind.AUTHOR -> host.openAuthor(card.id)
+            ir.scorika.app.ui.home.CatalogItemKind.BOOK -> host.openBook(card.id)
+            ir.scorika.app.ui.home.CatalogItemKind.SONG -> host.openSongMusicXmlPlayer(
                 card.id,
                 card.title,
                 MusicXmlAutoPlayPreferences.isEnabled(requireContext())
             )
-            else -> PlayerPlaybackStarter.open(requireContext(), section, index)
+            null -> when {
+                section.style == CardStyle.CIRCLE -> host.openAuthor(card.id)
+                card.contentType == ContentType.SONG -> host.openSongMusicXmlPlayer(
+                    card.id,
+                    card.title,
+                    MusicXmlAutoPlayPreferences.isEnabled(requireContext())
+                )
+                section.id.contains("book", ignoreCase = true) -> host.openBook(card.id)
+            }
         }
     }
 
