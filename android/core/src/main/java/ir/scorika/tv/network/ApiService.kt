@@ -14,6 +14,7 @@ import ir.scorika.tv.data.auth.AuthRequest
 import ir.scorika.tv.data.auth.AuthResponse
 import ir.scorika.tv.data.playlist.PlaylistEnvelope
 import ir.scorika.tv.data.home.HomeFeedResponse
+import ir.scorika.tv.data.home.AdvertiseResponseDto
 import com.google.gson.JsonObject
 import retrofit2.Response
 import retrofit2.http.Body
@@ -46,6 +47,11 @@ interface ApiService {
         @Query("p") page: String = "media",
         @Query("q1") action: String = "promoted"
     ): HomeFeedResponse
+
+    @GET("/")
+    suspend fun getAdvertise(
+        @Query("_qjs") qjs: String = "ads"
+    ): AdvertiseResponseDto
 
     @GET("app/ping")
     suspend fun ping(): Response<PingResponse>
