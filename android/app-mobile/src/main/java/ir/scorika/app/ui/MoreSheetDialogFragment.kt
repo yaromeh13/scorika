@@ -1333,8 +1333,20 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 showMessage(getString(R.string.more_buy_open_failed))
                 return
             }
-            val attributedUri = baseUri.buildUpon()
-                .setQueryParameter("utm_source", "scorika")
+            // Android's Uri.Builder uses appendQueryParameter (there is no
+            // setQueryParameter). Remove any previous source value first so the
+            // Scorika attribution is present exactly once while other query data
+            // and repeated parameters remain unchanged.
+            val uriBuilder = baseUri.buildUpon().clearQuery()
+            baseUri.queryParameterNames.forEach { name ->
+                if (!name.equals("utm_source", ignoreCase = true)) {
+                    baseUri.getQueryParameters(name).forEach { value ->
+                        uriBuilder.appendQueryParameter(name, value)
+                    }
+                }
+            }
+            val attributedUri = uriBuilder
+                .appendQueryParameter("utm_source", "scorika")
                 .build()
             dismiss()
             startActivity(Intent(Intent.ACTION_VIEW, attributedUri))
