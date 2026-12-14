@@ -1,6 +1,7 @@
 package ir.scorika.app.ui.home
 
 import android.content.res.Configuration
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -19,6 +20,7 @@ import ir.scorika.app.databinding.FragmentHomeBinding
 import ir.scorika.app.ui.MusicXmlAutoPlayPreferences
 import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.ui.player.PlaybackStarter
+import ir.scorika.app.ui.player.AdvertisePlayerActivity
 import ir.scorika.core.audio.AudioEngineHolder
 import ir.scorika.core.instruments.CPianoView
 import ir.scorika.core.instruments.NoteListener
@@ -39,7 +41,15 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentHomeBinding.bind(view)
         val onCardClick: (HomeSection, Int) -> Unit = { section, index ->
-            if (section.style == CardStyle.CIRCLE) {
+            if (section.id == "home_advertise") {
+                section.cards.getOrNull(index)?.let { card ->
+                    startActivity(
+                        Intent(requireContext(), AdvertisePlayerActivity::class.java)
+                            .putExtra(AdvertisePlayerActivity.EXTRA_VIDEO_URL, card.videoUrl)
+                            .putExtra(AdvertisePlayerActivity.EXTRA_BUY_URL, card.purchaseUrl)
+                    )
+                }
+            } else if (section.style == CardStyle.CIRCLE) {
                 section.cards.getOrNull(index)?.let { card ->
                     val host = activity as? MainActivity
                     if (section.id == "home_author") host?.openAuthor(card.id)
