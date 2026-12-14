@@ -100,6 +100,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private var instrumentTrackId: String? = null
     private var selectedTrackProgram = 0
     private var navigationMenuMode = false
+    private var openSellersOnLoad = false
     private var devices: List<AuthDevice> = emptyList()
     private var devicesList: LinearLayout? = null
     private var devicesRefreshButton: TextView? = null
@@ -143,6 +144,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             ?: requireArguments().getInt(ARG_SELECTED_TRACK_PROGRAM, 0)
         navigationMenuMode = savedInstanceState?.getBoolean(KEY_NAVIGATION_MENU)
             ?: requireArguments().getBoolean(ARG_NAVIGATION_MENU)
+        openSellersOnLoad = savedInstanceState?.getBoolean(KEY_OPEN_SELLERS)
+            ?: requireArguments().getBoolean(ARG_OPEN_SELLERS)
         item = savedInstanceState?.getBundle(KEY_SAVED_ITEM)?.let(::readItem)
             ?: if (clearOptionsMode || devicesMode || instrumentMode || navigationMenuMode || trackInstrumentMode) null else readItem(requireArguments())
         originQueueToken = savedInstanceState?.getString(KEY_QUEUE_TOKEN)
@@ -181,6 +184,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         outState.putString(KEY_INSTRUMENT_TRACK_ID, instrumentTrackId)
         outState.putInt(KEY_SELECTED_TRACK_PROGRAM, selectedTrackProgram)
         outState.putBoolean(KEY_NAVIGATION_MENU, navigationMenuMode)
+        outState.putBoolean(KEY_OPEN_SELLERS, openSellersOnLoad)
         super.onSaveInstanceState(outState)
     }
 
@@ -1128,6 +1132,13 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 seller = data.seller.ifEmpty { details.seller }
             )
             render(root, fetchDetails = false)
+            if (openSellersOnLoad) {
+                openSellersOnLoad = false
+                val updated = item ?: data
+                if (updated.seller.any { !it.url.isNullOrBlank() }) {
+                    content?.let { showRelatedSellers(updated, it) }
+                }
+            }
         }
     }
 
@@ -1292,6 +1303,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     }
 
     private fun showRelatedSellers(data: ItemData, body: LinearLayout) {
+        relationsJob?.cancel()
+        relationsJob = null
         val sellers = data.seller.filter { !it.url.isNullOrBlank() }
         body.removeAllViews()
         setHeaderBackAction {
@@ -1695,6 +1708,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         private const val KEY_INSTRUMENT_TRACK_ID = "saved_instrument_track_id"
         private const val KEY_SELECTED_TRACK_PROGRAM = "saved_selected_track_program"
         private const val KEY_NAVIGATION_MENU = "saved_navigation_menu_mode"
+        private const val KEY_OPEN_SELLERS = "saved_open_sellers"
         private const val ARG_CLEAR_OPTIONS = "clear_options"
         private const val ARG_DEVICES = "devices_mode"
         private const val ARG_DOWNLOAD = "download_mode"
@@ -1705,6 +1719,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         private const val ARG_INSTRUMENT_TRACK_ID = "instrument_track_id"
         private const val ARG_SELECTED_TRACK_PROGRAM = "selected_track_program"
         private const val ARG_NAVIGATION_MENU = "navigation_menu_mode"
+        private const val ARG_OPEN_SELLERS = "open_sellers"
         private const val ARG_ID = "item_id"
         private const val ARG_TITLE = "item_title"
         private const val ARG_ARTWORK = "item_artwork"
@@ -1776,7 +1791,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             artwork: String?,
             type: AccountContentType,
             relatedBookIds: List<String> = emptyList(),
-            relatedAuthorIds: List<String> = emptyList()
+            relatedAuthorIds: List<String> = emptyList(),
+            openSellers: Boolean = false
         ) {
             if (manager.isStateSaved || id.isBlank()) return
             val next = ItemData(
@@ -1793,10 +1809,13 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             if (current != null && current.isAdded) {
                 current.originQueueToken?.let(DetailPlaybackQueueStore::remove)
                 current.originQueueToken = null
+                current.openSellersOnLoad = openSellers
                 current.updateItem(next)
             } else {
                 MoreSheetDialogFragment().apply {
-                    arguments = bundleFor(next)
+                    arguments = bundleFor(next).apply {
+                        putBoolean(ARG_OPEN_SELLERS, openSellers)
+                    }
                 }.show(manager, TAG)
             }
         }
