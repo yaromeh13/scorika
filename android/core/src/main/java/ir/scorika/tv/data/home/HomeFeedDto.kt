@@ -1,6 +1,7 @@
 package ir.scorika.tv.data.home
 
 import ir.scorika.tv.data.MediaMeta
+import ir.scorika.tv.data.Seller
 import ir.scorika.tv.data.song.SongDto
 
 /**
@@ -16,13 +17,15 @@ data class HomeFeedItemDto(
     val id: String,
     val name: String? = null,
     val names: Map<String, String>? = null,
-    val meta: MediaMeta? = null
+    val meta: MediaMeta? = null,
+    val seller: List<Seller>? = null
 ) {
     fun toSongDto(contentType: String) = SongDto(
         id = id,
         name = name,
         names = names,
-        meta = meta?.copy(type = contentType) ?: MediaMeta(type = contentType)
+        meta = meta?.copy(type = contentType) ?: MediaMeta(type = contentType),
+        seller = seller
     )
 
 }
