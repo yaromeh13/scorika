@@ -22,7 +22,6 @@ import ir.scorika.tv.data.local.AccountContentType
 import ir.scorika.tv.data.book.BookRepository
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.song.SongRepository
-import ir.scorika.tv.playback.PlaybackItem
 import ir.scorika.tv.playback.PlaybackSource
 import ir.scorika.tv.util.displayTitle
 import kotlinx.coroutines.CancellationException
@@ -114,7 +113,8 @@ class AuthorFragment : Fragment(R.layout.fragment_see_all) {
                         title = bookTitle,
                         subtitle = getString(R.string.collection_book_title),
                         image = null,
-                        contentType = null
+                        contentType = null,
+                        catalogKind = ir.scorika.app.ui.home.CatalogItemKind.BOOK
                     )
                 }
                 val songCards = songs.map { song ->
@@ -124,7 +124,8 @@ class AuthorFragment : Fragment(R.layout.fragment_see_all) {
                         subtitle = "",
                         image = song.thumb,
                         contentType = ContentType.SONG,
-                        playCount = song.meta?.ncp
+                        playCount = song.meta?.ncp,
+                        catalogKind = ir.scorika.app.ui.home.CatalogItemKind.SONG
                     )
                 }
                 val cards = bookCards + songCards
@@ -149,20 +150,8 @@ class AuthorFragment : Fragment(R.layout.fragment_see_all) {
                         }
                     },
                     onMore = { clicked, index ->
-                        val card = clicked.cards.getOrNull(index) ?: return@MediaListAdapter
-                        if (card.contentType == ContentType.SONG) {
-                            MoreSheetDialogFragment.show(
-                                parentFragmentManager,
-                                PlaybackItem(
-                                    id = card.id,
-                                    title = card.title,
-                                    artwork = card.image,
-                                    contentType = ContentType.SONG,
-                                    playCount = card.playCount
-                                ),
-                                clicked,
-                                index
-                            )
+                        clicked.cards.getOrNull(index)?.let { card ->
+                            MoreSheetDialogFragment.showForCard(parentFragmentManager, card, clicked)
                         }
                     }
                 )
