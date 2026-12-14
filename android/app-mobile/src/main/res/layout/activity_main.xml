@@ -106,17 +106,6 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Independent progress strip just above the bottom navigation. -->
-    <ProgressBar
-        android:id="@+id/playbackProgress"
-        style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="match_parent"
-        android:layout_height="3dp"
-        android:layoutDirection="ltr"
-        android:max="1000"
-        android:progress="0"
-        android:progressBackgroundTint="#66FFFFFF"
-        android:progressTint="#FF0000" />
 
     <View
         android:id="@+id/bottomNavDivider"
