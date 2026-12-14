@@ -248,14 +248,14 @@ Run commands from `android/` on Windows:
 For a mobile-only change:
 
 ```powershell
-.\\gradlew :app-mobile:assembleDebug
+.\gradlew :app-mobile:assembleDebug
 ```
 
 For Core changes, run the Core unit tests and build the consuming mobile application:
 
 ```powershell
-.\\gradlew :core:testDebugUnitTest
-.\\gradlew :app-mobile:assembleDebug
+.\gradlew :core:testDebugUnitTest
+.\gradlew :app-mobile:assembleDebug
 ```
 
 Validation must match the change:
