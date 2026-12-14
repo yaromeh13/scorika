@@ -5,7 +5,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.widget.ImageButton
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -24,8 +26,15 @@ class AdvertisePlayerActivity : AppCompatActivity() {
     private lateinit var playPauseOverlay: ImageButton
     private lateinit var progress: ProgressBar
     private lateinit var time: TextView
+    private lateinit var seekPreview: TextView
     private val handler = Handler(Looper.getMainLooper())
     private var hidePlayPauseTask: Runnable? = null
+    private var seekGestureActive = false
+    private var seekGestureMoved = false
+    private var seekGestureStartX = 0f
+    private var seekGestureStartPosition = 0L
+    private var seekGestureTargetPosition = 0L
+    private val seekTouchSlop by lazy { ViewConfiguration.get(this).scaledTouchSlop }
 
     private val progressTask = object : Runnable {
         override fun run() {
@@ -65,6 +74,7 @@ class AdvertisePlayerActivity : AppCompatActivity() {
         playPauseOverlay = findViewById(R.id.advertisePlayPause)
         progress = findViewById(R.id.advertisePlaybackProgress)
         time = findViewById(R.id.advertisePlaybackTime)
+        seekPreview = findViewById(R.id.advertiseSeekPreview)
 
         playerView.useController = false
         playerView.setOnClickListener { togglePlaybackFromVideoTap() }
@@ -92,6 +102,83 @@ class AdvertisePlayerActivity : AppCompatActivity() {
         }
         updatePlaybackChrome()
         updatePlayPauseIcon()
+    }
+
+    /**
+     * Horizontal drag seeking sampled from Hamrahang's VideoDetailFragment.
+     * A full player-surface width represents +/- 60 seconds from the touch-down position.
+     */
+    private fun handleSeekTouch(event: MotionEvent): Boolean {
+        val current = player ?: return false
+        val duration = current.duration
+        if (duration <= 0L || duration == androidx.media3.common.C.TIME_UNSET) return false
+
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                seekGestureActive = true
+                seekGestureMoved = false
+                seekGestureStartX = event.x
+                seekGestureStartPosition = current.currentPosition.coerceIn(0L, duration)
+                seekGestureTargetPosition = seekGestureStartPosition
+                return true
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                if (!seekGestureActive) return false
+                val deltaX = event.x - seekGestureStartX
+                if (!seekGestureMoved && kotlin.math.abs(deltaX) > seekTouchSlop) {
+                    seekGestureMoved = true
+                }
+                if (seekGestureMoved) {
+                    val surfaceWidth = playerView.width.coerceAtLeast(1)
+                    val deltaMs = (
+                        deltaX / surfaceWidth.toFloat() * SEEK_RANGE_MS
+                    ).toLong()
+                    seekGestureTargetPosition =
+                        (seekGestureStartPosition + deltaMs).coerceIn(0L, duration)
+                    seekPreview.text = formatSeekPreview(seekGestureTargetPosition, duration)
+                    seekPreview.visibility = View.VISIBLE
+                }
+                return true
+            }
+
+            MotionEvent.ACTION_UP -> {
+                if (!seekGestureActive) return false
+                if (seekGestureMoved) {
+                    current.seekTo(seekGestureTargetPosition)
+                } else {
+                    // The touch was a tap rather than a drag; preserve the existing
+                    // tap-to-toggle playback behavior because the gesture consumed DOWN.
+                    togglePlaybackFromVideoTap()
+                }
+                finishSeekGesture()
+                return true
+            }
+
+            MotionEvent.ACTION_CANCEL -> {
+                if (seekGestureActive) finishSeekGesture()
+                return true
+            }
+        }
+        return seekGestureActive
+    }
+
+    private fun finishSeekGesture() {
+        seekGestureActive = false
+        seekGestureMoved = false
+        seekPreview.visibility = View.GONE
+    }
+
+    private fun formatSeekPreview(positionMs: Long, durationMs: Long): String {
+        val totalSeconds = positionMs.coerceAtLeast(0L) / 1000L
+        return if (durationMs >= ONE_HOUR_MS) {
+            val hours = totalSeconds / 3600L
+            val minutes = (totalSeconds % 3600L) / 60L
+            val seconds = totalSeconds % 60L
+            "%02d:%02d:%02d".format(hours, minutes, seconds)
+        } else {
+            formatTime(positionMs)
+        }
     }
 
     private fun togglePlaybackFromVideoTap() {
@@ -169,5 +256,7 @@ class AdvertisePlayerActivity : AppCompatActivity() {
         const val EXTRA_BUY_URL = "advertise_buy_url"
         private const val PROGRESS_UPDATE_MS = 250L
         private const val PLAY_PAUSE_OVERLAY_MS = 900L
+        private const val SEEK_RANGE_MS = 60_000L
+        private const val ONE_HOUR_MS = 60L * 60L * 1000L
     }
 }
