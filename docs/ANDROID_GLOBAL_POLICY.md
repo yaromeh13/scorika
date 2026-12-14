@@ -259,6 +259,46 @@ The current public song response contract uses `xmls` as the MusicXML source fie
 - Current layout dimensions: portrait shortcut is 48dp × 48dp; landscape shortcut is 56dp × 56dp. The Bookmark control is 48dp high in both layouts. Do not assume the landscape Buy shortcut is 48dp; change dimensions only as an intentional UI decision.
 - Keep the shortcut's green circular drawable and localized Buy label consistent with the existing app styling. Preserve accessible focus/click behavior.
 
+### 8.2 Advertisement carousel widget
+
+The Android app has a reusable native advertisement carousel, implemented by:
+
+- `android/app-mobile/src/main/java/ir/scorika/app/ui/home/AdvertiseCarouselView.kt`
+- `android/app-mobile/src/main/java/ir/scorika/app/ui/home/AdvertisePagerAdapter.kt`
+- `android/app-mobile/src/main/res/layout/item_advertise_page.xml`
+
+Its data is mapped in `HomeModels.kt` by `HomeData.toUi()` / `advertiseSection()`. It uses the server-provided `advertisements` collection. Each advertisement is mapped to a wide image card: `tmb` supplies the image, `vdo` supplies the video opened when the card itself is tapped, and the first seller entry's `url` supplies the optional purchase destination. Preserve the received advertisement order; do not sort or synthesize advertisements in the client.
+
+#### Current display locations
+
+1. **Home screen (portrait):** the advertisement section is inserted immediately after the `home_book` section. If that section is absent, it is appended after the other mapped sections. It has no header or See All action. The Home screen's landscape presentation uses the separate piano/shortcuts layout and does not display the vertical sections list, so this carousel is not currently shown there.
+2. **Collection detail screen:** `CollectionDetailFragment` obtains the same `home_advertise` section from the shared Home data and displays it through `detailAdvertiseCarousel` in `fragment_collection_detail.xml`. This is a second placement of the same widget/data, not a separate advertisement implementation.
+
+Do not describe this as a Library section. The Library list is built from its own selected content sections; do not add the advertisement carousel to Library or route its purchase action through Library's generic card callbacks.
+
+#### Widget behavior and interactions
+
+- The carousel is a native `ViewPager2` inside `AdvertiseCarouselView`, with a page indicator shown only when there is more than one advertisement.
+- It advances automatically every 5 seconds while attached, visible, and containing multiple pages. Auto-advance is stopped when detached/hidden or when there are not multiple pages. Preserve this lifecycle behavior when changing the widget.
+- The image/card tap opens `AdvertisePlayerActivity`, passing the card's `videoUrl` and optional `purchaseUrl`. Keep the existing player flow and its extras intact.
+- A separate Buy shortcut is overlaid at the bottom-right of each page, inset 12dp from the physical right and bottom edges. It is shown only when that advertisement has a non-blank purchase URL. Its click opens that URL with Android's normal `ACTION_VIEW` handler; it must not trigger the card/player click.
+- The Buy shortcut uses the shared `@string/Buy` resource from Core and the existing `@drawable/bg_collection_buy` green circular background. Keep its centered white label, 48dp circular size, and physical-right placement (right/right margin, not end/end margin) consistent with the Book detail Buy shortcut. Do not hardcode translated text or create a second drawable/string for this widget.
+- The button is part of the advertisement page layout; keep its visibility tied to the current card's usable purchase URL. Recycled pages must not retain stale click targets or visibility from a previous card.
+- Keep the carousel's own card click and Buy click as separate callbacks. Do not change the existing card click to open the purchase URL, and do not make Buy open the video player.
+- Keep the widget in `:app-mobile`. It is presentation and navigation UI; do not move Android Views, Fragments, Activities, or Android resource dependencies into `:core`.
+
+#### Change-safety rules
+
+Before modifying this widget, inspect the current implementations and callers in `HomeFragment.kt`, `CollectionDetailFragment.kt`, `HomeModels.kt`, `AdvertiseCarouselView.kt`, `AdvertisePagerAdapter.kt`, `SectionAdapter.kt`, and the corresponding XML layouts. Verify both placements and the distinction between card tap and Buy tap.
+
+- Preserve both Home and Collection detail placements unless the product owner explicitly requests a placement change.
+- Preserve the current portrait/landscape behavior; do not force the Home vertical list into landscape merely to expose the carousel.
+- Do not add Buy behavior to Library as a side effect of shared adapter signatures. If a generic adapter requires an `onCardBuy` callback for compilation, the Library caller must keep its existing no-op callback unless a separate Library purchase feature is explicitly approved.
+- Reuse the Core localized `Buy` string and existing green circular drawable. Never introduce hardcoded English text, a default Material button style, or a new visual treatment for the advertisement Buy shortcut.
+- Anchor the overlay to the physical right edge so changing app language/RTL direction does not move it to the left.
+- Any change to advertisement JSON fields, seller selection, order, or URL meaning requires checking the current PHP API implementation and Web App policy first. Do not infer a new server contract from the Android mapping alone.
+- When changing this section's behavior or presentation, update this policy in the same change and state clearly which of the two placements is affected.
+
 ## 9. Security, networking, and lifecycle
 
 - Use the existing Android network stack and current base-URL configuration. Do not create a second Retrofit/OkHttp stack without a concrete requirement.
