@@ -1114,6 +1114,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 showMessage(getString(if (added) R.string.more_liked else R.string.more_unliked))
                 body.removeAllViews()
                 renderMenu(body, item ?: data, type)
+                loadRelatedCatalogRows(item ?: data, body)
             }
         }
         if (mediaId != null && mediaId > 0L) {
