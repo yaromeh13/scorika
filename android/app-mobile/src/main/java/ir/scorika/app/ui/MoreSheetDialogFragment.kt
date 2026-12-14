@@ -1531,7 +1531,15 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 CatalogItemKind.AUTHOR -> AccountContentType.AUTHOR
                 null -> when {
                     card.contentType == ContentType.SONG -> AccountContentType.SONG
-                    section.source == ir.scorika.tv.playback.PlaybackSource.AUTHOR -> AccountContentType.BOOK
+                    section.source == ir.scorika.tv.playback.PlaybackSource.AUTHOR ||
+                        section.id == "mobile_search_book" ||
+                        section.id == "home_book" ||
+                        section.id == "home_favorite_books" ||
+                        section.id.startsWith("author_books_") -> AccountContentType.BOOK
+                    section.id == "mobile_search_author" ||
+                        section.id == "home_author" ||
+                        section.id == "home_favorite_authors" ||
+                        section.id == "book_authors" -> AccountContentType.AUTHOR
                     else -> null
                 }
             } ?: return
