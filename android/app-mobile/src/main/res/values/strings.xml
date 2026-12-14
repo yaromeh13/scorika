@@ -63,6 +63,8 @@
     <string name="more_report_unavailable">Reporting is not available yet</string>
     <string name="more_back">Back</string>
     <string name="more_action_failed">Could not complete this action</string>
+    <string name="more_buy_open_failed">Could not open the seller link</string>
+    <string name="more_no_sellers">No sellers available</string>
 
     <string name="more_download_permission_denied">Storage permission is required to download</string>
     <string name="collection_play_all">Play all</string>
