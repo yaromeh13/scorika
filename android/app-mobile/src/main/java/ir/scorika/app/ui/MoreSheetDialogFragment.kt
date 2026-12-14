@@ -1084,7 +1084,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
 
     /** One canonical More menu for Songs, Books, and Authors. */
-    private fun renderAccountContentMenu(
+    private fun renderMenu(
         body: LinearLayout,
         data: ItemData,
         type: AccountContentType
@@ -1101,7 +1101,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 }
                 showMessage(getString(if (added) R.string.more_liked else R.string.more_unliked))
                 body.removeAllViews()
-                renderAccountContentMenu(body, item ?: data, type)
+                renderMenu(body, item ?: data, type)
             }
         }
         if (mediaId != null && mediaId > 0L) {
@@ -1160,7 +1160,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
     private fun renderMenu(body: LinearLayout, data: ItemData) {
         val accountType = AccountContentType.fromApiKey(data.type) ?: return
-        renderAccountContentMenu(body, data, accountType)
+        renderMenu(body, data, accountType)
     }
 
 
