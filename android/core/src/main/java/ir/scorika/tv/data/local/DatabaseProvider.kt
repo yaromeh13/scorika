@@ -154,6 +154,16 @@ object DatabaseProvider {
         }
     }
 
+    private val MIGRATION_10_11 = object : Migration(10, 11) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            // Some v10 installations may have marked a Song full before the API
+            // exposed the canonical xmls field. Force those rows through one refresh.
+            database.execSQL(
+                "UPDATE songs SET isFull = 0 WHERE xmlSources IS NULL OR TRIM(xmlSources) = '' OR xmlSources = '[]'"
+            )
+        }
+    }
+
     private lateinit var db: AppDatabase
 
     fun init(context: Context) {
@@ -161,7 +171,7 @@ object DatabaseProvider {
             context.applicationContext,
             AppDatabase::class.java,
             "scorika.db"
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11).build()
     }
 
     fun database() = db

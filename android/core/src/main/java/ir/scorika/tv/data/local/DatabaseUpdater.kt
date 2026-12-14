@@ -33,18 +33,20 @@ object DatabaseUpdater {
         ) {
             val id = dto.id ?: return
             val local = dao.get(id)
-            val finalIsFull = (local?.isFull == true) || isFull
             val entity =
                 if (local == null) {
                     SongEntityMapper.fromDto(
                         dto,
-                        finalIsFull
+                        isFull
                     )
                 } else {
+                    // Pass the response kind, not the resulting cached flag.
+                    // The mapper preserves an existing full row for summaries and
+                    // validates xmls explicitly for full-detail responses.
                     SongEntityMapper.merge(
                         local,
                         dto,
-                        finalIsFull
+                        isFull
                     )
                 }
             dao.insert(entity)

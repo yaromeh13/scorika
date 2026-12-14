@@ -25,7 +25,7 @@ object SongEntityMapper {
         sources = gson.toJson(dto.sources ?: emptyList<MediaSource>()),
         xmlSources = gson.toJson(dto.xmls ?: emptyList<String>()),
         lyrics = gson.toJson(dto.lyrics ?: emptyList<LyricsEntry>()),
-        isFull = isFull,
+        isFull = isFull && dto.xmls != null,
         updatedAt = System.currentTimeMillis()
     )
 
@@ -41,7 +41,9 @@ object SongEntityMapper {
         // response is authoritative and clears the previous source list.
         xmlSources = dto.xmls?.let { gson.toJson(it) } ?: old.xmlSources,
         lyrics = dto.lyrics?.let { gson.toJson(it) } ?: old.lyrics,
-        isFull = old.isFull || isFull,
+        // A full detail response is complete only when the canonical xmls key is present.
+        // Summary responses keep the previous full state unchanged.
+        isFull = if (isFull) dto.xmls != null else old.isFull,
         updatedAt = System.currentTimeMillis()
     )
 
