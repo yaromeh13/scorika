@@ -37,6 +37,8 @@ import ir.scorika.app.audio.AudioBootstrap
 import ir.scorika.app.audio.SynthAudioPreferences
 import ir.scorika.app.MainActivity
 import ir.scorika.app.ui.home.HomeSection
+import ir.scorika.app.ui.home.HomeCard
+import ir.scorika.app.ui.home.CatalogItemKind
 import ir.scorika.app.ui.home.DetailPlaybackQueueStore
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.AccountContentType
@@ -45,7 +47,6 @@ import ir.scorika.tv.data.local.DatabaseProvider
 import ir.scorika.tv.data.taxonomy.TaxonomyRepository
 import ir.scorika.tv.data.local.SearchHistoryStore
 import ir.scorika.tv.data.local.playback.PlaybackHistoryRepository
-import ir.scorika.tv.favorite.FavoriteManager
 import ir.scorika.tv.data.auth.AuthDevice
 import ir.scorika.tv.data.auth.AuthRequest
 import ir.scorika.tv.data.auth.AuthSessionManager
@@ -1084,7 +1085,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
 
 
-    /** More actions for canonical account content (Books and Authors), not playback media. */
+    /** One canonical More menu for Songs, Books, and Authors. */
     private fun renderAccountContentMenu(
         body: LinearLayout,
         data: ItemData,
@@ -1151,99 +1152,18 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             when (type) {
                 AccountContentType.BOOK -> host.openBook(data.id)
                 AccountContentType.AUTHOR -> host.openAuthor(data.id)
-                AccountContentType.SONG -> Unit
+                AccountContentType.SONG -> host.openSongMusicXmlPlayer(
+                    data.id,
+                    data.title,
+                    MusicXmlAutoPlayPreferences.isEnabled(requireContext())
+                )
             }
         }
     }
 
     private fun renderMenu(body: LinearLayout, data: ItemData) {
-        val accountType = AccountContentType.fromApiKey(data.type)
-        if (accountType != null) {
-            renderAccountContentMenu(body, data, accountType)
-            return
-        }
-        val info = PlayerState.playbackInfo.value
-        val media = PlayerManager.getCurrentMedia()
-        val isCurrent = data.id == info.mediaId || data.id == media?.id
-        val type = runCatching { ContentType.valueOf(data.type.uppercase()) }.getOrDefault(ContentType.SONG)
-        val mediaId = data.id.toLongOrNull()
-        val session = PlaybackManager.session.value
-        val queueIndex = session?.items?.indexOfFirst { it.id == data.id && it.contentType == type } ?: -1
-        val queued = queueIndex >= 0
-
-        val bookmarkRow = addActionRow(body, R.drawable.ic_bookmark_outline, getString(R.string.collection_bookmark)) {
-            if (mediaId == null) return@addActionRow
-            viewLifecycleOwner.lifecycleScope.launch {
-                val added = FavoriteManager.toggle(mediaId, type)
-                showMessage(getString(if (added) R.string.more_liked else R.string.more_unliked))
-                body.removeAllViews()
-                renderMenu(body, item ?: data)
-            }
-        }
-        if (mediaId != null) {
-            viewLifecycleOwner.lifecycleScope.launch {
-                val bookmarked = FavoriteManager.isFavorite(mediaId, type)
-                val icon = bookmarkRow.getChildAt(0) as? ImageView
-                val label = bookmarkRow.getChildAt(1) as? TextView
-                icon?.setImageResource(if (bookmarked) R.drawable.ic_bookmark else R.drawable.ic_bookmark_outline)
-                label?.text = getString(if (bookmarked) R.string.collection_bookmarked else R.string.collection_bookmark)
-            }
-        }
-
-        if (type in setOf(ContentType.SONG)) {
-            addActionRow(body, ir.scorika.core.R.drawable.ic_playlist, getString(R.string.more_add_to_playlist)) {
-                showAddToPlaylist(data, type, body)
-            }
-        }
-
-        if (type in setOf(ContentType.SONG)) {
-            addActionRow(body, if (queued) android.R.drawable.ic_menu_delete else R.drawable.ic_add_circle,
-                getString(if (queued) R.string.more_remove_queue else R.string.more_add_queue)) {
-                if (queued) {
-                    PlaybackManager.remove(queueIndex)
-                    showMessage(getString(R.string.more_removed_queue))
-                    body.removeAllViews()
-                    renderMenu(body, item ?: data)
-                } else addItemToQueue(data, type)
-            }
-            addActionRow(body, R.drawable.ic_download, getString(R.string.more_download)) {
-                showDownloadSources(data, body)
-            }
-        }
-
-        val destinationLabel = when (type) {
-            ContentType.SONG -> R.string.more_go_song
-            ContentType.BOOK -> ir.scorika.core.R.string.more_go_book
-            ContentType.AUTHOR -> ir.scorika.core.R.string.more_go_author
-        }
-        val destinationIcon = when (type) {
-            ContentType.SONG -> ir.scorika.core.R.drawable.ic_song
-            ContentType.BOOK -> ir.scorika.core.R.drawable.ic_book
-            ContentType.AUTHOR -> ir.scorika.core.R.drawable.ic_author
-        }
-        addActionRow(body, destinationIcon, getString(destinationLabel)) {
-            openContentPage(data, type)
-        }
-
-        if (isCurrent && media?.sources?.isNotEmpty() == true) {
-            addActionRow(body, R.drawable.ic_disk, getString(R.string.more_playback_sources)) {
-                renderPlaybackSources(data, body)
-            }
-        }
-
-        addActionRow(body, R.drawable.ic_share, getString(R.string.more_share)) {
-            val routeType = data.type
-            val shareText = data.title + "\nhttps://scorika.ir/" + routeType + "/" + data.id
-            val send = Intent(Intent.ACTION_SEND).apply {
-                setType("text/plain")
-                putExtra(Intent.EXTRA_TEXT, shareText)
-            }
-            startActivity(Intent.createChooser(send, getString(R.string.more_share)))
-        }
-
-        addActionRow(body, android.R.drawable.ic_dialog_alert, getString(R.string.more_report)) {
-            showMessage(getString(R.string.more_report_unavailable))
-        }
+        val accountType = AccountContentType.fromApiKey(data.type) ?: return
+        renderAccountContentMenu(body, data, accountType)
     }
 
 
@@ -1676,6 +1596,25 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 playCount = item.playCount ?: if (isCurrent) info.metadata?.ncp else null,
                 release = if (isCurrent) info.metadata?.rls else null,
             )
+        }
+
+        fun showForCard(
+            manager: FragmentManager,
+            card: HomeCard,
+            section: HomeSection
+        ) {
+            if (manager.isStateSaved || card.id.isBlank() || card.isLoadMore) return
+            val type = when (card.catalogKind) {
+                CatalogItemKind.SONG -> AccountContentType.SONG
+                CatalogItemKind.BOOK -> AccountContentType.BOOK
+                CatalogItemKind.AUTHOR -> AccountContentType.AUTHOR
+                null -> when {
+                    card.contentType == ContentType.SONG -> AccountContentType.SONG
+                    section.source == ir.scorika.tv.playback.PlaybackSource.AUTHOR -> AccountContentType.BOOK
+                    else -> null
+                }
+            } ?: return
+            showAccountContent(manager, card.id, card.title, card.image, type)
         }
 
         fun showAccountContent(
