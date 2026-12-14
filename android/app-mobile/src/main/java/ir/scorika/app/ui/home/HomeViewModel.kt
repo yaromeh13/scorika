@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import ir.scorika.tv.data.home.HomeRepository
 import ir.scorika.tv.data.home.HomeFeedEntry
 import ir.scorika.tv.data.home.HomeFeedRepository
+import ir.scorika.tv.data.home.AdvertiseRepository
+import ir.scorika.tv.data.local.entity.AdvertiseEntity
 import ir.scorika.tv.data.local.AccountContentType
 import ir.scorika.tv.data.local.DatabaseProvider
 import ir.scorika.tv.data.book.BookRepository
@@ -33,6 +35,7 @@ data class HomeData(
     val loading: Boolean = true,
     val sections: List<HomeFeedSection> = emptyList(),
     val promotedFeed: List<HomeFeedEntry> = emptyList(),
+    val advertisements: List<AdvertiseEntity> = emptyList(),
     val accountFavoriteSongs: List<ir.scorika.tv.domain.song.Song> = emptyList(),
     val accountFavoriteBooks: List<Book> = emptyList(),
     val accountFavoriteAuthors: List<Author> = emptyList()
@@ -46,6 +49,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = HomeRepository()
     private val homeFeedRepository = HomeFeedRepository()
+    private val advertiseRepository = AdvertiseRepository()
     private val accountFavoriteDao = DatabaseProvider.database().accountFavoriteDao()
     private val bookRepository = BookRepository()
     private val songRepository = SongRepository()
@@ -172,8 +176,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 emit(homeFeedRepository.getPromotedFeed())
             }.catch { emit(emptyList()) }
 
-            combine(homeState, promotedFeed) { state, promoted ->
-                state.copy(promotedFeed = promoted)
+            val advertisements = advertiseRepository.observe()
+                .onStart { emit(emptyList()) }
+                .catch { emit(emptyList()) }
+
+            combine(homeState, promotedFeed, advertisements) { state, promoted, ads ->
+                state.copy(promotedFeed = promoted, advertisements = ads)
             }.collect { _data.value = it }
         }
     }
