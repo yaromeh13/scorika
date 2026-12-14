@@ -20,7 +20,6 @@ class SectionAdapter(
 
     private var sections: List<HomeSection> = emptyList()
     private val scrollStates = mutableMapOf<String, Parcelable?>()
-    private val autoAdvanceHandler = Handler(Looper.getMainLooper())
 
     class Holder(val binding: ItemSectionBinding) : RecyclerView.ViewHolder(binding.root) {
         var sectionId: String? = null
