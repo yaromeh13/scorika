@@ -1156,11 +1156,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     }
 
     /**
-     * Show related catalog entries directly in More. A Song can link to its
-     * Books and Authors; a Book links to its Authors. These are destinations,
-     * not selectable/checkable options.
-     */
-    /**
      * Resolve the Song's related Books and Authors from Core repositories.
      * Book destinations use the Core book icon and the localized catalog title;
      * Authors are opened through a list, matching the previous Go to Artist flow.
