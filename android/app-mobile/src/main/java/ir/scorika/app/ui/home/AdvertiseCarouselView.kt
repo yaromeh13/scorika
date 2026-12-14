@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.AttributeSet
 import android.view.LayoutInflater
+import android.view.View
 import android.widget.LinearLayout
 import androidx.core.view.isVisible
 import androidx.viewpager2.widget.ViewPager2
@@ -29,12 +30,18 @@ class AdvertiseCarouselView @JvmOverloads constructor(
     private var onCardClick: ((HomeSection, Int) -> Unit)? = null
     private var pagerAdapter: AdvertisePagerAdapter? = null
     private var autoAdvanceTask: Runnable? = null
+    private val pageChangeCallback = object : ViewPager2.OnPageChangeCallback() {
+        override fun onPageSelected(position: Int) {
+            updateIndicator()
+        }
+    }
 
     init {
         orientation = VERTICAL
         val horizontalInset = (3f * resources.displayMetrics.density).toInt()
         setPadding(horizontalInset, paddingTop, horizontalInset, paddingBottom)
         binding.advertisePager.orientation = ViewPager2.ORIENTATION_HORIZONTAL
+        binding.advertisePager.registerOnPageChangeCallback(pageChangeCallback)
     }
 
     fun setSection(
@@ -115,7 +122,7 @@ class AdvertiseCarouselView @JvmOverloads constructor(
 
     private fun scheduleAutoAdvance() {
         stopAutoAdvance()
-        if (!isAttachedToWindow || (pagerAdapter?.itemCount ?: 0) <= 1) return
+        if (!isAttachedToWindow || !isShown || (pagerAdapter?.itemCount ?: 0) <= 1) return
 
         val task = object : Runnable {
             override fun run() {
@@ -140,6 +147,11 @@ class AdvertiseCarouselView @JvmOverloads constructor(
     override fun onDetachedFromWindow() {
         stopAutoAdvance()
         super.onDetachedFromWindow()
+    }
+
+    override fun onVisibilityChanged(changedView: View, visibility: Int) {
+        super.onVisibilityChanged(changedView, visibility)
+        if (isShown) scheduleAutoAdvance() else stopAutoAdvance()
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
