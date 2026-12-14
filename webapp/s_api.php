@@ -118,6 +118,15 @@ function S_image_metadata($data) {
 }
 
 /**
+ * Map the database seller list ("sel") to the stable public API field.
+ * Seller entries already contain their localized name map and direct item URL;
+ * preserve each entry and its order without exposing the database key.
+ */
+function S_seller_data($data) {
+    return isset($data['sel']) && is_array($data['sel']) ? array_values($data['sel']) : [];
+}
+
+/**
  * Build the readable URL suffix used beside public numeric item IDs.
  * The slug is descriptive only; numeric IDs remain the lookup key.
  */
@@ -153,7 +162,7 @@ function S_book_summary($row, $idOffset, $conn) {
     if (!empty($data['des'])) $meta['des'] = (string)$data['des'];
     $meta += S_image_metadata($data);
     if (isset($data['ins']) && is_array($data['ins'])) $meta['ins'] = array_values(array_map('intval', $data['ins']));
-    $item = ['id'=>(int)$row['id_book']+$idOffset, 'name'=>$name, 'url'=>S_slug($name), 'meta'=>$meta];
+    $item = ['id'=>(int)$row['id_book']+$idOffset, 'name'=>$name, 'url'=>S_slug($name), 'meta'=>$meta, 'seller'=>S_seller_data($data)];
     if ($names) $item['names'] = $names;
     $item['authors'] = [];
     $stmt = $conn->prepare("SELECT a.id_author,a.author_name,a.author_data,a.author_act FROM book2author ba INNER JOIN author a ON a.id_author=ba.id_author WHERE ba.id_book=? AND a.author_act<>0 ORDER BY a.id_author ASC");
@@ -181,7 +190,7 @@ function S_song_summary($row, $idOffset, $conn = null) {
     if(!empty($data['dur'])) $meta['dur']=(int)$data['dur'];
     $meta += S_image_metadata($data);
     $item=['id'=>(int)$row['id_song']+$idOffset,'name'=>$name,'url'=>S_slug($name),'meta'=>$meta,
-        'xmls'=>$xml,'lrc'=>$lrc,'ins'=>$ins];
+        'xmls'=>$xml,'lrc'=>$lrc,'ins'=>$ins,'seller'=>S_seller_data($data)];
     if($names) $item['names']=$names;
 
     // Song relationships are independent: books come from book2song and
