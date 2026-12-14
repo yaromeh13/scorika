@@ -17,6 +17,7 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import ir.scorika.app.R
+import java.util.Locale
 
 /** Immersive landscape playback for manually curated Home advertisements. */
 class AdvertisePlayerActivity : AppCompatActivity() {
@@ -219,15 +220,22 @@ class AdvertisePlayerActivity : AppCompatActivity() {
         } else {
             0
         }
-        val remaining = (duration - position).coerceAtLeast(0L)
-        time.text = "${formatTime(position)} / -${formatTime(remaining)}"
+        val includeHours = duration >= ONE_HOUR_MS
+        time.text = "${formatPlaybackTime(position, includeHours)}/${formatPlaybackTime(duration, includeHours)}"
     }
 
-    private fun formatTime(milliseconds: Long): String {
-        val totalSeconds = milliseconds / 1000L
-        val minutes = totalSeconds / 60L
+    // Same time formatting used by Hamrahang VideoDetailFragment.
+    private fun formatPlaybackTime(timeMs: Long, includeHours: Boolean): String {
+        val totalSeconds = timeMs.coerceAtLeast(0L) / 1000L
         val seconds = totalSeconds % 60L
-        return "%d:%02d".format(minutes, seconds)
+        return if (includeHours) {
+            val hours = totalSeconds / 3600L
+            val minutes = (totalSeconds % 3600L) / 60L
+            String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
+        } else {
+            val minutes = totalSeconds / 60L
+            String.format(Locale.US, "%02d:%02d", minutes, seconds)
+        }
     }
 
     override fun onStart() {
