@@ -65,7 +65,6 @@ import ir.scorika.tv.playback.PlaybackItem
 import ir.scorika.tv.player.PlayerManager
 import ir.scorika.tv.player.PlayerState
 import ir.scorika.tv.playback.PlaybackManager
-import ir.scorika.tv.util.ImageResolver
 import ir.scorika.core.audio.SoundFontPickerView
 import ir.scorika.core.audio.AudioEngineHolder
 import ir.scorika.core.music.playback.GeneralMidiInstruments
@@ -1177,10 +1176,14 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         relationsJob?.cancel()
         relationsJob = viewLifecycleOwner.lifecycleScope.launch {
             val books = runCatching {
-                BookRepository().apply { ensureCachedByIds(bookIds) }.getByIds(bookIds)
+                val repository = BookRepository()
+                repository.ensureCachedByIds(bookIds)
+                repository.getByIds(bookIds)
             }.getOrDefault(emptyList())
             val authors = runCatching {
-                AuthorRepository().apply { ensureCachedByIds(authorIds) }.getByIds(authorIds)
+                val repository = AuthorRepository()
+                repository.ensureCachedByIds(authorIds)
+                repository.getByIds(authorIds)
             }.getOrDefault(emptyList())
 
             if (!isAdded || view == null || item?.id != data.id) return@launch
