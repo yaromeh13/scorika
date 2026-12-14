@@ -88,10 +88,10 @@ if (($Page === 'book' || $Page === 'song' || $Page === 'author') && strpos($Q1, 
  * All JSON endpoints use this helper so status and response headers stay
  * consistent.
  */
-function S_json_response($payload, $status = 200) {
+function S_json_response($payload, $status = 200, $maxAge = 300) {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
-    header('Cache-Control: public, max-age=300');
+    header('Cache-Control: public, max-age=' . max(0, (int)$maxAge));
     echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
@@ -1697,6 +1697,36 @@ if($QJS==='uac'){
  echo json_encode(['error'=>'invalid action']);exit();
 }
 
+
+/* Public advertise carousel: active records only, in the administrator-defined order. */
+if ($QJS === 'ads') {
+    if (!isset($conn) || !($conn instanceof mysqli)) {
+        S_json_response(['error' => 'database_unavailable'], 503, 86400);
+    }
+
+    $result = $conn->query(
+        "SELECT advertise_name, advertise_data, pos, advertise_act
+         FROM advertise
+         WHERE advertise_act <> 0
+         ORDER BY pos ASC, advertise_name ASC"
+    );
+    if (!$result) {
+        S_json_response(['error' => 'advertise_query_failed'], 500, 86400);
+    }
+
+    $ads = [];
+    while ($row = $result->fetch_assoc()) {
+        $ads[] = [
+            'name' => (string)$row['advertise_name'],
+            'pos' => (int)$row['pos'],
+            'act' => (int)$row['advertise_act'],
+            'data' => S_decode_data($row['advertise_data'])
+        ];
+    }
+    $result->free();
+
+    S_json_response(['ads' => $ads], 200, 86400);
+}
 
 if ($QJS === 'ins') {
     if (!isset($conn) || !($conn instanceof mysqli)) {
