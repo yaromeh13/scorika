@@ -422,7 +422,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             title, subtitle, artwork, audioCount = 0,
             durationSeconds = durationSeconds, showCount = false, playCount = playCount
         )
-        bindBookmark(id.toLongOrNull(), type)
+        bindAccountBookmark(id.toLongOrNull(), AccountContentType.SONG)
         detailLyricsBody = lyricsBody?.takeIf { it.isNotBlank() }
         bindLyricsPreview()
         bindAbout(releaseDate = releaseDate, genres = genres, description = description)
@@ -781,6 +781,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         val id = collectionFavoriteId?.toString()
             ?: requireArguments().getString(ARG_ID).orEmpty()
         val accountType = collectionAccountFavoriteType
+            ?: collectionType?.let { if (it == ContentType.SONG) AccountContentType.SONG else null }
         if (id.isBlank()) return
         if (accountType != null) {
             MoreSheetDialogFragment.showAccountContent(
@@ -792,18 +793,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             )
             return
         }
-        val type = collectionType ?: return
-
-        MoreSheetDialogFragment.show(
-            parentFragmentManager,
-            PlaybackItem(
-                id = id,
-                title = collectionTitleText,
-                artwork = collectionArtworkUrl,
-                contentType = type
-            ),
-            originQueueToken = detailPlaybackQueueToken
-        )
+        return
     }
 
     private suspend fun bindBookmark(id: Long?, type: ContentType) {
@@ -1019,24 +1009,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             }
         },
         onMore = { clicked, index ->
-            val card = clicked.cards.getOrNull(index)
-            val type = card?.contentType
-            if (card == null) return@MediaListAdapter
-            if (type == null && clicked.source == PlaybackSource.AUTHOR) {
-                MoreSheetDialogFragment.showAccountContent(
-                    parentFragmentManager,
-                    card.id,
-                    card.title,
-                    card.image,
-                    AccountContentType.BOOK
-                )
-            } else if (type != null) {
-                MoreSheetDialogFragment.show(
-                    parentFragmentManager,
-                    PlaybackStarter.toPlaybackItem(card) ?: return@MediaListAdapter,
-                    clicked,
-                    index
-                )
+            clicked.cards.getOrNull(index)?.let { card ->
+                MoreSheetDialogFragment.showForCard(parentFragmentManager, card, clicked)
             }
         }
     )
