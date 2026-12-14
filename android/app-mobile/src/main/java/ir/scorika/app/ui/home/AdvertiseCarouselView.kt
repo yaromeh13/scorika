@@ -5,7 +5,6 @@ import android.os.Handler
 import android.os.Looper
 import android.util.AttributeSet
 import android.view.LayoutInflater
-import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.core.view.isVisible
 import androidx.viewpager2.widget.ViewPager2
@@ -33,6 +32,8 @@ class AdvertiseCarouselView @JvmOverloads constructor(
 
     init {
         orientation = VERTICAL
+        val horizontalInset = (3f * resources.displayMetrics.density).toInt()
+        setPadding(horizontalInset, paddingTop, horizontalInset, paddingBottom)
         binding.advertisePager.orientation = ViewPager2.ORIENTATION_HORIZONTAL
     }
 
