@@ -451,6 +451,9 @@ class MainActivity : AppCompatActivity() {
                 setMiniPlayerVisible(false, animateMini)
             }
         }
+        if (!playerUiOpen) {
+        } else {
+        }
     }
 
     private fun refreshLandscapeIcons() {
@@ -541,6 +544,182 @@ class MainActivity : AppCompatActivity() {
         } else {
             setMiniPlayerVisible(hasSession, animate = true)
         }
+    }
+
+    private fun togglePlayback() {
+        val controller = mediaController
+        if (controller == null) PlayerManager.toggle()
+        else if (controller.isPlaying) controller.pause()
+        else controller.play()
+    }
+
+    private fun popToTabRoot() {
+        supportFragmentManager.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+    }
+
+    fun openLogin() {
+        if (supportFragmentManager.backStackEntryCount > 0) return
+        val current = supportFragmentManager.fragments.firstOrNull {
+            it.isVisible && it.id == R.id.fragmentContainer
+        } ?: return
+        supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
+            .hide(current)
+            .add(R.id.fragmentContainer, LoginFragment(), "mobile_login")
+            .addToBackStack("mobile_login")
+            .commit()
+        binding.root.post { applyContentInsets() }
+    }
+
+    fun openSection(sectionId: String) {
+        if (supportFragmentManager.backStackEntryCount > 0) return
+        val current = supportFragmentManager.fragments.firstOrNull { it.isVisible } ?: return
+        supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
+            .hide(current)
+            .add(R.id.fragmentContainer, SeeAllFragment.newInstance(sectionId))
+            .addToBackStack(null)
+            .commit()
+    }
+
+    /** Search results use the shared See All screen; Back returns to the search input. */
+    fun openSearchResults(query: String) {
+        if (supportFragmentManager.backStackEntryCount > 0) return
+        val current = supportFragmentManager.fragments.firstOrNull { it.isVisible } ?: return
+        supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
+            .hide(current)
+            .add(R.id.fragmentContainer, SeeAllFragment.newSearch(query))
+            .addToBackStack(null)
+            .commit()
+    }
+
+    /** Opens the existing See All result UI with a server-owned taxonomy ID filter. */
+    fun openTaxonomyResults(type: String, id: Int, title: String) {
+        if (type != "genre" && type != "mode" || id <= 0) return
+        if (supportFragmentManager.backStackEntryCount > 0) return
+        val current = supportFragmentManager.fragments.firstOrNull { it.isVisible } ?: return
+        supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
+            .hide(current)
+            .add(R.id.fragmentContainer, SeeAllFragment.newTaxonomy(type, id, title))
+            .addToBackStack(null)
+            .commit()
+    }
+
+    fun openBook(bookId: String) {
+        val id = bookId.trim()
+        if (id.isEmpty()) return
+        openCollectionDetail(CollectionDetailFragment.newBook(id), "book_$id")
+    }
+
+    fun openAudioDetail(
+        mediaId: String,
+        type: ContentType,
+        section: HomeSection? = null,
+        index: Int = 0,
+        queueToken: String? = null
+    ) {
+        val id = mediaId.trim()
+        if (id.isEmpty()) return
+        val activeQueueToken = queueToken ?: section?.let { DetailPlaybackQueueStore.putSection(it, index) }
+        val fragment = when (type) {
+            ContentType.SONG -> CollectionDetailFragment.newSong(id, activeQueueToken)
+            else -> {
+                DetailPlaybackQueueStore.remove(activeQueueToken)
+                return
+            }
+        }
+        val tag = "song_$id"
+        openCollectionDetail(fragment, tag)
+    }
+
+    fun openStaticLyrics(title: String, body: String) {
+        if (body.isBlank()) return
+        openCollectionDetail(LyricsDetailFragment.newStatic(title, body), "lyrics_detail")
+    }
+
+    fun openPlayerLyrics() {
+        openCollectionDetail(LyricsDetailFragment.newPlayer(), "player_lyrics_detail")
+    }
+
+    /** Opens the native MusicXML player route for a catalog Song without loading its file yet. */
+    fun openSongMusicXmlPlayer(songId: String, title: String, autoPlay: Boolean) {
+        val id = songId.trim()
+        if (id.isEmpty()) return
+        val current = supportFragmentManager.fragments.firstOrNull {
+            it.isVisible && it.id == R.id.fragmentContainer
+        } ?: return
+        playerUiOpen = true
+        setMiniPlayerVisible(false, animate = true)
+        supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
+            .hide(current)
+            .add(
+                R.id.fragmentContainer,
+                MusicXmlPlayerFragment.newSongInstance(id, title, autoPlay),
+                TAG_MUSICXML_PLAYER
+            )
+            .addToBackStack(TAG_MUSICXML_PLAYER)
+            .commit()
+        binding.root.post {
+            applyOrientationUi(animateMini = false)
+            applyContentInsets()
+        }
+    }
+
+    /** Opens the selected bundled or imported MusicXML file in its dedicated score player. */
+    fun openMusicXmlPlayer(assetPath: String, title: String) {
+        val current = supportFragmentManager.fragments.firstOrNull {
+            it.isVisible && it.id == R.id.fragmentContainer
+        } ?: return
+        playerUiOpen = true
+        setMiniPlayerVisible(false, animate = true)
+        supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
+            .hide(current)
+            .add(
+                R.id.fragmentContainer,
+                MusicXmlPlayerFragment.newInstance(assetPath, title),
+                TAG_MUSICXML_PLAYER
+            )
+            .addToBackStack(TAG_MUSICXML_PLAYER)
+            .commit()
+        binding.root.post {
+            applyOrientationUi(animateMini = false)
+            applyContentInsets()
+        }
+    }
+
+    private fun openCollectionDetail(fragment: Fragment, tag: String) {
+        val current = supportFragmentManager.fragments.firstOrNull {
+            it.isVisible && it.id == R.id.fragmentContainer
+        } ?: return
+        supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
+            .hide(current)
+            .add(R.id.fragmentContainer, fragment, tag)
+            .addToBackStack(tag)
+            .commit()
+        binding.root.post { applyContentInsets() }
+    }
+
+    fun openAuthor(authorId: String) {
+        val id = authorId.trim()
+        if (id.isEmpty()) return
+        openCollectionDetail(CollectionDetailFragment.newAuthor(id), "author_$id")
+    }
+
+    private fun applyContentInsets() {
+        val immersiveDetail = isLandscape() && supportFragmentManager.fragments.any {
+            it.isVisible && it is CollectionDetailFragment
+        }
+        binding.content.setPadding(
+            systemLeftInset,
+            if (isLandscape() || immersiveDetail) 0 else systemTopInset,
+            systemRightInset,
+            0
+        )
     }
 
     private fun bindMiniPlayer() {
