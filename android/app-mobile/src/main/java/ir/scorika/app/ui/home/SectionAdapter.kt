@@ -12,6 +12,7 @@ import ir.scorika.app.databinding.ItemSectionBinding
 
 class SectionAdapter(
     private val onCardClick: (HomeSection, Int) -> Unit,
+    private val onCardBuy: (HomeSection, Int) -> Unit,
     private val onCardMore: (HomeSection, Int) -> Unit,
     private val onSeeAll: (HomeSection) -> Unit,
     /** Shared by the rows of one screen; card styles are separated by view type. */
@@ -95,7 +96,7 @@ class SectionAdapter(
         if (section.id == ADVERTISE_SECTION_ID) {
             binding.cards.isVisible = false
             binding.advertiseCarousel.isVisible = true
-            binding.advertiseCarousel.setSection(section, onCardClick)
+            binding.advertiseCarousel.setSection(section, onCardClick, onCardBuy)
         } else {
             binding.advertiseCarousel.setSection(null)
             binding.advertiseCarousel.isVisible = false
