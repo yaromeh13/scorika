@@ -161,7 +161,7 @@ class AdvertisePlayerActivity : AppCompatActivity() {
         player?.removeListener(playerListener)
         player?.release()
         player = null
-        playerView.player = null
+        if (::playerView.isInitialized) playerView.player = null
         super.onDestroy()
     }
 
