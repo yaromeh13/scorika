@@ -43,7 +43,6 @@ class SongRepository {
         if (
             local != null &&
             local.isFull &&
-            local.xmlSources.isNotEmpty() &&
             System.currentTimeMillis() - local.updatedAt < CACHE_TIME
         ) {
             ensureCatalogRelationCaches(
@@ -93,7 +92,7 @@ class SongRepository {
                 SongEntityMapper.jsonToIds(local!!.bookIds),
                 SongEntityMapper.jsonToIds(local!!.authorIds)
             )
-            if (local!!.isFull && local!!.xmlSources.isNotEmpty()) return@flow
+            if (local!!.isFull) return@flow
         }
 
         val cached = local
@@ -266,13 +265,13 @@ class SongRepository {
         if (requireFull) {
             return ids.map { id ->
                 var entity = dao.get(id)
-                if (entity == null || !entity.isFull || entity.xmlSources.isEmpty()) {
+                if (entity?.isFull != true) {
                     val response = try {
                         ApiClient.api.getSong(id)
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (error: Exception) {
-                        if (entity == null || !entity.isFull || entity.xmlSources.isEmpty()) {
+                        if (entity?.isFull != true) {
                             throw IllegalStateException("Full song metadata unavailable for id=$id", error)
                         }
                         null
@@ -283,8 +282,8 @@ class SongRepository {
                         entity = dao.get(id)
                     }
                 }
-                val full = entity?.takeIf { it.isFull && it.xmlSources.isNotEmpty() }
-                    ?: error("Full song metadata or MusicXML sources unavailable for id=$id")
+                val full = entity?.takeIf { it.isFull }
+                    ?: error("Full song metadata unavailable for id=$id")
                 SongEntityMapper.toDomain(full)
             }
         }
