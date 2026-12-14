@@ -828,7 +828,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
     private fun showBookSellers() {
         if (bookSellers.none { !it.url.isNullOrBlank() }) return
-        val id = collectionFavoriteId?.toString().orEmpty()
+        val id = requireArguments().getString(ARG_ID).orEmpty()
         if (id.isBlank()) return
         MoreSheetDialogFragment.showAccountContent(
             parentFragmentManager,
