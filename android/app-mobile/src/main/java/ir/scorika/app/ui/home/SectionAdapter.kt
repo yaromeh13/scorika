@@ -76,8 +76,11 @@ class SectionAdapter(
         holder.section = section
 
         val isPromoted = section.id == "home_promoted"
-        binding.sectionHeader.isVisible = !isPromoted
+        val showHeader = !isPromoted && section.presentation.showHeader
+        binding.sectionHeader.isVisible = showHeader
+        binding.sectionTitle.isVisible = showHeader
         binding.sectionTitle.text = section.title
+        binding.seeAll.isVisible = showHeader && section.presentation.showSeeAll
         binding.seeAll.setOnClickListener { onSeeAll(section) }
 
         val resources = binding.root.resources
