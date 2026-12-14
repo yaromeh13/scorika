@@ -26,6 +26,9 @@ import ir.scorika.app.notation.ScoreCanvasView
 import ir.scorika.app.notation.TrackBarView
 import ir.scorika.app.playback.ScorePlaybackController
 import ir.scorika.tv.data.song.SongRepository
+import ir.scorika.tv.data.local.ContentType
+import ir.scorika.tv.data.local.DatabaseProvider
+import ir.scorika.tv.data.local.playback.PlaybackHistoryRepository
 import ir.scorika.app.audio.SynthAudioPreferences
 import ir.scorika.app.playback.ScorePlaybackStatus
 import ir.scorika.core.audio.AudioEngineHolder
@@ -79,6 +82,7 @@ class MusicXmlPlayerFragment : Fragment() {
     private var playback: ScorePlaybackController? = null
     private var stateJob: Job? = null
     private var loadJob: Job? = null
+    private var songHistoryRecorded = false
 
     override fun onStart() {
         super.onStart()
@@ -475,6 +479,30 @@ class MusicXmlPlayerFragment : Fragment() {
                     }
                 }
                 val plan = PlaybackPlanBuilder.build(score)
+                // A Song becomes Recently Played only after its MusicXML has loaded
+                // and a playback plan can be built successfully. History is local
+                // metadata; a history write must never block score access.
+                if (songId.isNotBlank() && !songHistoryRecorded) {
+                    val mediaId = songId.toLongOrNull()
+                    if (mediaId != null) {
+                        try {
+                            withContext(Dispatchers.IO) {
+                                PlaybackHistoryRepository(
+                                    DatabaseProvider.database().playbackHistoryDao()
+                                ).record(
+                                    mediaId = mediaId,
+                                    type = ContentType.SONG.value,
+                                    userId = 0
+                                )
+                            }
+                            songHistoryRecorded = true
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            // Keep the successfully loaded score usable if history storage fails.
+                        }
+                    }
+                }
                 scoreView.score = score
                 playableBars = plan.playableBars
                 transportMeasureOverlay?.invalidate()
