@@ -59,6 +59,8 @@ import java.text.DateFormat
 import java.util.Date
 import ir.scorika.tv.data.MediaSource
 import ir.scorika.tv.data.song.SongRepository
+import ir.scorika.tv.data.book.BookRepository
+import ir.scorika.tv.data.author.AuthorRepository
 import ir.scorika.tv.playback.PlaybackItem
 import ir.scorika.tv.player.PlayerManager
 import ir.scorika.tv.player.PlayerState
@@ -81,6 +83,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         val type: String,
         val playCount: Long?,
         val release: String?,
+        val relatedBookIds: List<String> = emptyList(),
+        val relatedAuthorIds: List<String> = emptyList(),
     )
 
     private var item: ItemData? = null
@@ -100,6 +104,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private var devicesRefreshButton: TextView? = null
     private var content: LinearLayout? = null
     private var detailJob: Job? = null
+    private var relationsJob: Job? = null
     private var loadedSources: List<MediaSource>? = null
     private var pendingDownload: Triple<MediaSource, ItemData, Int>? = null
 
@@ -154,6 +159,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     override fun onDestroyView() {
         detailJob?.cancel()
         detailJob = null
+        relationsJob?.cancel()
+        relationsJob = null
         content = null
         devicesList = null
         devicesRefreshButton = null
@@ -1037,6 +1044,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         body.removeAllViews()
 
         renderMenu(body, data)
+        loadRelatedCatalogRows(data, body)
 
         val contentView = root.findViewById<View>(R.id.moreSheetCard)
         contentView.alpha = 0f
@@ -1141,6 +1149,106 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         addActionRow(body, android.R.drawable.ic_dialog_alert, getString(R.string.more_report)) {
             showMessage(getString(R.string.more_report_unavailable))
         }
+    }
+
+    /**
+     * Show related catalog entries directly in More. A Song can link to its
+     * Books and Authors; a Book links to its Authors. These are destinations,
+     * not selectable/checkable options.
+     */
+    private fun loadRelatedCatalogRows(data: ItemData, body: LinearLayout) {
+        val bookIds = if (data.type == AccountContentType.SONG.apiKey) data.relatedBookIds else emptyList()
+        val authorIds = if (
+            data.type == AccountContentType.SONG.apiKey ||
+            data.type == AccountContentType.BOOK.apiKey
+        ) data.relatedAuthorIds else emptyList()
+        if (bookIds.isEmpty() && authorIds.isEmpty()) return
+
+        relationsJob?.cancel()
+        relationsJob = viewLifecycleOwner.lifecycleScope.launch {
+            val books = runCatching {
+                BookRepository().ensureCachedByIds(bookIds)
+                BookRepository().getByIds(bookIds)
+            }.getOrDefault(emptyList())
+            val authors = runCatching {
+                AuthorRepository().ensureCachedByIds(authorIds)
+                AuthorRepository().getByIds(authorIds)
+            }.getOrDefault(emptyList())
+
+            if (!isAdded || view == null || item?.id != data.id) return@launch
+
+            books.forEach { book ->
+                val title = book.name?.takeIf(String::isNotBlank)
+                    ?: book.names.values.firstOrNull(String::isNotBlank)
+                    ?: book.id
+                addCatalogDestinationRow(
+                    body, ir.scorika.core.R.drawable.ic_book,
+                    ImageResolver.book(book.meta), title
+                ) {
+                    val host = activity as? MainActivity ?: return@addCatalogDestinationRow
+                    dismiss()
+                    host.window.decorView.post { host.openBook(book.id) }
+                }
+            }
+            authors.forEach { author ->
+                val title = author.name?.takeIf(String::isNotBlank)
+                    ?: author.names.values.firstOrNull(String::isNotBlank)
+                    ?: author.id
+                addCatalogDestinationRow(
+                    body, ir.scorika.core.R.drawable.ic_author,
+                    ImageResolver.authorThumb(author.meta), title
+                ) {
+                    val host = activity as? MainActivity ?: return@addCatalogDestinationRow
+                    dismiss()
+                    host.window.decorView.post { host.openAuthor(author.id) }
+                }
+            }
+        }
+    }
+
+    private fun addCatalogDestinationRow(
+        parent: LinearLayout,
+        iconRes: Int,
+        artwork: String?,
+        title: String,
+        onClick: () -> Unit
+    ) {
+        val row = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_LOCALE
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            isClickable = true
+            minimumHeight = dp(58)
+            setPaddingRelative(dp(10), dp(6), dp(10), dp(6))
+            applyTouchRipple(this)
+            addView(ImageView(context).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+                    marginEnd = dp(12)
+                }
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                if (artwork.isNullOrBlank()) {
+                    setImageResource(iconRes)
+                    setColorFilter(0xFFBFC5CE.toInt())
+                } else {
+                    Glide.with(this).load(artwork)
+                        .placeholder(iconRes).error(iconRes).centerCrop().into(this)
+                }
+            })
+            addView(TextView(context).apply {
+                text = title
+                textSize = 15f
+                setTextColor(0xFFF5F5F7.toInt())
+                gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.START
+                maxLines = 2
+                layoutParams = LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                )
+            })
+        }
+        row.setOnClickListener { onClick() }
+        parent.addView(row, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(2) })
     }
 
     private fun openAccountContentPage(data: ItemData, type: AccountContentType) {
@@ -1421,6 +1529,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         type = bundle.getString(ARG_TYPE).orEmpty(),
         playCount = (bundle.get(ARG_PLAY_COUNT) as? Number)?.toLong(),
         release = bundle.getString(ARG_RELEASE),
+        relatedBookIds = bundle.getStringArrayList(ARG_RELATED_BOOK_IDS).orEmpty(),
+        relatedAuthorIds = bundle.getStringArrayList(ARG_RELATED_AUTHOR_IDS).orEmpty(),
     )
 
     private fun updateItemForDownload(next: ItemData) {
@@ -1451,6 +1561,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         item = next
         loadedSources = null
         detailJob?.cancel()
+        relationsJob?.cancel()
         view?.let { root ->
             val card = root.findViewById<View>(R.id.moreSheetCard)
             card.animate().cancel()
@@ -1496,6 +1607,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         private const val ARG_TYPE = "item_type"
         private const val ARG_PLAY_COUNT = "item_play_count"
         private const val ARG_RELEASE = "item_release"
+        private const val ARG_RELATED_BOOK_IDS = "related_book_ids"
+        private const val ARG_RELATED_AUTHOR_IDS = "related_author_ids"
 
         private fun bundleFor(item: ItemData) = bundleOf(
             ARG_ID to item.id,
@@ -1504,6 +1617,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             ARG_TYPE to item.type,
             ARG_PLAY_COUNT to item.playCount,
             ARG_RELEASE to item.release,
+            ARG_RELATED_BOOK_IDS to ArrayList(item.relatedBookIds),
+            ARG_RELATED_AUTHOR_IDS to ArrayList(item.relatedAuthorIds),
         )
 
         private fun from(item: PlaybackItem): ItemData {
@@ -1543,7 +1658,11 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                     else -> null
                 }
             } ?: return
-            showAccountContent(manager, card.id, card.title, card.image, type)
+            showAccountContent(
+                manager, card.id, card.title, card.image, type,
+                relatedBookIds = card.relatedBookIds,
+                relatedAuthorIds = card.relatedAuthorIds
+            )
         }
 
         fun showAccountContent(
@@ -1551,7 +1670,9 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             id: String,
             title: String,
             artwork: String?,
-            type: AccountContentType
+            type: AccountContentType,
+            relatedBookIds: List<String> = emptyList(),
+            relatedAuthorIds: List<String> = emptyList()
         ) {
             if (manager.isStateSaved || id.isBlank()) return
             val next = ItemData(
@@ -1560,7 +1681,9 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 artwork = artwork,
                 type = type.apiKey,
                 playCount = null,
-                release = null
+                release = null,
+                relatedBookIds = relatedBookIds,
+                relatedAuthorIds = relatedAuthorIds
             )
             val current = manager.findFragmentByTag(TAG) as? MoreSheetDialogFragment
             if (current != null && current.isAdded) {
