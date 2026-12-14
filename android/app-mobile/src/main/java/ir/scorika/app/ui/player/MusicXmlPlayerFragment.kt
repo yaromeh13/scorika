@@ -466,7 +466,7 @@ class MusicXmlPlayerFragment : Fragment() {
                         val first = localFiles.firstOrNull()
                             ?: throw IllegalStateException("Song MusicXML source unavailable")
                         first.inputStream().use { input ->
-                            MusicXmlImporter().import(input, first.name)
+                            MusicXmlImporter().import(input, sources.first().substringAfterLast('/'))
                         }
                     } else {
                         appContext.assets.open(asset).use { input ->
@@ -523,11 +523,13 @@ class MusicXmlPlayerFragment : Fragment() {
         songId: String,
         filenames: List<String>
     ): List<File> {
-        val root = File(context.filesDir, "songs")
-        val songDirectory = File(root, Uri.encode(songId))
+        // APK assets/source is read-only. Keep downloaded scores in its writable,
+        // app-private counterpart so all MusicXML files share the same source folder.
+        val songDirectory = File(context.filesDir, "source")
         if (!songDirectory.exists() && !songDirectory.mkdirs()) {
-            throw IllegalStateException("Cannot create Song storage directory")
+            throw IllegalStateException("Cannot create MusicXML source directory")
         }
+        val safeSongId = Uri.encode(songId)
         val preferences = context.getSharedPreferences("song_xml_cache", Context.MODE_PRIVATE)
 
         return filenames.distinct().map { rawName ->
@@ -540,7 +542,7 @@ class MusicXmlPlayerFragment : Fragment() {
                     !filename.contains('\\')
             ) { "Invalid MusicXML filename" }
 
-            val target = File(songDirectory, filename)
+            val target = File(songDirectory, "${safeSongId}_$filename")
             require(target.canonicalFile.parentFile == songDirectory.canonicalFile) {
                 "Invalid MusicXML storage path"
             }
@@ -571,7 +573,8 @@ class MusicXmlPlayerFragment : Fragment() {
                         throw IllegalStateException("MusicXML download failed: HTTP $status")
                     }
 
-                    val temporary = File(songDirectory, ".$filename.part")
+                    val temporary = File(songDirectory, ".${target.name}.part")
+                    val backup = File(songDirectory, ".${target.name}.bak")
                     try {
                         connection.inputStream.use { input ->
                             FileOutputStream(temporary).use { output -> input.copyTo(output) }
@@ -580,13 +583,19 @@ class MusicXmlPlayerFragment : Fragment() {
                             throw IllegalStateException("Downloaded MusicXML file is empty")
                         }
                         // Replace only after the complete response has been written.
-                        if (target.exists() && !target.delete()) {
-                            throw IllegalStateException("Cannot replace cached MusicXML file")
+                        // Keep the previous offline copy until the new file is in place.
+                        if (backup.exists() && !backup.delete()) {
+                            throw IllegalStateException("Cannot clear old MusicXML backup")
+                        }
+                        val hadTarget = target.exists()
+                        if (hadTarget && !target.renameTo(backup)) {
+                            throw IllegalStateException("Cannot back up cached MusicXML file")
                         }
                         if (!temporary.renameTo(target)) {
-                            temporary.copyTo(target, overwrite = true)
-                            temporary.delete()
+                            if (hadTarget) backup.renameTo(target)
+                            throw IllegalStateException("Cannot install downloaded MusicXML file")
                         }
+                        if (backup.exists()) backup.delete()
                         val responseEtag = connection.getHeaderField("ETag")
                         if (responseEtag.isNullOrBlank()) preferences.edit().remove(etagKey).apply()
                         else preferences.edit().putString(etagKey, responseEtag).apply()
@@ -598,6 +607,8 @@ class MusicXmlPlayerFragment : Fragment() {
                         }
                     } finally {
                         if (temporary.exists()) temporary.delete()
+                        if (backup.exists() && !target.exists()) backup.renameTo(target)
+                        if (backup.exists() && target.exists()) backup.delete()
                     }
                 } finally {
                     connection.disconnect()
