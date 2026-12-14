@@ -287,7 +287,7 @@ class SectionAdapter(
     private fun scheduleAutoAdvance(holder: Holder) {
         holder.autoAdvance?.let(autoAdvanceHandler::removeCallbacks)
         holder.autoAdvance = null
-        if (holder.sectionId != ADVERTISE_SECTION_ID || holder.section?.cards?.size ?: 0 <= 1) return
+        if (holder.sectionId != ADVERTISE_SECTION_ID || (holder.section?.cards?.size ?: 0) <= 1) return
         val task = object : Runnable {
             override fun run() {
                 val recycler = holder.binding.cards
