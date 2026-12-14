@@ -793,7 +793,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
     private suspend fun bindAccountBookmark(id: Long?, type: AccountContentType) {
         collectionFavoriteId = id
-        collectionFavoriteType = null
         collectionAccountFavoriteType = type
         binding.bookmark.isVisible = id != null
         binding.bookmarkLand.isVisible = id != null
