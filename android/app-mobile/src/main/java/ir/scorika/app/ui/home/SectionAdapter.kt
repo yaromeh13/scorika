@@ -1,14 +1,11 @@
 package ir.scorika.app.ui.home
 
-import android.os.Handler
-import android.os.Looper
 import android.os.Parcelable
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.viewpager2.widget.ViewPager2
 import androidx.recyclerview.widget.RecyclerView
 import kotlin.math.abs
 import ir.scorika.app.databinding.ItemSectionBinding
@@ -30,9 +27,6 @@ class SectionAdapter(
         var section: HomeSection? = null
         var boundSection: HomeSection? = null
         var cardWidth: Int = 0
-        var autoAdvance: Runnable? = null
-        var advertiseAdapter: AdvertisePagerAdapter? = null
-        var pageCallback: ViewPager2.OnPageChangeCallback? = null
     }
 
     fun submit(newSections: List<HomeSection>) {
@@ -87,32 +81,28 @@ class SectionAdapter(
         binding.sectionTitle.isVisible = showHeader
         binding.sectionTitle.text = section.title
         binding.seeAll.isVisible = showHeader && section.presentation.showSeeAll
-        binding.pageIndicator.isVisible = section.id == "home_advertise" && section.cards.size > 1
-        binding.pageIndicator.text = (0 until section.cards.size).joinToString("  ") {
-            if (it == 0) "●" else "○"
-        }
         binding.seeAll.setOnClickListener { onSeeAll(section) }
 
         val density = binding.root.resources.displayMetrics.density
         val topPadding = (section.presentation.topSpacingDp * density).toInt()
-        val isAdvertise = section.id == ADVERTISE_SECTION_ID
-        val horizontalInset = (if (isAdvertise) ADVERTISE_HORIZONTAL_INSET_DP else 10f) * density
+        val horizontalInset = (10f * density).toInt()
         binding.cards.setPadding(
-            horizontalInset.toInt(),
+            horizontalInset,
             topPadding,
-            horizontalInset.toInt(),
+            horizontalInset,
             binding.cards.paddingBottom
         )
 
         if (section.id == ADVERTISE_SECTION_ID) {
-            bindAdvertiseCarousel(holder, section)
+            binding.cards.isVisible = false
+            binding.advertiseCarousel.isVisible = true
+            binding.advertiseCarousel.setSection(section, onCardClick)
         } else {
-            binding.advertisePager.isVisible = false
+            binding.advertiseCarousel.setSection(null)
+            binding.advertiseCarousel.isVisible = false
             binding.cards.isVisible = true
-            binding.pageIndicator.isVisible = false
             updateCards(holder)
         }
-        scheduleAutoAdvance(holder)
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int, payloads: MutableList<Any>) {
@@ -120,7 +110,7 @@ class SectionAdapter(
             val section = sections[position]
             holder.sectionId = section.id
             holder.section = section
-            if (section.id == ADVERTISE_SECTION_ID) bindAdvertiseCarousel(holder, section)
+            if (section.id == ADVERTISE_SECTION_ID) holder.binding.advertiseCarousel.requestCarouselLayout()
             else updateCards(holder)
             return
         }
@@ -186,16 +176,11 @@ class SectionAdapter(
 
         val density = cards.resources.displayMetrics.density
         // screenWidthDp is available before this nested RecyclerView is measured.
-        val calculatedWidth = if (section.id == ADVERTISE_SECTION_ID) {
-            ((cards.resources.configuration.screenWidthDp - ADVERTISE_HORIZONTAL_INSET_DP * 2f)
-                .coerceAtLeast(1f) * density).toInt()
-        } else {
-            CardMetrics.homeCardWidthPx(
-                cards.resources.configuration,
-                density,
-                section.style
-            )
-        }
+        val calculatedWidth = CardMetrics.homeCardWidthPx(
+            cards.resources.configuration,
+            density,
+            section.style
+        )
         if (calculatedWidth <= 0) return
 
         val existing = cards.adapter as? CardAdapter
@@ -246,15 +231,11 @@ class SectionAdapter(
         cardWidth: Int,
         section: HomeSection
     ) {
-        val desiredHeight = if (section.id == ADVERTISE_SECTION_ID) {
-            (cardWidth * section.style.heightRatio).toInt() + cards.paddingTop + cards.paddingBottom
-        } else {
-            CardMetrics.cardItemHeightPx(
-                cardWidth,
-                section.style,
-                cards.resources.displayMetrics.density
-            ) + cards.paddingTop + cards.paddingBottom
-        }
+        val desiredHeight = CardMetrics.cardItemHeightPx(
+            cardWidth,
+            section.style,
+            cards.resources.displayMetrics.density
+        ) + cards.paddingTop + cards.paddingBottom
         val params = cards.layoutParams
         if (params.height != desiredHeight) {
             params.height = desiredHeight
@@ -262,93 +243,12 @@ class SectionAdapter(
         }
     }
 
-    private fun bindAdvertiseCarousel(holder: Holder, section: HomeSection) {
-        val binding = holder.binding
-        val pager = binding.advertisePager
-        binding.cards.isVisible = false
-        pager.isVisible = true
-        binding.pageIndicator.isVisible = section.cards.size > 1
-
-        val density = binding.root.resources.displayMetrics.density
-        val inset = (ADVERTISE_HORIZONTAL_INSET_DP * density).toInt()
-        val params = pager.layoutParams as ViewGroup.MarginLayoutParams
-        if (params.marginStart != inset || params.marginEnd != inset) {
-            params.marginStart = inset
-            params.marginEnd = inset
-            pager.layoutParams = params
-        }
-        val availableWidth = (pager.resources.configuration.screenWidthDp * density - inset * 2)
-            .coerceAtLeast(1f)
-        val pagerHeight = availableWidth * section.style.heightRatio
-        val height = pagerHeight.toInt().coerceAtLeast(1)
-        if (params.height != height) {
-            params.height = height
-            pager.layoutParams = params
-        }
-
-        val existing = holder.advertiseAdapter
-        if (existing == null) {
-            holder.advertiseAdapter = AdvertisePagerAdapter(section, onCardClick)
-            pager.adapter = holder.advertiseAdapter
-            holder.pageCallback = object : ViewPager2.OnPageChangeCallback() {
-                override fun onPageSelected(position: Int) {
-                    binding.pageIndicator.text = (0 until (pager.adapter?.itemCount ?: 0))
-                        .joinToString("  ") { if (it == position) "●" else "○" }
-                }
-            }.also(pager::registerOnPageChangeCallback)
-        } else if (holder.boundSection != section) {
-            val current = pager.currentItem
-            existing.submit(section)
-            pager.setCurrentItem(current.coerceAtMost((section.cards.size - 1).coerceAtLeast(0)), false)
-        }
-        holder.boundSection = section
-        binding.pageIndicator.text = (0 until section.cards.size).joinToString("  ") {
-            if (it == pager.currentItem) "●" else "○"
-        }
-    }
-
-    override fun onViewAttachedToWindow(holder: Holder) {
-        super.onViewAttachedToWindow(holder)
-        scheduleAutoAdvance(holder)
-    }
-
-    override fun onViewDetachedFromWindow(holder: Holder) {
-        holder.autoAdvance?.let(autoAdvanceHandler::removeCallbacks)
-        holder.autoAdvance = null
-        super.onViewDetachedFromWindow(holder)
-    }
-
-    private fun scheduleAutoAdvance(holder: Holder) {
-        holder.autoAdvance?.let(autoAdvanceHandler::removeCallbacks)
-        holder.autoAdvance = null
-        if (holder.sectionId != ADVERTISE_SECTION_ID || (holder.section?.cards?.size ?: 0) <= 1) return
-        val task = object : Runnable {
-            override fun run() {
-                val pager = holder.binding.advertisePager
-                val adapter = pager.adapter ?: return
-                if (pager.isShown && adapter.itemCount > 1) {
-                    val next = if (pager.currentItem >= adapter.itemCount - 1) 0
-                        else pager.currentItem + 1
-                    pager.setCurrentItem(next, true)
-                }
-                autoAdvanceHandler.postDelayed(this, ADVERTISE_AUTO_ADVANCE_MS)
-            }
-        }
-        holder.autoAdvance = task
-        autoAdvanceHandler.postDelayed(task, ADVERTISE_AUTO_ADVANCE_MS)
-    }
-
     override fun onViewRecycled(holder: Holder) {
-        holder.autoAdvance?.let(autoAdvanceHandler::removeCallbacks)
-        holder.autoAdvance = null
         holder.sectionId?.let {
             if (it != ADVERTISE_SECTION_ID) {
                 scrollStates[it] = holder.binding.cards.layoutManager?.onSaveInstanceState()
             }
         }
-        holder.pageCallback?.let(holder.binding.advertisePager::unregisterOnPageChangeCallback)
-        holder.pageCallback = null
-        holder.advertiseAdapter = null
         holder.section = null
         holder.boundSection = null
         holder.cardWidth = 0
@@ -360,8 +260,6 @@ class SectionAdapter(
         private const val PAYLOAD_CONTENT = "section-content"
         private const val MAX_POOLED_CARDS_PER_STYLE = 24
         private const val ADVERTISE_SECTION_ID = "home_advertise"
-        private const val ADVERTISE_HORIZONTAL_INSET_DP = 3f
-        private const val ADVERTISE_AUTO_ADVANCE_MS = 5_000L
         private val LIST_SECTION_IDS = setOf("home_history_songs", "home_favorite_songs")
 
         fun newCardPool(): RecyclerView.RecycledViewPool =
