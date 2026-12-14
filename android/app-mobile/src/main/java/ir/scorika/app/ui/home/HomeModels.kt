@@ -51,12 +51,22 @@ data class HomeCard(
     val relatedAuthorIds: List<String> = emptyList()
 )
 
+/**
+ * Controls optional UI elements for a section without affecting its data or behavior.
+ * Each screen can provide its own presentation when projecting shared section data.
+ */
+data class SectionPresentation(
+    val showHeader: Boolean = true,
+    val showSeeAll: Boolean = true
+)
+
 data class HomeSection(
     val id: String,
     val title: String,
     val source: PlaybackSource,
     val style: CardStyle,
-    val cards: List<HomeCard>
+    val cards: List<HomeCard>,
+    val presentation: SectionPresentation = SectionPresentation()
 )
 
 sealed interface DetailPlaybackQueue {
