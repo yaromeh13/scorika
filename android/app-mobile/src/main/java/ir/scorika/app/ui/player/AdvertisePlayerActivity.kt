@@ -172,15 +172,7 @@ class AdvertisePlayerActivity : AppCompatActivity() {
     }
 
     private fun formatSeekPreview(positionMs: Long, durationMs: Long): String {
-        val totalSeconds = positionMs.coerceAtLeast(0L) / 1000L
-        return if (durationMs >= ONE_HOUR_MS) {
-            val hours = totalSeconds / 3600L
-            val minutes = (totalSeconds % 3600L) / 60L
-            val seconds = totalSeconds % 60L
-            "%02d:%02d:%02d".format(hours, minutes, seconds)
-        } else {
-            formatTime(positionMs)
-        }
+        return formatPlaybackTime(positionMs, durationMs >= ONE_HOUR_MS)
     }
 
     private fun togglePlaybackFromVideoTap() {
