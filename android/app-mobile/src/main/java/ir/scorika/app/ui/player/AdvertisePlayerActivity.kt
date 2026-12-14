@@ -37,8 +37,7 @@ class AdvertisePlayerActivity : AppCompatActivity() {
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             updatePlayPauseIcon()
-            if (!isPlaying) showPlayPauseOverlay()
-            else schedulePlayPauseHide()
+            if (isPlaying) schedulePlayPauseHide()
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
