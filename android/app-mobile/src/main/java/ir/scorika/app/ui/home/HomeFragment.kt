@@ -109,6 +109,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.data.collect { data ->
                     latestHomeSections = data.toHomePreview(requireContext())
+                        .filterNot { it.id == "home_promoted" }
                         .map { section ->
                             when (section.id) {
                                 "home_promoted" -> section.copy(
