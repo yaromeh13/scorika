@@ -11,7 +11,8 @@ object SongMapper {
         authorIds = dto.authors.orEmpty().mapNotNull { it.id },
         parents = dto.parents ?: emptyList(),
         meta = dto.meta,
-        sources = dto.sources ?: emptyList()
+        sources = dto.sources ?: emptyList(),
+        seller = dto.seller ?: emptyList()
     )
 
     fun mapList(list: List<SongDto>): List<Song> = list.map(::map)
