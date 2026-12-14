@@ -58,6 +58,7 @@ import android.graphics.Color
 import java.text.DateFormat
 import java.util.Date
 import ir.scorika.tv.data.MediaSource
+import ir.scorika.tv.data.Seller
 import ir.scorika.tv.data.song.SongRepository
 import ir.scorika.tv.data.book.BookRepository
 import ir.scorika.tv.data.author.AuthorRepository
@@ -84,6 +85,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         val release: String?,
         val relatedBookIds: List<String> = emptyList(),
         val relatedAuthorIds: List<String> = emptyList(),
+        val seller: List<Seller> = emptyList()
     )
 
     private var item: ItemData? = null
@@ -1062,18 +1064,54 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         val playCount: Long?,
         val release: String?,
         val relatedBookIds: List<String>,
-        val relatedAuthorIds: List<String>
+        val relatedAuthorIds: List<String>,
+        val seller: List<Seller>
     )
 
     private fun loadTrackDetails(data: ItemData, root: View) {
         detailJob?.cancel()
         detailJob = viewLifecycleOwner.lifecycleScope.launch {
             val details = try {
-                if (data.type == "song") {
-                    SongRepository().getByIds(listOf(data.id), requireFull = true).single().let {
-                        LoadedDetails(it.sources, it.meta?.ncp, it.meta?.rls, it.bookIds, it.authorIds)
+                when (data.type) {
+                    AccountContentType.SONG.apiKey -> {
+                        val repository = SongRepository()
+                        val song = try {
+                            repository.getByIds(listOf(data.id), requireFull = true).single()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            repository.getByIds(listOf(data.id)).singleOrNull() ?: return@launch
+                        }
+                        LoadedDetails(
+                            sources = song.sources,
+                            playCount = song.meta?.ncp,
+                            release = song.meta?.rls,
+                            relatedBookIds = song.bookIds,
+                            relatedAuthorIds = song.authorIds,
+                            seller = song.seller
+                        )
                     }
-                } else null
+                    AccountContentType.BOOK.apiKey -> {
+                        val repository = BookRepository()
+                        val cached = repository.getByIds(listOf(data.id)).singleOrNull()
+                        val book = try {
+                            repository.getBook(data.id)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            cached ?: return@launch
+                        }
+                        LoadedDetails(
+                            sources = emptyList(),
+                            playCount = null,
+                            release = null,
+                            relatedBookIds = emptyList(),
+                            relatedAuthorIds = book.authorIds,
+                            seller = book.seller
+                        )
+                    }
+                    else -> null
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
@@ -1086,7 +1124,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 playCount = data.playCount ?: details.playCount,
                 release = data.release ?: details.release,
                 relatedBookIds = data.relatedBookIds.ifEmpty { details.relatedBookIds },
-                relatedAuthorIds = data.relatedAuthorIds.ifEmpty { details.relatedAuthorIds }
+                relatedAuthorIds = data.relatedAuthorIds.ifEmpty { details.relatedAuthorIds },
+                seller = data.seller.ifEmpty { details.seller }
             )
             render(root, fetchDetails = false)
         }
@@ -1125,6 +1164,19 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 val label = bookmarkRow.getChildAt(1) as? TextView
                 icon?.setImageResource(if (bookmarked) R.drawable.ic_bookmark else R.drawable.ic_bookmark_outline)
                 label?.text = getString(if (bookmarked) R.string.collection_bookmarked else R.string.collection_bookmark)
+            }
+        }
+
+        if (
+            (type == AccountContentType.SONG || type == AccountContentType.BOOK) &&
+            data.seller.any { !it.url.isNullOrBlank() }
+        ) {
+            addActionRow(
+                body,
+                ir.scorika.core.R.drawable.ic_seller,
+                getString(ir.scorika.core.R.string.Buy)
+            ) {
+                showRelatedSellers(data, body)
             }
         }
 
@@ -1236,6 +1288,58 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 dismiss()
                 host.window.decorView.post { host.openAuthor(author.id) }
             }
+        }
+    }
+
+    private fun showRelatedSellers(data: ItemData, body: LinearLayout) {
+        val sellers = data.seller.filter { !it.url.isNullOrBlank() }
+        body.removeAllViews()
+        setHeaderBackAction {
+            body.removeAllViews()
+            setHeaderBackAction(null)
+            renderMenu(body, data)
+            loadRelatedCatalogRows(data, body)
+        }
+        addSectionTitle(body, getString(ir.scorika.core.R.string.Sellers))
+        if (sellers.isEmpty()) {
+            addInfoRow(body, getString(R.string.more_no_sellers), null)
+            return
+        }
+        sellers.forEach { seller ->
+            addActionRow(
+                body,
+                ir.scorika.core.R.drawable.ic_seller,
+                localizedSellerName(seller)
+            ) {
+                openSeller(seller)
+            }
+        }
+    }
+
+    private fun localizedSellerName(seller: Seller): String {
+        val language = resources.configuration.locales[0].language
+        return seller.name[language]?.takeIf(String::isNotBlank)
+            ?: seller.name["en"]?.takeIf(String::isNotBlank)
+            ?: seller.name.values.firstOrNull(String::isNotBlank)
+            ?: seller.url?.let { Uri.parse(it).host }?.takeIf(String::isNotBlank)
+            ?: getString(ir.scorika.core.R.string.Sellers)
+    }
+
+    private fun openSeller(seller: Seller) {
+        val url = seller.url?.takeIf(String::isNotBlank) ?: return
+        try {
+            val baseUri = Uri.parse(url)
+            if (baseUri.scheme != "https" && baseUri.scheme != "http") {
+                showMessage(getString(R.string.more_buy_open_failed))
+                return
+            }
+            val attributedUri = baseUri.buildUpon()
+                .setQueryParameter("utm_source", "scorika")
+                .build()
+            dismiss()
+            startActivity(Intent(Intent.ACTION_VIEW, attributedUri))
+        } catch (_: Exception) {
+            showMessage(getString(R.string.more_buy_open_failed))
         }
     }
 

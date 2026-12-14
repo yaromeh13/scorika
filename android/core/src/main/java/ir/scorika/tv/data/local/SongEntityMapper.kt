@@ -6,6 +6,7 @@ import ir.scorika.tv.data.LyricsEntry
 import ir.scorika.tv.data.MediaMeta
 import ir.scorika.tv.data.MediaSource
 import ir.scorika.tv.data.ParentMini
+import ir.scorika.tv.data.Seller
 import ir.scorika.tv.data.local.entity.SongEntity
 import ir.scorika.tv.data.song.SongDto
 import ir.scorika.tv.domain.song.Song
@@ -26,7 +27,8 @@ object SongEntityMapper {
         xmlSources = gson.toJson(dto.xmls ?: emptyList<String>()),
         lyrics = gson.toJson(dto.lyrics ?: emptyList<LyricsEntry>()),
         isFull = isFull && dto.xmls != null,
-        updatedAt = System.currentTimeMillis()
+        updatedAt = System.currentTimeMillis(),
+        seller = gson.toJson(dto.seller ?: emptyList<Seller>())
     )
 
     fun merge(old: SongEntity, dto: SongDto, isFull: Boolean): SongEntity = old.copy(
@@ -41,6 +43,7 @@ object SongEntityMapper {
         // response is authoritative and clears the previous source list.
         xmlSources = dto.xmls?.let { gson.toJson(it) } ?: old.xmlSources,
         lyrics = dto.lyrics?.let { gson.toJson(it) } ?: old.lyrics,
+        seller = dto.seller?.let { gson.toJson(it) } ?: old.seller,
         // A full detail response is complete only when the canonical xmls key is present.
         // Summary responses keep the previous full state unchanged.
         isFull = if (isFull) dto.xmls != null else old.isFull,
@@ -57,7 +60,8 @@ object SongEntityMapper {
         meta = jsonToMeta(entity.meta),
         sources = jsonToSources(entity.sources),
         xmlSources = jsonToStringList(entity.xmlSources),
-        lyrics = jsonToLyrics(entity.lyrics)
+        lyrics = jsonToLyrics(entity.lyrics),
+        seller = jsonToSeller(entity.seller)
     )
 
     fun toEntityList(list: List<SongDto>, isFull: Boolean) = list.map { fromDto(it, isFull) }
@@ -77,6 +81,9 @@ object SongEntityMapper {
 
     fun jsonToLyrics(json: String): List<LyricsEntry> =
         if (json.isBlank()) emptyList() else gson.fromJson(json, object : TypeToken<List<LyricsEntry>>() {}.type)
+
+    fun jsonToSeller(json: String): List<Seller> =
+        if (json.isBlank()) emptyList() else gson.fromJson(json, object : TypeToken<List<Seller>>() {}.type)
 
     fun jsonToStringList(json: String): List<String> =
         if (json.isBlank()) emptyList() else gson.fromJson(json, object : TypeToken<List<String>>() {}.type)

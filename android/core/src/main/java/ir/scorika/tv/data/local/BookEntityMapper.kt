@@ -2,6 +2,7 @@ package ir.scorika.tv.data.local
 
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import ir.scorika.tv.data.Seller
 import ir.scorika.tv.data.book.BookDto
 import ir.scorika.tv.data.local.entity.BookEntity
 import ir.scorika.tv.domain.book.Book
@@ -21,7 +22,8 @@ object BookEntityMapper {
         authorIds = gson.toJson(dto.authors.orEmpty().mapNotNull { it.id }),
         songIds = gson.toJson(dto.songs.orEmpty().mapNotNull { it.id }),
         isFull = isFull,
-        updatedAt = System.currentTimeMillis()
+        updatedAt = System.currentTimeMillis(),
+        seller = gson.toJson(dto.seller.orEmpty())
     )
 
     fun merge(old: BookEntity, dto: BookDto, isFull: Boolean) = old.copy(
@@ -31,6 +33,7 @@ object BookEntityMapper {
         meta = dto.meta?.let { gson.toJson(it) } ?: old.meta,
         authorIds = dto.authors?.let { authors -> gson.toJson(authors.mapNotNull { it.id }) } ?: old.authorIds,
         songIds = dto.songs?.let { gson.toJson(it.mapNotNull { song -> song.id }) } ?: old.songIds,
+        seller = dto.seller?.let { gson.toJson(it) } ?: old.seller,
         isFull = old.isFull || isFull,
         updatedAt = System.currentTimeMillis()
     )
@@ -42,6 +45,7 @@ object BookEntityMapper {
         names = gson.fromJson(entity.names, stringMapType),
         meta = gson.fromJson(entity.meta, anyMapType),
         authorIds = gson.fromJson(entity.authorIds, stringListType),
-        songIds = gson.fromJson(entity.songIds, stringListType)
+        songIds = gson.fromJson(entity.songIds, stringListType),
+        seller = gson.fromJson(entity.seller, object : TypeToken<List<Seller>>() {}.type)
     )
 }

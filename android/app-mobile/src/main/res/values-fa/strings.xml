@@ -65,6 +65,8 @@
     <string name="more_report_unavailable">گزارش‌کردن هنوز فعال نیست</string>
     <string name="more_back">بازگشت</string>
     <string name="more_action_failed">انجام این عملیات ممکن نشد</string>
+    <string name="more_buy_open_failed">باز کردن پیوند فروشنده ممکن نشد</string>
+    <string name="more_no_sellers">فروشنده‌ای در دسترس نیست</string>
 
     <string name="more_download_permission_denied">برای دانلود باید اجازهٔ دسترسی به حافظه را بدهید</string>
     <string name="collection_search_books">جست‌وجوی کتاب‌ها</string>

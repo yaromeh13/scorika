@@ -17,5 +17,6 @@ data class SongEntity(
     @ColumnInfo(defaultValue = "'[]'") val xmlSources: String = "[]",
     @ColumnInfo(defaultValue = "'[]'") val lyrics: String = "[]",
     val isFull: Boolean,
-    val updatedAt: Long
+    val updatedAt: Long,
+    @ColumnInfo(defaultValue = "'[]'") val seller: String = "[]"
 )

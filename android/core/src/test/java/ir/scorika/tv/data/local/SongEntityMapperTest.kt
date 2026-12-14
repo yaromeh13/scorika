@@ -1,5 +1,6 @@
 package ir.scorika.tv.data.local
 
+import ir.scorika.tv.data.Seller
 import ir.scorika.tv.data.song.SongDto
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -46,7 +47,6 @@ class SongEntityMapperTest {
         )
 
         assertEquals(false, updated.isFull)
-        // Keep the last known source list while forcing a fresh detail response.
         assertEquals(listOf("score.musicxml"), SongEntityMapper.jsonToStringList(updated.xmlSources))
     }
 
@@ -75,5 +75,27 @@ class SongEntityMapperTest {
         assertEquals(listOf("old-score.musicxml"), SongEntityMapper.jsonToStringList(omitted.xmlSources))
         assertEquals(emptyList<String>(), SongEntityMapper.jsonToStringList(explicitlyEmpty.xmlSources))
         assertEquals(true, explicitlyEmpty.isFull)
+    }
+
+    @Test
+    fun songSellerNamesAndUrlSurviveRoomMappingAndPartialRefresh() {
+        val sellers = listOf(
+            Seller(
+                name = mapOf("en" to "Digikala", "fa" to "دیجی‌کالا"),
+                url = "https://www.digikala.com/product/example"
+            )
+        )
+        val old = SongEntityMapper.fromDto(
+            SongDto(id = "42", name = "Song", seller = sellers),
+            isFull = false
+        )
+        val refreshed = SongEntityMapper.merge(
+            old,
+            SongDto(id = "42", name = "Song", seller = null),
+            isFull = false
+        )
+
+        assertEquals(sellers, SongEntityMapper.jsonToSeller(refreshed.seller))
+        assertEquals(sellers, SongEntityMapper.toDomain(refreshed).seller)
     }
 }
