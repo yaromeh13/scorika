@@ -65,18 +65,6 @@ class SectionAdapter(
         // Set once: swapping pools while cards are attached would move them
         // into the wrong pool.
         binding.cards.setRecycledViewPool(cardPool)
-        binding.cards.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                val count = recyclerView.adapter?.itemCount ?: 0
-                val manager = recyclerView.layoutManager as? LinearLayoutManager
-                val first = if (binding.pageIndicator.isVisible) {
-                    manager?.findFirstVisibleItemPosition() ?: 0
-                } else manager?.findFirstVisibleItemPosition() ?: 0
-                binding.pageIndicator.text = (0 until count).joinToString("  ") {
-                    if (it == first.coerceAtLeast(0)) "●" else "○"
-                }
-            }
-        })
         return Holder(binding)
     }
 
