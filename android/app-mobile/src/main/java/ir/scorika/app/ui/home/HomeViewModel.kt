@@ -9,6 +9,7 @@ import ir.scorika.tv.data.home.HomeFeedRepository
 import ir.scorika.tv.data.local.AccountContentType
 import ir.scorika.tv.data.local.DatabaseProvider
 import ir.scorika.tv.data.book.BookRepository
+import ir.scorika.tv.data.song.SongRepository
 import ir.scorika.tv.data.author.AuthorRepository
 import ir.scorika.tv.domain.book.Book
 import ir.scorika.tv.domain.author.Author
@@ -32,11 +33,12 @@ data class HomeData(
     val loading: Boolean = true,
     val sections: List<HomeFeedSection> = emptyList(),
     val promotedFeed: List<HomeFeedEntry> = emptyList(),
+    val accountFavoriteSongs: List<ir.scorika.tv.domain.song.Song> = emptyList(),
     val accountFavoriteBooks: List<Book> = emptyList(),
     val accountFavoriteAuthors: List<Author> = emptyList()
 ) {
     val isEmpty: Boolean
-        get() = sections.isEmpty() && accountFavoriteBooks.isEmpty() &&
+        get() = sections.isEmpty() && accountFavoriteSongs.isEmpty() && accountFavoriteBooks.isEmpty() &&
             accountFavoriteAuthors.isEmpty() && promotedFeed.none { it.content != null }
 }
 
@@ -46,6 +48,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val homeFeedRepository = HomeFeedRepository()
     private val accountFavoriteDao = DatabaseProvider.database().accountFavoriteDao()
     private val bookRepository = BookRepository()
+    private val songRepository = SongRepository()
     private val authorRepository = AuthorRepository()
 
     private val _data = MutableStateFlow(HomeData())
@@ -94,11 +97,25 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 remote { loadInitialHomePage("home_author") },
                 local(repository.observePlaybackHistorySongsRow()),
 
-                local(repository.observeFavoriteSongsRow()),
-
             )
 
             val sections = combine(sources) { results -> results.toList() }
+
+            val accountFavoriteSongs = accountFavoriteDao
+                .observeFavorites(AccountContentType.SONG.value, 0)
+                .mapLatest { rows ->
+                    rows.mapNotNull { row ->
+                        try {
+                            songRepository.getSong(row.mediaId.toString())
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }
+                }
+                .onStart { emit(emptyList()) }
+                .catch { emit(emptyList()) }
 
             val accountFavoriteBooks = accountFavoriteDao
                 .observeFavorites(AccountContentType.BOOK.value, 0)
@@ -132,16 +149,21 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 .onStart { emit(emptyList()) }
                 .catch { emit(emptyList()) }
 
-            val accountCatalog = combine(accountFavoriteBooks, accountFavoriteAuthors) { books, authors ->
-                books to authors
+            val accountCatalog = combine(
+                accountFavoriteSongs,
+                accountFavoriteBooks,
+                accountFavoriteAuthors
+            ) { songs, books, authors ->
+                Triple(songs, books, authors)
             }
 
             val homeState = combine(sections, accountCatalog) { results, catalog ->
                 HomeData(
                     loading = results.any { it.pending },
                     sections = results.mapNotNull { it.section },
-                    accountFavoriteBooks = catalog.first,
-                    accountFavoriteAuthors = catalog.second
+                    accountFavoriteSongs = catalog.first,
+                    accountFavoriteBooks = catalog.second,
+                    accountFavoriteAuthors = catalog.third
                 )
             }
 
