@@ -262,7 +262,7 @@ function S_get_author($conn, $idOffset, $authorId = null, $actFilter = null, $pa
                     $directResult=$stmtDirectSongs->get_result();
                     while($songRow=$directResult->fetch_assoc()) {
                         $song=S_song_summary($songRow,$idOffset,$conn);
-                        unset($song['xml'],$song['xmls'],$song['lrc'],$song['ins']);
+                        unset($song['xml'],$song['lrc'],$song['ins']);
                         $author['songs'][]=$song;
                     }
                 }
@@ -291,7 +291,7 @@ function S_get_books($conn, $idOffset, $bookId = null, $actFilter = null, $page 
         if($bookId!==null){
             $book['songs']=[];
             $stmtSongs=$conn->prepare("SELECT s.id_song,s.song_name,s.song_data,s.song_act FROM book2song bs INNER JOIN song s ON s.id_song=bs.id_song WHERE bs.id_book=? AND s.song_act<>0 ORDER BY bs.trk_num ASC,s.id_song ASC");
-            if($stmtSongs){$rawBookId=(int)$row['id_book'];$stmtSongs->bind_param('i',$rawBookId);if($stmtSongs->execute()){$sr=$stmtSongs->get_result();while($songRow=$sr->fetch_assoc()){$song=S_song_summary($songRow,$idOffset,$conn);unset($song['xml'],$song['xmls'],$song['lrc'],$song['ins']);$book['songs'][]=$song;}}$stmtSongs->close();}
+            if($stmtSongs){$rawBookId=(int)$row['id_book'];$stmtSongs->bind_param('i',$rawBookId);if($stmtSongs->execute()){$sr=$stmtSongs->get_result();while($songRow=$sr->fetch_assoc()){$song=S_song_summary($songRow,$idOffset,$conn);unset($song['xml'],$song['lrc'],$song['ins']);$book['songs'][]=$song;}}$stmtSongs->close();}
             $book['full']=true;
         }
         $output[]=$book;
@@ -301,8 +301,8 @@ function S_get_books($conn, $idOffset, $bookId = null, $actFilter = null, $page 
 
 /**
  * Fetch active song summaries, optionally filtered to top/promoted status and
- * paged with page/perPage. Heavy score/lyric/instrument fields are omitted;
- * the detail endpoint returns the complete song payload.
+ * paged with page/perPage. MusicXML filenames are retained as lightweight
+ * references; score contents, lyrics and instrument metadata remain detail-only.
  */
 function S_get_songs($conn, $idOffset, $actFilter = null, $page = null, $perPage = 20) {
     $actSql = ($actFilter === 2) ? 'song_act=2' : (($actFilter === 3) ? 'song_act=3' : 'song_act<>0');
@@ -319,7 +319,7 @@ function S_get_songs($conn, $idOffset, $actFilter = null, $page = null, $perPage
     $items = [];
     while ($row = $result->fetch_assoc()) {
         $song = S_song_summary($row, $idOffset, $conn);
-        unset($song['xml'], $song['xmls'], $song['lrc'], $song['ins'], $song['pic'], $song['data']);
+        unset($song['xml'],$song['lrc'], $song['ins'], $song['pic'], $song['data']);
         $items[] = $song;
     }
     $stmt->close();
@@ -1847,7 +1847,7 @@ if ($QJS === 'ep') {
             foreach ($rows as $row) {
                 if ($category === 'songs') {
                     $item = S_song_summary($row, $IDHM, $conn);
-                    unset($item['xml'], $item['xmls'], $item['lrc'], $item['ins']);
+                    unset($item['xml'],$item['lrc'], $item['ins']);
                     $search['songs'][] = $item;
                 } elseif ($category === 'books') {
                     $search['books'][] = S_book_summary($row, $IDHM, $conn);
