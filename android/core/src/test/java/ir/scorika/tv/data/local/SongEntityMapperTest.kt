@@ -34,6 +34,23 @@ class SongEntityMapperTest {
     }
 
     @Test
+    fun fullResponseWithoutXmlsInvalidatesPreviousFullFlag() {
+        val old = SongEntityMapper.fromDto(
+            SongDto(id = "42", name = "Song", xmls = listOf("score.musicxml")),
+            isFull = true
+        )
+        val updated = SongEntityMapper.merge(
+            old,
+            SongDto(id = "42", name = "Song", xmls = null),
+            isFull = true
+        )
+
+        assertEquals(false, updated.isFull)
+        // Keep the last known source list while forcing a fresh detail response.
+        assertEquals(listOf("score.musicxml"), SongEntityMapper.jsonToStringList(updated.xmlSources))
+    }
+
+    @Test
     fun omittedXmlListKeepsCachedSourcesButExplicitEmptyListClearsThem() {
         val old = SongEntityMapper.fromDto(
             SongDto(
