@@ -59,12 +59,10 @@ import java.text.DateFormat
 import java.util.Date
 import ir.scorika.tv.data.MediaSource
 import ir.scorika.tv.data.song.SongRepository
-import ir.scorika.tv.data.playlist.PlaylistRepository
 import ir.scorika.tv.playback.PlaybackItem
 import ir.scorika.tv.player.PlayerManager
 import ir.scorika.tv.player.PlayerState
 import ir.scorika.tv.playback.PlaybackManager
-import ir.scorika.tv.util.displayTitle
 import ir.scorika.tv.util.ImageResolver
 import ir.scorika.core.audio.SoundFontPickerView
 import ir.scorika.core.audio.AudioEngineHolder
