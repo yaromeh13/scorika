@@ -82,21 +82,21 @@ interface ApiService {
     @GET("book/resq")
     suspend fun getBooks(
         @Query("page") pageNumber: Int? = null,
-        @Query("per_page") perPage: Int? = null
+        @Query("per_page") perPage: Int? = null,
         @Query("_qjs") qjs: String = "ep"
     ): List<BookDto>
 
     @GET("book/top")
     suspend fun getTopBooks(
         @Query("page") pageNumber: Int? = null,
-        @Query("per_page") perPage: Int? = null
+        @Query("per_page") perPage: Int? = null,
         @Query("_qjs") qjs: String = "ep"
     ): List<BookDto>
 
     @GET("book/promoted")
     suspend fun getPromotedBooks(
         @Query("page") pageNumber: Int? = null,
-        @Query("per_page") perPage: Int? = null
+        @Query("per_page") perPage: Int? = null,
         @Query("_qjs") qjs: String = "ep"
     ): List<BookDto>
 
@@ -109,21 +109,21 @@ interface ApiService {
     @GET("author/resq")
     suspend fun getAuthors(
         @Query("page") pageNumber: Int? = null,
-        @Query("per_page") perPage: Int? = null
+        @Query("per_page") perPage: Int? = null,
         @Query("_qjs") qjs: String = "ep"
     ): List<AuthorDto>
 
     @GET("author/top")
     suspend fun getTopAuthors(
         @Query("page") pageNumber: Int? = null,
-        @Query("per_page") perPage: Int? = null
+        @Query("per_page") perPage: Int? = null,
         @Query("_qjs") qjs: String = "ep"
     ): List<AuthorDto>
 
     @GET("author/promoted")
     suspend fun getPromotedAuthors(
         @Query("page") pageNumber: Int? = null,
-        @Query("per_page") perPage: Int? = null
+        @Query("per_page") perPage: Int? = null,
         @Query("_qjs") qjs: String = "ep"
     ): List<AuthorDto>
 
