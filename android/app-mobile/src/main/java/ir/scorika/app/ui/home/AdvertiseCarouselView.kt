@@ -94,9 +94,8 @@ class AdvertiseCarouselView @JvmOverloads constructor(
         binding.advertisePager.post { updatePagerHeight() }
     }
 
-    private fun updatePagerHeight() {
+    private fun updatePagerHeight(availableWidth: Int = width - paddingLeft - paddingRight) {
         val current = section ?: return
-        val availableWidth = width - paddingLeft - paddingRight
         if (availableWidth <= 0) return
         val targetHeight = (availableWidth * current.style.heightRatio).toInt().coerceAtLeast(1)
         val params = binding.advertisePager.layoutParams
@@ -104,6 +103,14 @@ class AdvertiseCarouselView @JvmOverloads constructor(
             params.height = targetHeight
             binding.advertisePager.layoutParams = params
         }
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val measuredWidth = MeasureSpec.getSize(widthMeasureSpec)
+        if (measuredWidth > 0) {
+            updatePagerHeight(measuredWidth - paddingLeft - paddingRight)
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
     private fun updateIndicator() {
