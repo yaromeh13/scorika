@@ -546,6 +546,24 @@ class MusicXmlPlayerFragment : Fragment() {
             require(target.canonicalFile.parentFile == songDirectory.canonicalFile) {
                 "Invalid MusicXML storage path"
             }
+
+            // Preserve offline files created by the previous per-Song cache layout.
+            val legacyDirectory = File(File(context.filesDir, "songs"), safeSongId)
+            val legacyFile = File(legacyDirectory, filename)
+            if (!target.isFile && legacyFile.isFile && legacyFile.length() > 0L &&
+                legacyFile.canonicalFile.parentFile == legacyDirectory.canonicalFile
+            ) {
+                val legacyCopy = File(songDirectory, ".${target.name}.legacy.part")
+                try {
+                    legacyFile.copyTo(legacyCopy, overwrite = true)
+                    if (!legacyCopy.renameTo(target)) {
+                        throw IllegalStateException("Cannot migrate cached MusicXML file")
+                    }
+                } finally {
+                    if (legacyCopy.exists()) legacyCopy.delete()
+                }
+            }
+
             val key = Uri.encode("$songId:$filename")
             val etagKey = "etag:$key"
             val modifiedKey = "modified:$key"
