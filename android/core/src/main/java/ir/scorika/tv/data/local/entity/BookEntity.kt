@@ -1,5 +1,6 @@
 package ir.scorika.tv.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -17,5 +18,6 @@ data class BookEntity(
     val authorIds: String,
     val songIds: String,
     val isFull: Boolean,
-    val updatedAt: Long
+    val updatedAt: Long,
+    @ColumnInfo(defaultValue = "'[]'") val seller: String = "[]"
 )
