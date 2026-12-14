@@ -65,16 +65,21 @@
         android:id="@+id/advertisePlaybackTime"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom|right"
-        android:layout_marginRight="132dp"
+        android:layout_gravity="bottom|left"
+        android:layout_marginLeft="12dp"
         android:layout_marginBottom="14dp"
+        android:layoutDirection="ltr"
+        android:drawableStart="@drawable/ic_time"
+        android:drawablePadding="6dp"
+        android:drawableTint="#CCFFFFFF"
+        android:gravity="center_vertical"
         android:shadowColor="#CC000000"
         android:shadowDx="1"
         android:shadowDy="1"
         android:shadowRadius="3"
-        android:text="0:00 / -0:00"
-        android:textColor="#FFFFFFFF"
-        android:textSize="12sp" />
+        android:text="0:00/0:00"
+        android:textColor="#CCFFFFFF"
+        android:textSize="13sp" />
 
     <TextView
         android:id="@+id/advertiseBuyButton"
