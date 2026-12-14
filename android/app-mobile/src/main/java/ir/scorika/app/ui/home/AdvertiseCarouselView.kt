@@ -28,6 +28,7 @@ class AdvertiseCarouselView @JvmOverloads constructor(
 
     private var section: HomeSection? = null
     private var onCardClick: ((HomeSection, Int) -> Unit)? = null
+    private var onBuyClick: ((HomeSection, Int) -> Unit)? = null
     private var pagerAdapter: AdvertisePagerAdapter? = null
     private var autoAdvanceTask: Runnable? = null
     private val pageChangeCallback = object : ViewPager2.OnPageChangeCallback() {
@@ -46,9 +47,11 @@ class AdvertiseCarouselView @JvmOverloads constructor(
 
     fun setSection(
         newSection: HomeSection?,
-        onClick: ((HomeSection, Int) -> Unit)? = null
+        onClick: ((HomeSection, Int) -> Unit)? = null,
+        onBuy: ((HomeSection, Int) -> Unit)? = null
     ) {
         onCardClick = onClick
+        onBuyClick = onBuy
         if (newSection == null || newSection.cards.isEmpty()) {
             section = null
             pagerAdapter = null
@@ -71,9 +74,11 @@ class AdvertiseCarouselView @JvmOverloads constructor(
         section = newSection
         val existing = pagerAdapter
         if (existing == null) {
-            pagerAdapter = AdvertisePagerAdapter(newSection) { clickedSection, index ->
-                onCardClick?.invoke(clickedSection, index)
-            }
+            pagerAdapter = AdvertisePagerAdapter(
+                newSection,
+                onClick = { clickedSection, index -> onCardClick?.invoke(clickedSection, index) },
+                onBuyClick = { clickedSection, index -> onBuyClick?.invoke(clickedSection, index) }
+            )
             binding.advertisePager.adapter = pagerAdapter
         } else {
             existing.submit(newSection)

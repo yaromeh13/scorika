@@ -2,6 +2,7 @@ package ir.scorika.app.ui.home
 
 import android.content.res.Configuration
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -74,6 +75,15 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 }
             }
         }
+        val onCardBuy: (HomeSection, Int) -> Unit = { section, index ->
+            section.cards.getOrNull(index)?.purchaseUrl
+                ?.takeIf(String::isNotBlank)
+                ?.let { url ->
+                    runCatching {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    }
+                }
+        }
         val onCardMore: (HomeSection, Int) -> Unit = { section, index ->
             section.cards.getOrNull(index)?.let { card ->
                 MoreSheetDialogFragment.showForCard(parentFragmentManager, card, section)
@@ -82,7 +92,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val onSeeAll: (HomeSection) -> Unit = { section ->
             (activity as? MainActivity)?.openSection(section.id)
         }
-        val sectionsAdapter = SectionAdapter(onCardClick, onCardMore, onSeeAll, SectionAdapter.newCardPool())
+        val sectionsAdapter = SectionAdapter(onCardClick, onCardBuy, onCardMore, onSeeAll, SectionAdapter.newCardPool())
         homeSectionsAdapter = sectionsAdapter
 
         val onShortcutClick: (LibraryCategory) -> Unit = { category ->

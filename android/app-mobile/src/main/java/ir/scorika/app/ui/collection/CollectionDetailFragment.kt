@@ -2,6 +2,7 @@ package ir.scorika.app.ui.collection
 
 import android.os.Bundle
 import android.content.Intent
+import android.net.Uri
 import android.content.res.Configuration
 import android.view.View
 import android.graphics.Canvas
@@ -110,15 +111,27 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             homeViewModel.data.collect { data ->
                 val advertiseSection = data.toUi(requireContext())
                     .firstOrNull { it.id == "home_advertise" }
-                binding.detailAdvertiseCarousel.setSection(advertiseSection) { section, index ->
-                    section.cards.getOrNull(index)?.let { card ->
-                        startActivity(
-                            Intent(requireContext(), AdvertisePlayerActivity::class.java)
-                                .putExtra(AdvertisePlayerActivity.EXTRA_VIDEO_URL, card.videoUrl)
-                                .putExtra(AdvertisePlayerActivity.EXTRA_BUY_URL, card.purchaseUrl)
-                        )
+                binding.detailAdvertiseCarousel.setSection(
+                    advertiseSection,
+                    onClick = { section, index ->
+                        section.cards.getOrNull(index)?.let { card ->
+                            startActivity(
+                                Intent(requireContext(), AdvertisePlayerActivity::class.java)
+                                    .putExtra(AdvertisePlayerActivity.EXTRA_VIDEO_URL, card.videoUrl)
+                                    .putExtra(AdvertisePlayerActivity.EXTRA_BUY_URL, card.purchaseUrl)
+                            )
+                        }
+                    },
+                    onBuy = { section, index ->
+                        section.cards.getOrNull(index)?.purchaseUrl
+                            ?.takeIf(String::isNotBlank)
+                            ?.let { url ->
+                                runCatching {
+                                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                }
+                            }
                     }
-                }
+                )
             }
         }
 
