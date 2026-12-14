@@ -2,6 +2,7 @@ package ir.scorika.app.ui.home
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import ir.scorika.app.databinding.ItemAdvertisePageBinding
 
