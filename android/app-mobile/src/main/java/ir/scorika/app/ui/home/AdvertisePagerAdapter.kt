@@ -1,0 +1,56 @@
+package ir.scorika.app.ui.home
+
+import android.view.LayoutInflater
+import android.view.ViewGroup
+import androidx.recyclerview.widget.RecyclerView
+import ir.scorika.app.databinding.ItemAdvertisePageBinding
+
+class AdvertisePagerAdapter(
+    private var section: HomeSection,
+    private val onClick: (HomeSection, Int) -> Unit
+) : RecyclerView.Adapter<AdvertisePagerAdapter.Holder>() {
+
+    class Holder(val binding: ItemAdvertisePageBinding) :
+        RecyclerView.ViewHolder(binding.root)
+
+    fun submit(newSection: HomeSection) {
+        section = newSection
+        notifyDataSetChanged()
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+        val binding = ItemAdvertisePageBinding.inflate(
+            LayoutInflater.from(parent.context), parent, false
+        )
+        return Holder(binding)
+    }
+
+    override fun getItemCount(): Int = section.cards.size
+
+    override fun onBindViewHolder(holder: Holder, position: Int) {
+        val card = section.cards[position]
+        val image = holder.binding.advertiseImage
+        val width = holder.itemView.resources.displayMetrics.widthPixels
+        val height = (width * section.style.heightRatio).toInt().coerceAtLeast(1)
+        image.layoutParams = image.layoutParams.apply { this.height = height }
+        val placeholder = CardPlaceholders.drawable(holder.itemView.context, section, card)
+        CardPlaceholders.loadArtwork(
+            target = image,
+            url = card.image,
+            placeholder = placeholder,
+            circle = false,
+            width = width,
+            height = height
+        )
+        holder.itemView.setOnClickListener {
+            val index = holder.bindingAdapterPosition
+            if (index != RecyclerView.NO_POSITION) onClick(section, index)
+        }
+    }
+
+    override fun onViewRecycled(holder: Holder) {
+        com.bumptech.glide.Glide.with(holder.binding.advertiseImage)
+            .clear(holder.binding.advertiseImage)
+        super.onViewRecycled(holder)
+    }
+}
