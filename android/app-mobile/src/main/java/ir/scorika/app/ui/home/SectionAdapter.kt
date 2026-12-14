@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.PagerSnapHelper
 import androidx.recyclerview.widget.RecyclerView
+import ir.scorika.app.R
 import kotlin.math.abs
 import ir.scorika.app.databinding.ItemSectionBinding
 
