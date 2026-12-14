@@ -24,7 +24,6 @@ import ir.scorika.app.ui.home.HomeViewModel
 import ir.scorika.app.ui.home.LibraryCategory
 import ir.scorika.app.ui.home.SectionAdapter
 import ir.scorika.app.ui.home.toLibrarySections
-import ir.scorika.app.ui.player.PlaybackStarter as PlayerPlaybackStarter
 import ir.scorika.tv.data.local.ContentType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -46,9 +45,9 @@ class LibraryFragment : Fragment(R.layout.fragment_library_mobile) {
         val adapter = SectionAdapter(
             onCardClick = ::onCardClick,
             onCardMore = { section, index ->
-                section.cards.getOrNull(index)
-                    ?.let(PlayerPlaybackStarter::toPlaybackItem)
-                    ?.let { MoreSheetDialogFragment.show(parentFragmentManager, it, section, index) }
+                section.cards.getOrNull(index)?.let { card ->
+                    MoreSheetDialogFragment.showForCard(parentFragmentManager, card, section)
+                }
             },
             onSeeAll = { section ->
                 (activity as? MainActivity)?.openSection(section.id)
