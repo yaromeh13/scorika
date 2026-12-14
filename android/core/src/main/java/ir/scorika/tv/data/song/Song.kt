@@ -16,6 +16,7 @@ data class Song(
     val parents: List<ParentMini> = emptyList(),
     val meta: MediaMeta? = null,
     val sources: List<MediaSource> = emptyList(),
+    val xmlSources: List<String> = emptyList(),
     val lyrics: List<LyricsEntry> = emptyList()
 ) : LocalizedTitle {
     val thumb: String get() = ImageResolver.song(meta)
