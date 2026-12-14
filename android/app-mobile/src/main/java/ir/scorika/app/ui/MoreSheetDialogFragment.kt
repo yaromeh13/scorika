@@ -1091,7 +1091,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         type: AccountContentType
     ) {
         val mediaId = data.id.toLongOrNull()
-        val likeRow = addActionRow(body, R.drawable.ic_favorite, getString(R.string.more_like)) {
+        val bookmarkRow = addActionRow(body, R.drawable.ic_bookmark_outline, getString(R.string.collection_bookmark)) {
             if (mediaId == null || mediaId <= 0L) return@addActionRow
             viewLifecycleOwner.lifecycleScope.launch {
                 val added = runCatching {
@@ -1107,13 +1107,13 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         }
         if (mediaId != null && mediaId > 0L) {
             viewLifecycleOwner.lifecycleScope.launch {
-                val liked = runCatching {
+                val bookmarked = runCatching {
                     AccountFavoriteManager.isFavorite(mediaId, type)
                 }.getOrDefault(false)
-                val icon = likeRow.getChildAt(0) as? ImageView
-                val label = likeRow.getChildAt(1) as? TextView
-                icon?.setImageResource(if (liked) R.drawable.ic_favorite_filled else R.drawable.ic_favorite)
-                label?.text = getString(if (liked) R.string.more_unlike else R.string.more_like)
+                val icon = bookmarkRow.getChildAt(0) as? ImageView
+                val label = bookmarkRow.getChildAt(1) as? TextView
+                icon?.setImageResource(if (bookmarked) R.drawable.ic_bookmark else R.drawable.ic_bookmark_outline)
+                label?.text = getString(if (bookmarked) R.string.collection_bookmarked else R.string.collection_bookmark)
             }
         }
 
@@ -1171,9 +1171,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         val queueIndex = session?.items?.indexOfFirst { it.id == data.id && it.contentType == type } ?: -1
         val queued = queueIndex >= 0
 
-        val likeText = R.string.more_like
-        val unlikeText = R.string.more_unlike
-        val likeRow = addActionRow(body, R.drawable.ic_favorite, getString(likeText)) {
+        val bookmarkRow = addActionRow(body, R.drawable.ic_bookmark_outline, getString(R.string.collection_bookmark)) {
             if (mediaId == null) return@addActionRow
             viewLifecycleOwner.lifecycleScope.launch {
                 val added = FavoriteManager.toggle(mediaId, type)
@@ -1184,11 +1182,11 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         }
         if (mediaId != null) {
             viewLifecycleOwner.lifecycleScope.launch {
-                val liked = FavoriteManager.isFavorite(mediaId, type)
-                val icon = likeRow.getChildAt(0) as? ImageView
-                val label = likeRow.getChildAt(1) as? TextView
-                icon?.setImageResource(if (liked) R.drawable.ic_favorite_filled else R.drawable.ic_favorite)
-                label?.text = getString(if (liked) unlikeText else likeText)
+                val bookmarked = FavoriteManager.isFavorite(mediaId, type)
+                val icon = bookmarkRow.getChildAt(0) as? ImageView
+                val label = bookmarkRow.getChildAt(1) as? TextView
+                icon?.setImageResource(if (bookmarked) R.drawable.ic_bookmark else R.drawable.ic_bookmark_outline)
+                label?.text = getString(if (bookmarked) R.string.collection_bookmarked else R.string.collection_bookmark)
             }
         }
 
