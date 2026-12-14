@@ -17,8 +17,8 @@ data class BookDto(
     val url: String? = null,
     val names: Map<String, String>? = null,
     val meta: Map<String, Any?>? = null,
-    val seller: List<Seller>? = null,
     val authors: List<BookAuthorDto>? = null,
     val songs: List<SongDto>? = null,
-    val full: Boolean? = null
+    val full: Boolean? = null,
+    val seller: List<Seller>? = null
 )
