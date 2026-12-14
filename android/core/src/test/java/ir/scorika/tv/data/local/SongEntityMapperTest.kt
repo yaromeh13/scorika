@@ -23,6 +23,17 @@ class SongEntityMapperTest {
     }
 
     @Test
+    fun fullResponseWithoutXmlsDoesNotMarkSongFull() {
+        val entity = SongEntityMapper.fromDto(
+            SongDto(id = "42", name = "Song", xmls = null),
+            isFull = true
+        )
+
+        assertEquals(false, entity.isFull)
+        assertEquals(emptyList<String>(), SongEntityMapper.jsonToStringList(entity.xmlSources))
+    }
+
+    @Test
     fun omittedXmlListKeepsCachedSourcesButExplicitEmptyListClearsThem() {
         val old = SongEntityMapper.fromDto(
             SongDto(
