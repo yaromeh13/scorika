@@ -77,6 +77,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private var authorsPortraitLayoutListener: View.OnLayoutChangeListener? = null
     private var authorsLandscapeLayoutListener: View.OnLayoutChangeListener? = null
     private var collectionType: ContentType? = null
+    private var collectionRelatedBookIds: List<String> = emptyList()
+    private var collectionRelatedAuthorIds: List<String> = emptyList()
     private var detailLyricsBody: String? = null
     private val lyricsEngine = LyricsEngine()
     private var detailPlaybackQueueToken: String? = null
@@ -231,6 +233,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         }
 
         bindAuthorsSection(authors)
+        collectionRelatedBookIds = emptyList()
+        collectionRelatedAuthorIds = book.authorIds
         collectionType = null
         collectionFavoriteId = null
         collectionAccountFavoriteType = null
@@ -296,6 +300,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             ?: author.id
 
         authorsSection = null
+        collectionRelatedBookIds = emptyList()
+        collectionRelatedAuthorIds = emptyList()
         collectionType = null
         bindHeader(
             title = title,
@@ -784,7 +790,9 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                 id,
                 collectionTitleText,
                 collectionArtworkUrl,
-                accountType
+                accountType,
+                relatedBookIds = collectionRelatedBookIds,
+                relatedAuthorIds = collectionRelatedAuthorIds
             )
             return
         }
