@@ -58,6 +58,16 @@ class SectionAdapter(
         // Set once: swapping pools while cards are attached would move them
         // into the wrong pool.
         binding.cards.setRecycledViewPool(cardPool)
+        binding.cards.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                val count = recyclerView.adapter?.itemCount ?: 0
+                val first = (recyclerView.layoutManager as? LinearLayoutManager)
+                    ?.findFirstVisibleItemPosition()?.coerceAtLeast(0) ?: 0
+                binding.pageIndicator.text = (0 until count).joinToString("  ") {
+                    if (it == first) "●" else "○"
+                }
+            }
+        })
         return Holder(binding)
     }
 
@@ -80,6 +90,10 @@ class SectionAdapter(
         binding.sectionTitle.isVisible = showHeader
         binding.sectionTitle.text = section.title
         binding.seeAll.isVisible = showHeader && section.presentation.showSeeAll
+        binding.pageIndicator.isVisible = section.id == "home_advertise" && section.cards.size > 1
+        binding.pageIndicator.text = (0 until section.cards.size).joinToString("  ") {
+            if (it == 0) "●" else "○"
+        }
         binding.seeAll.setOnClickListener { onSeeAll(section) }
 
         val density = binding.root.resources.displayMetrics.density
