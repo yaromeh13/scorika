@@ -32,8 +32,8 @@ class AdvertisePagerAdapter(
         val image = holder.binding.advertiseImage
         val width = (holder.itemView.parent as? ViewGroup)?.width
             ?.takeIf { it > 0 } ?: holder.itemView.resources.displayMetrics.widthPixels
-        val height = (width * section.style.heightRatio).toInt().coerceAtLeast(1)
-        image.layoutParams = image.layoutParams.apply { this.height = height }
+        val height = (holder.itemView.parent as? ViewGroup)?.height
+            ?.takeIf { it > 0 } ?: (width * section.style.heightRatio).toInt().coerceAtLeast(1)
         val placeholder = CardPlaceholders.drawable(holder.itemView.context, section, card)
         CardPlaceholders.loadArtwork(
             target = image,
