@@ -38,6 +38,8 @@ data class HomeCard(
     val image: String?,
     /** Null for non-playable collection entries such as authors. */
     val contentType: ContentType?,
+    val videoUrl: String? = null,
+    val purchaseUrl: String? = null,
     val playCount: Long? = null,
     /** Original one-based position in a mixed server feed, when applicable. */
     val feedPosition: Int? = null,
@@ -130,11 +132,17 @@ fun HomeData.toUi(context: Context): List<HomeSection> = buildList {
             )
         }
     }
+    var advertiseAdded = false
     sections
         .filterNot { row -> LibraryCategory.entries.any { it.sectionId == row.sessionId } }
         .forEach { row ->
             row.toUi(context).takeIf { it.cards.isNotEmpty() }?.let(::add)
+            if (row.sessionId == "home_book" && advertisements.isNotEmpty()) {
+                add(advertiseSection())
+                advertiseAdded = true
+            }
         }
+    if (!advertiseAdded && advertisements.isNotEmpty()) add(advertiseSection())
     LibraryCategory.entries.forEach { category ->
         add(librarySection(category, context))
     }
@@ -164,9 +172,31 @@ fun HomeData.toHomePreview(context: Context): List<HomeSection> =
             else HOME_PREVIEW_CARD_LIMIT
         val preview = section.copy(cards = section.cards.take(limit))
         val savedCollection = LibraryCategory.entries.any { it.sectionId == section.id }
-        if (section.id == LibraryCategory.AUTHORS.sectionId || section.id == LibraryCategory.BOOKS.sectionId) null
+        if (section.id == LibraryCategory.AUTHORS.sectionId) null
         else if (savedCollection) preview.takeIf { it.cards.isNotEmpty() } else preview
     }
+
+private fun HomeData.advertiseSection(): HomeSection = HomeSection(
+    id = "home_advertise",
+    title = "",
+    source = PlaybackSource.HOME,
+    style = CardStyle.WIDE,
+    cards = advertisements.map { ad ->
+        val buyUrl = runCatching {
+            org.json.JSONArray(ad.seller).optJSONObject(0)?.optString("url")
+        }.getOrNull()
+        HomeCard(
+            id = ad.name,
+            title = "",
+            subtitle = "",
+            image = ad.tmb,
+            contentType = null,
+            videoUrl = ad.vdo,
+            purchaseUrl = buyUrl
+        )
+    },
+    presentation = SectionPresentation(showHeader = false, showSeeAll = false, topSpacingDp = 12)
+)
 
 private fun HomeData.librarySection(
     category: LibraryCategory,
