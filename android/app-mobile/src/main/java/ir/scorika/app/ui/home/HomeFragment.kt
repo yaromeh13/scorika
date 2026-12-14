@@ -109,17 +109,22 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.data.collect { data ->
                     latestHomeSections = data.toHomePreview(requireContext())
-                        .filterNot { it.id == "home_promoted" }
                         .map { section ->
-                            if (section.id == "home_author" || section.id == "home_book") {
-                                section.copy(
+                            when (section.id) {
+                                "home_promoted" -> section.copy(
+                                    presentation = SectionPresentation(
+                                        showHeader = false,
+                                        showSeeAll = false,
+                                        topSpacingDp = 16
+                                    )
+                                )
+                                "home_author", "home_book" -> section.copy(
                                     presentation = SectionPresentation(
                                         showHeader = false,
                                         showSeeAll = false
                                     )
                                 )
-                            } else {
-                                section
+                                else -> section
                             }
                         }
                     sectionsAdapter.submit(if (isLandscape()) emptyList() else latestHomeSections)
