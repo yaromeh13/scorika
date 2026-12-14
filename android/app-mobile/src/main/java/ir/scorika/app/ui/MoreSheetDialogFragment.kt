@@ -1195,13 +1195,15 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 }
             }
             if (authors.isNotEmpty()) {
-                addActionRow(
+                val authorsRow = addActionRow(
                     body,
                     ir.scorika.core.R.drawable.ic_author,
                     getString(R.string.more_go_to_authors)
                 ) {
                     showRelatedAuthors(data, body, authors)
                 }
+                body.removeView(authorsRow)
+                body.addView(authorsRow, (body.childCount - 2).coerceAtLeast(0))
             }
         }
     }
