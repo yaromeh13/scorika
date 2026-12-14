@@ -1161,6 +1161,11 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
      * Books and Authors; a Book links to its Authors. These are destinations,
      * not selectable/checkable options.
      */
+    /**
+     * Resolve the Song's related Books and Authors from Core repositories.
+     * Book destinations use the Core book icon and the localized catalog title;
+     * Authors are opened through a list, matching the previous Go to Artist flow.
+     */
     private fun loadRelatedCatalogRows(data: ItemData, body: LinearLayout) {
         val bookIds = if (data.type == AccountContentType.SONG.apiKey) data.relatedBookIds else emptyList()
         val authorIds = if (
@@ -1172,12 +1177,10 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         relationsJob?.cancel()
         relationsJob = viewLifecycleOwner.lifecycleScope.launch {
             val books = runCatching {
-                BookRepository().ensureCachedByIds(bookIds)
-                BookRepository().getByIds(bookIds)
+                BookRepository().apply { ensureCachedByIds(bookIds) }.getByIds(bookIds)
             }.getOrDefault(emptyList())
             val authors = runCatching {
-                AuthorRepository().ensureCachedByIds(authorIds)
-                AuthorRepository().getByIds(authorIds)
+                AuthorRepository().apply { ensureCachedByIds(authorIds) }.getByIds(authorIds)
             }.getOrDefault(emptyList())
 
             if (!isAdded || view == null || item?.id != data.id) return@launch
@@ -1186,20 +1189,24 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 val title = book.name?.takeIf(String::isNotBlank)
                     ?: book.names.values.firstOrNull(String::isNotBlank)
                     ?: book.id
-                addCatalogDestinationRow(
-                    body, ir.scorika.core.R.drawable.ic_book,
-                    ImageResolver.book(book.meta), title
+                val row = addActionRow(
+                    body,
+                    ir.scorika.core.R.drawable.ic_book,
+                    title
                 ) {
-                    val host = activity as? MainActivity ?: return@addCatalogDestinationRow
+                    val host = activity as? MainActivity ?: return@addActionRow
                     dismiss()
                     host.window.decorView.post { host.openBook(book.id) }
                 }
+                body.removeView(row)
+                body.addView(row, (body.childCount - 2).coerceAtLeast(0))
             }
+
             if (authors.isNotEmpty()) {
                 val authorsRow = addActionRow(
                     body,
                     ir.scorika.core.R.drawable.ic_author,
-                    getString(R.string.more_go_to_authors)
+                    getString(ir.scorika.core.R.string.more_go_to_authors)
                 ) {
                     showRelatedAuthors(data, body, authors)
                 }
@@ -1221,74 +1228,16 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             renderMenu(body, data)
             loadRelatedCatalogRows(data, body)
         }
-        addSectionTitle(body, getString(R.string.more_go_to_authors))
+        addSectionTitle(body, getString(ir.scorika.core.R.string.more_go_to_authors))
         authors.forEach { author ->
             val title = author.name?.takeIf(String::isNotBlank)
                 ?: author.names.values.firstOrNull(String::isNotBlank)
                 ?: author.id
-            addCatalogDestinationRow(
-                body,
-                ir.scorika.core.R.drawable.ic_author,
-                ImageResolver.authorThumb(author.meta),
-                title,
-                insertBeforeFooter = false
-            ) {
-                val host = activity as? MainActivity ?: return@addCatalogDestinationRow
+            addActionRow(body, ir.scorika.core.R.drawable.ic_author, title) {
+                val host = activity as? MainActivity ?: return@addActionRow
                 dismiss()
                 host.window.decorView.post { host.openAuthor(author.id) }
             }
-        }
-    }
-
-    private fun addCatalogDestinationRow(
-        parent: LinearLayout,
-        iconRes: Int,
-        artwork: String?,
-        title: String,
-        insertBeforeFooter: Boolean = true,
-        onClick: () -> Unit
-    ) {
-        val row = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_LOCALE
-            gravity = android.view.Gravity.CENTER_VERTICAL
-            isClickable = true
-            minimumHeight = dp(58)
-            setPaddingRelative(dp(10), dp(6), dp(10), dp(6))
-            applyTouchRipple(this)
-            addView(ImageView(context).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
-                    marginEnd = dp(12)
-                }
-                scaleType = ImageView.ScaleType.CENTER_CROP
-                if (artwork.isNullOrBlank()) {
-                    setImageResource(iconRes)
-                    setColorFilter(0xFFBFC5CE.toInt())
-                } else {
-                    Glide.with(this).load(artwork)
-                        .placeholder(iconRes).error(iconRes).centerCrop().into(this)
-                }
-            })
-            addView(TextView(context).apply {
-                text = title
-                textSize = 15f
-                setTextColor(0xFFF5F5F7.toInt())
-                gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.START
-                maxLines = 2
-                layoutParams = LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
-                )
-            })
-        }
-        row.setOnClickListener { onClick() }
-        val params = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { bottomMargin = dp(2) }
-        if (insertBeforeFooter) {
-            val insertAt = (parent.childCount - 2).coerceAtLeast(0)
-            parent.addView(row, insertAt, params)
-        } else {
-            parent.addView(row, params)
         }
     }
 
