@@ -1,11 +1,14 @@
 package ir.scorika.app.ui.home
 
+import android.os.Handler
+import android.os.Looper
 import android.os.Parcelable
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.PagerSnapHelper
 import androidx.recyclerview.widget.RecyclerView
 import kotlin.math.abs
 import ir.scorika.app.databinding.ItemSectionBinding
@@ -20,12 +23,15 @@ class SectionAdapter(
 
     private var sections: List<HomeSection> = emptyList()
     private val scrollStates = mutableMapOf<String, Parcelable?>()
+    private val autoAdvanceHandler = Handler(Looper.getMainLooper())
 
     class Holder(val binding: ItemSectionBinding) : RecyclerView.ViewHolder(binding.root) {
         var sectionId: String? = null
         var section: HomeSection? = null
         var boundSection: HomeSection? = null
         var cardWidth: Int = 0
+        var autoAdvance: Runnable? = null
+        var snapHelper: PagerSnapHelper? = null
     }
 
     fun submit(newSections: List<HomeSection>) {
@@ -61,10 +67,13 @@ class SectionAdapter(
         binding.cards.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 val count = recyclerView.adapter?.itemCount ?: 0
-                val first = (recyclerView.layoutManager as? LinearLayoutManager)
-                    ?.findFirstVisibleItemPosition()?.coerceAtLeast(0) ?: 0
+                val manager = recyclerView.layoutManager as? LinearLayoutManager
+                val first = if (binding.pageIndicator.isVisible) {
+                    val snap = holderSnapPosition(recyclerView)
+                    if (snap >= 0) snap else manager?.findFirstVisibleItemPosition() ?: 0
+                } else manager?.findFirstVisibleItemPosition() ?: 0
                 binding.pageIndicator.text = (0 until count).joinToString("  ") {
-                    if (it == first) "●" else "○"
+                    if (it == first.coerceAtLeast(0)) "●" else "○"
                 }
             }
         })
@@ -98,10 +107,12 @@ class SectionAdapter(
 
         val density = binding.root.resources.displayMetrics.density
         val topPadding = (section.presentation.topSpacingDp * density).toInt()
+        val isAdvertise = section.id == ADVERTISE_SECTION_ID
+        val horizontalInset = (if (isAdvertise) ADVERTISE_HORIZONTAL_INSET_DP else 10f) * density
         binding.cards.setPadding(
-            binding.cards.paddingLeft,
+            horizontalInset.toInt(),
             topPadding,
-            binding.cards.paddingRight,
+            horizontalInset.toInt(),
             binding.cards.paddingBottom
         )
 
@@ -175,14 +186,31 @@ class SectionAdapter(
             cards.layoutManager = LinearLayoutManager(cards.context, RecyclerView.HORIZONTAL, false)
         }
         cards.setHasFixedSize(true)
+        if (section.id == ADVERTISE_SECTION_ID) {
+            if (holder.snapHelper == null) {
+                holder.snapHelper = PagerSnapHelper().also {
+                    it.attachToRecyclerView(cards)
+                    cards.setTag(R.id.pageIndicator, it)
+                }
+            }
+        } else if (holder.snapHelper != null) {
+            holder.snapHelper?.attachToRecyclerView(null)
+            holder.snapHelper = null
+            cards.setTag(R.id.pageIndicator, null)
+        }
 
         val density = cards.resources.displayMetrics.density
         // screenWidthDp is available before this nested RecyclerView is measured.
-        val calculatedWidth = CardMetrics.homeCardWidthPx(
-            cards.resources.configuration,
-            density,
-            section.style
-        )
+        val calculatedWidth = if (section.id == ADVERTISE_SECTION_ID) {
+            ((cards.resources.configuration.screenWidthDp - ADVERTISE_HORIZONTAL_INSET_DP * 2f)
+                .coerceAtLeast(1f) * density).toInt()
+        } else {
+            CardMetrics.homeCardWidthPx(
+                cards.resources.configuration,
+                density,
+                section.style
+            )
+        }
         if (calculatedWidth <= 0) return
 
         val existing = cards.adapter as? CardAdapter
@@ -245,7 +273,43 @@ class SectionAdapter(
         }
     }
 
+    override fun onViewAttachedToWindow(holder: Holder) {
+        super.onViewAttachedToWindow(holder)
+        scheduleAutoAdvance(holder)
+    }
+
+    override fun onViewDetachedFromWindow(holder: Holder) {
+        holder.autoAdvance?.let(autoAdvanceHandler::removeCallbacks)
+        holder.autoAdvance = null
+        super.onViewDetachedFromWindow(holder)
+    }
+
+    private fun scheduleAutoAdvance(holder: Holder) {
+        holder.autoAdvance?.let(autoAdvanceHandler::removeCallbacks)
+        holder.autoAdvance = null
+        if (holder.sectionId != ADVERTISE_SECTION_ID || holder.section?.cards?.size ?: 0 <= 1) return
+        val task = object : Runnable {
+            override fun run() {
+                val recycler = holder.binding.cards
+                val adapter = recycler.adapter ?: return
+                val manager = recycler.layoutManager as? LinearLayoutManager ?: return
+                if (recycler.scrollState == RecyclerView.SCROLL_STATE_IDLE) {
+                    val current = holder.snapHelper?.findSnapView(manager)?.let(manager::getPosition)
+                        ?.takeIf { it != RecyclerView.NO_POSITION }
+                        ?: manager.findFirstVisibleItemPosition().coerceAtLeast(0)
+                    val next = if (current >= adapter.itemCount - 1) 0 else current + 1
+                    recycler.smoothScrollToPosition(next)
+                }
+                autoAdvanceHandler.postDelayed(this, ADVERTISE_AUTO_ADVANCE_MS)
+            }
+        }
+        holder.autoAdvance = task
+        autoAdvanceHandler.postDelayed(task, ADVERTISE_AUTO_ADVANCE_MS)
+    }
+
     override fun onViewRecycled(holder: Holder) {
+        holder.autoAdvance?.let(autoAdvanceHandler::removeCallbacks)
+        holder.autoAdvance = null
         holder.sectionId?.let {
             scrollStates[it] = holder.binding.cards.layoutManager?.onSaveInstanceState()
         }
@@ -256,9 +320,17 @@ class SectionAdapter(
     }
 
     companion object {
+        private fun holderSnapPosition(recyclerView: RecyclerView): Int =
+            (recyclerView.getTag(R.id.pageIndicator) as? PagerSnapHelper)
+                ?.findSnapView(recyclerView.layoutManager)?.let { recyclerView.getChildAdapterPosition(it) }
+                ?: RecyclerView.NO_POSITION
+
         private const val PAYLOAD_WIDTH = "section-width"
         private const val PAYLOAD_CONTENT = "section-content"
         private const val MAX_POOLED_CARDS_PER_STYLE = 24
+        private const val ADVERTISE_SECTION_ID = "home_advertise"
+        private const val ADVERTISE_HORIZONTAL_INSET_DP = 3f
+        private const val ADVERTISE_AUTO_ADVANCE_MS = 5_000L
         private val LIST_SECTION_IDS = setOf("home_history_songs", "home_favorite_songs")
 
         fun newCardPool(): RecyclerView.RecycledViewPool =
