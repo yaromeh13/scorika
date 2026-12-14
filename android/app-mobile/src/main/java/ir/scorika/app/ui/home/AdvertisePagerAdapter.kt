@@ -30,7 +30,8 @@ class AdvertisePagerAdapter(
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val card = section.cards[position]
         val image = holder.binding.advertiseImage
-        val width = holder.itemView.resources.displayMetrics.widthPixels
+        val width = (holder.itemView.parent as? ViewGroup)?.width
+            ?.takeIf { it > 0 } ?: holder.itemView.resources.displayMetrics.widthPixels
         val height = (width * section.style.heightRatio).toInt().coerceAtLeast(1)
         image.layoutParams = image.layoutParams.apply { this.height = height }
         val placeholder = CardPlaceholders.drawable(holder.itemView.context, section, card)
