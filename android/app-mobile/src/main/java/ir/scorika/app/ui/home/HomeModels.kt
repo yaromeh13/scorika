@@ -38,8 +38,6 @@ data class HomeCard(
     val image: String?,
     /** Null for non-playable collection entries such as authors. */
     val contentType: ContentType?,
-    val videoUrl: String? = null,
-    val purchaseUrl: String? = null,
     val playCount: Long? = null,
     /** Original one-based position in a mixed server feed, when applicable. */
     val feedPosition: Int? = null,
@@ -50,7 +48,9 @@ data class HomeCard(
     /** Catalog identity and relation IDs used by every compact list presentation. */
     val catalogKind: CatalogItemKind? = null,
     val relatedBookIds: List<String> = emptyList(),
-    val relatedAuthorIds: List<String> = emptyList()
+    val relatedAuthorIds: List<String> = emptyList(),
+    val videoUrl: String? = null,
+    val purchaseUrl: String? = null
 )
 
 /**
