@@ -68,7 +68,11 @@ class CardAdapter(
         val cardTitle = root.findViewById<TextView>(R.id.cardTitle)
         val cardSubtitle = root.findViewById<TextView>(R.id.cardSubtitle)
         val cardTypeIcon = root.findViewById<ImageView>(R.id.cardTypeIcon)
-        if (section.style == CardStyle.WIDE) {
+        val cardInfoRow = root.findViewById<View>(R.id.cardInfoRow)
+        if (section.id == "home_advertise") {
+            root.setPadding(0, 0, 0, 0)
+            cardInfoRow.isVisible = false
+        } else if (section.style == CardStyle.WIDE) {
             root.setPadding(root.paddingLeft, 0, root.paddingRight, root.paddingBottom)
         }
         val holder = Holder(root, cardImage, cardTitle, cardSubtitle, cardTypeIcon)
@@ -157,6 +161,8 @@ class CardAdapter(
         val targetWidth = if (fillCell) ViewGroup.LayoutParams.MATCH_PARENT else cardWidth
         val targetHeight = if (fillCell) {
             ViewGroup.LayoutParams.WRAP_CONTENT
+        } else if (section.id == "home_advertise") {
+            (cardWidth * section.style.heightRatio).toInt()
         } else {
             CardMetrics.cardItemHeightPx(
                 cardWidth,
