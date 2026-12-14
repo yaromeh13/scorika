@@ -16,6 +16,8 @@ data class SongDto(
     val parents: List<ParentMini>? = null,
     val meta: MediaMeta? = null,
     val sources: List<MediaSource>? = null,
+    /** Full MusicXML filename list returned by the Scorika Song detail API (xmls). */
+    val xmls: List<String>? = null,
     val lyrics: List<LyricsEntry>? = null,
     val trk: Int? = null
 )

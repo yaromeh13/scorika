@@ -1,6 +1,8 @@
 package ir.scorika.app.ui.player
 
 import android.graphics.Color
+import android.content.Context
+import android.net.Uri
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.Gravity
@@ -23,6 +25,7 @@ import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.notation.ScoreCanvasView
 import ir.scorika.app.notation.TrackBarView
 import ir.scorika.app.playback.ScorePlaybackController
+import ir.scorika.tv.data.song.SongRepository
 import ir.scorika.app.audio.SynthAudioPreferences
 import ir.scorika.app.playback.ScorePlaybackStatus
 import ir.scorika.core.audio.AudioEngineHolder
@@ -39,6 +42,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 
 /** Dedicated native MusicXML score player. Loading a score never starts playback. */
 class MusicXmlPlayerFragment : Fragment() {
@@ -433,20 +440,38 @@ class MusicXmlPlayerFragment : Fragment() {
 
     private fun loadScore() {
         val asset = requireArguments().getString(ARG_ASSET).orEmpty()
-        if (asset.isBlank()) {
-            // Catalog Song routing is in place, but the API MusicXML source is not
-            // connected yet. Keep the player ready without opening or executing a file.
+        val songId = requireArguments().getString(ARG_SONG_ID).orEmpty()
+        if (asset.isBlank() && songId.isBlank()) {
             progress.visibility = View.GONE
             playButton.isEnabled = false
             trackBarToggle.visibility = View.GONE
             return
         }
+
         val appContext = requireContext().applicationContext
         loadJob = viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val score = withContext(Dispatchers.IO) {
-                    appContext.assets.open(asset).use { input ->
-                        MusicXmlImporter().import(input, asset.substringAfterLast('/'))
+                    if (songId.isNotBlank()) {
+                        // getSong refreshes stale full metadata when online and falls back
+                        // to the last full Room record when offline.
+                        val song = SongRepository().getSong(songId)
+                        val sources = song.xmlSources
+                        if (sources.isEmpty()) {
+                            throw IllegalStateException("Song has no MusicXML sources")
+                        }
+                        // Prepare every source before parsing the first one. This keeps
+                        // later source selection offline-ready and never trusts Room alone.
+                        val localFiles = downloadSongXmlSources(appContext, songId, sources)
+                        val first = localFiles.firstOrNull()
+                            ?: throw IllegalStateException("Song MusicXML source unavailable")
+                        first.inputStream().use { input ->
+                            MusicXmlImporter().import(input, first.name)
+                        }
+                    } else {
+                        appContext.assets.open(asset).use { input ->
+                            MusicXmlImporter().import(input, asset.substringAfterLast('/'))
+                        }
                     }
                 }
                 val plan = PlaybackPlanBuilder.build(score)
@@ -482,11 +507,108 @@ class MusicXmlPlayerFragment : Fragment() {
                 throw cancelled
             } catch (failure: Throwable) {
                 progress.visibility = View.GONE
+                playButton.isEnabled = false
                 showToast(R.string.musicxml_load_failed)
             }
         }
     }
 
+    /**
+     * Revalidates every source on Player entry. ETag/Last-Modified allow a cheap
+     * conditional request; without validators the file is downloaded again so a
+     * same-name server replacement cannot silently remain stale.
+     */
+    private fun downloadSongXmlSources(
+        context: Context,
+        songId: String,
+        filenames: List<String>
+    ): List<File> {
+        val root = File(context.filesDir, "songs")
+        val songDirectory = File(root, Uri.encode(songId))
+        if (!songDirectory.exists() && !songDirectory.mkdirs()) {
+            throw IllegalStateException("Cannot create Song storage directory")
+        }
+        val preferences = context.getSharedPreferences("song_xml_cache", Context.MODE_PRIVATE)
+
+        return filenames.distinct().map { rawName ->
+            val filename = rawName.trim()
+            require(
+                filename.isNotEmpty() &&
+                    filename != "." &&
+                    filename != ".." &&
+                    !filename.contains('/') &&
+                    !filename.contains('\\')
+            ) { "Invalid MusicXML filename" }
+
+            val target = File(songDirectory, filename)
+            require(target.canonicalFile.parentFile == songDirectory.canonicalFile) {
+                "Invalid MusicXML storage path"
+            }
+            val key = Uri.encode("$songId:$filename")
+            val etagKey = "etag:$key"
+            val modifiedKey = "modified:$key"
+            val etag = preferences.getString(etagKey, null)
+            val lastModified = preferences.getLong(modifiedKey, 0L)
+
+            try {
+                val url = URL("https://scorika.ir/audio/${Uri.encode(filename)}")
+                val connection = (url.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 15000
+                    readTimeout = 30000
+                    useCaches = false
+                    if (target.isFile && etag != null) setRequestProperty("If-None-Match", etag)
+                    if (target.isFile && lastModified > 0L) {
+                        setIfModifiedSince(lastModified)
+                    }
+                }
+                try {
+                    val status = connection.responseCode
+                    if (status == HttpURLConnection.HTTP_NOT_MODIFIED && target.isFile && target.length() > 0L) {
+                        return@map target
+                    }
+                    if (status !in 200..299) {
+                        throw IllegalStateException("MusicXML download failed: HTTP $status")
+                    }
+
+                    val temporary = File(songDirectory, ".$filename.part")
+                    try {
+                        connection.inputStream.use { input ->
+                            FileOutputStream(temporary).use { output -> input.copyTo(output) }
+                        }
+                        if (!temporary.isFile || temporary.length() <= 0L) {
+                            throw IllegalStateException("Downloaded MusicXML file is empty")
+                        }
+                        // Replace only after the complete response has been written.
+                        if (target.exists() && !target.delete()) {
+                            throw IllegalStateException("Cannot replace cached MusicXML file")
+                        }
+                        if (!temporary.renameTo(target)) {
+                            temporary.copyTo(target, overwrite = true)
+                            temporary.delete()
+                        }
+                        val responseEtag = connection.getHeaderField("ETag")
+                        if (responseEtag.isNullOrBlank()) preferences.edit().remove(etagKey).apply()
+                        else preferences.edit().putString(etagKey, responseEtag).apply()
+                        val responseModified = connection.getHeaderFieldDate("Last-Modified", 0L)
+                        if (responseModified > 0L) {
+                            preferences.edit().putLong(modifiedKey, responseModified).apply()
+                        } else {
+                            preferences.edit().remove(modifiedKey).apply()
+                        }
+                    } finally {
+                        if (temporary.exists()) temporary.delete()
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+                target
+            } catch (failure: Exception) {
+                // A failed refresh must not destroy a previously completed offline copy.
+                if (target.isFile && target.length() > 0L) target else throw failure
+            }
+        }
+    }
 
     private fun updateMeasureLineVisibility() {
         transportMeasureOverlay?.visibility =

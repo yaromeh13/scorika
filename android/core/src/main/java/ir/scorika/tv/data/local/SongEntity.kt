@@ -14,6 +14,7 @@ data class SongEntity(
     val parentIds: String,
     val meta: String,
     val sources: String,
+    @ColumnInfo(defaultValue = "'[]'") val xmlSources: String = "[]",
     @ColumnInfo(defaultValue = "'[]'") val lyrics: String = "[]",
     val isFull: Boolean,
     val updatedAt: Long

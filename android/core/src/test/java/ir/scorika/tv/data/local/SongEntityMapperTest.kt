@@ -1,0 +1,50 @@
+package ir.scorika.tv.data.local
+
+import ir.scorika.tv.data.song.SongDto
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class SongEntityMapperTest {
+
+    @Test
+    fun fullSongPersistsAllMusicXmlFilenames() {
+        val filenames = listOf(
+            "ghasedakha - tab-tab-abasi.musicxml",
+            "alternate-score.xml"
+        )
+
+        val entity = SongEntityMapper.fromDto(
+            SongDto(id = "42", name = "Song", xmls = filenames),
+            isFull = true
+        )
+
+        assertEquals(filenames, SongEntityMapper.jsonToStringList(entity.xmlSources))
+        assertEquals(filenames, SongEntityMapper.toDomain(entity).xmlSources)
+    }
+
+    @Test
+    fun omittedXmlListKeepsCachedSourcesButExplicitEmptyListClearsThem() {
+        val old = SongEntityMapper.fromDto(
+            SongDto(
+                id = "42",
+                name = "Song",
+                xmls = listOf("old-score.musicxml")
+            ),
+            isFull = true
+        )
+
+        val omitted = SongEntityMapper.merge(
+            old,
+            SongDto(id = "42", name = "Song", xmls = null),
+            isFull = false
+        )
+        val explicitlyEmpty = SongEntityMapper.merge(
+            old,
+            SongDto(id = "42", name = "Song", xmls = emptyList()),
+            isFull = true
+        )
+
+        assertEquals(listOf("old-score.musicxml"), SongEntityMapper.jsonToStringList(omitted.xmlSources))
+        assertEquals(emptyList<String>(), SongEntityMapper.jsonToStringList(explicitlyEmpty.xmlSources))
+    }
+}
