@@ -74,6 +74,11 @@ class AdvertisePlayerActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        player?.play()
+    }
+
     override fun onStop() {
         player?.pause()
         super.onStop()
