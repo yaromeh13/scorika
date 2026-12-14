@@ -1,6 +1,7 @@
 package ir.scorika.app.ui.collection
 
 import android.os.Bundle
+import android.content.Intent
 import android.content.res.Configuration
 import android.view.View
 import android.graphics.Canvas
@@ -17,6 +18,7 @@ import androidx.core.widget.NestedScrollView
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.bumptech.glide.Glide
@@ -27,6 +29,8 @@ import ir.scorika.app.MainActivity
 import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import ir.scorika.app.databinding.FragmentCollectionDetailBinding
 import ir.scorika.app.ui.home.CardStyle
+import ir.scorika.app.ui.home.HomeViewModel
+import ir.scorika.app.ui.home.toUi
 import ir.scorika.app.ui.home.CardAdapter
 import ir.scorika.app.ui.home.CardMetrics
 import ir.scorika.app.ui.home.HomeCard
@@ -35,6 +39,7 @@ import ir.scorika.app.ui.home.HomeSection
 import ir.scorika.app.ui.home.DetailPlaybackQueue
 import ir.scorika.app.ui.home.DetailPlaybackQueueStore
 import ir.scorika.app.ui.home.MediaListAdapter
+import ir.scorika.app.ui.player.AdvertisePlayerActivity
 import ir.scorika.app.ui.player.ArtworkAtmosphere
 import ir.scorika.app.ui.player.LyricsTypography
 import ir.scorika.app.ui.MoreSheetDialogFragment
@@ -63,6 +68,7 @@ import java.util.Locale
 /** Shared detail surface for Scorika Books and Authors. */
 class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
+    private val homeViewModel: HomeViewModel by activityViewModels()
     private var _binding: FragmentCollectionDetailBinding? = null
     private val binding get() = _binding!!
     private var section: HomeSection? = null
@@ -99,6 +105,22 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentCollectionDetailBinding.bind(view)
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            homeViewModel.data.collect { data ->
+                val advertiseSection = data.toUi(requireContext())
+                    .firstOrNull { it.id == "home_advertise" }
+                binding.detailAdvertiseCarousel.setSection(advertiseSection) { section, index ->
+                    section.cards.getOrNull(index)?.let { card ->
+                        startActivity(
+                            Intent(requireContext(), AdvertisePlayerActivity::class.java)
+                                .putExtra(AdvertisePlayerActivity.EXTRA_VIDEO_URL, card.videoUrl)
+                                .putExtra(AdvertisePlayerActivity.EXTRA_BUY_URL, card.purchaseUrl)
+                        )
+                    }
+                }
+            }
+        }
 
         binding.toolbar.setNavigationOnClickListener {
             parentFragmentManager.popBackStack()
