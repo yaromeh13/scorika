@@ -70,8 +70,7 @@ class SectionAdapter(
                 val count = recyclerView.adapter?.itemCount ?: 0
                 val manager = recyclerView.layoutManager as? LinearLayoutManager
                 val first = if (binding.pageIndicator.isVisible) {
-                    val snap = holderSnapPosition(recyclerView)
-                    if (snap >= 0) snap else manager?.findFirstVisibleItemPosition() ?: 0
+                    manager?.findFirstVisibleItemPosition() ?: 0
                 } else manager?.findFirstVisibleItemPosition() ?: 0
                 binding.pageIndicator.text = (0 until count).joinToString("  ") {
                     if (it == first.coerceAtLeast(0)) "●" else "○"
@@ -133,7 +132,8 @@ class SectionAdapter(
             val section = sections[position]
             holder.sectionId = section.id
             holder.section = section
-            updateCards(holder)
+            if (section.id == ADVERTISE_SECTION_ID) bindAdvertiseCarousel(holder, section)
+            else updateCards(holder)
             return
         }
         super.onBindViewHolder(holder, position, payloads)
@@ -289,8 +289,9 @@ class SectionAdapter(
             params.marginEnd = inset
             pager.layoutParams = params
         }
-        val pagerHeight = (pager.resources.configuration.screenWidthDp * density -
-            inset * 2) .coerceAtLeast(1f) * section.style.heightRatio
+        val availableWidth = (pager.resources.configuration.screenWidthDp * density - inset * 2)
+            .coerceAtLeast(1f)
+        val pagerHeight = availableWidth * section.style.heightRatio
         val height = pagerHeight.toInt().coerceAtLeast(1)
         if (params.height != height) {
             params.height = height
