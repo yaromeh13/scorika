@@ -261,11 +261,15 @@ class SectionAdapter(
         cardWidth: Int,
         section: HomeSection
     ) {
-        val desiredHeight = CardMetrics.cardItemHeightPx(
-            cardWidth,
-            section.style,
-            cards.resources.displayMetrics.density
-        ) + cards.paddingTop + cards.paddingBottom
+        val desiredHeight = if (section.id == ADVERTISE_SECTION_ID) {
+            (cardWidth * section.style.heightRatio).toInt() + cards.paddingTop + cards.paddingBottom
+        } else {
+            CardMetrics.cardItemHeightPx(
+                cardWidth,
+                section.style,
+                cards.resources.displayMetrics.density
+            ) + cards.paddingTop + cards.paddingBottom
+        }
         val params = cards.layoutParams
         if (params.height != desiredHeight) {
             params.height = desiredHeight
