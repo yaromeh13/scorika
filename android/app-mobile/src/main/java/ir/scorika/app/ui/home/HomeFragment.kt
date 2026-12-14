@@ -110,6 +110,18 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 viewModel.data.collect { data ->
                     latestHomeSections = data.toHomePreview(requireContext())
                         .filterNot { it.id == "home_promoted" }
+                        .map { section ->
+                            if (section.id == "home_author" || section.id == "home_book") {
+                                section.copy(
+                                    presentation = SectionPresentation(
+                                        showHeader = false,
+                                        showSeeAll = false
+                                    )
+                                )
+                            } else {
+                                section
+                            }
+                        }
                     sectionsAdapter.submit(if (isLandscape()) emptyList() else latestHomeSections)
                     binding.loading.isVisible = data.loading && data.isEmpty
                     binding.empty.isVisible = false
