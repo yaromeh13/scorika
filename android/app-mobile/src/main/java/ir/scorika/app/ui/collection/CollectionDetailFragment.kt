@@ -306,8 +306,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             title = title,
             subtitle = "",
             artwork = ImageResolver.author(author.meta),
-            audioCount = 0,
-            showCount = false,
+            audioCount = songs.size,
+            bookCount = books.size,
             artworkPlaceholder = ir.scorika.core.R.drawable.bg_placeholder_author
         )
         bindAbout()
@@ -447,6 +447,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         subtitle: String,
         artwork: String?,
         audioCount: Int,
+        bookCount: Int = 0,
         durationSeconds: Long? = null,
         metaLabel: String? = null,
         showCount: Boolean = true,
@@ -491,6 +492,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         }
         if (showCount) {
             appendCount(audioCount, ir.scorika.core.R.drawable.ic_song)
+            appendCount(bookCount, ir.scorika.core.R.drawable.ic_book)
         }
         durationSeconds?.takeIf { it > 0L }?.let { duration ->
             appendSeparator()
