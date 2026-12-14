@@ -451,9 +451,6 @@ class MainActivity : AppCompatActivity() {
                 setMiniPlayerVisible(false, animateMini)
             }
         }
-        if (!playerUiOpen) {
-        } else {
-        }
     }
 
     private fun refreshLandscapeIcons() {
