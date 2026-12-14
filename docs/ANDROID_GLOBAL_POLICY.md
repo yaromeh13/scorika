@@ -1,0 +1,280 @@
+# Scorika Android Mobile — Global Behavior & Development Policy
+
+> **Document status:** Evolving, canonical policy for the Scorika Android mobile application.  
+> **Scope:** `:app-mobile` and its use of the shared `:core` module.  
+> **Evidence rule:** This document separates verified repository implementation from approved product direction and work that is still incomplete. A class or capability present in source is not proof that every edge case is complete or tested.
+
+## 1. Purpose and document rules
+
+Scorika is a music-score, playback, learning, and practice application. Android is a native application, not a Web App wrapper.
+
+This policy governs Android mobile behavior and development. It does not redefine the independent Web App or its browser-specific behavior.
+
+- Treat explicit product decisions in this policy as normative.
+- Before changing behavior, reopen the current Kotlin, XML, Gradle, and server files named in the relevant section. Do not rely only on an old patch, chat excerpt, or this document.
+- Keep verified implementation notes separate from intended behavior and incomplete work.
+- Prefer small, architecture-aligned changes. Preserve existing screens, navigation, user data, score/editor state, and playback unless the requested behavior requires a change.
+- Do not invent API routes, query parameters, JSON fields, database columns, or authentication behavior.
+- Do not change Gradle, AGP, Kotlin, KSP, JDK, SDK levels, or dependency versions without explicit approval.
+- Never commit API keys, access tokens, passwords, database credentials, signing credentials, or other secrets. Server configuration and credentials remain outside Android source and public documentation.
+- Update this policy when an approved Android behavior, module boundary, or shared API contract changes.
+
+## 2. Policy selection and precedence
+
+- For Android mobile work in `android/app-mobile/`, use this document: `docs/ANDROID_GLOBAL_POLICY.md`.
+- For shared score, parser, notation, playback-planning, or repository-contract work in `android/core/`, read this policy and `docs/ANDROID_MUSIC_CORE.md`. This policy governs how the mobile app consumes Core; the Music Core document records the initial implementation slice and its known limitations.
+- The Web App has its own policy: `docs/WEB_APP_POLICY.md`. A shared API change must be reconciled with that policy and with the current PHP implementation.
+- These documents are complementary. The Android policy does not override Web App behavior, and the Web App policy does not prescribe Android UI or rendering.
+- If a change spans Android and the Web App/API, inspect both clients and the server contract before editing. Update the relevant policies in the same change.
+
+## 3. Android project and technical baseline
+
+### 3.1 Project layout
+
+Open `android/` in Android Studio.
+
+| Module | Current role |
+|---|---|
+| `:app-mobile` — `android/app-mobile/` | Android application: mobile screens, application integration, Android-specific UI, and app-level audio integration. |
+| `:core` — `android/core/` | Shared music/domain infrastructure and reusable score functionality. It is an Android library module and must not depend on the application module. |
+
+The Gradle settings currently include only `:core` and `:app-mobile`. Do not reintroduce an Android TV module or TV-only navigation architecture unless the product owner explicitly approves a separate platform.
+
+### 3.2 Current application identity and SDK settings
+
+The current values verified in `android/app-mobile/build.gradle.kts`, `android/core/build.gradle.kts`, and `android/settings.gradle.kts` are:
+
+| Property | Current value |
+|---|---|
+| Mobile module | `:app-mobile` |
+| Mobile namespace | `ir.scorika.app` |
+| Mobile application ID | `ir.scorika.app` |
+| Mobile min SDK | 24 |
+| Mobile compile SDK | 36 |
+| Mobile target SDK | 36 |
+| Core namespace | `ir.scorika.core` |
+| Core min SDK | 21 |
+| Core compile SDK | 34 |
+| Java/Kotlin JVM target | 17 |
+| View binding | Enabled in the mobile module |
+
+The version catalog and wrapper are authoritative. At the current repository baseline, the wrapper is Gradle 8.14.4; the version catalog declares AGP 8.13.2, Kotlin 2.4.20, and KSP 2.3.15. Always re-read these files before changing or documenting versions:
+
+- `android/gradle/wrapper/gradle-wrapper.properties`
+- `android/gradle/libs.versions.toml`
+- `android/app-mobile/build.gradle.kts`
+- `android/core/build.gradle.kts`
+
+Do not copy Hamrahang's SDK levels, package IDs, dependency versions, or module assumptions into Scorika.
+
+### 3.3 Module dependency rules
+
+The current dependency direction is:
+
+```text
+:app-mobile  ──────>  :core
+```
+
+- Core must not depend on `:app-mobile`, its Activities, Fragments, Android Views, app-owned resources, or presentation classes.
+- Put reusable score/domain models, parsing, notation layout, editing commands, and shared music logic in Core when they are genuinely platform-independent or reusable.
+- Keep Activity/Fragment lifecycle, navigation, Android screen composition, permissions, Android service integration, and app-specific presentation in `:app-mobile`.
+- Do not duplicate Core repositories, parsers, score models, or playback-planning logic inside the app module.
+- Core must expose domain-oriented contracts; it must not return app-specific View or screen models.
+- Do not move app resources into Core merely to avoid a small amount of duplication. Resource ownership must follow actual shared use.
+
+## 4. Native Android product architecture
+
+### 4.1 Native application boundary
+
+- Android must remain primarily native. Do not replace the application with a full-screen WebView or embed the complete Web App as the Android implementation.
+- Android score display is based on the native notation-layout/Canvas path. Keep the Web App's VexFlow renderer independent; do not make Android depend on the browser renderer.
+- A limited WebView may be considered only for a separately approved, isolated purpose. It must not become the main application shell or the owner of score state, navigation, or playback.
+- Preserve the existing Android app shell and its current navigation when adding score-workspace functionality. A new score feature must integrate into the app rather than replacing unrelated screens.
+
+### 4.2 Web App independence
+
+The Web App remains an independent browser application. Its responsive layout and orientation-dependent presentation must continue to work as implemented.
+
+- Do not force a fixed orientation in Android as a way to imitate one Web App layout.
+- Do not port Web App CSS breakpoints or browser navigation into Android.
+- The Web App's clickable SVG on-screen instrument/piano remains a Web App interaction. Android retains its own native circular `CPiano` widget and native touch interaction.
+- A change to Android notation or piano interaction must not silently alter the Web App's SVG behavior.
+- Shared behavior belongs in a documented data/domain contract, not in a dependency from one platform's UI implementation to the other.
+
+### 4.3 Score workspace and notation
+
+The initial Android music-core implementation is recorded in `docs/ANDROID_MUSIC_CORE.md`. It includes a platform-independent score model, an initial MusicXML parser, a first-pass notation layout, and a native Canvas renderer.
+
+Policy:
+
+- MusicXML is the source format for imported score structure. Preserve source information when a construct is not yet understood or rendered.
+- Keep parsing, notation layout, rendering, and playback support as separately verifiable capabilities. Parsing a construct does not prove that it is engraved or played correctly.
+- Do not silently convert unsupported notation into a different musical meaning.
+- Keep the native renderer reusable and independent from Activity/Fragment code.
+- Canvas rendering is currently an initial renderer, not a complete engraving engine. Do not describe it as feature-equivalent to VexFlow or as supporting every MusicXML construct.
+- Expand engraving incrementally with tests and explicit support boundaries. Chords, accidentals, ties, beams, dynamics, and page/system breaking require deliberate implementation and validation.
+- Per-note or per-element interaction must be attached to stable score/layout identities, not inferred from transient pixel positions alone.
+- Keep score editing command-based where the existing Core design provides commands, composite commands, undo/redo, and revision tracking. New edits must preserve undoability and deterministic state transitions.
+
+### 4.4 MusicXML and MXL import boundaries
+
+The initial importer supports MusicXML `score-partwise` and compressed MXL. It does not yet support `score-timewise`.
+
+- Keep external entities and external DTD loading disabled.
+- Do not extract MXL archive paths directly to the filesystem. Preserve the current in-memory archive handling unless a reviewed requirement changes it.
+- Retain the original XML alongside the parsed model where the current model supports it.
+- Grace notes, unpitched notes, and other unsupported notation must remain explicitly unsupported/incomplete; never reinterpret them as ordinary pitched notes.
+- Repeats are currently retained as navigation metadata. Do not invent repeat counts or playback traversal until implemented and specified.
+- Missing MusicXML velocity remains missing in the parsed model; the audio backend must apply a documented default rather than altering the source model.
+
+## 5. Audio and playback policy
+
+### 5.1 Audio ownership and backend
+
+The Android mobile module currently declares the FluidSynth KMP dependency in `android/app-mobile/build.gradle.kts`. The initial music-core notes describe FluidSynth as the intended Android synthesis backend, but also record that MIDI 2.0 UMP encoding is not yet wired directly to FluidSynth.
+
+- Keep Android audio native; do not route Android score playback through the Web Audio API or a WebView.
+- Keep the score model and playback plan independent from the concrete audio backend.
+- Implement an explicit adapter between the platform-neutral playback representation and the backend's supported MIDI/event API. Do not assume MIDI 2.0 UMP packets can be passed directly to FluidSynth.
+- Document capability gaps and any conversion/loss behavior in the adapter.
+- A backend failure or missing instrument must be detectable. Do not report a sample or instrument as ready when loading failed.
+- Do not block score display or leave the whole application indefinitely waiting for an instrument/sample load.
+
+### 5.2 Musical timing and track behavior
+
+- Musical event positions must derive from score timing and the transport/sequencer clock, not from UI frame rate or timer callback counts.
+- Preserve deterministic ordering for events at the same musical position.
+- Keep parts/playback tracks independently addressable where the score structure requires it.
+- Per-track instrument override is separate from the source instrument metadata. A user override takes precedence for its own playback track only; it must not rewrite the imported MusicXML source.
+- Mute and Solo must affect only the intended playback tracks. Reset transient track state when a different score is loaded unless the product explicitly defines persistence.
+- Selecting a measure is navigation/playback intent; do not alter the underlying score merely because the user changes the playback start position.
+- Preserve the current playback state when unrelated UI refreshes or screen transitions occur.
+
+### 5.3 Existing piano widget
+
+The existing circular `CPiano` widget is part of the Android app shell.
+
+- Keep it native and preserve its existing touch interaction while integrating new score functionality.
+- Do not replace it with a WebView, VexFlow output, or a screenshot of the Web App piano.
+- Shared note naming or pitch conversion must live in an appropriate music/domain layer, not in duplicated UI-specific conversion tables.
+
+## 6. Backend and API contract
+
+### 6.1 Server-side ownership
+
+The Android app communicates with the deployed Scorika backend over HTTP. It does not execute PHP files locally and must not bundle server credentials.
+
+The relevant server files in this repository are:
+
+- `webapp/s_api.php` — server-side request routing, database access, and JSON response generation. Its header identifies `scorikai.sql` as the canonical database schema and states that API response fields must remain aligned with the Web and Android clients.
+- `webapp/index.php` — Web App entry point and HTML shell. It defines `S_BOOT`, loads hosting-side dependencies (`head_inc.php`, `db.php`, and `auth.php`), and invokes the API handler before emitting the page markup. It is also the Web App client context for understanding how the browser calls the API; it is not an Android UI template.
+
+The current checked-in `index.php` bootstrap includes `int/s_api.php`, while the repository file shown here is `webapp/s_api.php`. The Web App policy also records this include-path discrepancy. Do not silently change or assume the deployed hosting layout: verify the actual deployment mapping before modifying the include or documenting a definitive URL.
+
+### 6.2 API contract rules
+
+- Treat `webapp/s_api.php` and the database schema `scorikai.sql` as the server-side sources of truth for routes, request parameters, authentication, SQL meaning, and response fields.
+- Read `webapp/index.php` when the browser caller, bootstrap, session initialization, or Web App request behavior is relevant. Do not infer the full server behavior from the page shell alone.
+- Before adding or changing an Android API call, inspect the current PHP route and the Web caller. Confirm HTTP method, path/query parameters, request envelope, authentication requirements, response shape, pagination, and error behavior.
+- Reuse the deployed production API host and existing routing convention found in the current Android network configuration and hosting setup. Do not invent a hostname, alternate domain, route, or fallback host.
+- JSON is the shared client/server interface. API responses must remain machine-readable and must not be mixed with HTML.
+- Do not let Android and Web silently interpret the same field or ID differently. A shared contract change requires coordinated updates to PHP, Web, Android DTOs/mappers, and the relevant policy documents.
+- Public item IDs use the fixed offset defined by the PHP API. Convert IDs only at the server/database boundary as the existing contract requires; do not independently change or reinterpret the offset in Android.
+- Content status values are server-owned: `0` inactive, `1` normal active, `2` top, and `3` promoted. Keep these values consistent with PHP and do not replace them with client-only flags.
+- Do not alter the database schema or JSON stored in `*_data` columns without checking `scorikai.sql` and the PHP queries that read/write those columns.
+
+### 6.3 Known API surface documented by the PHP handler
+
+The current `s_api.php` header documents the following route families. Reopen the implementation before relying on any individual request detail:
+
+- Main content API (`?_qjs=ep`): Book, Song, and Author list/detail routes, including `resq`, `top`, `promoted`, and ID-based details.
+- Unified search: `/search/{term}`, returning `songs[]`, `books[]`, and `authors[]` summaries.
+- List pagination: `page` and `per_page`; the handler uses an extra row as a `has_more` sentinel. Clients display only the requested page size and request later pages explicitly.
+- User authentication (`?_qjs=ual`): login/registration, email verification, password reset, profile/email changes, session refresh/logout, and device listing/revocation. Requests use the action-based contract documented in PHP.
+- User account content (`?_qjs=uac`): favorites and playback history. The PHP header documents Song=0, Book=1, Author=2 for favorites and Song-only playback history. Sync operations merge additively.
+- Instrument catalog (`?_qjs=ins`): instrument rows with decoded `data` metadata.
+
+This list is a navigation aid, not a substitute for reading the current route implementation. Do not assume that a route exists, is public, or has a particular HTTP method merely because it appears in this summary.
+
+### 6.4 MusicXML source contract
+
+The current public song response contract uses `xmls` as the MusicXML source field.
+
+- Android and Web clients must consume `xmls`; do not introduce or revive a duplicate public `xml` field.
+- The database representation remains the `xml` array inside `song_data`; the public API maps it to `xmls`. Do not rename the database JSON key as part of a client contract change.
+- Preserve the order of the `xmls` array.
+- Treat entries as alternative MusicXML source files unless the server contract explicitly defines another meaning. Do not concatenate or merge alternative files.
+- If a client selects a default source, it must do so deterministically and handle missing/empty/invalid entries through an explicit error or fallback path. Do not issue a request for a missing filename.
+- The current Web App policy documents that its implementation chooses the first usable filename and loads one MusicXML document at a time. Android may have its own source-selection/download lifecycle, but it must preserve the same meaning of the shared field.
+- Any future source-selection UI or metadata (hash, revision, validators, etc.) must be added through an explicit shared API contract rather than client-only assumptions.
+
+## 7. Data, persistence, and offline behavior
+
+- Keep API DTOs, domain models, and persistence entities distinct where the existing architecture separates them.
+- Use Core for reusable music/domain persistence and repository contracts; keep screen-specific display state in the mobile module.
+- Do not duplicate the server's canonical IDs or database meanings in independent Android-only mappings.
+- Preserve locally available user data when a request fails. A transient network/API error must not be treated as permission to erase local content.
+- Do not claim that a feature is offline-capable unless the relevant source files and behavior actually provide it.
+- Do not introduce a second cache or repository path before checking the existing Core contract.
+- Room schema changes require an explicit migration. Never use destructive migration to hide a schema mismatch or discard user data.
+- Keep imported source files, parsed score state, and user edits conceptually distinct. A user edit must not silently overwrite the original imported source.
+- Define file naming, atomic writes, validation, cleanup, and recovery before changing MusicXML download/storage behavior. A partial download must not be mistaken for a complete source file.
+
+## 8. Mobile UI and interaction
+
+- Android mobile is touch-first. Use native Android controls, touch targets, scrolling, and the existing app navigation patterns.
+- Keep screen-specific UI in `:app-mobile`; do not put Activities, Fragments, or Views into Core.
+- Preserve the existing app shell and circular piano widget when adding score screens.
+- Support phone and tablet sizes and both portrait and landscape layouts unless a specific screen has an explicitly approved constraint.
+- Do not impose an orientation lock to work around responsive-layout issues. Configuration changes must preserve meaningful navigation, score, editor, and playback state.
+- Respect RTL/LTR using start/end-aware layout and direction-aware text alignment.
+- Keep visual changes local to the feature being changed. Do not redesign global theme, typography, spacing, or navigation to solve a local issue.
+- Provide accessible labels for icon-only actions and meaningful touch targets for score controls.
+- Score selection, measure selection, note interaction, and track controls must remain distinct actions with clearly defined state effects.
+
+## 9. Security, networking, and lifecycle
+
+- Use the existing Android network stack and current base-URL configuration. Do not create a second Retrofit/OkHttp stack without a concrete requirement.
+- Keep credentials and session tokens in the existing secure/session mechanism. Never log passwords, tokens, authorization headers, or private account data.
+- Validate and bound remote data before parsing or storing it. MusicXML and MXL are untrusted input; preserve the parser's secure XML settings and archive handling.
+- Handle cancellation and lifecycle transitions so a stale request cannot replace a newer screen or score.
+- Do not let a failed optional resource (such as an instrument sample or artwork) block core score access.
+- Do not introduce periodic network polling or duplicate requests without a verified requirement.
+
+## 10. Build and validation
+
+Run commands from `android/` on Windows:
+
+For a mobile-only change:
+
+```powershell
+.\\gradlew :app-mobile:assembleDebug
+```
+
+For Core changes, run the Core unit tests and build the consuming mobile application:
+
+```powershell
+.\\gradlew :core:testDebugUnitTest
+.\\gradlew :app-mobile:assembleDebug
+```
+
+Validation must match the change:
+
+- Parser changes: valid/invalid MusicXML, malformed XML, MXL archives, and unsupported constructs.
+- Score-model/layout changes: rational timing, pitch alterations, stable element identity, and deterministic layout.
+- Editing changes: add/delete/update, composite commands, undo/redo, and revision behavior.
+- Playback changes: event ordering, tempo/timing, measure start, track routing, mute/solo, instrument override, and backend adapter behavior.
+- API changes: compare actual PHP JSON with Android DTOs/mappers and the Web caller; include authentication and pagination cases where relevant.
+- Persistence changes: migration tests and preservation of existing user data.
+- UI changes: portrait/landscape, different screen sizes, touch interaction, lifecycle recreation, and preservation of score/playback state.
+
+Do not report a build, test, emulator run, or device validation as successful unless it was actually executed and its result inspected. If local toolchain/dependencies prevent a test, state that limitation explicitly.
+
+## 11. Keeping this policy current
+
+When an approved change affects Android architecture or shared behavior:
+
+1. Reopen the implementation files and confirm the behavior.
+2. Update this policy and, where relevant, `docs/ANDROID_MUSIC_CORE.md` or `docs/WEB_APP_POLICY.md`.
+3. Keep the PHP API, Web client, Android DTOs, and database schema aligned for shared contract changes.
+4. Record incomplete capabilities as incomplete; do not convert a planned feature into a verified implementation claim.
