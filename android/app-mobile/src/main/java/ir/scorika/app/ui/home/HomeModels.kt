@@ -295,8 +295,8 @@ private fun sectionTitle(id: String): Int? = when (id) {
     "home_history_songs" -> ir.scorika.core.R.string.Recently_played
     "home_song" -> ir.scorika.core.R.string.Top_songs
     "home_latest_songs" -> ir.scorika.core.R.string.Latest_songs
-    "home_author" -> R.string.home_authors_title
-    "home_book" -> R.string.home_books_title
+    "home_author" -> ir.scorika.core.R.string.Top_Authors
+    "home_book" -> ir.scorika.core.R.string.Top_Books
     "home_favorite_songs" -> ir.scorika.core.R.string.Favorite_songs
     else -> null
 }
