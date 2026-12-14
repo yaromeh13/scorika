@@ -129,7 +129,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                                         topSpacingDp = 16
                                     )
                                 )
-                                "home_author", "home_book" -> section.copy(
+                                "home_author" -> section.copy(
                                     presentation = SectionPresentation(
                                         showHeader = false,
                                         showSeeAll = false
