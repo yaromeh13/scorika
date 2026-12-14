@@ -149,6 +149,8 @@ object DatabaseProvider {
         override fun migrate(database: SupportSQLiteDatabase) {
             // Keep cached Song metadata and add the canonical MusicXML filename list.
             database.execSQL("ALTER TABLE songs ADD COLUMN xmlSources TEXT NOT NULL DEFAULT '[]'")
+            // Existing full rows predate the XML filename contract; refresh them once.
+            database.execSQL("UPDATE songs SET isFull = 0")
         }
     }
 
