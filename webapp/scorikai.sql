@@ -703,6 +703,17 @@ INSERT INTO `user` (`id_user`, `id_tlg`, `u_name`, `u_pass`, `f_name`, `l_name`,
 (9, '105739818', 'hamidyahyazadeh', '', 'Hamid', 'Yahyazadeh', NULL, '{}', 1000, '', 1, '{login:1745151837},', 'https://t.me/i/userpic/320/EOgJDIb2GMnHtXSAvchnyy32N_Z1i80o7VkRMcHU4f0.svg', 1);
 
 --
+-- Table structure for table `advertise`
+
+CREATE TABLE `advertise` (
+  `advertise_name` varchar(100) NOT NULL,
+  `advertise_data` mediumtext NOT NULL,
+  `pos` tinyint(1) NOT NULL DEFAULT 0,
+  `advertise_act` tinyint(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`advertise_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
 -- Indexes for dumped tables
 --
 
