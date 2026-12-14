@@ -176,6 +176,19 @@ private fun HomeData.librarySection(
     if (feedSection != null) return feedSection.toUi(context)
 
     val cards = when (category) {
+        LibraryCategory.SONGS -> accountFavoriteSongs.map { song ->
+            HomeCard(
+                song.id,
+                song.displayTitle(),
+                "",
+                cardArtwork(song.meta, CardStyle.SQUARE),
+                ContentType.SONG,
+                playCount = song.meta?.ncp,
+                catalogKind = CatalogItemKind.SONG,
+                relatedBookIds = song.bookIds,
+                relatedAuthorIds = song.authorIds
+            )
+        }
         LibraryCategory.AUTHORS -> accountFavoriteAuthors.map { author ->
             HomeCard(
                 author.id,
