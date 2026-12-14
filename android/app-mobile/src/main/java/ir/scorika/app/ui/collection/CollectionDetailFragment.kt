@@ -41,6 +41,7 @@ import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.tv.util.formatCompactCount
 import ir.scorika.tv.util.ImageResolver
 import ir.scorika.tv.data.book.BookRepository
+import ir.scorika.tv.data.Seller
 import ir.scorika.tv.data.author.AuthorRepository
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.local.AccountContentType
@@ -71,6 +72,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private var collectionTitleText = ""
     private var collectionArtworkUrl: String? = null
     private var collectionArtworkIsBook = false
+    private var bookSellers: List<Seller> = emptyList()
     private var authorsSection: HomeSection? = null
     private var authorsPortraitWidth = -1
     private var authorsLandscapeWidth = -1
@@ -123,6 +125,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.landMore.setOnClickListener { showCollectionMore() }
         binding.bookmark.setOnClickListener { toggleBookmark() }
         binding.bookmarkLand.setOnClickListener { toggleBookmark() }
+        binding.buyShortcut.setOnClickListener { showBookSellers() }
+        binding.buyShortcutLand.setOnClickListener { showBookSellers() }
         binding.detailLyrics.setOnClickListener { openLyricsDetail() }
         binding.detailLyricsLand.setOnClickListener { openLyricsDetail() }
 
@@ -233,6 +237,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         }
 
         bindAuthorsSection(authors)
+        bookSellers = book.seller
+        updateBuyShortcut()
         collectionRelatedBookIds = emptyList()
         collectionRelatedAuthorIds = book.authorIds
         collectionType = null
@@ -300,6 +306,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             ?: author.id
 
         authorsSection = null
+        bookSellers = emptyList()
+        updateBuyShortcut()
         collectionRelatedBookIds = emptyList()
         collectionRelatedAuthorIds = emptyList()
         collectionType = null
@@ -418,6 +426,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         genres: List<String>, description: String?, lyricsBody: String?
     ) {
         val subtitle = ""
+        bookSellers = emptyList()
+        updateBuyShortcut()
         collectionType = type
         bindHeader(
             title, subtitle, artwork, audioCount = 0,
@@ -808,6 +818,26 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
         bookmarked = AccountFavoriteManager.isFavorite(id, type)
         updateBookmarkButton()
+    }
+
+    private fun updateBuyShortcut() {
+        val hasSellers = bookSellers.any { !it.url.isNullOrBlank() }
+        _binding?.buyShortcut?.isVisible = hasSellers
+        _binding?.buyShortcutLand?.isVisible = hasSellers
+    }
+
+    private fun showBookSellers() {
+        if (bookSellers.none { !it.url.isNullOrBlank() }) return
+        val id = collectionFavoriteId?.toString().orEmpty()
+        if (id.isBlank()) return
+        MoreSheetDialogFragment.showAccountContent(
+            parentFragmentManager,
+            id,
+            collectionTitleText,
+            collectionArtworkUrl,
+            AccountContentType.BOOK,
+            openSellers = true
+        )
     }
 
     private fun toggleBookmark() {
