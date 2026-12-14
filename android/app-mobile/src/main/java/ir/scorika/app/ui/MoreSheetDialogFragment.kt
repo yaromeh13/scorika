@@ -1229,7 +1229,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 body,
                 ir.scorika.core.R.drawable.ic_author,
                 ImageResolver.authorThumb(author.meta),
-                title
+                title,
+                insertBeforeFooter = false
             ) {
                 val host = activity as? MainActivity ?: return@addCatalogDestinationRow
                 dismiss()
@@ -1243,6 +1244,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         iconRes: Int,
         artwork: String?,
         title: String,
+        insertBeforeFooter: Boolean = true,
         onClick: () -> Unit
     ) {
         val row = LinearLayout(requireContext()).apply {
@@ -1278,10 +1280,15 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             })
         }
         row.setOnClickListener { onClick() }
-        val insertAt = (parent.childCount - 2).coerceAtLeast(0)
-        parent.addView(row, insertAt, LinearLayout.LayoutParams(
+        val params = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { bottomMargin = dp(2) })
+        ).apply { bottomMargin = dp(2) }
+        if (insertBeforeFooter) {
+            val insertAt = (parent.childCount - 2).coerceAtLeast(0)
+            parent.addView(row, insertAt, params)
+        } else {
+            parent.addView(row, params)
+        }
     }
 
     private fun openAccountContentPage(data: ItemData, type: AccountContentType) {
