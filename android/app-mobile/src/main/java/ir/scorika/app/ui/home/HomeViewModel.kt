@@ -88,10 +88,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             // Startup feed refresh: each remote section below runs independently.
             // To add, remove or reorder Home sections, edit this list.
             val sources: List<Flow<Loadable>> = listOf(
-                remote { loadInitialHomePage("home_song") },
-                remote { loadInitialHomePage("home_latest_songs") },
-                remote { loadInitialHomePage("home_author") },
+                //remote { loadInitialHomePage("home_song") },
+                //remote { loadInitialHomePage("home_latest_songs") },
                 remote { loadInitialHomePage("home_book") },
+                remote { loadInitialHomePage("home_author") },
                 local(repository.observePlaybackHistorySongsRow()),
 
                 local(repository.observeFavoriteSongsRow()),
