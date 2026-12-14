@@ -81,18 +81,21 @@ interface ApiService {
     // Canonical Scorika catalog endpoints.
     @GET("book/resq")
     suspend fun getBooks(
+        @Query("_qjs") qjs: String = "ep",
         @Query("page") pageNumber: Int? = null,
         @Query("per_page") perPage: Int? = null
     ): List<BookDto>
 
     @GET("book/top")
     suspend fun getTopBooks(
+        @Query("_qjs") qjs: String = "ep",
         @Query("page") pageNumber: Int? = null,
         @Query("per_page") perPage: Int? = null
     ): List<BookDto>
 
     @GET("book/promoted")
     suspend fun getPromotedBooks(
+        @Query("_qjs") qjs: String = "ep",
         @Query("page") pageNumber: Int? = null,
         @Query("per_page") perPage: Int? = null
     ): List<BookDto>
@@ -105,18 +108,21 @@ interface ApiService {
 
     @GET("author/resq")
     suspend fun getAuthors(
+        @Query("_qjs") qjs: String = "ep",
         @Query("page") pageNumber: Int? = null,
         @Query("per_page") perPage: Int? = null
     ): List<AuthorDto>
 
     @GET("author/top")
     suspend fun getTopAuthors(
+        @Query("_qjs") qjs: String = "ep",
         @Query("page") pageNumber: Int? = null,
         @Query("per_page") perPage: Int? = null
     ): List<AuthorDto>
 
     @GET("author/promoted")
     suspend fun getPromotedAuthors(
+        @Query("_qjs") qjs: String = "ep",
         @Query("page") pageNumber: Int? = null,
         @Query("per_page") perPage: Int? = null
     ): List<AuthorDto>
