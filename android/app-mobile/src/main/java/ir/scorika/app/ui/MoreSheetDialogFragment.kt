@@ -69,7 +69,7 @@ import ir.scorika.core.audio.AudioEngineHolder
 import ir.scorika.core.music.playback.GeneralMidiInstruments
 
 /**
- * One shared More surface for list rows, queue entries and the now-playing screen.
+ * One shared More surface for catalog entries and the now-playing screen.
  * The Material bottom sheet owns drag-to-dismiss and its enter/exit motion.
  */
 class MoreSheetDialogFragment : BottomSheetDialogFragment() {
