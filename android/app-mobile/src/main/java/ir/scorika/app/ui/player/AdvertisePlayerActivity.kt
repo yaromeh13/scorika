@@ -78,6 +78,7 @@ class AdvertisePlayerActivity : AppCompatActivity() {
 
         playerView.useController = false
         playerView.setOnClickListener { togglePlaybackFromVideoTap() }
+        playerView.setOnTouchListener { _, event -> handleSeekTouch(event) }
         playPauseOverlay.setOnClickListener { togglePlaybackFromVideoTap() }
         findViewById<ImageButton>(R.id.advertiseBack).setOnClickListener { finish() }
 
