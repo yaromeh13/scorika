@@ -1190,7 +1190,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 val row = addActionRow(
                     body,
                     ir.scorika.core.R.drawable.ic_book,
-                    title
+                    getString(ir.scorika.core.R.string.more_go_to_book_title, title)
                 ) {
                     val host = activity as? MainActivity ?: return@addActionRow
                     dismiss()
