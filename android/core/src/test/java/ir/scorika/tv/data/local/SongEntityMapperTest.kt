@@ -1,5 +1,6 @@
 package ir.scorika.tv.data.local
 
+import ir.scorika.tv.data.Seller
 import ir.scorika.tv.data.song.SongDto
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -20,7 +21,29 @@ class SongEntityMapperTest {
 
         assertEquals(filenames, SongEntityMapper.jsonToStringList(entity.xmlSources))
         assertEquals(filenames, SongEntityMapper.toDomain(entity).xmlSources)
+        @Test
+    fun songSellerNamesAndUrlSurviveRoomMappingAndPartialRefresh() {
+        val sellers = listOf(
+            Seller(
+                name = mapOf("en" to "Digikala", "fa" to "دیجی‌کالا"),
+                url = "https://www.digikala.com/product/example"
+            )
+        )
+        val old = SongEntityMapper.fromDto(
+            SongDto(id = "42", name = "Song", seller = sellers),
+            isFull = false
+        )
+        val refreshed = SongEntityMapper.merge(
+            old,
+            SongDto(id = "42", name = "Song", seller = null),
+            isFull = false
+        )
+
+        assertEquals(sellers, SongEntityMapper.jsonToSeller(refreshed.seller))
+        assertEquals(sellers, SongEntityMapper.toDomain(refreshed).seller)
     }
+
+}
 
     @Test
     fun fullResponseWithoutXmlsDoesNotMarkSongFull() {
