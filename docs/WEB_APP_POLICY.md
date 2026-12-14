@@ -220,6 +220,15 @@ The requirements in this section are intended to guide future changes. A stateme
 - Do not commit production passwords, SMTP credentials, tokens, or other secrets.
 - Changes to response fields or route interpretation must be treated as contract changes and checked against every affected client.
 
+### 5.9 Song MusicXML source contract
+
+- The canonical public song JSON field is `xmls`: an ordered array of MusicXML file names stored for that song. The singular public field `xml` has been removed and must not be emitted or consumed by Web or Android clients.
+- The API's public `xmls` field maps to the existing `xml` array inside the song's `song_data` JSON. This API naming change does not rename the database property, alter the database schema, or migrate stored MusicXML filenames.
+- Preserve the order of `xmls`. Entries are alternative source files for the song, not separate parts that should be merged into one score.
+- The current Web App playback pipeline loads and parses one MusicXML document per song. It must select the first non-empty string entry in `xmls` as the active source and load it from the existing `/audio/` location. It must not read the removed `song.xml` property, silently fall back to it, concatenate files, or load every entry as simultaneous staves/tracks.
+- If `xmls` is missing, empty, or contains no usable filename, do not issue a MusicXML request. Report the missing score through the existing score-load error path while keeping the rest of the song page available.
+- Any future UI for choosing among alternate MusicXML files must be an explicit feature and must preserve the server-provided order. It must not change the meaning of the existing array or the one-score-at-a-time playback pipeline implicitly.
+
 ## 6. Items Not Yet Fully Established
 
 The following points must not be presented as settled product behavior until the owner confirms them or the complete hosting/runtime implementation is reviewed:

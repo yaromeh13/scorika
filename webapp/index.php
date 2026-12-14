@@ -8562,9 +8562,18 @@ async function startApp() {
         if (!TMPS || !TMPS.id) return null;
 
         const Sid = TMPS.id;
+        const xmlSources = Array.isArray(TMPS.xmls) ? TMPS.xmls : [];
+        const xmlFile = xmlSources.find(function(source) {
+            return typeof source === "string" && source.trim() !== "";
+        });
+
+        if (!xmlFile) {
+            throw new Error("Song has no usable MusicXML source in xmls");
+        }
+
         tmp[Sid] = {
             Staff: "staff-" + Sid,
-            Xml: HSA + TMPS.xml
+            Xml: HSA + xmlFile
         };
 
         try {
