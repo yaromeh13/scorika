@@ -74,5 +74,6 @@ class SongEntityMapperTest {
 
         assertEquals(listOf("old-score.musicxml"), SongEntityMapper.jsonToStringList(omitted.xmlSources))
         assertEquals(emptyList<String>(), SongEntityMapper.jsonToStringList(explicitlyEmpty.xmlSources))
+        assertEquals(true, explicitlyEmpty.isFull)
     }
 }
