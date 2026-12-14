@@ -10,6 +10,7 @@ import ir.scorika.tv.player.PlayerManager
 import ir.scorika.tv.player.PlayerNotifier
 import ir.scorika.tv.settings.SettingsManager
 import ir.scorika.tv.data.taxonomy.TaxonomyRepository
+import ir.scorika.tv.data.home.AdvertiseRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,6 +25,9 @@ class App : Application() {
         val startupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         startupScope.launch {
             runCatching { TaxonomyRepository.refreshIfExpired() }
+        }
+        startupScope.launch {
+            runCatching { AdvertiseRepository().refreshIfExpired() }
         }
         // Do not make local score playback wait for a network taxonomy refresh.
         startupScope.launch {
