@@ -229,6 +229,15 @@ The requirements in this section are intended to guide future changes. A stateme
 - If `xmls` is missing, empty, or contains no usable filename, do not issue a MusicXML request. Report the missing score through the existing score-load error path while keeping the rest of the song page available.
 - Any future UI for choosing among alternate MusicXML files must be an explicit feature and must preserve the server-provided order. It must not change the meaning of the existing array or the one-score-at-a-time playback pipeline implicitly.
 
+### 5.10 Song and Book seller contract
+
+- The database JSON property is `sel` in `song_data` and `book_data`. The public API field is always named `seller`; do not expose `sel` as a public field or place seller data inside `meta`.
+- `seller` is an ordered array of seller entries. Each entry contains `name`, a localized-name object (for example `en` and `fa`), and `url`, the direct page URL for purchasing that specific item.
+- Preserve the seller entries, localized name values, URLs, and array order from the stored `sel` data. Do not flatten localized names or construct/replace seller URLs.
+- Every Song and Book response uses the same contract, including list/search summaries, full details, and nested related Song/Book records. When the database has no usable `sel` array, return `seller: []`.
+- Authors do not use this field and must not receive a synthetic `seller` property.
+- This is an API serialization change only: do not modify the database schema or stored `song_data`/`book_data` keys.
+
 ## 6. Items Not Yet Fully Established
 
 The following points must not be presented as settled product behavior until the owner confirms them or the complete hosting/runtime implementation is reviewed:
