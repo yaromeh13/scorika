@@ -250,6 +250,15 @@ The current public song response contract uses `xmls` as the MusicXML source fie
 - Provide accessible labels for icon-only actions and meaningful touch targets for score controls.
 - Score selection, measure selection, note interaction, and track controls must remain distinct actions with clearly defined state effects.
 
+### 8.1 Book detail seller shortcut
+
+- On the Book detail screen, show the circular localized Buy shortcut only when the loaded Book has at least one seller with a non-blank URL. Hide it for Books without a usable seller destination and for non-Book detail content.
+- Place the shortcut at the trailing/opposite side of the detail action row, opposite the Bookmark and metadata controls. Keep the existing Bookmark and metadata placement unchanged.
+- The shortcut opens the existing seller panel through `MoreSheetDialogFragment` with the Book context and seller list. Do not create a second seller list, URL-opening implementation, or attribution mechanism.
+- The shortcut is available in both portrait and landscape layouts and must follow the current responsive detail layout.
+- Current layout dimensions: portrait shortcut is 48dp × 48dp; landscape shortcut is 56dp × 56dp. The Bookmark control is 48dp high in both layouts. Do not assume the landscape Buy shortcut is 48dp; change dimensions only as an intentional UI decision.
+- Keep the shortcut's green circular drawable and localized Buy label consistent with the existing app styling. Preserve accessible focus/click behavior.
+
 ## 9. Security, networking, and lifecycle
 
 - Use the existing Android network stack and current base-URL configuration. Do not create a second Retrofit/OkHttp stack without a concrete requirement.
