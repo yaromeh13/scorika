@@ -238,6 +238,14 @@ The requirements in this section are intended to guide future changes. A stateme
 - Authors do not use this field and must not receive a synthetic `seller` property.
 - This is an API serialization change only: do not modify the database schema or stored `song_data`/`book_data` keys.
 
+### 5.11 Song summary data parity
+
+- Song list, Top, search, and nested related-Song records are summary-shaped records, but they must retain the Song's complete public data payload.
+- Do not strip `xmls`, `lrc`, `ins`, `seller`, `names`, or any fields already exposed under `meta` from Song summaries. In particular, `lrc` and `ins` are sourced from `song_data` and remain available to Mini Cards and other summary consumers.
+- Full Song responses use the same Song data payload and add the full-response marker and expanded relationships; they are not the only responses allowed to carry these data fields.
+- Keep database-to-public mappings intact: the stored `xml` array is exposed as `xmls`, and stored `sel` is exposed as `seller`. Do not reintroduce the legacy public `xml` or `sel` keys.
+- Book summaries likewise retain the fields already mapped by `S_book_summary()`, including `meta`, `seller`, and `names`. Full Book responses add their expanded Songs rather than relying on Mini Cards to omit Book metadata.
+
 ## 6. Items Not Yet Fully Established
 
 The following points must not be presented as settled product behavior until the owner confirms them or the complete hosting/runtime implementation is reviewed:
