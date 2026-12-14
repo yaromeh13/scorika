@@ -44,6 +44,7 @@ class LibraryFragment : Fragment(R.layout.fragment_library_mobile) {
 
         val adapter = SectionAdapter(
             onCardClick = ::onCardClick,
+            onCardBuy = { _, _ -> },
             onCardMore = { section, index ->
                 section.cards.getOrNull(index)?.let { card ->
                     MoreSheetDialogFragment.showForCard(parentFragmentManager, card, section)
