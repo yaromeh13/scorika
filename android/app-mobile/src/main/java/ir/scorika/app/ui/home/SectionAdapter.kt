@@ -118,6 +118,7 @@ class SectionAdapter(
 
         // Card width comes from the current window configuration, not row measurement.
         updateCards(holder)
+        scheduleAutoAdvance(holder)
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int, payloads: MutableList<Any>) {
