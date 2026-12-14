@@ -230,6 +230,14 @@ The current public song response contract uses `xmls` as the MusicXML source fie
 - History persistence is secondary to score access: a Room/history write failure must not prevent a successfully loaded score from being displayed or played. Cancellation must still propagate normally.
 - Keep this local Home history behavior distinct from account playback-history synchronization. Do not add a server request or change the API contract unless a separately approved feature requires account sync.
 
+### 7.2 Song and Book seller links
+
+- Song and Book API records may expose a top-level `seller` array. Each entry contains a localized `name` map and a direct `url`; do not move this field into `meta` or infer sellers for Authors.
+- Preserve seller data through Core DTOs, domain models, and Room cache rows. An omitted `seller` field in a partial response must not erase a previously cached seller list; an explicit empty array is authoritative.
+- Room seller columns require a forward migration and must default to an empty JSON array so existing installations retain their cached Songs and Books.
+- In the mobile More sheet, show the localized Buy action only for Song/Book records with a usable seller URL. Resolve the seller name using the current app language, then English as the fallback.
+- Opening a seller URL must preserve its existing query parameters and set `utm_source=scorika`. Open the external destination through Android's normal URL handler; do not embed a browser in the app.
+
 ## 8. Mobile UI and interaction
 
 - Android mobile is touch-first. Use native Android controls, touch targets, scrolling, and the existing app navigation patterns.
