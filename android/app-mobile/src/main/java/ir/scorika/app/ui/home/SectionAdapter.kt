@@ -75,16 +75,15 @@ class SectionAdapter(
         holder.sectionId = section.id
         holder.section = section
 
-        val isPromoted = section.id == "home_promoted"
-        val showHeader = !isPromoted && section.presentation.showHeader
+        val showHeader = section.presentation.showHeader
         binding.sectionHeader.isVisible = showHeader
         binding.sectionTitle.isVisible = showHeader
         binding.sectionTitle.text = section.title
         binding.seeAll.isVisible = showHeader && section.presentation.showSeeAll
         binding.seeAll.setOnClickListener { onSeeAll(section) }
 
-        val resources = binding.root.resources
-        val topPadding = if (isPromoted) (16 * resources.displayMetrics.density).toInt() else 0
+        val density = binding.root.resources.displayMetrics.density
+        val topPadding = (section.presentation.topSpacingDp * density).toInt()
         binding.cards.setPadding(
             binding.cards.paddingLeft,
             topPadding,
