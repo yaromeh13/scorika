@@ -7,7 +7,8 @@ import ir.scorika.app.databinding.ItemAdvertisePageBinding
 
 class AdvertisePagerAdapter(
     private var section: HomeSection,
-    private val onClick: (HomeSection, Int) -> Unit
+    private val onClick: (HomeSection, Int) -> Unit,
+    private val onBuyClick: (HomeSection, Int) -> Unit
 ) : RecyclerView.Adapter<AdvertisePagerAdapter.Holder>() {
 
     class Holder(val binding: ItemAdvertisePageBinding) :
@@ -43,6 +44,12 @@ class AdvertisePagerAdapter(
             width = width,
             height = height
         )
+        val buyButton = holder.binding.advertiseBuyButton
+        buyButton.isVisible = !card.purchaseUrl.isNullOrBlank()
+        buyButton.setOnClickListener {
+            val index = holder.bindingAdapterPosition
+            if (index != RecyclerView.NO_POSITION) onBuyClick(section, index)
+        }
         holder.itemView.setOnClickListener {
             val index = holder.bindingAdapterPosition
             if (index != RecyclerView.NO_POSITION) onClick(section, index)
