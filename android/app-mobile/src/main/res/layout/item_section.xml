@@ -49,19 +49,9 @@
         android:paddingLeft="10dp"
         android:paddingRight="10dp" />
 
-    <androidx.viewpager2.widget.ViewPager2
-        android:id="@+id/advertisePager"
+    <ir.scorika.app.ui.home.AdvertiseCarouselView
+        android:id="@+id/advertiseCarousel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:visibility="gone" />
-
-    <TextView
-        android:id="@+id/pageIndicator"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:paddingTop="6dp"
-        android:textColor="@android:color/white"
-        android:textSize="10sp"
         android:visibility="gone" />
 </LinearLayout>
