@@ -315,6 +315,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun createTab(itemId: Int): Fragment = when (itemId) {
+        R.id.nav_browse -> SeeAllFragment.newBrowse()
         R.id.nav_songs -> SongsFragment()
         R.id.nav_live -> InstrumentsFragment()
         R.id.nav_search -> PlaceholderFragments.SearchFragment()

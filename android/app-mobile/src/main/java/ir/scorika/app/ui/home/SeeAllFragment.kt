@@ -31,6 +31,9 @@ import ir.scorika.app.ui.search.SearchCategory
 import ir.scorika.app.ui.search.SearchState
 import ir.scorika.app.ui.search.SearchViewModel
 import ir.scorika.app.ui.search.toCategories
+import ir.scorika.app.ui.search.SEARCH_SONGS_SECTION_ID
+import ir.scorika.app.ui.search.SEARCH_BOOKS_SECTION_ID
+import ir.scorika.app.ui.search.SEARCH_AUTHORS_SECTION_ID
 import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.ui.PaginationPreferences
 import ir.scorika.tv.data.local.ContentType
@@ -46,6 +49,8 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
     private val chosenLayouts = mutableMapOf<String, SeeAllLayout>()
     private var layoutButtonView: AppCompatImageButton? = null
     private val searchViewModel: SearchViewModel by viewModels()
+    private val browseViewModel: BrowseViewModel by viewModels()
+    private var browseMode = false
     private var searchQuery: String? = null
     private var taxonomyType: String? = null
     private var taxonomyId: Int? = null
@@ -63,6 +68,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         val bound = FragmentSeeAllBinding.bind(view)
         binding = bound
         searchQuery = requireArguments().getString(ARG_QUERY)
+        browseMode = requireArguments().getBoolean(ARG_BROWSE)
         taxonomyType = requireArguments().getString(ARG_TAXONOMY_TYPE)
         taxonomyId = requireArguments().getInt(ARG_TAXONOMY_ID).takeIf { it > 0 }
         val sectionId = requireArguments().getString(ARG_SECTION_ID).orEmpty()
@@ -76,7 +82,13 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
             }
         }
 
-        bound.toolbar.setNavigationOnClickListener { parentFragmentManager.popBackStack() }
+        bound.toolbar.setNavigationOnClickListener {
+            if (browseMode && parentFragmentManager.backStackEntryCount == 0) {
+                (activity as? MainActivity)?.openHomeTab()
+            } else {
+                parentFragmentManager.popBackStack()
+            }
+        }
         // Use a real ImageButton like DeviceLibrary so the View handles drawable direction.
         val buttonSize = (48 * resources.displayMetrics.density).toInt()
         val buttonView = AppCompatImageButton(requireContext()).apply {
@@ -113,20 +125,31 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
             override fun onTabUnselected(tab: TabLayout.Tab) = Unit
             override fun onTabReselected(tab: TabLayout.Tab) = Unit
         })
-        bound.retry.setOnClickListener { searchViewModel.retry() }
+        bound.retry.setOnClickListener {
+            if (browseMode) browseTypeForCategory(selectedCategoryId)?.let(browseViewModel::retry)
+            else searchViewModel.retry()
+        }
         bound.searchError.setOnClickListener {
-            val current = searchViewModel.state.value
-            val pageType = searchTypeForCategory(selectedCategoryId)
-            if (current.failed) searchViewModel.retry()
-            else if (pageType != null && pageType in current.pageFailed) {
-                searchViewModel.loadMore(pageType)
+            if (browseMode) {
+                browseTypeForCategory(selectedCategoryId)?.let(browseViewModel::retry)
+            } else {
+                val current = searchViewModel.state.value
+                val pageType = searchTypeForCategory(selectedCategoryId)
+                if (current.failed) searchViewModel.retry()
+                else if (pageType != null && pageType in current.pageFailed) {
+                    searchViewModel.loadMore(pageType)
+                }
             }
         }
         bound.grid.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 if (dy <= 0 || !PaginationPreferences.isAutoEnabled(requireContext())) return
                 val manager = recyclerView.layoutManager as? LinearLayoutManager ?: return
-                if ((searchQuery != null || taxonomyType != null) && selectedCategoryId != null) {
+                if (browseMode && selectedCategoryId != null) {
+                    if (manager.findLastVisibleItemPosition() >= manager.itemCount - 4) {
+                        browseTypeForCategory(selectedCategoryId)?.let(browseViewModel::loadMore)
+                    }
+                } else if ((searchQuery != null || taxonomyType != null) && selectedCategoryId != null) {
                     if (manager.findLastVisibleItemPosition() >= manager.itemCount - 4) {
                         searchTypeForCategory(selectedCategoryId)?.let(searchViewModel::loadMore)
                     }
@@ -138,6 +161,17 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
             }
         })
 
+        if (browseMode) {
+            bound.toolbar.title = getString(ir.scorika.core.R.string.Browse)
+            selectedCategoryId = SEARCH_SONGS_SECTION_ID
+            browseViewModel.start()
+            viewLifecycleOwner.lifecycleScope.launch {
+                viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    browseViewModel.state.collect { renderBrowse(it) }
+                }
+            }
+            return
+        }
         if (searchQuery != null || taxonomyType != null) {
             bound.toolbar.title = searchQuery
                 ?: requireArguments().getString(ARG_TAXONOMY_TITLE).orEmpty()
@@ -180,7 +214,10 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         val bound = binding ?: return
         bound.grid.adapter = null
         bound.grid.layoutManager = null
-        if (searchQuery != null || taxonomyType != null) {
+        if (browseMode) {
+            selectedCategoryId = tabKeys.getOrNull(position)
+            showBrowseCategory()
+        } else if (searchQuery != null || taxonomyType != null) {
             selectedCategoryId = tabKeys.getOrNull(position)
             showSelectedCategory()
         }
@@ -232,6 +269,73 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
             listOf(getString(R.string.search_tab_all)) + categories.map { getString(it.tabTitle) }
         showTabs(keys, titles, keys.indexOf(selectedCategoryId).coerceAtLeast(0), TabLayout.MODE_SCROLLABLE)
         showSelectedCategory()
+    }
+
+    private fun renderBrowse(state: BrowseState) {
+        val keys = listOf(SEARCH_SONGS_SECTION_ID, SEARCH_BOOKS_SECTION_ID, SEARCH_AUTHORS_SECTION_ID)
+        val titles = listOf(
+            getString(R.string.library_songs),
+            getString(R.string.search_tab_books),
+            getString(R.string.search_tab_authors)
+        )
+        showTabs(keys, titles, keys.indexOf(selectedCategoryId).coerceAtLeast(0), TabLayout.MODE_SCROLLABLE)
+        showBrowseCategory()
+    }
+
+    private fun browseTypeForCategory(id: String?): String? = when (id) {
+        SEARCH_SONGS_SECTION_ID -> SEARCH_SONGS_SECTION_ID
+        SEARCH_BOOKS_SECTION_ID -> SEARCH_BOOKS_SECTION_ID
+        SEARCH_AUTHORS_SECTION_ID -> SEARCH_AUTHORS_SECTION_ID
+        else -> null
+    }
+
+    private fun showBrowseCategory() {
+        val bound = binding ?: return
+        val id = selectedCategoryId ?: SEARCH_SONGS_SECTION_ID
+        val tab = browseViewModel.state.value.tabs[id] ?: return
+        val titleAndStyle = when (id) {
+            SEARCH_BOOKS_SECTION_ID -> getString(R.string.search_tab_books) to CardStyle.SQUARE
+            SEARCH_AUTHORS_SECTION_ID -> getString(R.string.search_tab_authors) to CardStyle.CIRCLE
+            else -> getString(R.string.library_songs) to CardStyle.SQUARE
+        }
+        val base = HomeSection(
+            id = id,
+            title = titleAndStyle.first,
+            source = ir.scorika.tv.playback.PlaybackSource.SEARCH,
+            style = titleAndStyle.second,
+            cards = tab.cards
+        )
+        val showMore = tab.hasMore && !tab.loading &&
+            (!PaginationPreferences.isAutoEnabled(requireContext()) || tab.failed)
+        val display = if (showMore && tab.cards.isNotEmpty()) {
+            val more = tab.cards.last().copy(
+                id = "browse_more_$id",
+                title = getString(if (tab.failed) R.string.search_retry else ir.scorika.core.R.string.More),
+                subtitle = "",
+                image = null,
+                isLoadMore = true
+            )
+            base.copy(cards = base.cards + more)
+        } else base
+
+        section = display
+        bound.loading.isVisible = tab.loading && tab.page == 0
+        bound.empty.isVisible = !tab.loading && tab.cards.isEmpty()
+        bound.empty.setText(if (tab.failed) R.string.search_failed else R.string.search_no_results)
+        bound.retry.isVisible = !tab.loading && tab.failed && tab.cards.isEmpty()
+        bound.searchError.isVisible = tab.page > 0 && (tab.loading || tab.failed)
+        bound.searchError.setText(
+            if (tab.loading) R.string.search_loading_more else R.string.search_page_failed
+        )
+        bound.searchError.isClickable = !tab.loading && tab.failed
+        bound.grid.isVisible = display.cards.isNotEmpty()
+        if (display.cards.isNotEmpty()) {
+            updateLayoutButton()
+            bound.grid.post { bindContent(display) }
+        } else {
+            layoutButtonView?.isVisible = false
+            bound.grid.adapter = null
+        }
     }
 
     private fun searchTypeForCategory(id: String?): String? = when (id) {
@@ -437,7 +541,9 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
     private fun onItemClick(clicked: HomeSection, index: Int) {
         val selectedCard = clicked.cards.getOrNull(index)
         if (selectedCard?.isLoadMore == true) {
-            if (searchQuery != null || taxonomyType != null) {
+            if (browseMode) {
+                browseTypeForCategory(clicked.id)?.let(browseViewModel::loadMore)
+            } else if (searchQuery != null || taxonomyType != null) {
                 searchTypeForCategory(clicked.id)?.let(searchViewModel::loadMore)
             } else {
                 loadHomeMore()
@@ -486,6 +592,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         private const val ARG_TAXONOMY_TYPE = "taxonomy_type"
         private const val ARG_TAXONOMY_ID = "taxonomy_id"
         private const val ARG_TAXONOMY_TITLE = "taxonomy_title"
+        private const val ARG_BROWSE = "browse_mode"
         private const val SEARCH_PREVIEW_LIMIT = 5
         private val PAGED_HOME_SECTION_IDS = setOf(
             "home_song",
@@ -496,6 +603,10 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
 
         fun newInstance(sectionId: String) = SeeAllFragment().apply {
             arguments = bundleOf(ARG_SECTION_ID to sectionId)
+        }
+
+        fun newBrowse() = SeeAllFragment().apply {
+            arguments = bundleOf(ARG_BROWSE to true)
         }
 
         fun newSearch(query: String) = SeeAllFragment().apply {
