@@ -1,17 +1,13 @@
 package ir.scorika.app.ui.instruments
 
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.LinearLayout
-import android.widget.SeekBar
-import android.widget.TextView
 import androidx.fragment.app.Fragment
 import ir.scorika.core.audio.AudioEngineHolder
 import ir.scorika.core.instruments.CPianoView
@@ -28,11 +24,12 @@ class CPianoFragment : Fragment() {
     private var selectedOctave: Int = 4
     private var backButton: ImageButton? = null
     private var synthSettingsButton: ImageButton? = null
+    private var octaveControl: CPianoOctaveControlView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        selectedOctave = savedInstanceState?.getInt(KEY_OCTAVE, DEFAULT_OCTAVE)
-            ?: DEFAULT_OCTAVE
+        selectedOctave = savedInstanceState?.getInt(KEY_OCTAVE)
+            ?: CPianoOctavePreferences.get(requireContext())
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -126,52 +123,13 @@ class CPianoFragment : Fragment() {
         pianoView = piano
         root.addView(piano)
 
-        val sliderRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            val padH = (16 * density).toInt()
-            val padV = (8 * density).toInt()
-            setPadding(padH, padV, padH, padV)
+        val slider = CPianoOctaveControlView(ctx, selectedOctave) { octave ->
+            selectedOctave = octave
+            CPianoOctavePreferences.set(ctx, octave)
+            piano.octave = octave
         }
-
-        val labelStart = TextView(ctx).apply {
-            text = "1"
-            setTextColor(0xFF888888.toInt())
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-        }
-
-        val blue = 0xFF2196F3.toInt()
-        val seekBar = SeekBar(ctx).apply {
-            max = 7
-            progress = selectedOctave - 1
-            thumbTintList = ColorStateList.valueOf(blue)
-            progressTintList = ColorStateList.valueOf(blue)
-            progressBackgroundTintList = ColorStateList.valueOf(0xFFBBDEFB.toInt())
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = (8 * density).toInt()
-                marginEnd = (8 * density).toInt()
-            }
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    selectedOctave = progress + 1
-                    piano.octave = selectedOctave
-                }
-
-                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-                override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-            })
-        }
-
-        val labelEnd = TextView(ctx).apply {
-            text = "8"
-            setTextColor(0xFF888888.toInt())
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-        }
-
-        sliderRow.addView(labelStart)
-        sliderRow.addView(seekBar)
-        sliderRow.addView(labelEnd)
-        root.addView(sliderRow)
+        octaveControl = slider
+        root.addView(slider)
 
         updateBackNavigation(resources.configuration.orientation)
         return root
@@ -204,6 +162,7 @@ class CPianoFragment : Fragment() {
         // CPianoView releases only the notes it owns when detached. Do not send
         // allNotesOff here: that would also stop score playback on other channels.
         pianoView = null
+        octaveControl = null
         backButton = null
         synthSettingsButton = null
         super.onDestroyView()
@@ -211,6 +170,5 @@ class CPianoFragment : Fragment() {
 
     private companion object {
         const val KEY_OCTAVE = "cpiano_selected_octave"
-        const val DEFAULT_OCTAVE = 4
     }
 }
