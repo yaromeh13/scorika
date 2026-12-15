@@ -1149,12 +1149,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
 
 
-    /** Resolve the account content kind for the shared More menu. */
-    private fun renderMenu(body: LinearLayout, data: ItemData) {
-        val type = AccountContentType.fromApiKey(data.type) ?: return
-        renderMenu(body, data, type)
-    }
-
     /** One canonical More menu for Songs, Books, and Authors. */
     private fun renderMenu(
         body: LinearLayout,
