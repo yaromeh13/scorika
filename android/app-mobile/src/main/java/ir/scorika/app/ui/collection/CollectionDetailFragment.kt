@@ -80,7 +80,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private var collectionTitleText = ""
     private var collectionArtworkUrl: String? = null
     private var collectionArtworkIsBook = false
-    private var collectionArtworkIsAuthor = false
     private var bookSellers: List<Seller> = emptyList()
     private var bookAudioPath: String? = null
     private var authorsSection: HomeSection? = null
@@ -515,7 +514,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         artworkCircle: Boolean = false
     ) {
         collectionArtworkIsBook = artworkFitCenter
-        collectionArtworkIsAuthor = artworkCircle
         collectionTitleText = title
         collectionArtworkUrl = artwork
         binding.collectionTitle.text = title
