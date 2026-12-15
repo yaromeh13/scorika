@@ -146,8 +146,7 @@ The Android mobile module currently declares the FluidSynth KMP dependency in `a
 - Preserve deterministic ordering for events at the same musical position.
 - Keep parts/playback tracks independently addressable where the score structure requires it.
 - Per-track instrument override is separate from the source instrument metadata. A user override takes precedence for its own playback track only; it must not rewrite the imported MusicXML source.
-- Mute and Solo must affect only the intended playback tracks. Reset transient track state when a different score is loaded unless the product explicitly defines persistence.
-- Selecting a measure is navigation/playback intent; do not alter the underlying score merely because the user changes the playback start position.
+- Mute and Solo must affect only the intended playback tracks. Reset transient track state when a different score is loaded unless the product explicitly defines persistence.- Selecting a measure is navigation/playback intent; do not alter the underlying score merely because the user changes the playback start position.
 - Preserve the current playback state when unrelated UI refreshes or screen transitions occur.
 
 ### 5.3 Portrait Home brand mark
@@ -172,6 +171,78 @@ The existing circular `CPiano` widget is part of the Android app shell.
 - Keep it native and preserve its existing touch interaction while integrating new score functionality.
 - Do not replace it with a WebView, VexFlow output, or a screenshot of the Web App piano.
 - Shared note naming or pitch conversion must live in an appropriate music/domain layer, not in duplicated UI-specific conversion tables.
+
+
+### 5.6 CPiano behavior, controls, and screen placement
+
+`CPiano` is the native circular 12-note keyboard used by the Android app. Its reusable rendering and touch handling live in Core; its octave control, preference storage, screen host, and Home placement live in the mobile app.
+
+#### Implementation ownership
+
+| Responsibility | Current implementation |
+|---|---|
+| Native piano drawing and touch handling | `android/core/src/main/java/ir/scorika/core/instruments/CPianoView.kt` |
+| Note event callback contract | `NoteListener` in Core |
+| Shared octave preference and reusable slider | `android/app-mobile/src/main/java/ir/scorika/app/ui/instruments/CPianoOctaveControlView.kt` |
+| Dedicated full-screen instrument screen | `android/app-mobile/src/main/java/ir/scorika/app/ui/instruments/CPianoFragment.kt` |
+| Home portrait/landscape placement | `android/app-mobile/src/main/java/ir/scorika/app/ui/home/HomeFragment.kt` and `android/app-mobile/src/main/res/layout/fragment_home.xml` |
+| Retained SVG asset | `android/app-mobile/src/main/assets/scorika/instruments/cpiano/cpiano.svg` |
+
+The Android `CPianoView` currently draws its own vector paths and labels on a native Canvas. It does not load the bundled `cpiano.svg` at runtime. The SVG asset must not be described as the active Android renderer or used as a reason to replace the native View with WebView/SVG rendering. The browser's clickable SVG piano remains an independent Web App implementation.
+
+#### Piano notes and touch behavior
+
+- The widget presents 12 chromatic pitch classes in this order: C, C♯/D♭, D, D♯/E♭, E, F, F♯/G♭, G, G♯/A♭, A, A♯/B♭, B.
+- The selected octave determines the MIDI base. Core currently calculates C as `12 * (octave + 1)`, then adds the selected pitch-class index (0–11).
+- The octave is constrained to 1–8. The initial/default octave is 4.
+- The center tuner indicator and the visible `OCT n` label are part of the native drawing.
+- Touch is handled by `CPianoView`, not by an overlay or WebView. The View supports multiple simultaneous pointers, moving a held pointer between note sectors, and releasing notes on pointer-up, cancellation, or detachment.
+- A note is sent through `NoteListener.onNoteOn(midiNote, velocity)` when it becomes active and `onNoteOff(midiNote)` when its final active pointer is released. Do not duplicate touch hit-testing in Fragment or Activity code.
+- Changing octave releases notes currently held by this View before changing its MIDI base. Preserve this behavior to avoid leaving a note sounding at the old pitch.
+- The current Home and dedicated CPiano screen listeners route note events to `AudioEngineHolder.engine` on channel 0. Keep the widget itself independent from FluidSynth or any concrete audio engine; audio routing belongs to its host.
+
+#### Octave control and persistence
+
+- The octave slider is CPiano-specific, not a generic instrument setting. Do not automatically apply it to other instruments or score tracks.
+- Its supported range is 1 through 8, with endpoint labels `1` and `8`; the default is `4`.
+- The slider maps SeekBar progress 0–7 to octave 1–8. Clamp values at the preference and View boundaries.
+- The selected octave is shared by Home and the dedicated CPiano screen and is persisted in the app's private SharedPreferences file `cpiano_preferences`, key `selected_octave`.
+- Use `CPianoOctavePreferences.get/set` and `CPianoOctaveControlView` rather than adding another preference key, another slider implementation, or screen-local persistence.
+- A user slider change updates the visible CPiano instance(s) and the shared preference. Programmatic synchronization of the slider must not be treated as a new user change.
+
+#### Placement on Home
+
+Home uses two different layouts depending on the device orientation. Keep this responsive behavior; do not lock the Activity orientation or force one arrangement into the other.
+
+1. **Portrait Home**
+   - The vertical Home `RecyclerView` order is: brand mark, native CPiano, octave slider, Library shortcuts, then Home content sections.
+   - The slider is the item immediately after the piano, directly underneath it.
+   - The piano width is 96% of the measured content width, centered with equal side margins. Its height is calculated from the measured Home viewport after accounting for the brand item and the 56dp octave-control row.
+   - The piano and slider scroll with the Home list; neither is a fixed overlay.
+2. **Landscape Home**
+   - Home switches to the dedicated horizontal layout: the piano occupies the left 64% area and the Library panel occupies the right 36% area.
+   - Inside the right Library panel, the octave slider is placed first at the top (56dp high), immediately before the vertically scrolling Library shortcuts.
+   - The vertical Home sections list is hidden in this layout. Do not move the octave slider below the shortcuts or place it over the piano.
+
+#### Dedicated CPiano instrument screen
+
+- `CPianoFragment` hosts the same reusable native `CPianoView` in a full-screen vertical layout.
+- The order is toolbar, flexible piano area, then the octave slider at the bottom. The piano receives the remaining height between the toolbar and slider.
+- In portrait, the toolbar provides Back, the localized CPiano title, and the instrument-selection action.
+- The instrument-selection action opens the existing shared instrument options sheet through `MoreSheetDialogFragment.showInstrumentOptions(...)`. Do not create a second instrument picker for CPiano.
+- In landscape, the Back and instrument-selection toolbar buttons are hidden by the current orientation handling. Preserve the existing host/navigation behavior rather than adding a new landscape toolbar without approval.
+- The selected octave is restored from the shared preference when the screen is recreated; the Fragment also saves the current octave in its instance state.
+
+#### Change-safety and validation
+
+Before changing CPiano, inspect the current Core View, the shared octave control, the dedicated Fragment, Home composition, and `fragment_home.xml`. Keep the following invariants:
+
+- Home and the dedicated CPiano screen use the same octave preference and slider implementation.
+- Portrait and landscape placements remain distinct and in the documented order.
+- The piano remains a native Core View, with note events exposed through `NoteListener`; do not move app-specific audio routing into Core.
+- Do not change the 12-note ordering, MIDI octave calculation, multi-touch release behavior, or octave range as an incidental UI refactor.
+- Do not confuse the CPiano octave with score transposition, score-part instrument selection, or a global synthesizer setting.
+- Validate portrait and landscape Home, the dedicated instrument screen, octave persistence across navigation/recreation, simultaneous touch/release behavior, and note audio routing. Run the mobile assemble task for Android UI changes; do not claim device validation unless it was actually performed.
 
 ## 6. Backend and API contract
 
@@ -327,8 +398,7 @@ Before modifying this widget, inspect the current implementations and callers in
 - Do not add Buy behavior to Library as a side effect of shared adapter signatures. If a generic adapter requires an `onCardBuy` callback for compilation, the Library caller must keep its existing no-op callback unless a separate Library purchase feature is explicitly approved.
 - Reuse the Core localized `Buy` string and existing green circular drawable. Never introduce hardcoded English text, a default Material button style, or a new visual treatment for the advertisement Buy shortcut.
 - Anchor the overlay to the physical right edge so changing app language/RTL direction does not move it to the left.
-- Any change to advertisement JSON fields, seller selection, order, or URL meaning requires checking the current PHP API implementation and Web App policy first. Do not infer a new server contract from the Android mapping alone.
-- When changing this section's behavior or presentation, update this policy in the same change and state clearly which of the two placements is affected.
+- Any change to advertisement JSON fields, seller selection, order, or URL meaning requires checking the current PHP API implementation and Web App policy first. Do not infer a new server contract from the Android mapping alone.- When changing this section's behavior or presentation, update this policy in the same change and state clearly which of the two placements is affected.
 
 
 #### Full-screen advertisement video player
