@@ -2210,7 +2210,7 @@ window.HA_SVG = (function () {
 
                         <g  class="tuner transition" aria-label="Calculated fundamental frequency">
                             <circle  class="transition" filter="url(#blur)" r="32" cy="0" fill="hsla(0,100%,48%,1)" style="transition: 500ms;"></circle>
-                            <text id="OctNum" class="opacity-50 select-none" y="-67" font-size="28" fill="currentColor">OCT 4</text>
+                            <text id="OctNum" class="select-none" y="-67" font-size="28" fill="#ffffff">OCT 4</text>
                         </g>
                         <g class="customize opacity-20 hover-opacity-100 transition cursor-pointer v-popper--has-tooltip" aria-label="Customize colors sitewide" >
                             <circle r="32" cy="70" fill="#3333" ></circle>
