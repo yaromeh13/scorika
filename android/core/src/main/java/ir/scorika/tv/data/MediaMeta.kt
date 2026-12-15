@@ -29,5 +29,7 @@ data class MediaMeta(
     val dur: Long? = null,
     val tmv: String? = null,
     val cvr: String? = null,
-    val gal: List<String>? = null
+    val gal: List<String>? = null,
+    /** Relative audio download path supplied by Hamrahang (meta.adu). */
+    val adu: String? = null
 )

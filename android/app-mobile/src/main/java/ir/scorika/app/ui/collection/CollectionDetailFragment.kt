@@ -44,6 +44,7 @@ import ir.scorika.app.ui.player.AdvertisePlayerActivity
 import ir.scorika.app.ui.player.ArtworkAtmosphere
 import ir.scorika.app.ui.player.LyricsTypography
 import ir.scorika.app.ui.MoreSheetDialogFragment
+import ir.scorika.app.ui.AudioDownloadLink
 import ir.scorika.tv.util.formatCompactCount
 import ir.scorika.tv.util.ImageResolver
 import ir.scorika.tv.data.book.BookRepository
@@ -80,6 +81,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private var collectionArtworkUrl: String? = null
     private var collectionArtworkIsBook = false
     private var bookSellers: List<Seller> = emptyList()
+    private var bookAudioPath: String? = null
     private var authorsSection: HomeSection? = null
     private var authorsPortraitWidth = -1
     private var authorsLandscapeWidth = -1
@@ -162,6 +164,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.bookmarkLand.setOnClickListener { toggleBookmark() }
         binding.buyShortcut.setOnClickListener { showBookSellers() }
         binding.buyShortcutLand.setOnClickListener { showBookSellers() }
+        binding.audioShortcut.setOnClickListener { openBookAudio() }
+        binding.audioShortcutLand.setOnClickListener { openBookAudio() }
         binding.detailLyrics.setOnClickListener { openLyricsDetail() }
         binding.detailLyricsLand.setOnClickListener { openLyricsDetail() }
 
@@ -273,7 +277,9 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
         bindAuthorsSection(authors)
         bookSellers = book.seller
+        bookAudioPath = (book.meta["adu"] as? String)?.trim()?.takeIf(String::isNotEmpty)
         updateBuyShortcut()
+        updateAudioShortcut()
         collectionRelatedBookIds = emptyList()
         collectionRelatedAuthorIds = book.authorIds
         collectionType = null
@@ -342,7 +348,9 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
         authorsSection = null
         bookSellers = emptyList()
+        bookAudioPath = null
         updateBuyShortcut()
+        updateAudioShortcut()
         collectionRelatedBookIds = emptyList()
         collectionRelatedAuthorIds = emptyList()
         collectionType = null
@@ -462,7 +470,9 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     ) {
         val subtitle = ""
         bookSellers = emptyList()
+        bookAudioPath = null
         updateBuyShortcut()
+        updateAudioShortcut()
         collectionType = type
         bindHeader(
             title, subtitle, artwork, audioCount = 0,
@@ -859,6 +869,25 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         val hasSellers = bookSellers.any { !it.url.isNullOrBlank() }
         _binding?.buyShortcut?.isVisible = hasSellers
         _binding?.buyShortcutLand?.isVisible = hasSellers
+    }
+
+    private fun updateAudioShortcut() {
+        val hasAudio = AudioDownloadLink.fromRelativePath(bookAudioPath) != null
+        _binding?.audioShortcut?.isVisible = hasAudio
+        _binding?.audioShortcutLand?.isVisible = hasAudio
+    }
+
+    private fun openBookAudio() {
+        val uri = AudioDownloadLink.fromRelativePath(bookAudioPath) ?: return
+        runCatching {
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+        }.onFailure {
+            android.widget.Toast.makeText(
+                requireContext(),
+                getString(R.string.more_buy_open_failed),
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 
     private fun showBookSellers() {

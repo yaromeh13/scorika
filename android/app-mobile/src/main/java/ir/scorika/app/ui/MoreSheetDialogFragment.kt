@@ -85,7 +85,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         val release: String?,
         val relatedBookIds: List<String> = emptyList(),
         val relatedAuthorIds: List<String> = emptyList(),
-        val seller: List<Seller> = emptyList()
+        val seller: List<Seller> = emptyList(),
+        val audioPath: String? = null
     )
 
     private var item: ItemData? = null
@@ -1049,7 +1050,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         body.removeAllViews()
 
         renderMenu(body, data)
-        loadRelatedCatalogRows(data, body)
+        loadRelatedCatalogRows(item ?: data, body)
 
         val contentView = root.findViewById<View>(R.id.moreSheetCard)
         contentView.alpha = 0f
@@ -1069,7 +1070,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         val release: String?,
         val relatedBookIds: List<String>,
         val relatedAuthorIds: List<String>,
-        val seller: List<Seller>
+        val seller: List<Seller>,
+        val audioPath: String?
     )
 
     private fun loadTrackDetails(data: ItemData, root: View) {
@@ -1092,7 +1094,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                             release = song.meta?.rls,
                             relatedBookIds = song.bookIds,
                             relatedAuthorIds = song.authorIds,
-                            seller = song.seller
+                            seller = song.seller,
+                            audioPath = song.meta?.adu
                         )
                     }
                     AccountContentType.BOOK.apiKey -> {
@@ -1111,7 +1114,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                             release = null,
                             relatedBookIds = emptyList(),
                             relatedAuthorIds = book.authorIds,
-                            seller = book.seller
+                            seller = book.seller,
+                            audioPath = book.meta["adu"] as? String
                         )
                     }
                     else -> null
@@ -1129,7 +1133,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 release = data.release ?: details.release,
                 relatedBookIds = data.relatedBookIds.ifEmpty { details.relatedBookIds },
                 relatedAuthorIds = data.relatedAuthorIds.ifEmpty { details.relatedAuthorIds },
-                seller = data.seller.ifEmpty { details.seller }
+                seller = data.seller.ifEmpty { details.seller },
+                audioPath = data.audioPath ?: details.audioPath
             )
             render(root, fetchDetails = false)
             if (openSellersOnLoad) {
@@ -1229,16 +1234,14 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             data.type == AccountContentType.SONG.apiKey ||
             data.type == AccountContentType.BOOK.apiKey
         ) data.relatedAuthorIds else emptyList()
-        if (bookIds.isEmpty() && authorIds.isEmpty()) return
-
         relationsJob?.cancel()
         relationsJob = viewLifecycleOwner.lifecycleScope.launch {
-            val books = runCatching {
+            val books = if (bookIds.isEmpty()) emptyList() else runCatching {
                 val repository = BookRepository()
                 repository.ensureCachedByIds(bookIds)
                 repository.getByIds(bookIds)
             }.getOrDefault(emptyList())
-            val authors = runCatching {
+            val authors = if (authorIds.isEmpty()) emptyList() else runCatching {
                 val repository = AuthorRepository()
                 repository.ensureCachedByIds(authorIds)
                 repository.getByIds(authorIds)
@@ -1273,6 +1276,26 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 }
                 body.removeView(authorsRow)
                 body.addView(authorsRow, (body.childCount - 2).coerceAtLeast(0))
+            }
+
+            val audioPath = data.audioPath
+                ?.trim()
+                ?.takeIf(String::isNotEmpty)
+                ?.takeIf {
+                    data.type == AccountContentType.BOOK.apiKey ||
+                        data.type == AccountContentType.SONG.apiKey
+                }
+                ?.takeIf { AudioDownloadLink.fromRelativePath(it) != null }
+            if (audioPath != null) {
+                val audioRow = addActionRow(
+                    body,
+                    ir.scorika.core.R.drawable.ic_audio,
+                    getString(ir.scorika.core.R.string.audio_download_file)
+                ) {
+                    openAudioDownload(audioPath)
+                }
+                body.removeView(audioRow)
+                body.addView(audioRow, (body.childCount - 2).coerceAtLeast(0))
             }
         }
     }
@@ -1336,6 +1359,20 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             ?: seller.name.values.firstOrNull(String::isNotBlank)
             ?: seller.url?.let { Uri.parse(it).host }?.takeIf(String::isNotBlank)
             ?: getString(ir.scorika.core.R.string.Sellers)
+    }
+
+    private fun openAudioDownload(relativePath: String?) {
+        val uri = AudioDownloadLink.fromRelativePath(relativePath)
+        if (uri == null) {
+            showMessage(getString(R.string.more_buy_open_failed))
+            return
+        }
+        try {
+            dismiss()
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+        } catch (_: Exception) {
+            showMessage(getString(R.string.more_buy_open_failed))
+        }
     }
 
     private fun openSeller(seller: Seller) {
@@ -1647,6 +1684,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         playCount = (bundle.get(ARG_PLAY_COUNT) as? Number)?.toLong(),
         release = bundle.getString(ARG_RELEASE),
         relatedBookIds = bundle.getStringArrayList(ARG_RELATED_BOOK_IDS).orEmpty(),
+        audioPath = bundle.getString(ARG_AUDIO_PATH),
         relatedAuthorIds = bundle.getStringArrayList(ARG_RELATED_AUTHOR_IDS).orEmpty(),
     )
 
@@ -1726,6 +1764,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         private const val ARG_TYPE = "item_type"
         private const val ARG_PLAY_COUNT = "item_play_count"
         private const val ARG_RELEASE = "item_release"
+        private const val ARG_AUDIO_PATH = "item_audio_path"
         private const val ARG_RELATED_BOOK_IDS = "related_book_ids"
         private const val ARG_RELATED_AUTHOR_IDS = "related_author_ids"
 
@@ -1736,6 +1775,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             ARG_TYPE to item.type,
             ARG_PLAY_COUNT to item.playCount,
             ARG_RELEASE to item.release,
+            ARG_AUDIO_PATH to item.audioPath,
             ARG_RELATED_BOOK_IDS to ArrayList(item.relatedBookIds),
             ARG_RELATED_AUTHOR_IDS to ArrayList(item.relatedAuthorIds),
         )
@@ -1750,6 +1790,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 type = item.contentType.apiKey,
                 playCount = item.playCount ?: if (isCurrent) info.metadata?.ncp else null,
                 release = if (isCurrent) info.metadata?.rls else null,
+                audioPath = if (isCurrent) info.metadata?.adu else null,
             )
         }
 
