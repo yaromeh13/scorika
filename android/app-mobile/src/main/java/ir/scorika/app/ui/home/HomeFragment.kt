@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.core.view.isVisible
@@ -38,6 +39,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private var homeSectionsAdapter: SectionAdapter? = null
     private var sectionsView: RecyclerView? = null
     private var landscapePiano: CPianoView? = null
+    private var pianoSizeLayoutListener: View.OnLayoutChangeListener? = null
+    private var homePianoAdapter: HomePianoAdapter? = null
     private var orientationRefreshRunnable: Runnable? = null
     private var latestHomeSections: List<HomeSection> = emptyList()
 
@@ -107,10 +110,17 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
         val brandAdapter = HomeBrandAdapter()
         val pianoAdapter = HomePianoAdapter()
+        homePianoAdapter = pianoAdapter
         sectionsView = binding.sections
         binding.sections.itemAnimator = null
         binding.sections.layoutManager = LinearLayoutManager(requireContext())
         binding.sections.adapter = ConcatAdapter(brandAdapter, pianoAdapter, portraitShortcuts, sectionsAdapter)
+        val pianoSizeListener = View.OnLayoutChangeListener { changedView, _, _, _, _, _, _, _, _ ->
+            updatePortraitPianoSize(changedView as RecyclerView)
+        }
+        pianoSizeLayoutListener = pianoSizeListener
+        binding.sections.addOnLayoutChangeListener(pianoSizeListener)
+        binding.sections.post { updatePortraitPianoSize(binding.sections) }
 
         binding.landscapeShortcuts.apply {
             layoutManager = LinearLayoutManager(requireContext(), RecyclerView.VERTICAL, false)
@@ -188,6 +198,22 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private fun isLandscape(): Boolean =
         resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
+    /** Sizes the portrait piano to the remaining Home viewport, keeping 4% side margins. */
+    private fun updatePortraitPianoSize(recycler: RecyclerView) {
+        if (isLandscape() || recycler.width <= 0 || recycler.height <= 0) return
+
+        val contentWidth = recycler.width - recycler.paddingLeft - recycler.paddingRight
+        val contentHeight = recycler.height - recycler.paddingTop - recycler.paddingBottom
+        val brandHeight = recycler.findViewHolderForAdapterPosition(0)
+            ?.itemView?.height
+            ?.takeIf { it > 0 }
+            ?: (100 * resources.displayMetrics.density).toInt()
+
+        val pianoWidth = (contentWidth * 0.96f).toInt().coerceAtLeast(0)
+        val pianoHeight = (contentHeight - brandHeight).coerceAtLeast(0)
+        homePianoAdapter?.updateSize(pianoWidth, pianoHeight)
+    }
+
     private fun configureHomeLayout(binding: FragmentHomeBinding) {
         val landscape = isLandscape()
         binding.sections.isVisible = !landscape
@@ -218,8 +244,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     override fun onDestroyView() {
         sectionsView?.let { view ->
             orientationRefreshRunnable?.let(view::removeCallbacks)
+            pianoSizeLayoutListener?.let(view::removeOnLayoutChangeListener)
         }
         orientationRefreshRunnable = null
+        pianoSizeLayoutListener = null
+        homePianoAdapter = null
         sectionsView = null
         shortcutsAdapter = null
         landscapeShortcutsAdapter = null
@@ -273,7 +302,18 @@ private class HomeBrandAdapter : RecyclerView.Adapter<HomeBrandAdapter.Holder>()
 
 /** Keeps the existing native piano widget immediately after the Home brand. */
 private class HomePianoAdapter : RecyclerView.Adapter<HomePianoAdapter.Holder>() {
-    class Holder(val piano: CPianoView) : RecyclerView.ViewHolder(piano)
+    class Holder(val container: FrameLayout, val piano: CPianoView) :
+        RecyclerView.ViewHolder(container)
+
+    private var pianoWidth = 0
+    private var pianoHeight = 0
+
+    fun updateSize(width: Int, height: Int) {
+        if (pianoWidth == width && pianoHeight == height) return
+        pianoWidth = width
+        pianoHeight = height
+        notifyItemChanged(0)
+    }
 
     override fun getItemCount(): Int = 1
 
@@ -281,10 +321,6 @@ private class HomePianoAdapter : RecyclerView.Adapter<HomePianoAdapter.Holder>()
         val density = parent.resources.displayMetrics.density
         val piano = CPianoView(parent.context).apply {
             octave = 4
-            layoutParams = RecyclerView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                (300 * density).toInt()
-            )
             setPadding(
                 (8 * density).toInt(), (8 * density).toInt(),
                 (8 * density).toInt(), (8 * density).toInt()
@@ -299,8 +335,28 @@ private class HomePianoAdapter : RecyclerView.Adapter<HomePianoAdapter.Holder>()
                 }
             }
         }
-        return Holder(piano)
+        val container = FrameLayout(parent.context).apply {
+            layoutParams = RecyclerView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                pianoHeight
+            )
+            addView(
+                piano,
+                FrameLayout.LayoutParams(pianoWidth, pianoHeight, android.view.Gravity.CENTER)
+            )
+        }
+        return Holder(container, piano)
     }
 
-    override fun onBindViewHolder(holder: Holder, position: Int) = Unit
+    override fun onBindViewHolder(holder: Holder, position: Int) {
+        holder.container.layoutParams = RecyclerView.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            pianoHeight
+        )
+        holder.piano.layoutParams = FrameLayout.LayoutParams(
+            pianoWidth,
+            pianoHeight,
+            android.view.Gravity.CENTER
+        )
+    }
 }
