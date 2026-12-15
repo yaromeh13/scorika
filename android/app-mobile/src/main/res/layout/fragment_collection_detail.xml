@@ -118,6 +118,18 @@
                     android:textColor="@android:color/white"
                     android:textSize="14sp"
                     android:visibility="gone" />
+
+                <ImageButton
+                    android:id="@+id/audioShortcut"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_collection_audio"
+                    android:contentDescription="@string/audio_download_file"
+                    android:padding="12dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_audio"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <TextView
@@ -550,6 +562,18 @@
                     android:text="@string/Buy"
                     android:textColor="@android:color/white"
                     android:textSize="14sp"
+                    android:visibility="gone" />
+
+                <ImageButton
+                    android:id="@+id/audioShortcutLand"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_collection_audio"
+                    android:contentDescription="@string/audio_download_file"
+                    android:padding="14dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_audio"
                     android:visibility="gone" />
             </LinearLayout>
 
