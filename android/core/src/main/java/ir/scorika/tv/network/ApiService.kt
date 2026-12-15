@@ -85,7 +85,7 @@ interface ApiService {
 
 
     // Canonical Scorika catalog endpoints.
-    @GET("book/resq")
+    @GET("book/latest")
     suspend fun getBooks(
         @Query("page") pageNumber: Int? = null,
         @Query("per_page") perPage: Int? = null,
@@ -112,7 +112,7 @@ interface ApiService {
         @Query("_qjs") qjs: String = "ep"
     ): BookResponseDto
 
-    @GET("author/resq")
+    @GET("author/latest")
     suspend fun getAuthors(
         @Query("page") pageNumber: Int? = null,
         @Query("per_page") perPage: Int? = null,

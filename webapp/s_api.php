@@ -22,15 +22,15 @@
  * with separate boolean flags or introduce a "lib" route.
  *
  * Main JSON routes (?_qjs=ep):
- *   /book/resq       all active books, ordered by book_act DESC then id_book DESC
+ *   /book/latest       all active books, ordered by book_act DESC then id_book DESC
  *   /book/top        books with act=2
  *   /book/promoted   books with act=3
  *   /book/{id}       one full book, including its ordered songs
- *   /song/resq       all active songs (summary records), ordered by song_act DESC then id_song DESC
+ *   /song/latest       all active songs (summary records), ordered by song_act DESC then id_song DESC
  *   /song/top        songs with act=2
  *   /song/promoted   songs with act=3
  *   /song/{id}       one full song, including related books/authors
- *   /author/resq     all active authors, ordered by author_act DESC then id_author DESC
+ *   /author/latest     all active authors, ordered by author_act DESC then id_author DESC
  *   /author/top      authors with act=2
  *   /author/promoted authors with act=3
  *   /author/{id}     one full author, including related books/songs
@@ -38,7 +38,7 @@
  *   Response: {q, songs[], books[], authors[]}; up to 20 summaries per type.
  *
  * List pagination:
- *   Add ?page=1&per_page=20 to a resq/top/promoted list route.
+ *   Add ?page=1&per_page=20 to a latest/top/promoted list route.
  *   The API returns one extra summary row as a has-more sentinel; clients
  *   display only per_page rows and request the next page explicitly.
  *   Requests without page retain complete-list behavior for compatibility.
@@ -1759,7 +1759,7 @@ if ($QJS === 'ins') {
 /* The remaining JSON routes use the current book/song schema. */
 /*
  * Entity endpoints.
- * "resq" means all active records; "top" and "promoted" are exact act
+ * "latest" means all active records; "top" and "promoted" are exact act
  * filters. List requests may pass page/per_page; numeric q1 values resolve
  * a single full entity. Keep these
  * selectors consistent across books, songs, and authors.
@@ -1770,7 +1770,7 @@ if ($QJS === 'ep') {
     }
 
     if ($Page === 'book') {
-        if ($Q1 === '' || $Q1 === 'resq') {
+        if ($Q1 === '' || $Q1 === 'latest') {
             S_json_response(S_get_books($conn, $IDHM, null, null, $PageNumber, $PageSize));
         }
         if ($Q1 === 'top' || $Q1 === 'promoted') {
@@ -1784,7 +1784,7 @@ if ($QJS === 'ep') {
     }
 
     if ($Page === 'song') {
-        if ($Q1 === '' || $Q1 === 'resq') S_json_response(S_get_songs($conn, $IDHM, null, $PageNumber, $PageSize));
+        if ($Q1 === '' || $Q1 === 'latest') S_json_response(S_get_songs($conn, $IDHM, null, $PageNumber, $PageSize));
         if ($Q1 === 'top' || $Q1 === 'promoted') {
             S_json_response(S_get_songs($conn, $IDHM, $Q1 === 'top' ? 2 : 3, $PageNumber, $PageSize));
         }
@@ -1796,7 +1796,7 @@ if ($QJS === 'ep') {
     }
 
     if ($Page === 'author') {
-        if ($Q1 === '' || $Q1 === 'resq') {
+        if ($Q1 === '' || $Q1 === 'latest') {
             S_json_response(S_get_author($conn, $IDHM, null, null, $PageNumber, $PageSize));
         }
         if ($Q1 === 'top' || $Q1 === 'promoted') {
