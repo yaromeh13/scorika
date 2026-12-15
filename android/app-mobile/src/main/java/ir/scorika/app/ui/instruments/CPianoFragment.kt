@@ -1,5 +1,6 @@
 package ir.scorika.app.ui.instruments
 
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
@@ -8,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.fragment.app.Fragment
 import ir.scorika.core.audio.AudioEngineHolder
 import ir.scorika.core.instruments.CPianoView
@@ -28,8 +30,8 @@ class CPianoFragment : Fragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        selectedOctave = savedInstanceState?.getInt(KEY_OCTAVE)
-            ?: CPianoOctavePreferences.get(requireContext())
+        val storedOctave = CPianoOctavePreferences.get(requireContext())
+        selectedOctave = savedInstanceState?.getInt(KEY_OCTAVE, storedOctave) ?: storedOctave
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
