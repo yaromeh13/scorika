@@ -44,6 +44,7 @@ import ir.scorika.app.ui.player.AdvertisePlayerActivity
 import ir.scorika.app.ui.player.ArtworkAtmosphere
 import ir.scorika.app.ui.player.LyricsTypography
 import ir.scorika.app.ui.MoreSheetDialogFragment
+import ir.scorika.app.ui.AudioDownloadLink
 import ir.scorika.tv.util.formatCompactCount
 import ir.scorika.tv.util.ImageResolver
 import ir.scorika.tv.data.book.BookRepository
