@@ -157,7 +157,15 @@ The Android mobile module currently declares the FluidSynth KMP dependency in `a
 - This brand mark is portrait-only. Preserve the current landscape Home arrangement with the piano and Library shortcuts side by side.
 - Do not modify the drawable artwork or replace the native piano widget.
 
-### 5.4 Existing piano widget
+### 5.4 Portrait Home piano sizing
+
+- On portrait Home, size the native `CPianoView` from the measured Home `RecyclerView` viewport rather than a fixed dp height.
+- The piano view is centered horizontally and uses 96% of the available content width, leaving equal side margins.
+- Its item occupies the remaining visible viewport height below the Home brand mark. Home shortcuts and content sections remain after the piano in the same scrollable list.
+- Recalculate the dimensions when the Home viewport changes, including configuration and window-size changes. Do not use device-screen metrics as a substitute for the measured Home container.
+- Keep the dedicated CPiano screen and the separate landscape Home piano/shortcuts arrangement unchanged.
+
+### 5.5 Existing piano widget
 
 The existing circular `CPiano` widget is part of the Android app shell.
 
