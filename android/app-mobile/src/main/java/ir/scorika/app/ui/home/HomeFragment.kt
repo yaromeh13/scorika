@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -39,7 +40,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private var homeSectionsAdapter: SectionAdapter? = null
     private var sectionsView: RecyclerView? = null
     private var landscapePiano: CPianoView? = null
-    private var pianoSizeLayoutListener: View.OnLayoutChangeListener? = null
+    private var pianoSizeGlobalLayoutListener: ViewTreeObserver.OnGlobalLayoutListener? = null
     private var homePianoAdapter: HomePianoAdapter? = null
     private var orientationRefreshRunnable: Runnable? = null
     private var latestHomeSections: List<HomeSection> = emptyList()
@@ -115,12 +116,16 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         binding.sections.itemAnimator = null
         binding.sections.layoutManager = LinearLayoutManager(requireContext())
         binding.sections.adapter = ConcatAdapter(brandAdapter, pianoAdapter, portraitShortcuts, sectionsAdapter)
-        val pianoSizeListener = View.OnLayoutChangeListener { changedView, _, _, _, _, _, _, _, _ ->
-            updatePortraitPianoSize(changedView as RecyclerView)
+        val pianoSizeListener = ViewTreeObserver.OnGlobalLayoutListener {
+            updatePortraitPianoSize(binding.sections)
         }
-        pianoSizeLayoutListener = pianoSizeListener
-        binding.sections.addOnLayoutChangeListener(pianoSizeListener)
-        binding.sections.post { updatePortraitPianoSize(binding.sections) }
+        pianoSizeGlobalLayoutListener = pianoSizeListener
+        binding.sections.viewTreeObserver.addOnGlobalLayoutListener(pianoSizeListener)
+        binding.sections.post {
+            if (binding.sections.isAttachedToWindow) {
+                updatePortraitPianoSize(binding.sections)
+            }
+        }
 
         binding.landscapeShortcuts.apply {
             layoutManager = LinearLayoutManager(requireContext(), RecyclerView.VERTICAL, false)
@@ -200,17 +205,19 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
     /** Sizes the portrait piano to the remaining Home viewport, keeping 4% side margins. */
     private fun updatePortraitPianoSize(recycler: RecyclerView) {
-        if (isLandscape() || recycler.width <= 0 || recycler.height <= 0) return
+        if (isLandscape() || !recycler.isLaidOut || recycler.width <= 0 || recycler.height <= 0) return
 
         val contentWidth = recycler.width - recycler.paddingLeft - recycler.paddingRight
         val contentHeight = recycler.height - recycler.paddingTop - recycler.paddingBottom
         val brandHeight = recycler.findViewHolderForAdapterPosition(0)
             ?.itemView?.height
             ?.takeIf { it > 0 }
-            ?: (100 * resources.displayMetrics.density).toInt()
+            ?: return
 
-        val pianoWidth = (contentWidth * 0.96f).toInt().coerceAtLeast(0)
-        val pianoHeight = (contentHeight - brandHeight).coerceAtLeast(0)
+        val pianoWidth = (contentWidth * 0.96f).toInt()
+        val pianoHeight = contentHeight - brandHeight
+        if (pianoWidth <= 0 || pianoHeight <= 0) return
+
         homePianoAdapter?.updateSize(pianoWidth, pianoHeight)
     }
 
@@ -244,10 +251,13 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     override fun onDestroyView() {
         sectionsView?.let { view ->
             orientationRefreshRunnable?.let(view::removeCallbacks)
-            pianoSizeLayoutListener?.let(view::removeOnLayoutChangeListener)
+            pianoSizeGlobalLayoutListener?.let { listener ->
+                val observer = view.viewTreeObserver
+                if (observer.isAlive) observer.removeOnGlobalLayoutListener(listener)
+            }
         }
         orientationRefreshRunnable = null
-        pianoSizeLayoutListener = null
+        pianoSizeGlobalLayoutListener = null
         homePianoAdapter = null
         sectionsView = null
         shortcutsAdapter = null
