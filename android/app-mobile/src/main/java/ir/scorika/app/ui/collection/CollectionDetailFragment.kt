@@ -872,7 +872,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     }
 
     private fun updateAudioShortcut() {
-        val hasAudio = !bookAudioPath.isNullOrBlank()
+        val hasAudio = AudioDownloadLink.fromRelativePath(bookAudioPath) != null
         _binding?.audioShortcut?.isVisible = hasAudio
         _binding?.audioShortcutLand?.isVisible = hasAudio
     }
