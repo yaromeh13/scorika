@@ -109,10 +109,9 @@ class CPianoView @JvmOverloads constructor(
         style = Paint.Style.FILL
     }
     private val octaveTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.GRAY
+        color = Color.WHITE
         textAlign = Paint.Align.CENTER
         textSize = 28f
-        alpha = 160
     }
 
     init {
