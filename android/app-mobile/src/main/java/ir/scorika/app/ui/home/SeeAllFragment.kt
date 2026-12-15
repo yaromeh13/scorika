@@ -167,7 +167,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
             browseViewModel.start()
             viewLifecycleOwner.lifecycleScope.launch {
                 viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                    browseViewModel.state.collect(::renderBrowse)
+                    browseViewModel.state.collect { renderBrowse(it) }
                 }
             }
             return
