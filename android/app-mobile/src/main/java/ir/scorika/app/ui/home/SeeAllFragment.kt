@@ -163,17 +163,19 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
                 FrameLayout.LayoutParams(buttonSize, buttonSize, Gravity.CENTER)
             )
         }
-        // Anchor each action to a logical edge of one container. This avoids
-        // Toolbar's RTL child-order reversal entirely while keeping Sync first
-        // (START) and Grid/List second (END) in both reading directions.
+        // Use physical edges inside this group. The Toolbar itself already
+        // positions the group at END; using START/END again here can leave the
+        // inner actions in LTR order when the app locale is RTL.
+        val isRtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val syncGravity = if (isRtl) Gravity.RIGHT else Gravity.LEFT
+        val layoutGravity = if (isRtl) Gravity.LEFT else Gravity.RIGHT
         val toolbarActions = FrameLayout(requireContext()).apply {
-            layoutDirection = bound.toolbar.layoutDirection
             addView(
                 syncSlot,
                 FrameLayout.LayoutParams(
                     buttonSize,
                     buttonSize,
-                    Gravity.START or Gravity.CENTER_VERTICAL
+                    syncGravity or Gravity.CENTER_VERTICAL
                 )
             )
             addView(
@@ -181,7 +183,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
                 FrameLayout.LayoutParams(
                     buttonSize,
                     buttonSize,
-                    Gravity.END or Gravity.CENTER_VERTICAL
+                    layoutGravity or Gravity.CENTER_VERTICAL
                 )
             )
         }
