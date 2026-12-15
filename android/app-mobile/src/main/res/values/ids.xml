@@ -2,5 +2,7 @@
 <resources>
     <!-- Landscape-only Library slot; not part of the portrait bottom navigation. -->
     <item name="nav_library" type="id" />
+    <!-- Landscape Songs shortcut; kept separate from the portrait Browse item. -->
+    <item name="nav_songs" type="id" />
     <item name="tag_atmosphere_color" type="id" />
 </resources>
