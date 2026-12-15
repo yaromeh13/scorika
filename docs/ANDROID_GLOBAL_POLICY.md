@@ -260,7 +260,7 @@ The current public song response contract uses `xmls` as the MusicXML source fie
 - Provide accessible labels for icon-only actions and meaningful touch targets for score controls.
 - Score selection, measure selection, note interaction, and track controls must remain distinct actions with clearly defined state effects.
 
-### 8.1 Collection detail artwork shape
+### Collection detail artwork shape
 
 - Author Detail's main portrait artwork must use the same circular crop as Author cards (`CardStyle.CIRCLE` / `CardPlaceholders`), in both portrait and landscape layouts. Apply the circular shape to both the loaded image and its placeholder/background.
 - Keep Book Detail's portrait cover ratio and fit-center behavior unchanged. Song Detail and other non-Author detail artwork retain their existing square presentation with rounded corners.
