@@ -78,6 +78,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                                 card.id, card.title,
                                 MusicXmlAutoPlayPreferences.isEnabled(requireContext())
                             )
+                        type == ContentType.BOOK ||
+                            card.catalogKind == CatalogItemKind.BOOK ||
+                            section.id == "home_book" ->
+                            (activity as? MainActivity)?.openBook(card.id)
                         else -> PlaybackStarter.open(requireContext(), section, index)
                     }
                 } else if (card != null) {
