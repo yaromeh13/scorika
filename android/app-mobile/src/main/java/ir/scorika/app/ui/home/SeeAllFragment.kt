@@ -6,6 +6,8 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ProgressBar
+import android.widget.Toast
 import androidx.appcompat.widget.AppCompatImageButton
 import androidx.appcompat.widget.Toolbar
 import androidx.core.os.bundleOf
@@ -25,6 +27,7 @@ import com.google.android.material.tabs.TabLayout
 import ir.scorika.app.R
 import ir.scorika.app.MainActivity
 import ir.scorika.app.databinding.FragmentSeeAllBinding
+import ir.scorika.app.ui.AccountSyncAction
 import ir.scorika.app.ui.MusicXmlAutoPlayPreferences
 import ir.scorika.app.ui.player.PlaybackStarter
 import ir.scorika.app.ui.search.SearchCategory
@@ -37,6 +40,7 @@ import ir.scorika.app.ui.search.SEARCH_AUTHORS_SECTION_ID
 import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.ui.PaginationPreferences
 import ir.scorika.tv.data.local.ContentType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Shared full-list screen for Home sections and search results. */
@@ -48,6 +52,9 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
     /** The user's choice lasts only while this screen stays open; it is never saved. */
     private val chosenLayouts = mutableMapOf<String, SeeAllLayout>()
     private var layoutButtonView: AppCompatImageButton? = null
+    private var syncButtonView: AppCompatImageButton? = null
+    private var syncProgressView: ProgressBar? = null
+    private var syncingLibrary = false
     private val searchViewModel: SearchViewModel by viewModels()
     private val browseViewModel: BrowseViewModel by viewModels()
     private var browseMode = false
@@ -112,6 +119,50 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         layoutButtonView = buttonView
         bound.toolbar.addView(
             buttonView,
+            Toolbar.LayoutParams(
+                buttonSize,
+                buttonSize,
+                Gravity.END or Gravity.CENTER_VERTICAL
+            )
+        )
+        val showLibrarySync = sectionId in FAVORITE_LIBRARY_SECTION_IDS
+        val syncButton = AppCompatImageButton(requireContext()).apply {
+            layoutParams = ViewGroup.LayoutParams(buttonSize, buttonSize)
+            scaleType = android.widget.ImageView.ScaleType.CENTER
+            setImageResource(R.drawable.ic_action_sync)
+            imageTintList = android.content.res.ColorStateList.valueOf(
+                MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface)
+            )
+            contentDescription = getString(R.string.settings_sync)
+            val selectableBackground = TypedValue()
+            if (context.theme.resolveAttribute(
+                    android.R.attr.selectableItemBackgroundBorderless,
+                    selectableBackground,
+                    true
+                )
+            ) {
+                setBackgroundResource(selectableBackground.resourceId)
+            }
+            setOnClickListener { syncLibrary() }
+            isVisible = showLibrarySync
+        }
+        syncButtonView = syncButton
+        bound.toolbar.addView(
+            syncButton,
+            Toolbar.LayoutParams(
+                buttonSize,
+                buttonSize,
+                Gravity.END or Gravity.CENTER_VERTICAL
+            )
+        )
+        val syncProgress = ProgressBar(requireContext()).apply {
+            layoutParams = ViewGroup.LayoutParams(buttonSize, buttonSize)
+            isIndeterminate = true
+            isVisible = false
+        }
+        syncProgressView = syncProgress
+        bound.toolbar.addView(
+            syncProgress,
             Toolbar.LayoutParams(
                 buttonSize,
                 buttonSize,
@@ -205,6 +256,57 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
                         updateLayoutButton()
                         if (next.cards.isEmpty()) bound.grid.adapter = null
                         else bound.grid.post { bindContent(next) }
+                }
+            }
+        }
+    }
+
+    private fun syncLibrary() {
+        if (syncingLibrary) return
+        syncingLibrary = true
+        syncButtonView?.isEnabled = false
+        syncButtonView?.isVisible = false
+        syncProgressView?.isVisible = true
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val success = AccountSyncAction.sync(requireContext())
+                if (!isAdded) return@launch
+                when {
+                    success -> {
+                        Toast.makeText(
+                            requireContext(),
+                            R.string.settings_sync_success,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        viewModel.refresh()
+                    }
+                    else -> {
+                        val message = if (
+                            ir.scorika.tv.data.auth.AuthSessionStore.isLoggedIn(requireContext())
+                        ) {
+                            R.string.settings_sync_failed
+                        } else {
+                            R.string.settings_sync_sign_in
+                        }
+                        Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (isAdded) {
+                    Toast.makeText(
+                        requireContext(),
+                        R.string.settings_sync_failed,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } finally {
+                syncingLibrary = false
+                if (isAdded) {
+                    syncProgressView?.isVisible = false
+                    syncButtonView?.isEnabled = true
+                    syncButtonView?.isVisible = true
                 }
             }
         }
@@ -583,6 +685,8 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
     override fun onDestroyView() {
         binding = null
         layoutButtonView = null
+        syncButtonView = null
+        syncProgressView = null
         super.onDestroyView()
     }
 
@@ -594,6 +698,11 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         private const val ARG_TAXONOMY_TITLE = "taxonomy_title"
         private const val ARG_BROWSE = "browse_mode"
         private const val SEARCH_PREVIEW_LIMIT = 5
+        private val FAVORITE_LIBRARY_SECTION_IDS = setOf(
+            "home_favorite_songs",
+            "home_favorite_books",
+            "home_favorite_authors"
+        )
         private val PAGED_HOME_SECTION_IDS = setOf(
             "home_song",
             "home_latest_songs",
