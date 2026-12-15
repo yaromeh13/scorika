@@ -30,7 +30,17 @@ object BookEntityMapper {
         name = dto.name ?: old.name,
         url = dto.url ?: old.url,
         names = dto.names?.let { gson.toJson(it) } ?: old.names,
-        meta = dto.meta?.let { gson.toJson(it) } ?: old.meta,
+        meta = dto.meta?.let { incoming ->
+            val merged = incoming.toMutableMap()
+            val oldAudioPath = runCatching {
+                gson.fromJson<Map<String, Any?>>(old.meta, anyMapType)?.get("adu") as? String
+            }.getOrNull()
+            val incomingAudioPath = merged["adu"] as? String
+            if (incomingAudioPath.isNullOrBlank() && !oldAudioPath.isNullOrBlank()) {
+                merged["adu"] = oldAudioPath
+            }
+            gson.toJson(merged)
+        } ?: old.meta,
         authorIds = dto.authors?.let { authors -> gson.toJson(authors.mapNotNull { it.id }) } ?: old.authorIds,
         songIds = dto.songs?.let { gson.toJson(it.mapNotNull { song -> song.id }) } ?: old.songIds,
         seller = dto.seller?.let { gson.toJson(it) } ?: old.seller,
