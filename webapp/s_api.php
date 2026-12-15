@@ -22,15 +22,15 @@
  * with separate boolean flags or introduce a "lib" route.
  *
  * Main JSON routes (?_qjs=ep):
- *   /book/resq       all active books
+ *   /book/resq       all active books, ordered by book_act DESC then id_book DESC
  *   /book/top        books with act=2
  *   /book/promoted   books with act=3
  *   /book/{id}       one full book, including its ordered songs
- *   /song/resq       all active songs (summary records)
+ *   /song/resq       all active songs (summary records), ordered by song_act DESC then id_song DESC
  *   /song/top        songs with act=2
  *   /song/promoted   songs with act=3
  *   /song/{id}       one full song, including related books/authors
- *   /author/resq     all active authors
+ *   /author/resq     all active authors, ordered by author_act DESC then id_author DESC
  *   /author/top      authors with act=2
  *   /author/promoted authors with act=3
  *   /author/{id}     one full author, including related books/songs
@@ -64,7 +64,7 @@ $Q = isset($_REQUEST['q']) ? trim((string)$_REQUEST['q']) : '';
 $Q1 = isset($_REQUEST['q1']) ? trim((string)$_REQUEST['q1']) : '';
 $IDHM = 11210700;
 $PageNumber = isset($_REQUEST['page']) ? max(1, (int)$_REQUEST['page']) : null;
-$PageSize = isset($_REQUEST['per_page']) ? min(50, max(1, (int)$_REQUEST['per_page'])) : 20;
+$PageSize = isset($_REQUEST['per_page']) ? min(20, max(1, (int)$_REQUEST['per_page'])) : 20;
 
 /* Resolve pretty URLs when the hosting rewrite does not populate p/q1. */
 if ($Page === '') {
@@ -254,7 +254,7 @@ function S_author_summary($row, $idOffset) {
  */
 function S_get_author($conn, $idOffset, $authorId = null, $actFilter = null, $page = null, $perPage = 20) {
     if($authorId!==null){$stmt=$conn->prepare("SELECT id_author,author_name,author_data,author_act FROM author WHERE id_author=? AND author_act<>0 LIMIT 1");if(!$stmt)return[];$stmt->bind_param('i',$authorId);}
-    else{$actSql=($actFilter===2)?'author_act=2':(($actFilter===3)?'author_act=3':'author_act<>0');$sql="SELECT id_author,author_name,author_data,author_act FROM author WHERE $actSql ORDER BY id_author ASC";if($page!==null){$limit=max(1,(int)$perPage)+1;$offset=(max(1,(int)$page)-1)*max(1,(int)$perPage);$sql.=" LIMIT $limit OFFSET $offset";}$stmt=$conn->prepare($sql);if(!$stmt)return[];}
+    else{$actSql=($actFilter===2)?'author_act=2':(($actFilter===3)?'author_act=3':'author_act<>0');$orderSql = ($actFilter === null) ? 'author_act DESC, id_author DESC' : 'id_author ASC';$sql="SELECT id_author,author_name,author_data,author_act FROM author WHERE $actSql ORDER BY $orderSql";if($page!==null){$limit=max(1,(int)$perPage)+1;$offset=(max(1,(int)$page)-1)*max(1,(int)$perPage);$sql.=" LIMIT $limit OFFSET $offset";}$stmt=$conn->prepare($sql);if(!$stmt)return[];}
     if(!$stmt->execute()){$stmt->close();return[];}
     $result=$stmt->get_result();$rows=[];while($row=$result->fetch_assoc())$rows[]=$row;$stmt->close();
     $output=[];
@@ -292,7 +292,7 @@ function S_get_author($conn, $idOffset, $authorId = null, $actFilter = null, $pa
  */
 function S_get_books($conn, $idOffset, $bookId = null, $actFilter = null, $page = null, $perPage = 20) {
     if($bookId!==null){$stmt=$conn->prepare("SELECT id_book,book_name,book_data,book_act FROM book WHERE id_book=? AND book_act<>0 LIMIT 1");if(!$stmt)return[];$stmt->bind_param('i',$bookId);}
-    else{$actSql=($actFilter===2)?'book_act=2':(($actFilter===3)?'book_act=3':'book_act<>0');$sql="SELECT id_book,book_name,book_data,book_act FROM book WHERE $actSql ORDER BY id_book ASC";if($page!==null){$limit=max(1,(int)$perPage)+1;$offset=(max(1,(int)$page)-1)*max(1,(int)$perPage);$sql.=" LIMIT $limit OFFSET $offset";}$stmt=$conn->prepare($sql);if(!$stmt)return[];}
+    else{$actSql=($actFilter===2)?'book_act=2':(($actFilter===3)?'book_act=3':'book_act<>0');$orderSql = ($actFilter === null) ? 'book_act DESC, id_book DESC' : 'id_book ASC';$sql="SELECT id_book,book_name,book_data,book_act FROM book WHERE $actSql ORDER BY $orderSql";if($page!==null){$limit=max(1,(int)$perPage)+1;$offset=(max(1,(int)$page)-1)*max(1,(int)$perPage);$sql.=" LIMIT $limit OFFSET $offset";}$stmt=$conn->prepare($sql);if(!$stmt)return[];}
     if(!$stmt->execute()){$stmt->close();return[];}
     $result=$stmt->get_result();$rows=[];while($row=$result->fetch_assoc())$rows[]=$row;$stmt->close();
     $output=[];
@@ -316,7 +316,8 @@ function S_get_books($conn, $idOffset, $bookId = null, $actFilter = null, $page 
  */
 function S_get_songs($conn, $idOffset, $actFilter = null, $page = null, $perPage = 20) {
     $actSql = ($actFilter === 2) ? 'song_act=2' : (($actFilter === 3) ? 'song_act=3' : 'song_act<>0');
-    $sql = "SELECT id_song, song_name, song_data, song_act FROM song WHERE $actSql ORDER BY id_song ASC";
+    $orderSql = ($actFilter === null) ? 'song_act DESC, id_song DESC' : 'id_song ASC';
+    $sql = "SELECT id_song, song_name, song_data, song_act FROM song WHERE $actSql ORDER BY $orderSql";
     if ($page !== null) {
         $limit = max(1, (int)$perPage) + 1;
         $offset = (max(1, (int)$page) - 1) * max(1, (int)$perPage);
