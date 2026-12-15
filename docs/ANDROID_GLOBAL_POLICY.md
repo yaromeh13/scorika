@@ -146,7 +146,8 @@ The Android mobile module currently declares the FluidSynth KMP dependency in `a
 - Preserve deterministic ordering for events at the same musical position.
 - Keep parts/playback tracks independently addressable where the score structure requires it.
 - Per-track instrument override is separate from the source instrument metadata. A user override takes precedence for its own playback track only; it must not rewrite the imported MusicXML source.
-- Mute and Solo must affect only the intended playback tracks. Reset transient track state when a different score is loaded unless the product explicitly defines persistence.- Selecting a measure is navigation/playback intent; do not alter the underlying score merely because the user changes the playback start position.
+- Mute and Solo must affect only the intended playback tracks. Reset transient track state when a different score is loaded unless the product explicitly defines persistence.
+- Selecting a measure is navigation/playback intent; do not alter the underlying score merely because the user changes the playback start position.
 - Preserve the current playback state when unrelated UI refreshes or screen transitions occur.
 
 ### 5.3 Portrait Home brand mark
@@ -398,7 +399,8 @@ Before modifying this widget, inspect the current implementations and callers in
 - Do not add Buy behavior to Library as a side effect of shared adapter signatures. If a generic adapter requires an `onCardBuy` callback for compilation, the Library caller must keep its existing no-op callback unless a separate Library purchase feature is explicitly approved.
 - Reuse the Core localized `Buy` string and existing green circular drawable. Never introduce hardcoded English text, a default Material button style, or a new visual treatment for the advertisement Buy shortcut.
 - Anchor the overlay to the physical right edge so changing app language/RTL direction does not move it to the left.
-- Any change to advertisement JSON fields, seller selection, order, or URL meaning requires checking the current PHP API implementation and Web App policy first. Do not infer a new server contract from the Android mapping alone.- When changing this section's behavior or presentation, update this policy in the same change and state clearly which of the two placements is affected.
+- Any change to advertisement JSON fields, seller selection, order, or URL meaning requires checking the current PHP API implementation and Web App policy first. Do not infer a new server contract from the Android mapping alone.
+- When changing this section's behavior or presentation, update this policy in the same change and state clearly which of the two placements is affected.
 
 
 #### Full-screen advertisement video player
