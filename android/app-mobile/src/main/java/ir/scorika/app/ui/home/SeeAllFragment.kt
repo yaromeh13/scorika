@@ -7,7 +7,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.appcompat.widget.AppCompatImageButton
@@ -56,7 +55,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
     private var layoutButtonView: AppCompatImageButton? = null
     private var syncButtonView: AppCompatImageButton? = null
     private var syncProgressView: ProgressBar? = null
-    private var toolbarActionsView: LinearLayout? = null
+    private var toolbarActionsView: FrameLayout? = null
     private var syncingLibrary = false
     private val searchViewModel: SearchViewModel by viewModels()
     private val browseViewModel: BrowseViewModel by viewModels()
@@ -154,6 +153,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         // requires fragile locale-dependent insertion order. A single group lets
         // its own layout direction control the logical order consistently.
         val syncSlot = FrameLayout(requireContext()).apply {
+            isVisible = showLibrarySync
             addView(
                 syncButton,
                 FrameLayout.LayoutParams(buttonSize, buttonSize, Gravity.CENTER)
@@ -163,17 +163,33 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
                 FrameLayout.LayoutParams(buttonSize, buttonSize, Gravity.CENTER)
             )
         }
-        val toolbarActions = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.HORIZONTAL
+        // Anchor each action to a logical edge of one container. This avoids
+        // Toolbar's RTL child-order reversal entirely while keeping Sync first
+        // (START) and Grid/List second (END) in both reading directions.
+        val toolbarActions = FrameLayout(requireContext()).apply {
             layoutDirection = bound.toolbar.layoutDirection
-            addView(syncSlot, LinearLayout.LayoutParams(buttonSize, buttonSize))
-            addView(buttonView, LinearLayout.LayoutParams(buttonSize, buttonSize))
+            addView(
+                syncSlot,
+                FrameLayout.LayoutParams(
+                    buttonSize,
+                    buttonSize,
+                    Gravity.START or Gravity.CENTER_VERTICAL
+                )
+            )
+            addView(
+                buttonView,
+                FrameLayout.LayoutParams(
+                    buttonSize,
+                    buttonSize,
+                    Gravity.END or Gravity.CENTER_VERTICAL
+                )
+            )
         }
         toolbarActionsView = toolbarActions
         bound.toolbar.addView(
             toolbarActions,
             Toolbar.LayoutParams(
-                buttonSize * 2,
+                if (showLibrarySync) buttonSize * 2 else buttonSize,
                 buttonSize,
                 Gravity.END or Gravity.CENTER_VERTICAL
             )
