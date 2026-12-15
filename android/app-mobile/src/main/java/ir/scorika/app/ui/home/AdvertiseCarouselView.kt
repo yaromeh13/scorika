@@ -39,7 +39,7 @@ class AdvertiseCarouselView @JvmOverloads constructor(
 
     init {
         orientation = VERTICAL
-        val horizontalInset = (3f * resources.displayMetrics.density).toInt()
+        val horizontalInset = (10f * resources.displayMetrics.density).toInt()
         setPadding(horizontalInset, paddingTop, horizontalInset, paddingBottom)
         binding.advertisePager.orientation = ViewPager2.ORIENTATION_HORIZONTAL
         binding.advertisePager.registerOnPageChangeCallback(pageChangeCallback)
