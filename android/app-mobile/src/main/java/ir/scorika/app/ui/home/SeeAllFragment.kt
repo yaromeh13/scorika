@@ -119,28 +119,12 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
             isVisible = showLibrarySync
         }
         syncButtonView = syncButton
-        bound.toolbar.addView(
-            syncButton,
-            Toolbar.LayoutParams(
-                buttonSize,
-                buttonSize,
-                Gravity.END or Gravity.CENTER_VERTICAL
-            )
-        )
         val syncProgress = ProgressBar(requireContext()).apply {
             layoutParams = ViewGroup.LayoutParams(buttonSize, buttonSize)
             isIndeterminate = true
             isVisible = false
         }
         syncProgressView = syncProgress
-        bound.toolbar.addView(
-            syncProgress,
-            Toolbar.LayoutParams(
-                buttonSize,
-                buttonSize,
-                Gravity.END or Gravity.CENTER_VERTICAL
-            )
-        )
         // Use a real ImageButton like DeviceLibrary so the View handles drawable direction.
         val buttonView = AppCompatImageButton(requireContext()).apply {
             layoutParams = ViewGroup.LayoutParams(buttonSize, buttonSize)
@@ -161,14 +145,37 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         }
         buttonView.isVisible = false
         layoutButtonView = buttonView
-        bound.toolbar.addView(
-            buttonView,
-            Toolbar.LayoutParams(
-                buttonSize,
-                buttonSize,
-                Gravity.END or Gravity.CENTER_VERTICAL
+
+        val isRtl = bound.toolbar.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        if (isRtl) {
+            // Keep the same physical order in RTL: Sync left of Grid/List.
+            bound.toolbar.addView(
+                syncButton,
+                Toolbar.LayoutParams(buttonSize, buttonSize, Gravity.END or Gravity.CENTER_VERTICAL)
             )
-        )
+            bound.toolbar.addView(
+                syncProgress,
+                Toolbar.LayoutParams(buttonSize, buttonSize, Gravity.END or Gravity.CENTER_VERTICAL)
+            )
+            bound.toolbar.addView(
+                buttonView,
+                Toolbar.LayoutParams(buttonSize, buttonSize, Gravity.END or Gravity.CENTER_VERTICAL)
+            )
+        } else {
+            // Reverse insertion in LTR to preserve the same physical button positions.
+            bound.toolbar.addView(
+                buttonView,
+                Toolbar.LayoutParams(buttonSize, buttonSize, Gravity.END or Gravity.CENTER_VERTICAL)
+            )
+            bound.toolbar.addView(
+                syncButton,
+                Toolbar.LayoutParams(buttonSize, buttonSize, Gravity.END or Gravity.CENTER_VERTICAL)
+            )
+            bound.toolbar.addView(
+                syncProgress,
+                Toolbar.LayoutParams(buttonSize, buttonSize, Gravity.END or Gravity.CENTER_VERTICAL)
+            )
+        }
         bound.tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) {
                 if (!updatingTabs) onTabChosen(tab.position)
