@@ -259,6 +259,7 @@
 
     <string name="search_tab_books">کتاب‌ها</string>
     <string name="search_tab_authors">نویسندگان</string>
+    <string name="browse_search_hint">جستجو در فهرست بارگذاری‌شده</string>
     <string name="author_follow">دنبال‌کردن</string>
     <string name="author_following">دنبال‌شده</string>
     <string name="favorite_books">کتاب‌های نشان‌شده</string>
