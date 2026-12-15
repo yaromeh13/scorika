@@ -31,6 +31,9 @@ import ir.scorika.app.ui.search.SearchCategory
 import ir.scorika.app.ui.search.SearchState
 import ir.scorika.app.ui.search.SearchViewModel
 import ir.scorika.app.ui.search.toCategories
+import ir.scorika.app.ui.search.SEARCH_SONGS_SECTION_ID
+import ir.scorika.app.ui.search.SEARCH_BOOKS_SECTION_ID
+import ir.scorika.app.ui.search.SEARCH_AUTHORS_SECTION_ID
 import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.ui.PaginationPreferences
 import ir.scorika.tv.data.local.ContentType
