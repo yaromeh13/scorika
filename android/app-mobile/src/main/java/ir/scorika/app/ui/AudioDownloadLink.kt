@@ -1,13 +1,19 @@
 package ir.scorika.app.ui
 
+import android.content.ActivityNotFoundException
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 
 /**
- * Builds the public Hamrahang audio URL from the relative path exposed as meta.adu.
- * This host is intentionally independent of Scorika's API/app base URL.
+ * Builds the public audio landing-page URL from the relative path exposed as meta.adu.
+ * The URL is opened as a web destination, not as an in-app Hamrahang navigation route.
  */
 internal object AudioDownloadLink {
     private const val BASE_URL = "https://hamrahang.ir/"
+    private val HAMRAHANG_PACKAGES = setOf("ir.hamrahang.app", "ir.hamrahang.tv")
 
     fun fromRelativePath(relativePath: String?): Uri? {
         val raw = relativePath?.trim()?.takeIf(String::isNotEmpty) ?: return null
@@ -33,6 +39,38 @@ internal object AudioDownloadLink {
         }
 
         return withScorikaSource(builder.build())
+    }
+
+    /**
+     * Opens the landing page using normal Android link resolution.
+     * If Hamrahang itself claims the URL through its verified App Link, route
+     * this one navigation to the user's browser instead. Other destination apps
+     * remain eligible, so a future landing-page host can open its own app.
+     */
+    fun openLandingPage(context: Context, uri: Uri) {
+        val viewIntent = Intent(Intent.ACTION_VIEW, uri)
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+
+        val resolvedPackage = context.packageManager
+            .resolveActivity(viewIntent, PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo
+            ?.packageName
+
+        if (resolvedPackage in HAMRAHANG_PACKAGES) {
+            val browserIntent = Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_APP_BROWSER)
+            val browserActivity = context.packageManager
+                .resolveActivity(browserIntent, PackageManager.MATCH_DEFAULT_ONLY)
+                ?.activityInfo
+                ?: throw ActivityNotFoundException("No browser is available")
+
+            viewIntent.component = ComponentName(
+                browserActivity.packageName,
+                browserActivity.name
+            )
+        }
+
+        context.startActivity(viewIntent)
     }
 
     private fun withScorikaSource(uri: Uri): Uri {
