@@ -96,6 +96,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
                 parentFragmentManager.popBackStack()
             }
         }
+        val buttonSize = (48 * resources.displayMetrics.density).toInt()
         val showLibrarySync = sectionId in FAVORITE_LIBRARY_SECTION_IDS
         val syncButton = AppCompatImageButton(requireContext()).apply {
             layoutParams = ViewGroup.LayoutParams(buttonSize, buttonSize)
@@ -141,7 +142,6 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
             )
         )
         // Use a real ImageButton like DeviceLibrary so the View handles drawable direction.
-        val buttonSize = (48 * resources.displayMetrics.density).toInt()
         val buttonView = AppCompatImageButton(requireContext()).apply {
             layoutParams = ViewGroup.LayoutParams(buttonSize, buttonSize)
             scaleType = android.widget.ImageView.ScaleType.CENTER
