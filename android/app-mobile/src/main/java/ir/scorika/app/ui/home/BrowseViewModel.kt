@@ -13,7 +13,6 @@ import ir.scorika.tv.data.song.SongRepository
 import ir.scorika.tv.domain.author.Author
 import ir.scorika.tv.domain.book.Book
 import ir.scorika.tv.domain.song.Song
-import ir.scorika.tv.playback.PlaybackSource
 import ir.scorika.tv.util.ImageResolver
 import ir.scorika.tv.util.displayTitle
 import kotlinx.coroutines.CancellationException
@@ -75,15 +74,15 @@ class BrowseViewModel : ViewModel() {
                 val page = when (sectionId) {
                     SEARCH_SONGS_SECTION_ID -> {
                         val result = songs.getLatestSongsPage(requestedPage, PageResult.PAGE_SIZE)
-                        result.items.map(Song::toBrowseCard) to result.hasMore
+                        result.items.map { it.toBrowseCard() } to result.hasMore
                     }
                     SEARCH_BOOKS_SECTION_ID -> {
                         val result = books.getLatestBooksPage(requestedPage, PageResult.PAGE_SIZE)
-                        result.items.map(Book::toBrowseCard) to result.hasMore
+                        result.items.map { it.toBrowseCard() } to result.hasMore
                     }
                     SEARCH_AUTHORS_SECTION_ID -> {
                         val result = authors.getLatestAuthorsPage(requestedPage, PageResult.PAGE_SIZE)
-                        result.items.map(Author::toBrowseCard) to result.hasMore
+                        result.items.map { it.toBrowseCard() } to result.hasMore
                     }
                     else -> return@launch
                 }
