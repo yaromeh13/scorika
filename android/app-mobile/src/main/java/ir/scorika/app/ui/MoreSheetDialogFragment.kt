@@ -1278,7 +1278,14 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 body.addView(authorsRow, (body.childCount - 2).coerceAtLeast(0))
             }
 
-            val audioPath = data.audioPath?.trim()?.takeIf(String::isNotEmpty)
+            val audioPath = data.audioPath
+                ?.trim()
+                ?.takeIf(String::isNotEmpty)
+                ?.takeIf {
+                    data.type == AccountContentType.BOOK.apiKey ||
+                        data.type == AccountContentType.SONG.apiKey
+                }
+                ?.takeIf { AudioDownloadLink.fromRelativePath(it) != null }
             if (audioPath != null) {
                 val audioRow = addActionRow(
                     body,
