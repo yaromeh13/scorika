@@ -31,11 +31,6 @@
             android:layout_weight="36"
             android:orientation="vertical">
 
-            <FrameLayout
-                android:id="@+id/landscapeOctaveContainer"
-                android:layout_width="match_parent"
-                android:layout_height="56dp" />
-
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/landscapeShortcuts"
                 android:layout_width="match_parent"
@@ -43,6 +38,11 @@
                 android:layout_weight="1"
                 android:clipToPadding="false"
                 android:overScrollMode="never" />
+
+            <FrameLayout
+                android:id="@+id/landscapeOctaveContainer"
+                android:layout_width="match_parent"
+                android:layout_height="56dp" />
         </LinearLayout>
     </LinearLayout>
 
