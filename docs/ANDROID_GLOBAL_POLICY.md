@@ -150,7 +150,14 @@ The Android mobile module currently declares the FluidSynth KMP dependency in `a
 - Selecting a measure is navigation/playback intent; do not alter the underlying score merely because the user changes the playback start position.
 - Preserve the current playback state when unrelated UI refreshes or screen transitions occur.
 
-### 5.3 Existing piano widget
+### 5.3 Portrait Home brand mark
+
+- On the portrait Home screen, render the existing Core drawable `hamrah_music` centered above the native `CPianoView` as the first item in the Home vertical list.
+- Keep the mark decorative and non-clickable. It scrolls with the existing Home content; do not make it a fixed overlay.
+- This brand mark is portrait-only. Preserve the current landscape Home arrangement with the piano and Library shortcuts side by side.
+- Do not modify the drawable artwork or replace the native piano widget.
+
+### 5.4 Existing piano widget
 
 The existing circular `CPiano` widget is part of the Android app shell.
 

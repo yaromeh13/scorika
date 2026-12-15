@@ -6,6 +6,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.LinearLayout
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -103,11 +105,12 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         shortcutsAdapter = portraitShortcuts
         landscapeShortcutsAdapter = landscapeShortcuts
 
+        val brandAdapter = HomeBrandAdapter()
         val pianoAdapter = HomePianoAdapter()
         sectionsView = binding.sections
         binding.sections.itemAnimator = null
         binding.sections.layoutManager = LinearLayoutManager(requireContext())
-        binding.sections.adapter = ConcatAdapter(pianoAdapter, portraitShortcuts, sectionsAdapter)
+        binding.sections.adapter = ConcatAdapter(brandAdapter, pianoAdapter, portraitShortcuts, sectionsAdapter)
 
         binding.landscapeShortcuts.apply {
             layoutManager = LinearLayoutManager(requireContext(), RecyclerView.VERTICAL, false)
@@ -231,7 +234,44 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     }
 }
 
-/** Keeps the existing native piano widget as the first portrait Home item. */
+
+/** Displays the Scorika/Hamrahang Music brand above the piano on portrait Home only. */
+private class HomeBrandAdapter : RecyclerView.Adapter<HomeBrandAdapter.Holder>() {
+    class Holder(view: View) : RecyclerView.ViewHolder(view)
+
+    override fun getItemCount(): Int = 1
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+        val density = parent.resources.displayMetrics.density
+        val image = ImageView(parent.context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                (220 * density).toInt(),
+                (76 * density).toInt()
+            ).apply {
+                gravity = android.view.Gravity.CENTER_HORIZONTAL
+            }
+            setImageResource(ir.scorika.core.R.drawable.hamrah_music)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = null
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        val container = LinearLayout(parent.context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER_HORIZONTAL
+            setPadding(0, (16 * density).toInt(), 0, (8 * density).toInt())
+            addView(image)
+            layoutParams = RecyclerView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+        return Holder(container)
+    }
+
+    override fun onBindViewHolder(holder: Holder, position: Int) = Unit
+}
+
+/** Keeps the existing native piano widget immediately after the Home brand. */
 private class HomePianoAdapter : RecyclerView.Adapter<HomePianoAdapter.Holder>() {
     class Holder(val piano: CPianoView) : RecyclerView.ViewHolder(piano)
 
