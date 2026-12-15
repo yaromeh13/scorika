@@ -62,7 +62,9 @@ class CPianoOctaveControlView(
             thumbTintList = ColorStateList.valueOf(blue)
             progressTintList = ColorStateList.valueOf(blue)
             progressBackgroundTintList = ColorStateList.valueOf(0xFFBBDEFB.toInt())
-            layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+            ).apply {
                 marginStart = (8 * density).toInt()
                 marginEnd = (8 * density).toInt()
             }
