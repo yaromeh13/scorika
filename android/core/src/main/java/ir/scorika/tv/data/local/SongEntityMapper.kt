@@ -102,7 +102,7 @@ object SongEntityMapper {
             ncp = new.ncp ?: old?.ncp, dur = new.dur ?: old?.dur,
             tmv = new.tmv ?: old?.tmv, cvr = new.cvr ?: old?.cvr,
             gal = new.gal ?: old?.gal,
-            adu = new.adu ?: old?.adu
+            adu = new.adu?.takeIf(String::isNotBlank) ?: old?.adu
         )
     }
 }
