@@ -1369,7 +1369,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         }
         try {
             dismiss()
-            startActivity(Intent(Intent.ACTION_VIEW, uri))
+            AudioDownloadLink.openLandingPage(requireContext(), uri)
         } catch (_: Exception) {
             showMessage(getString(R.string.more_buy_open_failed))
         }

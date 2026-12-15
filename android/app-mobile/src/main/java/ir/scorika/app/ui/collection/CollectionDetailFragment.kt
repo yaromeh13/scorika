@@ -893,7 +893,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private fun openBookAudio() {
         val uri = AudioDownloadLink.fromRelativePath(bookAudioPath) ?: return
         runCatching {
-            startActivity(Intent(Intent.ACTION_VIEW, uri))
+            AudioDownloadLink.openLandingPage(requireContext(), uri)
         }.onFailure {
             android.widget.Toast.makeText(
                 requireContext(),
