@@ -24,13 +24,26 @@
             android:layout_height="match_parent"
             android:layout_weight="64" />
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/landscapeShortcuts"
+        <LinearLayout
+            android:id="@+id/landscapeLibraryPanel"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="36"
-            android:clipToPadding="false"
-            android:overScrollMode="never" />
+            android:orientation="vertical">
+
+            <FrameLayout
+                android:id="@+id/landscapeOctaveContainer"
+                android:layout_width="match_parent"
+                android:layout_height="56dp" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/landscapeShortcuts"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:overScrollMode="never" />
+        </LinearLayout>
     </LinearLayout>
 
     <ProgressBar

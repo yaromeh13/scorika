@@ -24,6 +24,8 @@ import ir.scorika.app.R
 import ir.scorika.app.databinding.FragmentHomeBinding
 import ir.scorika.app.ui.MusicXmlAutoPlayPreferences
 import ir.scorika.app.ui.MoreSheetDialogFragment
+import ir.scorika.app.ui.instruments.CPianoOctaveControlView
+import ir.scorika.app.ui.instruments.CPianoOctavePreferences
 import ir.scorika.app.ui.player.PlaybackStarter
 import ir.scorika.app.ui.player.AdvertisePlayerActivity
 import ir.scorika.core.audio.AudioEngineHolder
@@ -42,11 +44,15 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private var landscapePiano: CPianoView? = null
     private var pianoSizeGlobalLayoutListener: ViewTreeObserver.OnGlobalLayoutListener? = null
     private var homePianoAdapter: HomePianoAdapter? = null
+    private var homeOctaveAdapter: HomeOctaveAdapter? = null
+    private var landscapeOctaveControl: CPianoOctaveControlView? = null
+    private var selectedHomeOctave: Int = DEFAULT_OCTAVE
     private var orientationRefreshRunnable: Runnable? = null
     private var latestHomeSections: List<HomeSection> = emptyList()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentHomeBinding.bind(view)
+        selectedHomeOctave = CPianoOctavePreferences.get(requireContext())
         val onCardClick: (HomeSection, Int) -> Unit = { section, index ->
             if (section.id == "home_advertise") {
                 section.cards.getOrNull(index)?.let { card ->
@@ -110,12 +116,16 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         landscapeShortcutsAdapter = landscapeShortcuts
 
         val brandAdapter = HomeBrandAdapter()
-        val pianoAdapter = HomePianoAdapter()
+        val pianoAdapter = HomePianoAdapter(selectedHomeOctave)
         homePianoAdapter = pianoAdapter
+        val octaveAdapter = HomeOctaveAdapter(selectedHomeOctave, ::updateHomeOctave)
+        homeOctaveAdapter = octaveAdapter
         sectionsView = binding.sections
         binding.sections.itemAnimator = null
         binding.sections.layoutManager = LinearLayoutManager(requireContext())
-        binding.sections.adapter = ConcatAdapter(brandAdapter, pianoAdapter, portraitShortcuts, sectionsAdapter)
+        binding.sections.adapter = ConcatAdapter(
+            brandAdapter, pianoAdapter, octaveAdapter, portraitShortcuts, sectionsAdapter
+        )
         val pianoSizeListener = ViewTreeObserver.OnGlobalLayoutListener {
             updatePortraitPianoSize(binding.sections)
         }
@@ -126,6 +136,16 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 updatePortraitPianoSize(binding.sections)
             }
         }
+
+        val landscapeControl = CPianoOctaveControlView(
+            requireContext(), selectedHomeOctave, ::updateHomeOctave
+        )
+        landscapeOctaveControl = landscapeControl
+        binding.landscapeOctaveContainer.addView(
+            landscapeControl,
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        )
 
         binding.landscapeShortcuts.apply {
             layoutManager = LinearLayoutManager(requireContext(), RecyclerView.VERTICAL, false)
@@ -182,7 +202,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     }
 
     private fun createPianoView(): CPianoView = CPianoView(requireContext()).apply {
-        octave = DEFAULT_OCTAVE
+        octave = selectedHomeOctave
         setPadding(
             (8 * resources.displayMetrics.density).toInt(),
             (8 * resources.displayMetrics.density).toInt(),
@@ -215,7 +235,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             ?: return
 
         val pianoWidth = (contentWidth * 0.96f).toInt()
-        val pianoHeight = contentHeight - brandHeight
+        val octaveControlHeight = (HomeOctaveAdapter.HEIGHT_DP * resources.displayMetrics.density).toInt()
+        val pianoHeight = contentHeight - brandHeight - octaveControlHeight
         if (pianoWidth <= 0 || pianoHeight <= 0) return
 
         homePianoAdapter?.updateSize(pianoWidth, pianoHeight)
@@ -231,6 +252,24 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             homeSectionsAdapter?.submit(latestHomeSections)
             binding.sections.scrollToPosition(0)
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (isAdded) updateHomeOctave(CPianoOctavePreferences.get(requireContext()))
+    }
+
+    private fun updateHomeOctave(octave: Int) {
+        val selected = octave.coerceIn(
+            CPianoOctavePreferences.MIN_OCTAVE,
+            CPianoOctavePreferences.MAX_OCTAVE
+        )
+        selectedHomeOctave = selected
+        CPianoOctavePreferences.set(requireContext(), selected)
+        homePianoAdapter?.setOctave(selected)
+        landscapePiano?.octave = selected
+        homeOctaveAdapter?.setOctave(selected)
+        landscapeOctaveControl?.setOctave(selected)
     }
 
     fun onHostConfigurationChanged(newConfig: Configuration) {
@@ -259,6 +298,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         orientationRefreshRunnable = null
         pianoSizeGlobalLayoutListener = null
         homePianoAdapter = null
+        homeOctaveAdapter = null
+        landscapeOctaveControl = null
         sectionsView = null
         shortcutsAdapter = null
         landscapeShortcutsAdapter = null
@@ -310,13 +351,62 @@ private class HomeBrandAdapter : RecyclerView.Adapter<HomeBrandAdapter.Holder>()
     override fun onBindViewHolder(holder: Holder, position: Int) = Unit
 }
 
+/** Places the shared octave slider directly below the portrait Home piano. */
+private class HomeOctaveAdapter(
+    initialOctave: Int,
+    private val onChanged: (Int) -> Unit
+) : RecyclerView.Adapter<HomeOctaveAdapter.Holder>() {
+    class Holder(val control: CPianoOctaveControlView) : RecyclerView.ViewHolder(control)
+
+    private var selectedOctave = initialOctave
+    private var attachedControl: CPianoOctaveControlView? = null
+
+    fun setOctave(octave: Int) {
+        selectedOctave = octave
+        attachedControl?.setOctave(octave)
+    }
+
+    override fun getItemCount(): Int = 1
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+        val control = CPianoOctaveControlView(parent.context, selectedOctave, onChanged).apply {
+            layoutParams = RecyclerView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (HEIGHT_DP * resources.displayMetrics.density).toInt()
+            )
+        }
+        attachedControl = control
+        return Holder(control)
+    }
+
+    override fun onBindViewHolder(holder: Holder, position: Int) {
+        attachedControl = holder.control
+        holder.control.setOctave(selectedOctave)
+    }
+
+    override fun onViewRecycled(holder: Holder) {
+        if (attachedControl === holder.control) attachedControl = null
+        super.onViewRecycled(holder)
+    }
+
+    companion object {
+        const val HEIGHT_DP = 56
+    }
+}
+
 /** Keeps the existing native piano widget immediately after the Home brand. */
-private class HomePianoAdapter : RecyclerView.Adapter<HomePianoAdapter.Holder>() {
+private class HomePianoAdapter(initialOctave: Int) : RecyclerView.Adapter<HomePianoAdapter.Holder>() {
     class Holder(val container: FrameLayout, val piano: CPianoView) :
         RecyclerView.ViewHolder(container)
 
     private var pianoWidth = 0
     private var pianoHeight = 0
+    private var selectedOctave = initialOctave
+
+    fun setOctave(octave: Int) {
+        selectedOctave = octave
+        if (itemCount > 0) notifyItemChanged(0)
+    }
 
     fun updateSize(width: Int, height: Int) {
         if (pianoWidth == width && pianoHeight == height) return
@@ -330,7 +420,7 @@ private class HomePianoAdapter : RecyclerView.Adapter<HomePianoAdapter.Holder>()
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val density = parent.resources.displayMetrics.density
         val piano = CPianoView(parent.context).apply {
-            octave = 4
+            octave = selectedOctave
             setPadding(
                 (8 * density).toInt(), (8 * density).toInt(),
                 (8 * density).toInt(), (8 * density).toInt()
@@ -359,6 +449,7 @@ private class HomePianoAdapter : RecyclerView.Adapter<HomePianoAdapter.Holder>()
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
+        holder.piano.octave = selectedOctave
         holder.container.layoutParams = RecyclerView.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             pianoHeight
