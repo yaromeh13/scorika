@@ -119,25 +119,62 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
             isVisible = showLibrarySync
         }
         syncButtonView = syncButton
+        val syncProgress = ProgressBar(requireContext()).apply {
+            layoutParams = ViewGroup.LayoutParams(buttonSize, buttonSize)
+            isIndeterminate = true
+            isVisible = false
+        }
         syncProgressView = syncProgress
+        // Use a real ImageButton like DeviceLibrary so the View handles drawable direction.
+        val buttonView = AppCompatImageButton(requireContext()).apply {
+            layoutParams = ViewGroup.LayoutParams(buttonSize, buttonSize)
+            scaleType = android.widget.ImageView.ScaleType.CENTER
+            imageTintList = android.content.res.ColorStateList.valueOf(
+                MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface)
+            )
+            val selectableBackground = TypedValue()
+            if (context.theme.resolveAttribute(
+                    android.R.attr.selectableItemBackgroundBorderless,
+                    selectableBackground,
+                    true
+                )
+            ) {
+                setBackgroundResource(selectableBackground.resourceId)
+            }
+            setOnClickListener { toggleLayout() }
+        }
+        buttonView.isVisible = false
         layoutButtonView = buttonView
 
-        val toolbarLayoutParams = Toolbar.LayoutParams(
-            buttonSize,
-            buttonSize,
-            Gravity.END or Gravity.CENTER_VERTICAL
-        )
         val isRtl = bound.toolbar.layoutDirection == View.LAYOUT_DIRECTION_RTL
         if (isRtl) {
-            // In RTL, adding Sync first keeps it on the physical left of Grid/List.
-            bound.toolbar.addView(syncButton, toolbarLayoutParams)
-            bound.toolbar.addView(syncProgress, Toolbar.LayoutParams(toolbarLayoutParams))
-            bound.toolbar.addView(buttonView, Toolbar.LayoutParams(toolbarLayoutParams))
+            // Keep the same physical order in RTL: Sync left of Grid/List.
+            bound.toolbar.addView(
+                syncButton,
+                Toolbar.LayoutParams(buttonSize, buttonSize, Gravity.END or Gravity.CENTER_VERTICAL)
+            )
+            bound.toolbar.addView(
+                syncProgress,
+                Toolbar.LayoutParams(buttonSize, buttonSize, Gravity.END or Gravity.CENTER_VERTICAL)
+            )
+            bound.toolbar.addView(
+                buttonView,
+                Toolbar.LayoutParams(buttonSize, buttonSize, Gravity.END or Gravity.CENTER_VERTICAL)
+            )
         } else {
             // Reverse insertion in LTR to preserve the same physical button positions.
-            bound.toolbar.addView(buttonView, toolbarLayoutParams)
-            bound.toolbar.addView(syncButton, Toolbar.LayoutParams(toolbarLayoutParams))
-            bound.toolbar.addView(syncProgress, Toolbar.LayoutParams(toolbarLayoutParams))
+            bound.toolbar.addView(
+                buttonView,
+                Toolbar.LayoutParams(buttonSize, buttonSize, Gravity.END or Gravity.CENTER_VERTICAL)
+            )
+            bound.toolbar.addView(
+                syncButton,
+                Toolbar.LayoutParams(buttonSize, buttonSize, Gravity.END or Gravity.CENTER_VERTICAL)
+            )
+            bound.toolbar.addView(
+                syncProgress,
+                Toolbar.LayoutParams(buttonSize, buttonSize, Gravity.END or Gravity.CENTER_VERTICAL)
+            )
         }
         bound.tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) {
