@@ -86,7 +86,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     }
                 } else if (card != null) {
                     when {
-                        section.id == "home_book" -> (activity as? MainActivity)?.openBook(card.id)
+                        section.id == "home_book" || section.id == "home_favorite_books" ->
+                        (activity as? MainActivity)?.openBook(card.id)
                     }
                 }
             }
