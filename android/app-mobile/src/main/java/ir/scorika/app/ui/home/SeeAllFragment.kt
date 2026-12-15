@@ -88,7 +88,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         taxonomyId = requireArguments().getInt(ARG_TAXONOMY_ID).takeIf { it > 0 }
         val sectionId = requireArguments().getString(ARG_SECTION_ID).orEmpty()
         tabKeys = emptyList()
-        bound.browseSearchInput.isVisible = browseMode
+        bound.browseSearchBox.isVisible = browseMode
         bound.browseSearchInput.doAfterTextChanged { editable ->
             if (!browseMode || syncingBrowseSearchInput) return@doAfterTextChanged
             val id = selectedCategoryId ?: SEARCH_SONGS_SECTION_ID
@@ -421,7 +421,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
     }
 
     private fun renderBrowse(state: BrowseState) {
-        binding?.browseSearchInput?.isVisible = true
+        binding?.browseSearchBox?.isVisible = true
         val keys = listOf(SEARCH_SONGS_SECTION_ID, SEARCH_BOOKS_SECTION_ID, SEARCH_AUTHORS_SECTION_ID)
         val titles = listOf(
             getString(R.string.library_songs),
