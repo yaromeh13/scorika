@@ -96,35 +96,6 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
                 parentFragmentManager.popBackStack()
             }
         }
-        // Use a real ImageButton like DeviceLibrary so the View handles drawable direction.
-        val buttonSize = (48 * resources.displayMetrics.density).toInt()
-        val buttonView = AppCompatImageButton(requireContext()).apply {
-            layoutParams = ViewGroup.LayoutParams(buttonSize, buttonSize)
-            scaleType = android.widget.ImageView.ScaleType.CENTER
-            imageTintList = android.content.res.ColorStateList.valueOf(
-                MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface)
-            )
-            val selectableBackground = TypedValue()
-            if (context.theme.resolveAttribute(
-                    android.R.attr.selectableItemBackgroundBorderless,
-                    selectableBackground,
-                    true
-                )
-            ) {
-                setBackgroundResource(selectableBackground.resourceId)
-            }
-            setOnClickListener { toggleLayout() }
-        }
-        buttonView.isVisible = false
-        layoutButtonView = buttonView
-        bound.toolbar.addView(
-            buttonView,
-            Toolbar.LayoutParams(
-                buttonSize,
-                buttonSize,
-                Gravity.END or Gravity.CENTER_VERTICAL
-            )
-        )
         val showLibrarySync = sectionId in FAVORITE_LIBRARY_SECTION_IDS
         val syncButton = AppCompatImageButton(requireContext()).apply {
             layoutParams = ViewGroup.LayoutParams(buttonSize, buttonSize)
@@ -163,6 +134,35 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         syncProgressView = syncProgress
         bound.toolbar.addView(
             syncProgress,
+            Toolbar.LayoutParams(
+                buttonSize,
+                buttonSize,
+                Gravity.END or Gravity.CENTER_VERTICAL
+            )
+        )
+        // Use a real ImageButton like DeviceLibrary so the View handles drawable direction.
+        val buttonSize = (48 * resources.displayMetrics.density).toInt()
+        val buttonView = AppCompatImageButton(requireContext()).apply {
+            layoutParams = ViewGroup.LayoutParams(buttonSize, buttonSize)
+            scaleType = android.widget.ImageView.ScaleType.CENTER
+            imageTintList = android.content.res.ColorStateList.valueOf(
+                MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface)
+            )
+            val selectableBackground = TypedValue()
+            if (context.theme.resolveAttribute(
+                    android.R.attr.selectableItemBackgroundBorderless,
+                    selectableBackground,
+                    true
+                )
+            ) {
+                setBackgroundResource(selectableBackground.resourceId)
+            }
+            setOnClickListener { toggleLayout() }
+        }
+        buttonView.isVisible = false
+        layoutButtonView = buttonView
+        bound.toolbar.addView(
+            buttonView,
             Toolbar.LayoutParams(
                 buttonSize,
                 buttonSize,
