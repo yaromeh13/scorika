@@ -162,6 +162,7 @@ function S_book_summary($row, $idOffset, $conn) {
     if (!empty($data['des'])) $meta['des'] = (string)$data['des'];
     $meta += S_image_metadata($data);
     if (isset($data['ins']) && is_array($data['ins'])) $meta['ins'] = array_values(array_map('intval', $data['ins']));
+    if (isset($data['adu']) && is_string($data['adu']) && trim($data['adu']) !== '') $meta['adu'] = $data['adu'];
     $item = ['id'=>(int)$row['id_book']+$idOffset, 'name'=>$name, 'url'=>S_slug($name), 'meta'=>$meta, 'seller'=>S_seller_data($data)];
     if ($names) $item['names'] = $names;
     $item['authors'] = [];
@@ -188,6 +189,7 @@ function S_song_summary($row, $idOffset, $conn = null) {
     $meta=['act'=>(int)$row['song_act'],'type'=>'song'];
     if(!empty($data['des'])) $meta['des']=(string)$data['des'];
     if(!empty($data['dur'])) $meta['dur']=(int)$data['dur'];
+    if(isset($data['adu'])&&is_string($data['adu'])&&trim($data['adu'])!=='') $meta['adu']=$data['adu'];
     $meta += S_image_metadata($data);
     $item=['id'=>(int)$row['id_song']+$idOffset,'name'=>$name,'url'=>S_slug($name),'meta'=>$meta,
         'xmls'=>$xml,'lrc'=>$lrc,'ins'=>$ins,'seller'=>S_seller_data($data)];
