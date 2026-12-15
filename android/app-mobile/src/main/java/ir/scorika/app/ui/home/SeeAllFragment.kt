@@ -459,9 +459,10 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
             cards = filteredCards
         )
         val showMore = tab.hasMore && !tab.loading &&
-            (!PaginationPreferences.isAutoEnabled(requireContext()) || tab.failed)
-        val display = if (showMore && filteredCards.isNotEmpty()) {
-            val more = filteredCards.last().copy(
+            (!PaginationPreferences.isAutoEnabled(requireContext()) || tab.failed || query.isNotBlank())
+        val display = if (showMore && tab.cards.isNotEmpty()) {
+            // Keep the continuation action available even when this page has no matches.
+            val more = tab.cards.last().copy(
                 id = "browse_more_$id",
                 title = getString(if (tab.failed) R.string.search_retry else ir.scorika.core.R.string.More),
                 subtitle = "",
@@ -473,7 +474,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
 
         section = display
         bound.loading.isVisible = tab.loading && tab.page == 0
-        bound.empty.isVisible = !tab.loading && filteredCards.isEmpty()
+        bound.empty.isVisible = !tab.loading && filteredCards.isEmpty() && !showMore
         bound.empty.setText(
             when {
                 query.isNotBlank() && filteredCards.isEmpty() -> R.string.collection_search_no_results
