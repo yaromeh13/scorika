@@ -222,7 +222,7 @@ Home uses two different layouts depending on the device orientation. Keep this r
    - The piano and slider scroll with the Home list; neither is a fixed overlay.
 2. **Landscape Home**
    - Home switches to the dedicated horizontal layout: the piano occupies the left 64% area and the Library panel occupies the right 36% area.
-   - Inside the right Library panel, the octave slider is placed first at the top (56dp high), immediately before the vertically scrolling Library shortcuts.
+   - Inside the right Library panel, the vertically scrolling Library shortcuts appear first and occupy the flexible height; the 56dp octave slider is placed directly below them at the bottom of the panel.
    - The vertical Home sections list is hidden in this layout. Do not move the octave slider below the shortcuts or place it over the piano.
 
 #### Dedicated CPiano instrument screen
