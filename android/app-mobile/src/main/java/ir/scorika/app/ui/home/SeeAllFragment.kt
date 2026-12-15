@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.appcompat.widget.AppCompatImageButton
 import androidx.appcompat.widget.Toolbar
 import androidx.core.os.bundleOf
+import androidx.core.widget.doAfterTextChanged
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -43,6 +44,8 @@ import ir.scorika.app.ui.PaginationPreferences
 import ir.scorika.tv.data.local.ContentType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import java.text.Normalizer
+import java.util.Locale
 
 /** Shared full-list screen for Home sections and search results. */
 class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
@@ -66,6 +69,9 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
     private var categories: List<SearchCategory> = emptyList()
     /** Null is the All tab of search results. */
     private var selectedCategoryId: String? = null
+    /** Independent in-memory query for each Browse tab. */
+    private val browseSearchQueries = mutableMapOf<String, String>()
+    private var syncingBrowseSearchInput = false
     private var tabKeys: List<String?> = emptyList()
     private var updatingTabs = false
     private var homePage = 1
@@ -82,6 +88,13 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         taxonomyId = requireArguments().getInt(ARG_TAXONOMY_ID).takeIf { it > 0 }
         val sectionId = requireArguments().getString(ARG_SECTION_ID).orEmpty()
         tabKeys = emptyList()
+        bound.browseSearchInput.isVisible = browseMode
+        bound.browseSearchInput.doAfterTextChanged { editable ->
+            if (!browseMode || syncingBrowseSearchInput) return@doAfterTextChanged
+            val id = selectedCategoryId ?: SEARCH_SONGS_SECTION_ID
+            browseSearchQueries[id] = editable?.toString().orEmpty()
+            showBrowseCategory()
+        }
 
         // The grid gets its new width only after the layout pass that follows a
         // rotation (or when this screen is shown again), so size cells from it.
@@ -345,6 +358,13 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         bound.grid.layoutManager = null
         if (browseMode) {
             selectedCategoryId = tabKeys.getOrNull(position)
+            val query = selectedCategoryId?.let(browseSearchQueries::get).orEmpty()
+            if (bound.browseSearchInput.text?.toString() != query) {
+                syncingBrowseSearchInput = true
+                bound.browseSearchInput.setText(query)
+                bound.browseSearchInput.setSelection(query.length)
+                syncingBrowseSearchInput = false
+            }
             showBrowseCategory()
         } else if (searchQuery != null || taxonomyType != null) {
             selectedCategoryId = tabKeys.getOrNull(position)
@@ -401,6 +421,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
     }
 
     private fun renderBrowse(state: BrowseState) {
+        binding?.browseSearchInput?.isVisible = true
         val keys = listOf(SEARCH_SONGS_SECTION_ID, SEARCH_BOOKS_SECTION_ID, SEARCH_AUTHORS_SECTION_ID)
         val titles = listOf(
             getString(R.string.library_songs),
@@ -427,17 +448,20 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
             SEARCH_AUTHORS_SECTION_ID -> getString(R.string.search_tab_authors) to CardStyle.CIRCLE
             else -> getString(R.string.library_songs) to CardStyle.SQUARE
         }
+        val query = browseSearchQueries[id].orEmpty()
+        // Filter only cards already loaded for this tab; pagination remains independent.
+        val filteredCards = filterBrowseCards(tab.cards, query)
         val base = HomeSection(
             id = id,
             title = titleAndStyle.first,
             source = ir.scorika.tv.playback.PlaybackSource.SEARCH,
             style = titleAndStyle.second,
-            cards = tab.cards
+            cards = filteredCards
         )
         val showMore = tab.hasMore && !tab.loading &&
             (!PaginationPreferences.isAutoEnabled(requireContext()) || tab.failed)
-        val display = if (showMore && tab.cards.isNotEmpty()) {
-            val more = tab.cards.last().copy(
+        val display = if (showMore && filteredCards.isNotEmpty()) {
+            val more = filteredCards.last().copy(
                 id = "browse_more_$id",
                 title = getString(if (tab.failed) R.string.search_retry else ir.scorika.core.R.string.More),
                 subtitle = "",
@@ -449,8 +473,14 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
 
         section = display
         bound.loading.isVisible = tab.loading && tab.page == 0
-        bound.empty.isVisible = !tab.loading && tab.cards.isEmpty()
-        bound.empty.setText(if (tab.failed) R.string.search_failed else R.string.search_no_results)
+        bound.empty.isVisible = !tab.loading && filteredCards.isEmpty()
+        bound.empty.setText(
+            when {
+                query.isNotBlank() && filteredCards.isEmpty() -> R.string.collection_search_no_results
+                tab.failed -> R.string.search_failed
+                else -> R.string.search_no_results
+            }
+        )
         bound.retry.isVisible = !tab.loading && tab.failed && tab.cards.isEmpty()
         bound.searchError.isVisible = tab.page > 0 && (tab.loading || tab.failed)
         bound.searchError.setText(
@@ -465,6 +495,46 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
             layoutButtonView?.isVisible = false
             bound.grid.adapter = null
         }
+    }
+
+
+    /** Shared matching behavior for the already-loaded cards in the active Browse tab. */
+    private fun filterBrowseCards(cards: List<HomeCard>, query: String): List<HomeCard> {
+        val tokens = normalizeBrowseText(query).split(' ').filter(String::isNotBlank)
+        if (tokens.isEmpty()) return cards
+        return cards.filter { card ->
+            val searchable = normalizeBrowseText(
+                listOf(card.title, card.subtitle, card.searchText, card.id).joinToString(" ")
+            )
+            tokens.all(searchable::contains)
+        }
+    }
+
+    private fun normalizeBrowseText(value: String): String {
+        val decomposed = Normalizer.normalize(value, Normalizer.Form.NFD)
+        val withoutMarks = decomposed.filter { char ->
+            val type = Character.getType(char)
+            type != Character.NON_SPACING_MARK.toInt() &&
+                type != Character.COMBINING_SPACING_MARK.toInt() &&
+                type != Character.ENCLOSING_MARK.toInt() &&
+                char !in '\u064B'..'\u065F' && char != '\u0640'
+        }
+        return buildString {
+            withoutMarks.forEach { char ->
+                append(
+                    when (char) {
+                        'ي', 'ى' -> 'ی'
+                        'ك' -> 'ک'
+                        in '۰'..'۹' -> ('0'.code + char.code - '۰'.code).toChar()
+                        in '٠'..'٩' -> ('0'.code + char.code - '٠'.code).toChar()
+                        else -> char
+                    }
+                )
+            }
+        }.lowercase(Locale.ROOT)
+            .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+            .trim()
+            .replace(Regex("\\s+"), " ")
     }
 
     private fun searchTypeForCategory(id: String?): String? = when (id) {
