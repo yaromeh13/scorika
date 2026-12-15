@@ -241,7 +241,7 @@ The current public song response contract uses `xmls` as the MusicXML source fie
 ### 7.3 Book and Song audio download links (`meta.adu`)
 
 - The public Book and Song responses may expose `meta.adu` as a relative audio-download path (for example, `album/11210704`). Preserve the path exactly through the existing DTO/domain/Room metadata flow; do not reinterpret it as a Scorika API URL or store a rewritten absolute URL.
-- Book metadata is already retained as a generic map. Song metadata uses `MediaMeta`; its `adu` property and metadata merge must preserve a previously cached value when a partial response omits it.
+- Book metadata is already retained as a generic map; `BookEntityMapper` must preserve the cached `adu` entry when an incoming partial `meta` map omits or blanks it. Song metadata uses `MediaMeta`; its `adu` property and metadata merge must preserve a previously cached value when a partial response omits or blanks it.
 - Build the external audio destination using the fixed Hamrahang base `https://hamrahang.ir/` plus the relative `adu` path. This base is independent of Scorika's app/API base URL. Reject malformed or absolute values rather than allowing `adu` to redirect to an unrelated host.
 - Add `utm_source=scorika` using the same attribution convention as existing seller links. Preserve other query parameters and repeated values, and ensure `utm_source` appears only once.
 - In More, show the localized Core `audio_download_file` action with the Core `ic_audio` icon only for Books and Songs with a nonblank `meta.adu`. Place it after the related Go to Book / Go to Author actions; tapping it opens the direct audio URL through Android's normal URL handler, not the seller panel.
