@@ -360,7 +360,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             artwork = ImageResolver.author(author.meta),
             audioCount = songs.size,
             bookCount = books.size,
-            artworkPlaceholder = ir.scorika.core.R.drawable.bg_placeholder_author
+            artworkPlaceholder = ir.scorika.core.R.drawable.bg_placeholder_author,
+            artworkCircle = true
         )
         bindAbout()
         bindAccountBookmark(author.id.toLongOrNull(), AccountContentType.AUTHOR)
@@ -509,7 +510,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         showCount: Boolean = true,
         playCount: Long? = null,
         artworkPlaceholder: Int? = null,
-        artworkFitCenter: Boolean = false
+        artworkFitCenter: Boolean = false,
+        artworkCircle: Boolean = false
     ) {
         collectionArtworkIsBook = artworkFitCenter
         collectionTitleText = title
@@ -591,8 +593,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.collectionArtwork.background = newArtworkPlaceholder()
         binding.collectionArtworkLand.background = newArtworkPlaceholder()
 
-        // Book covers are portrait artwork (3:4), not square thumbnails. Keep
-        // their complete image visible instead of cropping the cover edges.
+        // Book covers are portrait artwork (3:4); Author portraits use the
+        // same circular crop as Author cards. Other detail artwork stays square.
         val artworkSize = (260 * resources.displayMetrics.density).toInt()
         val artworkHeight = if (artworkFitCenter) artworkSize * 4 / 3 else artworkSize
         binding.collectionArtwork.layoutParams = binding.collectionArtwork.layoutParams.apply {
@@ -602,17 +604,28 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
         val artworkUrl = artwork?.takeIf { it.isNotBlank() }
         val artworkCornerRadius = (8 * resources.displayMetrics.density).toInt()
+        val artworkShape = com.google.android.material.shape.ShapeAppearanceModel
+            .builder(requireContext(), 0, if (artworkCircle) R.style.CircleImage else R.style.SquareImage)
+            .build()
+        binding.collectionArtwork.shapeAppearanceModel = artworkShape
+        binding.collectionArtworkLand.shapeAppearanceModel = artworkShape
         Glide.with(binding.collectionArtwork)
             .load(artworkUrl)
-            .apply { if (artworkFitCenter) fitCenter() else centerCrop() }
+            .apply {
+                when {
+                    artworkCircle -> circleCrop()
+                    artworkFitCenter -> fitCenter()
+                    else -> centerCrop()
+                }
+            }
             .into(binding.collectionArtwork)
         Glide.with(binding.collectionArtworkLand)
             .load(artworkUrl)
             .apply {
-                if (artworkFitCenter) {
-                    fitCenter().transform(RoundedCorners(artworkCornerRadius))
-                } else {
-                    transform(CenterCrop(), RoundedCorners(artworkCornerRadius))
+                when {
+                    artworkCircle -> circleCrop()
+                    artworkFitCenter -> fitCenter().transform(RoundedCorners(artworkCornerRadius))
+                    else -> transform(CenterCrop(), RoundedCorners(artworkCornerRadius))
                 }
             }
             .into(binding.collectionArtworkLand)
