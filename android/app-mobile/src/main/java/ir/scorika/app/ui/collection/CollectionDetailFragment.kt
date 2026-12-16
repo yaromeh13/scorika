@@ -140,14 +140,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.toolbar.setNavigationOnClickListener {
             parentFragmentManager.popBackStack()
         }
-        binding.toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.action_more) {
-                showCollectionMore()
-                true
-            } else {
-                false
-            }
-        }
         binding.books.layoutManager = LinearLayoutManager(requireContext())
         binding.books.isNestedScrollingEnabled = false
         binding.booksLand.layoutManager = LinearLayoutManager(requireContext())
@@ -158,7 +150,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.tracksLand.isNestedScrollingEnabled = false
         bindSearchInputs()
 
-        binding.landMore.setOnClickListener { showCollectionMore() }
+        binding.morePortrait.setOnClickListener { showCollectionMore() }
+        binding.moreLand.setOnClickListener { showCollectionMore() }
         binding.bookmark.setOnClickListener { toggleBookmark() }
         binding.bookmarkLand.setOnClickListener { toggleBookmark() }
         binding.buyShortcut.setOnClickListener { showBookSellers() }

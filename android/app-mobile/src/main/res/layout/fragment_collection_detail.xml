@@ -39,16 +39,35 @@
                     android:scaleType="centerCrop"
                     app:shapeAppearanceOverlay="@style/SquareImage" />
 
-                <TextView
-                    android:id="@+id/collectionTitle"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="3"
-                    android:textColor="#FFFFFF"
-                    android:textSize="23sp"
-                    android:textStyle="bold"
-                    android:textAlignment="viewStart" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/collectionTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="3"
+                        android:textColor="#FFFFFF"
+                        android:textSize="23sp"
+                        android:textStyle="bold"
+                        android:textAlignment="viewStart" />
+
+                    <ImageButton
+                        android:id="@+id/morePortrait"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="8dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/collection_more_options"
+                        android:padding="10dp"
+                        android:src="@drawable/ic_more"
+                        app:tint="#FFFFFFFF" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/collectionSubtitle"
@@ -427,19 +446,69 @@
             android:paddingStart="12dp"
             android:paddingEnd="12dp">
 
-            <FrameLayout
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="0.9"
+                android:orientation="vertical"
                 android:padding="12dp">
-                <com.google.android.material.imageview.ShapeableImageView
-                    android:id="@+id/collectionArtworkLand"
+
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:contentDescription="@null"
-                    android:scaleType="centerInside"
-                    app:shapeAppearanceOverlay="@style/SquareImage" />
-            </FrameLayout>
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:padding="4dp">
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/collectionArtworkLand"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:scaleType="centerInside"
+                        app:shapeAppearanceOverlay="@style/SquareImage" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp">
+
+                    <TextView
+                        android:id="@+id/collectionTitleLand"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="2"
+                        android:textColor="#FFFFFF"
+                        android:textSize="19sp"
+                        android:textStyle="bold" />
+
+                    <ImageButton
+                        android:id="@+id/moreLand"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/collection_more_options"
+                        android:padding="10dp"
+                        android:src="@drawable/ic_more"
+                        app:tint="#FFFFFFFF" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/collectionSubtitleLand"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textColor="#BFFFFFFF"
+                    android:textSize="13sp" />
+            </LinearLayout>
 
             <androidx.core.widget.NestedScrollView
                 android:layout_width="0dp"
@@ -457,46 +526,6 @@
                     android:orientation="vertical"
                     android:paddingTop="8dp"
                     android:paddingBottom="24dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp"
-                        android:orientation="horizontal">
-                        <TextView
-                            android:id="@+id/collectionTitleLand"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:ellipsize="end"
-                            android:maxLines="2"
-                            android:textColor="#FFFFFF"
-                            android:textSize="21sp"
-                            android:textStyle="bold" />
-                        <ImageButton
-                            android:id="@+id/landMore"
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:contentDescription="@string/collection_more_options"
-                            android:padding="10dp"
-                            android:src="@drawable/ic_more"
-                            app:tint="#FFFFFFFF" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/collectionSubtitleLand"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:textColor="#BFFFFFFF"
-                        android:textSize="13sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -851,7 +880,6 @@
         android:layout_height="?attr/actionBarSize"
         android:layout_gravity="top"
         android:background="?attr/colorSurface"
-        app:menu="@menu/menu_collection_detail"
         app:navigationContentDescription="@string/back"
         app:navigationIcon="@drawable/ic_back_chevron"
         app:titleTextColor="#FFFFFF" />
