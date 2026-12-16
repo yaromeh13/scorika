@@ -305,7 +305,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             durationSeconds = duration,
             playCount = playCount,
             artworkPlaceholder = ir.scorika.core.R.drawable.bg_placeholder_book,
-            artworkFitCenter = true
+            artworkPortrait = true
         )
         bindAbout(releaseDate = releaseDate, description = description)
         bindAccountBookmark(book.id.toLongOrNull(), AccountContentType.BOOK)
@@ -504,10 +504,10 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         showCount: Boolean = true,
         playCount: Long? = null,
         artworkPlaceholder: Int? = null,
-        artworkFitCenter: Boolean = false,
+        artworkPortrait: Boolean = false,
         artworkCircle: Boolean = false
     ) {
-        collectionArtworkIsBook = artworkFitCenter
+        collectionArtworkIsBook = artworkPortrait
         collectionTitleText = title
         collectionArtworkUrl = artwork
         binding.collectionTitle.text = title
@@ -590,7 +590,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         // Book covers are portrait artwork (3:4); Author portraits use the
         // same circular crop as Author cards. Other detail artwork stays square.
         val artworkSize = (260 * resources.displayMetrics.density).toInt()
-        val artworkHeight = if (artworkFitCenter) artworkSize * 4 / 3 else artworkSize
+        val artworkHeight = if (artworkPortrait) artworkSize * 4 / 3 else artworkSize
         binding.collectionArtwork.layoutParams = binding.collectionArtwork.layoutParams.apply {
             width = artworkSize
             height = artworkHeight
@@ -608,7 +608,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             .apply {
                 when {
                     artworkCircle -> circleCrop()
-                    artworkFitCenter -> fitCenter()
+                    artworkPortrait -> centerCrop()
                     else -> centerCrop()
                 }
             }
@@ -618,7 +618,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             .apply {
                 when {
                     artworkCircle -> circleCrop()
-                    artworkFitCenter -> fitCenter().transform(RoundedCorners(artworkCornerRadius))
+                    artworkPortrait -> transform(CenterCrop(), RoundedCorners(artworkCornerRadius))
                     else -> transform(CenterCrop(), RoundedCorners(artworkCornerRadius))
                 }
             }
