@@ -23,6 +23,8 @@ data class MediaMeta(
     val mod: List<Int>? = null,
     val genres: List<GenreInfo>? = null,
     val lan: String? = null,
+    /** Release date exposed by the catalog API as meta.rd. */
+    val rd: String? = null,
     val rls: String? = null,
     val lik: Long? = null,
     val ncp: Long? = null,
