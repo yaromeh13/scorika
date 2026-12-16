@@ -1292,9 +1292,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         }
         addSectionTitle(body, getString(ir.scorika.core.R.string.more_go_to_authors))
         authors.forEach { author ->
-            val title = author.name?.takeIf(String::isNotBlank)
-                ?: author.names.values.firstOrNull(String::isNotBlank)
-                ?: author.id
+            val title = author.title.ifBlank { author.id }
             addActionRow(body, ir.scorika.core.R.drawable.ic_author, title) {
                 val host = activity as? MainActivity ?: return@addActionRow
                 dismiss()
