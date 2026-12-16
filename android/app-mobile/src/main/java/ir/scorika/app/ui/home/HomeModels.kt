@@ -222,9 +222,7 @@ private fun HomeData.librarySection(
         LibraryCategory.AUTHORS -> accountFavoriteAuthors.map { author ->
             HomeCard(
                 author.id,
-                author.name?.takeIf(String::isNotBlank)
-                    ?: author.names.values.firstOrNull(String::isNotBlank)
-                    ?: author.id,
+                author.displayTitle().ifBlank { author.id },
                 "",
                 ImageResolver.authorThumb(author.meta),
                 null,
@@ -234,9 +232,7 @@ private fun HomeData.librarySection(
         LibraryCategory.BOOKS -> accountFavoriteBooks.map { book ->
             HomeCard(
                 book.id,
-                book.name?.takeIf(String::isNotBlank)
-                    ?: book.names.values.firstOrNull(String::isNotBlank)
-                    ?: book.id,
+                book.displayTitle().ifBlank { book.id },
                 "",
                 bookArtwork(book.meta),
                 null,
