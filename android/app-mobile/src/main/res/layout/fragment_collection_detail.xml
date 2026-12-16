@@ -342,6 +342,7 @@
                     android:visibility="gone">
 
                     <TextView
+                        android:id="@+id/aboutReleaseLabel"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="start"
@@ -795,6 +796,7 @@
                     android:visibility="gone">
 
                     <TextView
+                        android:id="@+id/aboutReleaseLabelLand"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="start"
