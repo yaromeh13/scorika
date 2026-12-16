@@ -49,8 +49,6 @@ import ir.scorika.app.ui.player.MusicXmlPlayerFragment
 import ir.scorika.app.ui.library.LibraryFragment
 import ir.scorika.app.ui.home.HomeFragment
 import ir.scorika.app.ui.home.SeeAllFragment
-import ir.scorika.app.ui.home.HomeSection
-import ir.scorika.app.ui.home.DetailPlaybackQueueStore
 import ir.scorika.app.ui.collection.CollectionDetailFragment
 import ir.scorika.app.ui.instruments.InstrumentsFragment
 import ir.scorika.app.ui.instruments.CPianoFragment
@@ -609,27 +607,6 @@ class MainActivity : AppCompatActivity() {
         val id = bookId.trim()
         if (id.isEmpty()) return
         openCollectionDetail(CollectionDetailFragment.newBook(id), "book_$id")
-    }
-
-    fun openAudioDetail(
-        mediaId: String,
-        type: ContentType,
-        section: HomeSection? = null,
-        index: Int = 0,
-        queueToken: String? = null
-    ) {
-        val id = mediaId.trim()
-        if (id.isEmpty()) return
-        val activeQueueToken = queueToken ?: section?.let { DetailPlaybackQueueStore.putSection(it, index) }
-        val fragment = when (type) {
-            ContentType.SONG -> CollectionDetailFragment.newSong(id, activeQueueToken)
-            else -> {
-                DetailPlaybackQueueStore.remove(activeQueueToken)
-                return
-            }
-        }
-        val tag = "song_$id"
-        openCollectionDetail(fragment, tag)
     }
 
     fun openStaticLyrics(title: String, body: String) {

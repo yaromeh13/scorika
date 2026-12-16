@@ -25,7 +25,6 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.bumptech.glide.Glide
-import com.bumptech.glide.load.resource.bitmap.CenterInside
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners
 import ir.scorika.app.R
 import ir.scorika.app.MainActivity
@@ -39,8 +38,6 @@ import ir.scorika.app.ui.home.CardMetrics
 import ir.scorika.app.ui.home.HomeCard
 import ir.scorika.app.ui.home.CatalogItemKind
 import ir.scorika.app.ui.home.HomeSection
-import ir.scorika.app.ui.home.DetailPlaybackQueue
-import ir.scorika.app.ui.home.DetailPlaybackQueueStore
 import ir.scorika.app.ui.home.MediaListAdapter
 import ir.scorika.app.ui.player.AdvertisePlayerActivity
 import ir.scorika.app.ui.player.ArtworkAtmosphere
@@ -75,7 +72,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private val homeViewModel: HomeViewModel by activityViewModels()
     private var _binding: FragmentCollectionDetailBinding? = null
     private val binding get() = _binding!!
-    private var section: HomeSection? = null
     private var collectionFavoriteId: Long? = null
     private var collectionAccountFavoriteType: AccountContentType? = null
     private var bookmarked = false
@@ -94,8 +90,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private var collectionRelatedAuthorIds: List<String> = emptyList()
     private var detailLyricsBody: String? = null
     private val lyricsEngine = LyricsEngine()
-    private var detailPlaybackQueueToken: String? = null
-    private var detailPlaybackQueue: DetailPlaybackQueue? = null
     private var contentLoaded = false
     private var allBookCards: List<HomeCard> = emptyList()
     private var allSongCards: List<HomeCard> = emptyList()
@@ -115,27 +109,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             homeViewModel.data.collect { data ->
                 val advertiseSection = data.toUi(requireContext())
                     .firstOrNull { it.id == "home_advertise" }
-                binding.detailAdvertiseCarousel.setSection(
-                    advertiseSection,
-                    onClick = { section, index ->
-                        section.cards.getOrNull(index)?.let { card ->
-                            startActivity(
-                                Intent(requireContext(), AdvertisePlayerActivity::class.java)
-                                    .putExtra(AdvertisePlayerActivity.EXTRA_VIDEO_URL, card.videoUrl)
-                                    .putExtra(AdvertisePlayerActivity.EXTRA_BUY_URL, card.purchaseUrl)
-                            )
-                        }
-                    },
-                    onBuy = { section, index ->
-                        section.cards.getOrNull(index)?.purchaseUrl
-                            ?.takeIf(String::isNotBlank)
-                            ?.let { url ->
-                                runCatching {
-                                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                                }
-                            }
-                    }
-                )
+                bindAdvertisementCarousel(binding.detailAdvertiseCarousel, advertiseSection)
+                bindAdvertisementCarousel(binding.detailAdvertiseCarouselLand, advertiseSection)
             }
         }
 
@@ -176,6 +151,33 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
         applyOrientationLayout(resources.configuration.orientation)
         loadCollection()
+    }
+
+    private fun bindAdvertisementCarousel(
+        carousel: ir.scorika.app.ui.home.AdvertiseCarouselView,
+        advertiseSection: HomeSection?
+    ) {
+        carousel.setSection(
+            advertiseSection,
+            onClick = { section, index ->
+                section.cards.getOrNull(index)?.let { card ->
+                    startActivity(
+                        Intent(requireContext(), AdvertisePlayerActivity::class.java)
+                            .putExtra(AdvertisePlayerActivity.EXTRA_VIDEO_URL, card.videoUrl)
+                            .putExtra(AdvertisePlayerActivity.EXTRA_BUY_URL, card.purchaseUrl)
+                    )
+                }
+            },
+            onBuy = { section, index ->
+                section.cards.getOrNull(index)?.purchaseUrl
+                    ?.takeIf(String::isNotBlank)
+                    ?.let { url ->
+                        runCatching {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        }
+                    }
+            }
+        )
     }
 
     private fun openLyricsDetail() {
@@ -236,8 +238,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private fun loadCollection() {
         val id = requireArguments().getString(ARG_ID).orEmpty()
         val kind = requireArguments().getString(ARG_KIND).orEmpty()
-        detailPlaybackQueueToken = requireArguments().getString(ARG_QUEUE_TOKEN)
-        detailPlaybackQueue = DetailPlaybackQueueStore.get(detailPlaybackQueueToken)
         if (id.isBlank()) {
             showError()
             return
@@ -482,11 +482,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         detailLyricsBody = lyricsBody?.takeIf { it.isNotBlank() }
         bindLyricsPreview()
         bindAbout(releaseDate = releaseDate, description = description)
-        section = HomeSection(
-            id = "${type.name.lowercase()}_$id", title = title, source = PlaybackSource.HOME,
-            style = CardStyle.SQUARE,
-            cards = listOf(HomeCard(id, title, subtitle, artwork, type, playCount = playCount))
-        )
         binding.booksTitle.isVisible = false
         binding.booksTitleLand.isVisible = false
         binding.books.isVisible = false
@@ -956,7 +951,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
     private fun bindTracks(next: HomeSection, showTitle: Boolean = true) {
         resetSearchQueries()
-        section = next
         allBookCards = emptyList()
         booksAdapterPortrait = null
         booksAdapterLandscape = null
@@ -1149,31 +1143,22 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         super.onDestroyView()
     }
 
-    override fun onDestroy() {
-        DetailPlaybackQueueStore.remove(detailPlaybackQueueToken)
-        detailPlaybackQueueToken = null
-        detailPlaybackQueue = null
-        super.onDestroy()
-    }
-
     companion object {
         private const val ARG_KIND = "collection_kind"
         private const val ARG_ID = "collection_id"
-        private const val ARG_QUEUE_TOKEN = "detail_queue_token"
         private const val KIND_BOOK = "book"
         private const val KIND_AUTHOR = "author"
         private const val KIND_SONG = "song"
 
         fun newBook(id: String) = newInstance(KIND_BOOK, id)
         fun newAuthor(id: String) = newInstance(KIND_AUTHOR, id)
-        fun newSong(id: String, queueToken: String? = null) = newInstance(KIND_SONG, id, queueToken)
+        fun newSong(id: String) = newInstance(KIND_SONG, id)
 
-        private fun newInstance(kind: String, id: String, queueToken: String? = null) =
+        private fun newInstance(kind: String, id: String) =
             CollectionDetailFragment().apply {
                 arguments = Bundle().apply {
                     putString(ARG_KIND, kind)
                     putString(ARG_ID, id)
-                    putString(ARG_QUEUE_TOKEN, queueToken)
                 }
             }
     }
