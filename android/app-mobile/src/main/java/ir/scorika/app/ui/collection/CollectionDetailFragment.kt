@@ -294,7 +294,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
 
         val duration = (book.meta["dur"] as? Number)?.toLong()
         val playCount = (book.meta["ncp"] as? Number)?.toLong()
-        val description = (book.meta["des"] as? String)
+        val releaseDate = metadataText(book.meta, "rd")
+        val description = metadataText(book.meta, "des")
 
         bindHeader(
             title = title,
@@ -306,7 +307,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             artworkPlaceholder = ir.scorika.core.R.drawable.bg_placeholder_book,
             artworkFitCenter = true
         )
-        bindAbout(description = description)
+        bindAbout(releaseDate = releaseDate, description = description)
         bindAccountBookmark(book.id.toLongOrNull(), AccountContentType.BOOK)
 
         val cards = songs.map { song ->
@@ -362,7 +363,11 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             artworkPlaceholder = ir.scorika.core.R.drawable.bg_placeholder_author,
             artworkCircle = true
         )
-        bindAbout()
+        bindAbout(
+            releaseDate = metadataText(author.meta, "bd"),
+            dateLabelRes = R.string.collection_birth_date,
+            description = metadataText(author.meta, "des")
+        )
         bindAccountBookmark(author.id.toLongOrNull(), AccountContentType.AUTHOR)
 
         val bookCards = books.map { book ->
@@ -454,8 +459,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         SongRepository().observeForDetail(id).collect { item ->
             bindSingleMedia(
                 item.id, item.displayTitle(), item.thumb, ContentType.SONG,
-                item.meta?.ncp, item.meta?.dur, item.meta?.rls,
-                item.meta?.genres.orEmpty().mapNotNull { it.name?.trim()?.takeIf(String::isNotEmpty) },
+                item.meta?.ncp, item.meta?.dur, item.meta?.rd,
                 item.meta?.des, LyricsParser.selectEntry(item.lyrics, "fa")?.body
             )
         }
@@ -464,7 +468,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     private suspend fun bindSingleMedia(
         id: String, title: String, artwork: String?, type: ContentType,
         playCount: Long?, durationSeconds: Long?, releaseDate: String?,
-        genres: List<String>, description: String?, lyricsBody: String?
+        description: String?, lyricsBody: String?
     ) {
         val subtitle = ""
         bookSellers = emptyList()
@@ -479,7 +483,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         bindAccountBookmark(id.toLongOrNull(), AccountContentType.SONG)
         detailLyricsBody = lyricsBody?.takeIf { it.isNotBlank() }
         bindLyricsPreview()
-        bindAbout(releaseDate = releaseDate, genres = genres, description = description)
+        bindAbout(releaseDate = releaseDate, description = description)
         section = HomeSection(
             id = "${type.name.lowercase()}_$id", title = title, source = PlaybackSource.HOME,
             style = CardStyle.SQUARE,
@@ -806,29 +810,38 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         recycler.addOnLayoutChangeListener(listener)
     }
 
+    private fun metadataText(meta: Map<String, Any?>, key: String): String? =
+        when (val value = meta[key]) {
+            is String -> value
+            is Number -> value.toString()
+            else -> null
+        }
+
     private fun bindAbout(
         releaseDate: String? = null,
-        genres: List<String> = emptyList(),
+        dateLabelRes: Int = R.string.collection_release_date,
         description: String? = null
     ) {
         val releaseRaw = releaseDate?.trim().orEmpty()
         val release = formatDisplayDate(releaseRaw, currentLocale())
-        val genreText = genres.filter { it.isNotBlank() }.distinct().joinToString(" · ")
         val details = description
             ?.replace("\r\n", "\n")
             ?.replace("\r", "\n")
             ?.trim()
             .orEmpty()
 
+        binding.aboutReleaseLabel.setText(dateLabelRes)
+        binding.aboutReleaseLabelLand.setText(dateLabelRes)
         binding.aboutReleaseDate.text = release
         binding.aboutReleaseDateLand.text = release
         binding.aboutReleaseRow.isVisible = releaseRaw.isNotEmpty()
         binding.aboutReleaseRowLand.isVisible = releaseRaw.isNotEmpty()
 
-        binding.aboutGenres.text = genreText
-        binding.aboutGenresLand.text = genreText
-        binding.aboutGenresRow.isVisible = genreText.isNotEmpty()
-        binding.aboutGenresRowLand.isVisible = genreText.isNotEmpty()
+        // Genre metadata is reserved for the planned meta.gnr implementation.
+        binding.aboutGenres.text = ""
+        binding.aboutGenresLand.text = ""
+        binding.aboutGenresRow.isVisible = false
+        binding.aboutGenresRowLand.isVisible = false
 
         // TextView renders embedded newline characters as separate lines/paragraphs.
         binding.aboutDescription.text = details
@@ -836,7 +849,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.aboutDescriptionRow.isVisible = details.isNotEmpty()
         binding.aboutDescriptionRowLand.isVisible = details.isNotEmpty()
 
-        val hasAbout = releaseRaw.isNotEmpty() || genreText.isNotEmpty() || details.isNotEmpty()
+        val hasAbout = releaseRaw.isNotEmpty() || details.isNotEmpty()
         binding.aboutSection.isVisible = hasAbout
         binding.aboutSectionLand.isVisible = hasAbout
     }

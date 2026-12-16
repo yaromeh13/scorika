@@ -76,6 +76,7 @@
     <string name="tracks">ترک‌ها</string>
     <string name="collection_about">درباره</string>
     <string name="collection_release_date">تاریخ انتشار</string>
+    <string name="collection_birth_date">تاریخ تولد</string>
     <string name="collection_genres">ژانر</string>
     <string name="collection_description">توضیحات</string>
     <string name="collection_bookmarked">نشان‌شده</string>
