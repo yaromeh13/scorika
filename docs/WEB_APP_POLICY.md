@@ -39,6 +39,7 @@ The Web App must remain an independent web application. Its rendering, navigatio
 - JSON responses are part of the application interface, not presentation markup. API responses must remain machine-readable and must not be mixed with HTML output.
 - The page bootstrap and the API/data handling must preserve the existing request, authentication, and hosting conventions.
 - Any change to request parameters, route interpretation, response shape, authentication, or database access must be reviewed as an API-contract change. Web and native clients must not silently diverge in their interpretation of shared data.
+- Catalog and media artwork has one cross-platform source of truth: `docs/IMAGE_POLICY.md`. The Web App must follow the same metadata-source priorities as Android; browser-specific loading and rendering may differ, but source selection must not.
 - The exact externally supported API surface, authentication rules, and Android access path must be documented from the complete hosting implementation before they are treated as finalized.
 
 ## 3. Application Startup and Navigation Lifecycle
