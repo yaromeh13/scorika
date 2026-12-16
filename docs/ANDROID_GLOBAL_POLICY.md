@@ -427,6 +427,8 @@ The PHP API currently emits summary arrays for list/search routes and a named wr
 
 The catalog-item More sheet is the shared contextual action menu for Book, Author, and Song items. Its implementation and navigation live in `MoreSheetDialogFragment`; keep the item-specific data/repository work in Core and the menu, subpages, and Android navigation in `:app-mobile`.
 
+The header title must use the catalog model's shared `LocalizedTitle.title` value for Song, Book, and Author (selected app language with the standard fallback chain); use the incoming item title only as a temporary display/fallback when catalog resolution is unavailable. The subtitle must use localized singular type labels (`Song`, `Book`, or `Author`), never the raw API key.
+
 **Main menu order and common actions**
 
 Keep the following order. Hide conditional rows independently; do not insert placeholders for unavailable actions.
