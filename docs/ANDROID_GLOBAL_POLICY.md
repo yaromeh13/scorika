@@ -608,6 +608,37 @@ Each list has its own in-memory search state and input:
 Browse and Collection Detail currently contain separate implementations of substantially similar text normalization and loaded-card matching. The intended follow-up is to consolidate that shared matching/normalization behavior into one reusable implementation, then have both screens call it while retaining their own independent inputs, query state, screen-specific styling, and result presentation. This is a planned unification, not a description of the current code. Until that work is implemented and verified, keep both current call paths accurately documented and do not introduce a dependency from Collection Detail onto Browse's Fragment methods.
 
 
+#### About section — Book, Author, and Song
+
+The About section is one shared presentation component in `CollectionDetailFragment`, backed by the matching portrait and landscape views in `fragment_collection_detail.xml`. All three catalog kinds use the same renderer; only the source metadata keys and the date label differ.
+
+**Metadata mapping**
+
+| Item kind | Date source | Date label | Description source |
+|---|---|---|---|
+| Book | `meta.rd` | Release date | `meta.des` |
+| Author | `meta.bd` | Birth date | `meta.des` |
+| Song | `meta.rd` | Release date | `meta.des` |
+
+- Read Book and Author values from their `meta` maps. Song values are read from the typed `MediaMeta` model; keep `meta.rd` represented by its dedicated `rd` property.
+- Do not substitute legacy or similarly named fields such as Song `meta.rls` for the specified `meta.rd` contract.
+- Each value is independent: show the date row when its mapped date is non-blank, and show the Description row when `meta.des` is non-blank. Hide an individual row when its value is absent.
+- Show the complete About section when at least one supported field (date or description) has content. Hide it when both are empty. This rule is identical for Book, Author, and Song.
+
+**Genre — explicitly deferred**
+
+- `meta.gnr` is the reserved genre metadata key for Book, Author, and Song.
+- Genre display and genre-name resolution are not part of the current implementation. Keep the genre row hidden and do not let genre data affect About-section visibility.
+- This is a known incomplete item for a later change: resolve the `meta.gnr` IDs to displayable localized genre names, then enable the existing genre row. Do not silently use the Song-only `meta.genres` list as a substitute for the agreed cross-item `meta.gnr` contract.
+
+**Rendering and formatting engine**
+
+- `bindAbout(...)` is the single rendering entry point for all three item kinds. Keep metadata selection in the relevant Book/Author/Song loading path; do not duplicate About rendering in each loader.
+- Format the date with the existing `formatDisplayDate(value, currentLocale())` utility. The Author passes the Birth date label; Book and Song use Release date.
+- Normalize Description line endings from CRLF/CR to LF and trim leading/trailing whitespace. Preserve embedded newlines in the TextView; do not flatten paragraphs into one line.
+- Bind the same formatted values, labels, and row visibility to portrait and landscape. Rotation must not produce different About content.
+- Keep this section below the preceding optional detail sections in both orientations. Do not change the existing section order or unrelated header/action-row behavior when extending About.
+
 ### 8.2 Advertisement carousel widget
 
 The Android app has a reusable native advertisement carousel, implemented by:
