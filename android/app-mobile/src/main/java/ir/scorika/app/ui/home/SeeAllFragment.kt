@@ -82,6 +82,16 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val bound = FragmentSeeAllBinding.bind(view)
         binding = bound
+        (activity as? MainActivity)?.let { host ->
+            viewLifecycleOwner.lifecycleScope.launch {
+                viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    host.windowInfo.collect {
+                        section?.let { current -> bound.grid.post { bindContent(current) } }
+                        updateLayoutButton()
+                    }
+                }
+            }
+        }
         searchQuery = requireArguments().getString(ARG_QUERY)
         browseMode = requireArguments().getBoolean(ARG_BROWSE)
         taxonomyType = requireArguments().getString(ARG_TAXONOMY_TYPE)
@@ -234,7 +244,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         }
         bound.grid.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                if (dy <= 0 || !PaginationPreferences.isAutoEnabled(requireContext())) return
+                if ((dx == 0 && dy == 0) || !PaginationPreferences.isAutoEnabled(requireContext())) return
                 val manager = recyclerView.layoutManager as? LinearLayoutManager ?: return
                 if (browseMode && selectedCategoryId != null) {
                     if (manager.findLastVisibleItemPosition() >= manager.itemCount - 4) {
@@ -644,17 +654,43 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
             )
             section.copy(cards = section.cards + moreCard)
         } else section
-        if (layoutFor(section.id) == SeeAllLayout.LIST) {
-            val state = list.layoutManager?.onSaveInstanceState()
-            list.layoutManager = LinearLayoutManager(requireContext())
-            list.adapter = MediaListAdapter(
-                section = displaySection,
-                onClick = ::onItemClick,
-                onMore = ::onItemMore,
-                adaptive = true
-            )
-            state?.let { list.layoutManager?.onRestoreInstanceState(it) }
-            return
+        when (presentationLayoutFor(section.id)) {
+            SeeAllLayout.LIST -> {
+                val state = list.layoutManager?.onSaveInstanceState()
+                list.layoutManager = LinearLayoutManager(requireContext())
+                list.adapter = MediaListAdapter(
+                    section = displaySection,
+                    onClick = ::onItemClick,
+                    onMore = ::onItemMore,
+                    adaptive = true
+                )
+                state?.let { list.layoutManager?.onRestoreInstanceState(it) }
+                return
+            }
+            SeeAllLayout.HORIZONTAL -> {
+                val width = list.width - list.paddingLeft - list.paddingRight
+                val height = list.height - list.paddingTop - list.paddingBottom
+                if (width <= 0 || height <= 0) {
+                    list.post { bindContent(section) }
+                    return
+                }
+                val cardWidth = horizontalCardWidth(width, height, section.style)
+                val state = list.layoutManager?.onSaveInstanceState()
+                list.layoutManager = LinearLayoutManager(
+                    requireContext(),
+                    LinearLayoutManager.HORIZONTAL,
+                    false
+                )
+                list.adapter = CardAdapter(
+                    section = displaySection,
+                    cardWidth = cardWidth,
+                    onClick = ::onItemClick,
+                    fillCell = false
+                )
+                state?.let { list.layoutManager?.onRestoreInstanceState(it) }
+                return
+            }
+            SeeAllLayout.GRID -> Unit
         }
 
         val width = list.width - list.paddingLeft - list.paddingRight
@@ -679,6 +715,29 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
     private fun layoutFor(sectionId: String): SeeAllLayout =
         chosenLayouts[sectionId] ?: defaultSeeAllLayout(sectionId)
 
+    /** Grid sections become horizontal carousels only on handheld landscape windows. */
+    private fun presentationLayoutFor(sectionId: String): SeeAllLayout {
+        val window = (activity as? MainActivity)?.windowInfo?.value
+        return resolveSeeAllPresentationLayout(
+            selected = layoutFor(sectionId),
+            deviceType = window?.deviceType ?: DeviceType.OTHER,
+            isLandscape = window?.isLandscape == true
+        )
+    }
+
+    /** Fits cards to the available height while keeping part of the next card visible. */
+    private fun horizontalCardWidth(widthPx: Int, heightPx: Int, style: CardStyle): Int {
+        val density = resources.displayMetrics.density
+        val availableImageHeight = (heightPx - (54f * density).toInt()).coerceAtLeast(1)
+        val heightLimitedImageWidth = (availableImageHeight / style.heightRatio).toInt()
+        val widthLimitedCard = (widthPx / 2.3f).toInt()
+        val horizontalCardPadding = (12f * density).toInt()
+        return minOf(
+            heightLimitedImageWidth + horizontalCardPadding,
+            widthLimitedCard
+        ).coerceAtLeast(1)
+    }
+
     private fun toggleLayout() {
         val current = section ?: return
         val list = binding?.grid ?: return
@@ -700,7 +759,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
     private fun updateLayoutButton() {
         val current = section ?: return
         val buttonView = layoutButtonView ?: return
-        val isList = layoutFor(current.id) == SeeAllLayout.LIST
+        val isList = presentationLayoutFor(current.id) == SeeAllLayout.LIST
         val iconRes = if (isList) R.drawable.ic_view_grid else R.drawable.ic_view_list
         buttonView.apply {
             setImageResource(iconRes)
