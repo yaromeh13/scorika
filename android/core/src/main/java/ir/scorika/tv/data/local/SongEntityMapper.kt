@@ -5,7 +5,6 @@ import com.google.gson.reflect.TypeToken
 import ir.scorika.tv.data.LyricsEntry
 import ir.scorika.tv.data.MediaMeta
 import ir.scorika.tv.data.MediaSource
-import ir.scorika.tv.data.ParentMini
 import ir.scorika.tv.data.Seller
 import ir.scorika.tv.data.local.entity.SongEntity
 import ir.scorika.tv.data.song.SongDto
@@ -21,7 +20,8 @@ object SongEntityMapper {
         names = gson.toJson(dto.names ?: emptyMap<String, String>()),
         bookIds = gson.toJson(dto.books?.mapNotNull { it.id } ?: emptyList<String>()),
         authorIds = gson.toJson(dto.authors?.mapNotNull { it.id } ?: emptyList<String>()),
-        parentIds = gson.toJson(dto.parents ?: emptyList<ParentMini>()),
+        // Kept only for compatibility with the existing Room column.
+        parentIds = "[]",
         meta = gson.toJson(dto.meta),
         sources = gson.toJson(dto.sources ?: emptyList<MediaSource>()),
         xmlSources = gson.toJson(dto.xmls ?: emptyList<String>()),
@@ -36,7 +36,6 @@ object SongEntityMapper {
         names = if (dto.names != null) gson.toJson(dto.names) else old.names,
         bookIds = dto.books?.let { gson.toJson(it.mapNotNull { book -> book.id }) } ?: old.bookIds,
         authorIds = dto.authors?.let { gson.toJson(it.mapNotNull { author -> author.id }) } ?: old.authorIds,
-        parentIds = dto.parents?.let { gson.toJson(it) } ?: old.parentIds,
         meta = gson.toJson(mergeMeta(jsonToMeta(old.meta), dto.meta)),
         sources = dto.sources?.let { gson.toJson(it) } ?: old.sources,
         // null means a summary response omitted XML metadata; [] from a full
@@ -56,7 +55,6 @@ object SongEntityMapper {
         names = jsonToNames(entity.names),
         bookIds = jsonToIds(entity.bookIds),
         authorIds = jsonToIds(entity.authorIds),
-        parents = jsonToParents(entity.parentIds),
         meta = jsonToMeta(entity.meta),
         sources = jsonToSources(entity.sources),
         xmlSources = jsonToStringList(entity.xmlSources),
@@ -69,9 +67,6 @@ object SongEntityMapper {
 
     fun jsonToIds(json: String): List<String> =
         if (json.isBlank()) emptyList() else gson.fromJson(json, object : TypeToken<List<String>>() {}.type)
-
-    fun jsonToParents(json: String): List<ParentMini> =
-        if (json.isBlank()) emptyList() else gson.fromJson(json, object : TypeToken<List<ParentMini>>() {}.type)
 
     fun jsonToNames(json: String): Map<String, String> =
         if (json.isBlank()) emptyMap() else gson.fromJson<Map<String, String>>(json, namesType)
