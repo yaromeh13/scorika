@@ -2,8 +2,7 @@ package ir.scorika.app.ui.home
 
 import ir.scorika.tv.data.author.AuthorRepository
 import ir.scorika.tv.data.book.BookRepository
-import ir.scorika.tv.utils.AppState
-import java.util.Locale
+import ir.scorika.tv.domain.resolveLocalizedTitle
 
 /**
  * Resolves the catalog relationships shown beneath compact list rows.
@@ -29,7 +28,7 @@ internal object CatalogSubtitleResolver {
         return catalogCards.associateWith { card ->
             val titles = when (card.catalogKind) {
                 CatalogItemKind.SONG -> card.relatedBookIds.mapNotNull { id ->
-                    booksById[id]?.let { localizedTitle(it.name, it.names) }
+                    booksById[id]?.let { resolveLocalizedTitle(it.names) }
                 } + card.relatedAuthorIds.mapNotNull { id ->
                     authorsById[id]?.let { localizedTitle(it.name, it.names) }
                 }
@@ -42,12 +41,4 @@ internal object CatalogSubtitleResolver {
         }
     }
 
-    private fun localizedTitle(name: String?, names: Map<String, String>): String? {
-        val language = AppState.language.trim().lowercase(Locale.ROOT)
-        val baseLanguage = language.substringBefore('-').substringBefore('_')
-        return names[language]?.trim()?.takeIf(String::isNotEmpty)
-            ?: names[baseLanguage]?.trim()?.takeIf(String::isNotEmpty)
-            ?: name?.trim()?.takeIf(String::isNotEmpty)
-            ?: names.values.firstOrNull(String::isNotBlank)
-    }
 }
