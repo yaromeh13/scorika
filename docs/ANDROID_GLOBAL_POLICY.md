@@ -435,20 +435,70 @@ The PHP API currently emits summary arrays for list/search routes and a named wr
 - Provide accessible labels for icon-only actions and meaningful touch targets for score controls.
 - Score selection, measure selection, note interaction, and track controls must remain distinct actions with clearly defined state effects.
 
-### Collection detail artwork shape
+### Collection Detail screen
 
-- Author Detail's main portrait artwork must use the same circular crop as Author cards (`CardStyle.CIRCLE` / `CardPlaceholders`), in both portrait and landscape layouts. Apply the circular shape to both the loaded image and its placeholder/background.
-- Keep Book Detail's portrait cover ratio and fit-center behavior unchanged. Song Detail and other non-Author detail artwork retain their existing square presentation with rounded corners.
-- Keep this behavior local to `CollectionDetailFragment`; do not change the shared card image pipeline or other screens.
+#### Screen identity and ownership
 
-### 8.1 Book detail seller shortcut
+- The screen is implemented by `CollectionDetailFragment`:
+  `android/app-mobile/src/main/java/ir/scorika/app/ui/collection/CollectionDetailFragment.kt`.
+- Its view is defined in `fragment_collection_detail.xml`:
+  `android/app-mobile/src/main/res/layout/fragment_collection_detail.xml`.
+- This is a dedicated screen scenario, not merely a reusable header or a generic card-detail layout. Keep its screen-level behavior and layout decisions documented here rather than scattering them among unrelated UI rules.
+- The Fragment is the shared detail surface for **Book, Author, and Song**. It receives the item identity and kind through `collection_id` and `collection_kind`; Song playback navigation may additionally pass `detail_queue_token`.
+- The supported kinds are `book`, `author`, and `song`. Keep their loading/mapping paths distinct; do not infer one kind from another or introduce a parallel detail Fragment without an explicit architectural decision.
+- Keep Android presentation, view binding, orientation-specific layouts, and navigation in `:app-mobile`. Reuse Core/domain/data contracts and existing repositories rather than moving Android UI into Core.
 
-- On the Book detail screen, show the circular localized Buy shortcut only when the loaded Book has at least one seller with a non-blank URL. Hide it for Books without a usable seller destination and for non-Book detail content.
-- Place the shortcut at the trailing/opposite side of the detail action row, opposite the Bookmark and metadata controls. Keep the existing Bookmark and metadata placement unchanged.
-- The shortcut opens the existing seller panel through `MoreSheetDialogFragment` with the Book context and seller list. Do not create a second seller list, URL-opening implementation, or attribution mechanism.
-- The shortcut is available in both portrait and landscape layouts and must follow the current responsive detail layout.
-- Current layout dimensions: portrait shortcut is 48dp × 48dp; landscape shortcut is 56dp × 56dp. The Bookmark control is 48dp high in both layouts. Do not assume the landscape Buy shortcut is 48dp; change dimensions only as an intentional UI decision.
-- Keep the shortcut's green circular drawable and localized Buy label consistent with the existing app styling. Preserve accessible focus/click behavior.
+#### Screen lifecycle and orientation
+
+- The Fragment owns the loading, loaded-content, and error presentation. While data is loading, neither portrait content nor the landscape detail root should appear as loaded content; on success, reveal the layout for the current orientation; on failure, show the existing error state.
+- Portrait uses the standard content scroll area and the MaterialToolbar. Landscape uses the dedicated two-column `landscapeRoot`: artwork on the left and the detail column in a scroll view on the right. The standard portrait toolbar is hidden in landscape.
+- Preserve the current orientation handling through `applyOrientationLayout(...)` and the host configuration callback. Do not lock the device orientation or replace this responsive behavior with a forced orientation.
+- Keep portrait and landscape view bindings synchronized from the same loaded item data. Visibility differences must not cause the title, subtitle, artwork, bookmark state, or item-specific actions to become stale after rotation.
+- Keep the existing playback queue token behavior for Song detail navigation. Do not discard or regenerate a supplied queue token as a side effect of a visual/layout change.
+
+#### Completed header contract — do not modify while working below it
+
+This header is an approved and completed slice. The next implementation work may continue with the content below it, but must preserve this header exactly unless the user explicitly requests a header change.
+
+**Portrait**
+- Keep the standard MaterialToolbar visible at the top, with the existing Back navigation icon, collection title, and an always-visible More icon action.
+- The toolbar More action uses the existing `ic_more` drawable and accessible `collection_more_options` label. It invokes the existing `showCollectionMore()` flow.
+- Below the toolbar, the scrollable content begins with the artwork, centered horizontally. Its current size is 260dp × 260dp.
+- Keep the collection title directly below the artwork. This content title is intentionally separate from the title shown in the toolbar; do not remove either title.
+- Keep the subtitle directly below the content title and hide it when its value is blank.
+- The portrait header order is: **Toolbar (Back, title, More) → Artwork → Content title → Subtitle → remaining detail content**.
+- Do not place a second More button beside the portrait content title.
+
+**Landscape**
+- Hide the standard portrait MaterialToolbar completely. Do not add a replacement landscape toolbar or toolbar menu for More.
+- Keep the two-column layout: artwork occupies the left column; detail information and scrollable content occupy the right column.
+- The left column contains the artwork only. Do not move the title, subtitle, or More action below or around the artwork.
+- At the top of the right column, place the collection title and More icon action together in one horizontal row. The title takes the available width; More remains beside it at the trailing side.
+- The landscape More action uses the existing `moreLand` control and invokes the same `showCollectionMore()` flow as the portrait toolbar action. Do not create a separate landscape menu or a second More implementation.
+- Place the subtitle immediately below the title/More row and hide it when its value is blank.
+- The landscape header order is: **Left: Artwork | Right: Title + More → Subtitle → remaining detail content**.
+
+**Shared header invariants**
+- Bind the same collection title and subtitle values to the portrait and landscape header views. Preserve the actual subtitle semantics for each kind; for example, do not invent an Author subtitle when none exists.
+- Both More entry points must continue to open the same existing collection More sheet. Do not duplicate its implementation or change its actions as part of header work.
+- Preserve the current orientation switch: portrait uses the standard content plus toolbar; landscape uses the two-column landscape root with the standard toolbar hidden.
+- Treat this header as frozen while implementing lower sections. Limit lower-section changes to the requested area and verify the diff does not alter header views, their ordering, toolbar actions, artwork placement, or the orientation switch.
+
+#### Artwork presentation
+
+- Author Detail artwork uses the same circular crop as Author cards (`CardStyle.CIRCLE` / `CardPlaceholders`) in both portrait and landscape. Apply the circular shape to both the loaded image and its placeholder/background.
+- Book Detail's portrait cover ratio and fit-center behavior remain unchanged. Song Detail and other non-Author detail artwork retain their existing square presentation with rounded corners.
+- Keep artwork treatment local to `CollectionDetailFragment`; do not change the shared card image pipeline or other screens.
+- Preserve each kind's existing artwork source, placeholder, crop, and fit behavior when changing other parts of this screen.
+
+#### Book-only seller and audio shortcuts
+
+- On Book detail, show the circular localized Buy shortcut only when the loaded Book has at least one seller with a non-blank URL. Hide it for Books without a usable seller destination and for non-Book detail content.
+- Place Buy at the trailing/opposite side of the detail action row, opposite the Bookmark and metadata controls. Keep the existing Bookmark and metadata placement unchanged.
+- Buy opens the existing seller panel through `MoreSheetDialogFragment` with the Book context and seller list. Do not create a second seller list, URL-opening implementation, or attribution mechanism.
+- The Buy shortcut is available in both portrait and landscape. Current dimensions are 48dp × 48dp in portrait and 56dp × 56dp in landscape; the Bookmark control is 48dp high in both layouts. Do not normalize these dimensions as an incidental refactor.
+- When Book `meta.adu` is usable, show the existing circular audio-download shortcut immediately after Buy. It opens the direct audio URL through the existing audio-download link flow; it must not open More or change Buy's seller-panel behavior. Keep the portrait and landscape layouts aligned with their existing Buy shortcut dimensions.
+- Preserve the existing green circular Buy treatment, localized label, Core icon/string reuse, and accessible click behavior. Do not introduce hardcoded translated text or a new visual treatment.
 
 ### 8.2 Advertisement carousel widget
 
