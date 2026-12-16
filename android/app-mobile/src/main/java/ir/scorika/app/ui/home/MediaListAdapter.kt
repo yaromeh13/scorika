@@ -125,7 +125,7 @@ class MediaListAdapter(
         } else {
             binding.artwork.imageTintList = null
             binding.artwork.background = null
-            binding.artwork.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            binding.artwork.scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
             CardPlaceholders.loadArtwork(
                 binding.artwork,
                 card.image,
