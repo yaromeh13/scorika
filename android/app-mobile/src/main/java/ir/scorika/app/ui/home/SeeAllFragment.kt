@@ -28,7 +28,6 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.tabs.TabLayout
 import ir.scorika.app.R
 import ir.scorika.app.MainActivity
-import ir.scorika.app.adaptive.DeviceType
 import ir.scorika.app.databinding.FragmentSeeAllBinding
 import ir.scorika.app.ui.AccountSyncAction
 import ir.scorika.app.ui.MusicXmlAutoPlayPreferences
