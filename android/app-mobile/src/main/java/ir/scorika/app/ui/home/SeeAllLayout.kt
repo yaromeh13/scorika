@@ -1,6 +1,6 @@
 package ir.scorika.app.ui.home
 
-enum class SeeAllLayout { LIST, GRID }
+enum class SeeAllLayout { LIST, GRID, HORIZONTAL }
 
 /** Sections whose See All opens as a list; every other section opens as a grid. */
 private val LIST_BY_DEFAULT = setOf(
