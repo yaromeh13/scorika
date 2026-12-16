@@ -282,9 +282,7 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
             cards = items.map {
                 HomeCard(
                     it.id,
-                    it.name?.takeIf(String::isNotBlank)
-                        ?: it.names.values.firstOrNull(String::isNotBlank)
-                        ?: it.id,
+                    it.displayTitle().ifBlank { it.id },
                     "",
                     ImageResolver.authorThumb(it.meta),
                     null,
@@ -297,9 +295,7 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
             cards = items.map {
                 HomeCard(
                     it.id,
-                    it.name?.takeIf(String::isNotBlank)
-                        ?: it.names.values.firstOrNull(String::isNotBlank)
-                        ?: it.id,
+                    it.displayTitle().ifBlank { it.id },
                     "",
                     bookArtwork(it.meta),
                     null,
