@@ -491,14 +491,51 @@ This header is an approved and completed slice. The next implementation work may
 - Keep artwork treatment local to `CollectionDetailFragment`; do not change the shared card image pipeline or other screens.
 - Preserve each kind's existing artwork source, placeholder, crop, and fit behavior when changing other parts of this screen.
 
-#### Book-only seller and audio shortcuts
+#### Detail action row — Bookmark/Follow label, counters, Buy, and Audio
 
-- On Book detail, show the circular localized Buy shortcut only when the loaded Book has at least one seller with a non-blank URL. Hide it for Books without a usable seller destination and for non-Book detail content.
-- Place Buy at the trailing/opposite side of the detail action row, opposite the Bookmark and metadata controls. Keep the existing Bookmark and metadata placement unchanged.
-- Buy opens the existing seller panel through `MoreSheetDialogFragment` with the Book context and seller list. Do not create a second seller list, URL-opening implementation, or attribution mechanism.
-- The Buy shortcut is available in both portrait and landscape. Current dimensions are 48dp × 48dp in portrait and 56dp × 56dp in landscape; the Bookmark control is 48dp high in both layouts. Do not normalize these dimensions as an incidental refactor.
-- When Book `meta.adu` is usable, show the existing circular audio-download shortcut immediately after Buy. It opens the direct audio URL through the existing audio-download link flow; it must not open More or change Buy's seller-panel behavior. Keep the portrait and landscape layouts aligned with their existing Buy shortcut dimensions.
-- Preserve the existing green circular Buy treatment, localized label, Core icon/string reuse, and accessible click behavior. Do not introduce hardcoded translated text or a new visual treatment.
+The action row is the first section below the title and subtitle in the detail content. It is present for Book, Author, and Song, and uses the same logical arrangement in portrait and landscape. Do not create separate action semantics or ordering for the two orientations.
+
+**Shared layout and ordering**
+
+- Keep one horizontal action row directly below the title/subtitle block. In portrait it follows the artwork and content title/subtitle; in landscape it appears in the right-hand detail column below its title/subtitle, opposite the artwork column.
+- On the leading side, place the Bookmark control first. Immediately after it, show the applicable item counters, when present.
+- Keep a flexible spacer between the leading controls and the trailing actions.
+- On the trailing side, place Buy first and Audio immediately after Buy. Hide each trailing action independently when its item-specific availability condition is not met.
+- Keep the Bookmark control 48dp high in both orientations. The circular Buy and Audio shortcuts are 48dp × 48dp in portrait and 56dp × 56dp in landscape. Preserve these dimensions rather than normalizing them as an incidental refactor.
+- Keep the same action order, labels, visibility rules, and state in portrait and landscape. Rotation must not leave one orientation with stale bookmark state, counters, or shortcut visibility.
+
+**Bookmark state and item-specific localized label**
+
+This is one account-favorite/bookmark mechanism for all three catalog item types. Author Follow is only the user-facing wording for the same Author bookmark state; there is no separate Follow feature, subscription, or second persistence mechanism.
+
+- **Book:** use the localized `collection_bookmark` label when not saved and `collection_bookmarked` when saved (English: **Bookmark / Bookmarked**).
+- **Author:** use the localized `author_follow` label when not saved and `author_following` when saved (English: **Follow / Following**). These labels describe the same bookmark/favorite state; do not implement an independent follow action.
+- **Song:** use the localized `collection_bookmark` label when not saved and `collection_bookmarked` when saved (English: **Bookmark / Bookmarked**).
+- Use the existing bookmark outline/filled icon state. The visible text and icon must reflect the same saved state for both orientation bindings.
+
+**Item counters beside the Bookmark control**
+
+- **Book:** show the number of Songs belonging to the Book, with the existing Song icon. Do not show a zero counter.
+- **Author:** show the Song count followed by the Book count, each with its corresponding existing icon. Omit each zero-valued counter independently.
+- **Song:** do not show a collection counter in this row. Its play count and duration remain metadata in the title/header metadata area, not action-row counters.
+- Keep the current compact number formatting and icon treatment. Do not move these counters to the trailing side or replace them with new buttons.
+
+**Trailing Buy and Audio shortcuts**
+
+- **Book — Buy:** show the circular localized Buy shortcut only when the loaded Book has at least one seller entry with a non-blank URL. It opens the existing seller panel through `MoreSheetDialogFragment` with the Book context and seller list. Do not create a second seller list, URL-opening implementation, or attribution mechanism.
+- **Book — Audio:** show the existing circular audio-download shortcut only when `AudioDownloadLink.fromRelativePath(book.meta["adu"])` resolves the supplied value to a usable audio destination. It opens the existing audio-download landing-page flow; preserve its URL resolution and app-link handling. It must not open More or change Buy's seller-panel behavior.
+- **Author:** do not show Buy or Audio in this action row.
+- **Song:** do not show Buy or Audio in this action row. Song-specific Buy/Audio actions available from the existing More sheet remain separate from this row and must not be used to change its visibility rules.
+- Preserve the existing green circular Buy treatment, localized Core `Buy` string, Audio icon/background, and accessible click behavior. Do not introduce hardcoded translated text or a new visual treatment.
+
+**Action-row summary**
+
+| Item | Bookmark control text (English) | Counter beside Bookmark | Buy | Audio |
+|---|---|---|---|---|
+| Book | Bookmark / Bookmarked | Song count | When at least one seller has a non-blank URL | When `meta.adu` resolves to a usable audio destination |
+| Author | Follow / Following | Song count + Book count | Hidden | Hidden |
+| Song | Bookmark / Bookmarked | None | Hidden in this row | Hidden in this row |
+
 
 ### 8.2 Advertisement carousel widget
 
