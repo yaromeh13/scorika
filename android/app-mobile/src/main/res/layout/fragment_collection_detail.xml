@@ -316,7 +316,7 @@
                 android:id="@+id/aboutSection"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="30dp"
+                android:layout_marginTop="20dp"
                 android:orientation="vertical"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
@@ -336,7 +336,7 @@
                     android:id="@+id/aboutReleaseRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="30dp"
+                    android:layout_marginTop="16dp"
                     android:gravity="start"
                     android:orientation="vertical"
                     android:visibility="gone">
@@ -363,7 +363,7 @@
                     android:id="@+id/aboutGenresRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="30dp"
+                    android:layout_marginTop="16dp"
                     android:gravity="start"
                     android:orientation="vertical"
                     android:visibility="gone">
@@ -389,7 +389,7 @@
                     android:id="@+id/aboutDescriptionRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="30dp"
+                    android:layout_marginTop="16dp"
                     android:gravity="start"
                     android:orientation="vertical"
                     android:visibility="gone">
@@ -770,7 +770,7 @@
                 android:id="@+id/aboutSectionLand"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="30dp"
+                android:layout_marginTop="20dp"
                 android:orientation="vertical"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
@@ -790,7 +790,7 @@
                     android:id="@+id/aboutReleaseRowLand"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="30dp"
+                    android:layout_marginTop="16dp"
                     android:gravity="start"
                     android:orientation="vertical"
                     android:visibility="gone">
@@ -817,7 +817,7 @@
                     android:id="@+id/aboutGenresRowLand"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="30dp"
+                    android:layout_marginTop="16dp"
                     android:gravity="start"
                     android:orientation="vertical"
                     android:visibility="gone">
@@ -843,7 +843,7 @@
                     android:id="@+id/aboutDescriptionRowLand"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="30dp"
+                    android:layout_marginTop="16dp"
                     android:gravity="start"
                     android:orientation="vertical"
                     android:visibility="gone">
@@ -869,6 +869,13 @@
                         android:lineSpacingMultiplier="1.15" />
                 </LinearLayout>
             </LinearLayout>
+            <ir.scorika.app.ui.home.AdvertiseCarouselView
+                android:id="@+id/detailAdvertiseCarouselLand"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:layout_marginBottom="18dp"
+                android:visibility="gone" />
                 </LinearLayout>
             </androidx.core.widget.NestedScrollView>
         </LinearLayout>
