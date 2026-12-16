@@ -91,11 +91,13 @@ class CardAdapter(
         val card = section.cards[position]
         holder.cardTypeIcon.isVisible = showTypeIcon && !card.isLoadMore
         holder.cardTitle.text = card.title
-        holder.cardTitle.gravity = if (section.style == CardStyle.CIRCLE) {
+        val titleGravity = if (section.style == CardStyle.CIRCLE) {
             Gravity.CENTER
         } else {
             Gravity.START
         }
+        holder.cardTitle.gravity = titleGravity
+        holder.cardSubtitle.gravity = titleGravity
         holder.cardSubtitle.text = card.subtitle
         holder.cardSubtitle.isVisible = !card.isLoadMore &&
             (section.style != CardStyle.CIRCLE ||
