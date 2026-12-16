@@ -57,7 +57,8 @@ Image source and image presentation are separate concerns. Cropping must not cau
 | Author card and Author detail | Circular frame/crop |
 | Wide hero background | Wide frame; crop to fill the hero region |
 
-- Book artwork is not FIT_CENTER. Keep the 3:4 frame, but use CENTER_CROP consistently. This applies to Home, Browse/Search, related lists, Detail, and More.
+- Book artwork is not FIT_CENTER. Keep the 3:4 frame, but use CENTER_CROP consistently. This applies to Home, Browse, Search, Bookmarks, related lists, Detail, and More.
+- The item kind determines the presentation in every layout: Book cards and rows remain 3:4 in both Grid and List, regardless of which screen or navigation source supplied them. A layout or section must not infer that an item is a Song merely because it came from a generic Search, Browse, or Home source.
 - Do not stretch images or change their intrinsic aspect ratio.
 - Keep item-specific placeholders consistent across all surfaces: Song placeholder for Song, Book placeholder for Book, Author placeholder for Author.
 - A missing image uses the correct placeholder; do not substitute another catalog item's image or a generic unrelated image.
