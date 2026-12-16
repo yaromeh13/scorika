@@ -1231,9 +1231,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             if (!isAdded || view == null || item?.id != data.id) return@launch
 
             books.forEach { book ->
-                val title = book.name?.takeIf(String::isNotBlank)
-                    ?: book.names.values.firstOrNull(String::isNotBlank)
-                    ?: book.id
+                val title = book.title.ifBlank { book.id }
                 val row = addActionRow(
                     body,
                     ir.scorika.core.R.drawable.ic_book,
