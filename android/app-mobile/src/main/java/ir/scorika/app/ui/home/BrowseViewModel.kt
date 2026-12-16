@@ -11,6 +11,7 @@ import ir.scorika.tv.data.book.BookRepository
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.song.SongRepository
 import ir.scorika.tv.domain.author.Author
+import ir.scorika.tv.domain.resolveAuthorCardTitle
 import ir.scorika.tv.domain.book.Book
 import ir.scorika.tv.domain.song.Song
 import ir.scorika.tv.util.ImageResolver
@@ -134,12 +135,15 @@ class BrowseViewModel : ViewModel() {
         relatedAuthorIds = authorIds
     )
 
-    private fun Author.toBrowseCard() = HomeCard(
-        id = id,
-        title = displayTitle().ifBlank { id },
-        subtitle = "",
-        image = ImageResolver.authorThumb(meta),
-        contentType = null,
-        catalogKind = CatalogItemKind.AUTHOR
-    )
+    private fun Author.toBrowseCard(): HomeCard {
+        val title = resolveAuthorCardTitle(names)
+        return HomeCard(
+            id = id,
+            title = title.primary.ifBlank { id },
+            subtitle = title.secondary.orEmpty(),
+            image = ImageResolver.authorThumb(meta),
+            contentType = null,
+            catalogKind = CatalogItemKind.AUTHOR
+        )
+    }
 }
