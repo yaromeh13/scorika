@@ -1028,7 +1028,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private fun render(root: View, fetchDetails: Boolean = true) {
         val data = item ?: return
         root.findViewById<TextView>(R.id.moreSheetTitle).text = data.title
-        root.findViewById<TextView>(R.id.moreSheetSubtitle).text = getString(
+        val subtitleView = root.findViewById<TextView>(R.id.moreSheetSubtitle)
+        subtitleView.text = getString(
             when (data.type) {
                 AccountContentType.SONG.apiKey -> ir.scorika.core.R.string.Song
                 AccountContentType.BOOK.apiKey -> ir.scorika.core.R.string.Book
@@ -1036,7 +1037,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 else -> ir.scorika.core.R.string.More
             }
         )
-        bindCatalogCounts(root, data)
+        bindCatalogCounts(subtitleView, data)
 
         val artworkView = root.findViewById<ShapeableImageView>(R.id.moreSheetArtwork)
         val isBook = data.type == AccountContentType.BOOK.apiKey
@@ -1094,8 +1095,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         if (fetchDetails && loadedSources == null) loadTrackDetails(data, root)
     }
 
-    private fun bindCatalogCounts(root: View, data: ItemData) {
-        val countsView = root.findViewById<TextView>(R.id.moreSheetMeta)
+    private fun bindCatalogCounts(subtitleView: TextView, data: ItemData) {
+        val subtitle = SpannableStringBuilder(subtitleView.text)
         val counts = SpannableStringBuilder()
         val numberFormat = java.text.NumberFormat.getIntegerInstance()
 
@@ -1124,8 +1125,13 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 appendCount(data.bookCount, ir.scorika.core.R.drawable.ic_book)
             }
         }
-        countsView.text = counts
-        countsView.visibility = if (counts.isNotEmpty()) View.VISIBLE else View.GONE
+
+        if (counts.isNotEmpty()) {
+            subtitle.append("  ·  ")
+            subtitle.append(counts)
+        }
+        subtitleView.text = subtitle
+        subtitleView.maxLines = 1
     }
 
     private data class LoadedDetails(
