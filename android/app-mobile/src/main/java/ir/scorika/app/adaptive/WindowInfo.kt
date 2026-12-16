@@ -32,9 +32,9 @@ enum class DeviceType {
 }
 
 /**
- * Current usable app-window dimensions and device hints.
+ * Current app-window dimensions and device hints.
  *
- * [widthDp] and [heightDp] are measured from the app root view when available.
+ * [widthDp] and [heightDp] are measured from the Activity root view when available.
  * Configuration values are used until the first layout pass.
  */
 data class WindowInfo(
@@ -61,8 +61,8 @@ data class WindowInfo(
         const val EXPANDED_HEIGHT_MIN_DP = 900
 
         /**
-         * Pure mapping function so breakpoints can be unit-tested without a device.
-         * A zero measured dimension falls back to the matching Configuration value.
+         * Maps measured pixel bounds to dp and falls back to Configuration
+         * dimensions before the Activity root has completed its first layout.
          */
         fun fromBounds(
             widthPx: Int,
@@ -81,27 +81,58 @@ data class WindowInfo(
             } else {
                 configuration.screenHeightDp.coerceAtLeast(0)
             }
-
-            val widthClass = when {
-                widthDp >= EXPANDED_WIDTH_MIN_DP -> WindowWidthSizeClass.EXPANDED
-                widthDp >= MEDIUM_WIDTH_MIN_DP -> WindowWidthSizeClass.MEDIUM
-                else -> WindowWidthSizeClass.COMPACT
-            }
-            val heightClass = when {
-                heightDp >= EXPANDED_HEIGHT_MIN_DP -> WindowHeightSizeClass.EXPANDED
-                heightDp >= MEDIUM_HEIGHT_MIN_DP -> WindowHeightSizeClass.MEDIUM
-                else -> WindowHeightSizeClass.COMPACT
-            }
             val landscape = if (widthDp > 0 && heightDp > 0) {
                 widthDp > heightDp
             } else {
                 configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
             }
 
-            val deviceType = when (configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) {
+            return fromDimensions(
+                widthDp = widthDp,
+                heightDp = heightDp,
+                isLandscape = landscape,
+                deviceType = resolveDeviceType(
+                    uiModeType = configuration.uiMode and Configuration.UI_MODE_TYPE_MASK,
+                    smallestScreenWidthDp = configuration.smallestScreenWidthDp
+                )
+            )
+        }
+
+        /** Pure dimension mapping used by unit tests and adaptive UI consumers. */
+        fun fromDimensions(
+            widthDp: Int,
+            heightDp: Int,
+            isLandscape: Boolean,
+            deviceType: DeviceType
+        ): WindowInfo {
+            val safeWidth = widthDp.coerceAtLeast(0)
+            val safeHeight = heightDp.coerceAtLeast(0)
+            val widthClass = when {
+                safeWidth >= EXPANDED_WIDTH_MIN_DP -> WindowWidthSizeClass.EXPANDED
+                safeWidth >= MEDIUM_WIDTH_MIN_DP -> WindowWidthSizeClass.MEDIUM
+                else -> WindowWidthSizeClass.COMPACT
+            }
+            val heightClass = when {
+                safeHeight >= EXPANDED_HEIGHT_MIN_DP -> WindowHeightSizeClass.EXPANDED
+                safeHeight >= MEDIUM_HEIGHT_MIN_DP -> WindowHeightSizeClass.MEDIUM
+                else -> WindowHeightSizeClass.COMPACT
+            }
+            return WindowInfo(
+                widthDp = safeWidth,
+                heightDp = safeHeight,
+                widthSizeClass = widthClass,
+                heightSizeClass = heightClass,
+                isLandscape = isLandscape,
+                deviceType = deviceType
+            )
+        }
+
+        /** Device form factor is a hint only; never use it to choose page layouts. */
+        fun resolveDeviceType(uiModeType: Int, smallestScreenWidthDp: Int): DeviceType =
+            when (uiModeType) {
                 Configuration.UI_MODE_TYPE_TELEVISION -> DeviceType.TELEVISION
                 Configuration.UI_MODE_TYPE_NORMAL -> {
-                    if (configuration.smallestScreenWidthDp >= MEDIUM_WIDTH_MIN_DP) {
+                    if (smallestScreenWidthDp >= MEDIUM_WIDTH_MIN_DP) {
                         DeviceType.TABLET
                     } else {
                         DeviceType.HANDHELD
@@ -109,15 +140,5 @@ data class WindowInfo(
                 }
                 else -> DeviceType.OTHER
             }
-
-            return WindowInfo(
-                widthDp = widthDp,
-                heightDp = heightDp,
-                widthSizeClass = widthClass,
-                heightSizeClass = heightClass,
-                isLandscape = landscape,
-                deviceType = deviceType
-            )
-        }
     }
 }
