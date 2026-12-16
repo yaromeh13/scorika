@@ -136,15 +136,27 @@ private const val HOME_LIST_PREVIEW_CARD_LIMIT = 5
 private val HOME_LIST_SECTION_IDS = setOf("home_history_songs", "home_favorite_songs")
 
 /** Home shows at most [HOME_PREVIEW_CARD_LIMIT] cards per section, including favorites. */
-fun HomeData.toHomePreview(context: Context): List<HomeSection> =
-    toUi(context).mapNotNull { section ->
+fun HomeData.toHomePreview(context: Context): List<HomeSection> {
+    val sections = toUi(context)
+    val favoriteBooksCount = sections
+        .firstOrNull { it.id == LibraryCategory.BOOKS.sectionId }
+        ?.cards
+        ?.take(HOME_PREVIEW_CARD_LIMIT)
+        ?.size ?: 0
+
+    return sections.mapNotNull { section ->
         val limit = if (section.id in HOME_LIST_SECTION_IDS) HOME_LIST_PREVIEW_CARD_LIMIT
             else HOME_PREVIEW_CARD_LIMIT
-        val preview = section.copy(cards = section.cards.take(limit))
+        val sectionLimit = if (section.id == LibraryCategory.AUTHORS.sectionId) {
+            minOf(limit, favoriteBooksCount)
+        } else {
+            limit
+        }
+        val preview = section.copy(cards = section.cards.take(sectionLimit))
         val savedCollection = LibraryCategory.entries.any { it.sectionId == section.id }
-        if (section.id == LibraryCategory.AUTHORS.sectionId) null
-        else if (savedCollection) preview.takeIf { it.cards.isNotEmpty() } else preview
+        if (savedCollection) preview.takeIf { it.cards.isNotEmpty() } else preview
     }
+}
 
 private fun HomeData.advertiseSection(): HomeSection = HomeSection(
     id = "home_advertise",
