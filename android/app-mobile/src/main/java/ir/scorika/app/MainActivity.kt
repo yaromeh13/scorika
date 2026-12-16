@@ -195,7 +195,7 @@ class MainActivity : AppCompatActivity() {
             }
             binding.root.post {
                 applyOrientationUi(animateMini = false)
-                refreshLandscapeIcons()
+                refreshNavigationRailIcons()
                 refreshSynthSettingsShortcut()
                 applyContentInsets()
             }
@@ -345,7 +345,7 @@ class MainActivity : AppCompatActivity() {
         isLandscape() || windowInfoProvider.current.widthSizeClass == WindowWidthSizeClass.EXPANDED
 
     /**
-     * Scorika uses the whole device display in landscape. System bars are
+     * Scorika uses the full app window in landscape. System bars are
      * available in portrait, but stay hidden in landscape and can be revealed
      * temporarily with an edge swipe.
      */
@@ -403,7 +403,7 @@ class MainActivity : AppCompatActivity() {
     private fun selectTab(tabId: Int) {
         currentTab = tabId
         showTab(tabId)
-        refreshLandscapeIcons()
+        refreshNavigationRailIcons()
         if (!usesNavigationRail()) {
             if (binding.bottomNav.menu.findItem(tabId) != null) {
                 binding.bottomNav.selectedItemId = tabId
@@ -454,7 +454,7 @@ class MainActivity : AppCompatActivity() {
 
         val hasSession = miniPlayerWantsVisible || PlayerState.playbackInfo.value.visible
         if (useRail) {
-            refreshLandscapeIcons()
+            refreshNavigationRailIcons()
             // Keep the mini-player in expanded portrait windows; retain the
             // existing full-screen behavior for actual landscape windows.
             setMiniPlayerVisible(!landscape && !playerUiOpen && hasSession, animateMini)
@@ -471,7 +471,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun refreshLandscapeIcons() {
+    private fun refreshNavigationRailIcons() {
         if (!usesNavigationRail()) return
         tintButton(binding.landMenu, R.drawable.ic_nav_menu, false)
         binding.landSynthSettings.visibility =
