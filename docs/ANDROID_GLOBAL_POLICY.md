@@ -551,6 +551,50 @@ The following table distinguishes the fields supplied by the PHP catalog API fro
 - `meta.adu` is a relative path, not an absolute URL and not a Scorika API endpoint. Resolve it using the fixed Hamrahang base `https://hamrahang.ir/`, validate it through `AudioDownloadLink.fromRelativePath(...)`, and preserve the existing `utm_source=scorika` attribution behavior.
 - The Book Action Row buttons and the Song More-sheet actions must continue to use these same canonical fields and existing flows. Do not duplicate seller/audio URL construction or conflate More-sheet availability with Action Row visibility.
 
+#### Related Books and Songs list sections
+
+CollectionDetailFragment presents related catalog items as native vertical list sections. These sections are part of the detail screen content below the header and action row; they are not the horizontal Author artwork/card section and must not be documented as grid cards.
+
+**Which sections appear**
+
+- **Author Detail:** show a **Books** section when the Author has one or more related Books, and a **Songs** section when the Author has one or more directly related Songs. Each section is independently conditional; do not show an empty section.
+- **Book Detail:** show a **Songs** section when the Book has one or more related Songs. Do not add a Books section to Book Detail.
+- The section titles use the localized Core string resources Books and Songs. Keep the same localized title in portrait and landscape.
+- Author Songs must be filtered using each Song's own Author relationship (song2author / the mapped authorIds). A Book's Author relationship must not implicitly make all Songs in that Book appear as Songs belonging to the Author.
+- When the underlying related-item collection is empty, hide that section's title, search field, empty-state label, and RecyclerView. A query that returns no matches is different: keep the section context and show its no-results message.
+
+**Section-local search**
+
+Each list has its own in-memory search state and input:
+
+- Author Books and Author Songs have independent queries. Book Detail has its Songs query.
+- Search filters only the already-loaded cards belonging to that one section. It does not issue a global search request, call the API, or change another section's results.
+- Matching uses the card title, subtitle, searchText, and item ID. The query is normalized and split into tokens; every non-empty token must match the normalized searchable text. Preserve the current normalization behavior for diacritics/combining marks, Arabic vowel marks and tatweel, Arabic/Persian character variants, Persian/Arabic digits, case, and whitespace/punctuation.
+- Clearing the query restores the full original list. When a non-empty query has no matches, hide that list's RecyclerView and show the localized collection_search_no_results message; do not hide the entire section.
+- Portrait and landscape inputs for the same section mirror each other's text and selection behavior. The Books query and Songs query remain separate from one another.
+- The search field is a section-local TextInputLayout with outlined box styling and clear_text end icon. Keep its visual treatment consistent with the existing Browse internal-search field (SeeAllFragment, browseSearchBox / browseSearchInput, and the corresponding fragment_see_all.xml layout). This is a UI/style reference, not a shared search-engine claim: Collection Detail currently owns its own inputs and filtering implementation.
+
+**Browse search reference and current implementation boundary**
+
+- Browse's already-loaded-card filter is implemented in SeeAllFragment.filterBrowseCards() and normalizeBrowseText(). Its search field is browseSearchBox / browseSearchInput in fragment_see_all.xml.
+- Collection Detail's corresponding implementation is local to CollectionDetailFragment: bindSearchInputs(), onBookSearchChanged(), onSongSearchChanged(), applyBookFilter(), applySongFilter(), filterCards(), and normalizeFilterText().
+- These are separate implementations today. Do not describe Collection Detail as calling Browse's functions, sharing its Search Engine, or using the global SearchViewModel / Core SearchCoordinator. The global search coordinator handles catalog/API search and is a different flow from these local list filters.
+- When updating either screen, preserve the distinction between local filtering of loaded cards and global/API search. Keep the Browse search appearance as the visual reference without coupling the two screens' view or state lifecycles.
+
+**List construction, row presentation, and interactions**
+
+- Build each section as a HomeSection containing HomeCard entries, then display it with the existing MediaListAdapter in a vertical RecyclerView using LinearLayoutManager. The adapter is android/app-mobile/src/main/java/ir/scorika/app/ui/home/MediaListAdapter.kt; the row layout is android/app-mobile/src/main/res/layout/item_media_list.xml.
+- Author Books use CardStyle.BOOK; Songs use CardStyle.SQUARE. The section's source and card kind must remain correct so row sizing, placeholders, navigation, and More-sheet behavior identify the item type correctly.
+- Each row is 76dp high and presents Artwork, a one-line title, an optional one-line subtitle, and the More action. Preserve the existing compact row background, spacing, typography, and truncation.
+- **Book Artwork:** use a 3:4 portrait box (57dp × 76dp at the current row height). Display the complete cover with aspect-preserving FIT_CENTER; do not center-crop the cover. Keep the rounded-corner treatment and Book placeholder.
+- **Song Artwork:** use a square 76dp × 76dp box with CENTER_CROP and rounded corners, plus the Song placeholder. Do not apply the Book fit-center behavior to Songs.
+- Artwork loading and transformations go through CardPlaceholders.loadArtwork(); placeholder selection goes through CardPlaceholders.drawable(). Do not add a second image-loading/cropping pipeline for these lists.
+- Tapping a Song row opens the existing Song MusicXML player flow. Tapping a Book row opens Book Detail. The row's More button opens MoreSheetDialogFragment.showForCard(...) for that exact card and section. Preserve the distinction between tapping the row and tapping More.
+
+**Planned search consistency work**
+
+Browse and Collection Detail currently contain separate implementations of substantially similar text normalization and loaded-card matching. The intended follow-up is to consolidate that shared matching/normalization behavior into one reusable implementation, then have both screens call it while retaining their own independent inputs, query state, screen-specific styling, and result presentation. This is a planned unification, not a description of the current code. Until that work is implemented and verified, keep both current call paths accurately documented and do not introduce a dependency from Collection Detail onto Browse's Fragment methods.
+
 
 ### 8.2 Advertisement carousel widget
 
