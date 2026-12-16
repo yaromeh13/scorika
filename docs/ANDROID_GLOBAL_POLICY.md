@@ -444,7 +444,7 @@ The PHP API currently emits summary arrays for list/search routes and a named wr
 - Its view is defined in `fragment_collection_detail.xml`:
   `android/app-mobile/src/main/res/layout/fragment_collection_detail.xml`.
 - This is a dedicated screen scenario, not merely a reusable header or a generic card-detail layout. Keep its screen-level behavior and layout decisions documented here rather than scattering them among unrelated UI rules.
-- The Fragment is the shared detail surface for **Book, Author, and Song**. It receives the item identity and kind through `collection_id` and `collection_kind`; Song playback navigation may additionally pass `detail_queue_token`.
+- The Fragment is the shared detail surface for **Book, Author, and Song**. It receives only the item identity and kind through `collection_id` and `collection_kind`; it does not own or receive a playback queue.
 - The supported kinds are `book`, `author`, and `song`. Keep their loading/mapping paths distinct; do not infer one kind from another or introduce a parallel detail Fragment without an explicit architectural decision.
 - Keep Android presentation, view binding, orientation-specific layouts, and navigation in `:app-mobile`. Reuse Core/domain/data contracts and existing repositories rather than moving Android UI into Core.
 
@@ -454,7 +454,7 @@ The PHP API currently emits summary arrays for list/search routes and a named wr
 - Portrait uses the standard content scroll area and the MaterialToolbar. Landscape uses the dedicated two-column `landscapeRoot`: artwork on the left and the detail column in a scroll view on the right. The standard portrait toolbar is hidden in landscape.
 - Preserve the current orientation handling through `applyOrientationLayout(...)` and the host configuration callback. Do not lock the device orientation or replace this responsive behavior with a forced orientation.
 - Keep portrait and landscape view bindings synchronized from the same loaded item data. Visibility differences must not cause the title, subtitle, artwork, bookmark state, or item-specific actions to become stale after rotation.
-- Keep the existing playback queue token behavior for Song detail navigation. Do not discard or regenerate a supplied queue token as a side effect of a visual/layout change.
+- Collection Detail has no playback-queue responsibility. Song rows in its related lists open the native MusicXML (SML) player directly; they do not enqueue the Song. Do not add queue tokens, queue stores, or queue navigation to this Fragment. Any future queue feature must be designed at the app/player level, not inside Collection Detail.
 
 #### Completed header contract — do not modify while working below it
 
@@ -641,10 +641,10 @@ The About section is one shared presentation component in `CollectionDetailFragm
 
 #### Final content section — advertisement carousel
 
-- In the portrait Collection Detail layout, the advertisement carousel is the final content block: place it after the complete About section, below all other detail sections. It must remain the last item in the portrait scroll content.
+- In both portrait and landscape Collection Detail layouts, the advertisement carousel is the final content block: place it after the complete About section, below all other detail sections. It must remain the last item in each orientation's scroll content.
 - Reuse the shared `AdvertiseCarouselView` and the `home_advertise` section from `HomeViewModel`; do not create a Collection Detail-specific carousel, adapter, advertisement data source, or mapping.
-- The current XML places `detailAdvertiseCarousel` at the end of the portrait `NestedScrollView`, after About. Keep its initial visibility `gone`; the reusable view controls visibility based on whether usable advertisement cards exist.
-- The current landscape root has its own right-column scroll content and does not contain a landscape advertisement carousel. Preserve that existing behavior unless the product owner explicitly requests landscape placement; do not imply that the portrait carousel is automatically displayed in landscape.
+- The portrait XML places `detailAdvertiseCarousel` at the end of the portrait `NestedScrollView`; the landscape XML places `detailAdvertiseCarouselLand` at the end of the right-column `NestedScrollView`. Both are instances of the same reusable `AdvertiseCarouselView`, both use the same `home_advertise` data and callbacks, and both start with visibility `gone`; the reusable view controls visibility based on whether usable advertisement cards exist.
+- Only the carousel in the active orientation is visible/attached. Preserve the final-section placement in both orientations.
 - The carousel is the final Collection Detail content section, not part of About, the Action Row, or the related Books/Songs lists. Keep its existing click-to-play and separate Buy behavior as specified in the shared Advertisement carousel widget policy below.
 
 ### 8.2 Advertisement carousel widget
@@ -660,7 +660,7 @@ Its data is mapped in `HomeModels.kt` by `HomeData.toUi()` / `advertiseSection()
 #### Current display locations
 
 1. **Home screen (portrait):** the advertisement section is inserted immediately after the `home_book` section. If that section is absent, it is appended after the other mapped sections. It has no header or See All action. The Home screen's landscape presentation uses the separate piano/shortcuts layout and does not display the vertical sections list, so this carousel is not currently shown there.
-2. **Collection detail screen:** `CollectionDetailFragment` obtains the same `home_advertise` section from the shared Home data and displays it through `detailAdvertiseCarousel` in `fragment_collection_detail.xml`. This is a second placement of the same widget/data, not a separate advertisement implementation.
+2. **Collection detail screen (portrait and landscape):** `CollectionDetailFragment` obtains the same `home_advertise` section from the shared Home data and displays it through `detailAdvertiseCarousel` (portrait) or `detailAdvertiseCarouselLand` (landscape) in `fragment_collection_detail.xml`. Both use the same reusable widget, data, and callbacks; this is not a separate advertisement implementation.
 
 Do not describe this as a Library section. The Library list is built from its own selected content sections; do not add the advertisement carousel to Library or route its purchase action through Library's generic card callbacks.
 
@@ -680,7 +680,7 @@ Do not describe this as a Library section. The Library list is built from its ow
 Before modifying this widget, inspect the current implementations and callers in `HomeFragment.kt`, `CollectionDetailFragment.kt`, `HomeModels.kt`, `AdvertiseCarouselView.kt`, `AdvertisePagerAdapter.kt`, `SectionAdapter.kt`, and the corresponding XML layouts. Verify both placements and the distinction between card tap and Buy tap.
 
 - Preserve both Home and Collection detail placements unless the product owner explicitly requests a placement change.
-- Preserve the current portrait/landscape behavior; do not force the Home vertical list into landscape merely to expose the carousel.
+- Preserve the Home screen's current portrait/landscape behavior; do not force the Home vertical list into landscape merely to expose the carousel. Collection Detail must show its final carousel in both its portrait and landscape scroll containers.
 - Do not add Buy behavior to Library as a side effect of shared adapter signatures. If a generic adapter requires an `onCardBuy` callback for compilation, the Library caller must keep its existing no-op callback unless a separate Library purchase feature is explicitly approved.
 - Reuse the Core localized `Buy` string and existing green circular drawable. Never introduce hardcoded English text, a default Material button style, or a new visual treatment for the advertisement Buy shortcut.
 - Anchor the overlay to the physical right edge so changing app language/RTL direction does not move it to the left.
