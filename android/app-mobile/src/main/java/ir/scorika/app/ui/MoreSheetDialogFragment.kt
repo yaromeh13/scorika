@@ -1183,7 +1183,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             AccountContentType.SONG -> ir.scorika.core.R.drawable.ic_song
         }
         val destinationTitle = when (type) {
-            AccountContentType.BOOK -> getString(ir.scorika.core.R.string.Books)
+            AccountContentType.BOOK -> getString(ir.scorika.core.R.string.more_go_to_book_title, data.title)
             AccountContentType.AUTHOR -> getString(ir.scorika.core.R.string.Authors)
             AccountContentType.SONG -> getString(ir.scorika.core.R.string.Songs)
         }
