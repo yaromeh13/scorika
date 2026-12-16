@@ -424,7 +424,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         group.layoutDirection = toolbar.layoutDirection
         toolbarActionsView?.layoutDirection = toolbar.layoutDirection
         if (browseMode) {
-            toolbar.title = if (moveToToolbar) "" else getString(ir.scorika.core.R.string.Browse)
+            toolbar.title = getString(ir.scorika.core.R.string.Browse)
         }
         group.requestLayout()
     }
