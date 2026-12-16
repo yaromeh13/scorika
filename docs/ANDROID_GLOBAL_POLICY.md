@@ -429,6 +429,8 @@ The catalog-item More sheet is the shared contextual action menu for Book, Autho
 
 The header title must use the catalog model's shared `LocalizedTitle.title` value for Song, Book, and Author (selected app language with the standard fallback chain); use the incoming item title only as a temporary display/fallback when catalog resolution is unavailable. The subtitle must use localized singular type labels (`Song`, `Book`, or `Author`), never the raw API key.
 
+The More header artwork must follow the same catalog artwork rules and shared `CardPlaceholders.loadArtwork()` pipeline as the Home cards and related lists. Song uses a square CENTER_CROP with the Song placeholder; Book uses a 3:4 portrait FIT_CENTER cover with the Book placeholder; Author uses a circular crop and Author placeholder. Resolve canonical artwork from the loaded catalog model through `ImageResolver.song`, `ImageResolver.book`, or `ImageResolver.author` rather than assuming every incoming card/player URL is interchangeable. Keep the header frame dimensions consistent with the selected type.
+
 **Main menu order and common actions**
 
 Keep the following order. Hide conditional rows independently; do not insert placeholders for unavailable actions.

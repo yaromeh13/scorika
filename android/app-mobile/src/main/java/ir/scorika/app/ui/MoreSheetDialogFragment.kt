@@ -28,7 +28,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
-import com.bumptech.glide.Glide
+import ir.scorika.app.ui.home.CardPlaceholders
+import com.google.android.material.imageview.ShapeableImageView
+import ir.scorika.tv.util.ImageResolver
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -1024,12 +1026,41 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             }
         )
 
-        Glide.with(root.findViewById<ImageView>(R.id.moreSheetArtwork))
-            .load(data.artwork)
-            .placeholder(ir.scorika.core.R.drawable.bg_placeholder_song)
-            .error(ir.scorika.core.R.drawable.bg_placeholder_song)
-            .centerCrop()
-            .into(root.findViewById(R.id.moreSheetArtwork))
+        val artworkView = root.findViewById<ShapeableImageView>(R.id.moreSheetArtwork)
+        val isBook = data.type == AccountContentType.BOOK.apiKey
+        val isAuthor = data.type == AccountContentType.AUTHOR.apiKey
+        val artworkSize = dp(64)
+        artworkView.layoutParams = artworkView.layoutParams.apply {
+            width = if (isBook) dp(48) else artworkSize
+            height = artworkSize
+        }
+        artworkView.scaleType = if (isBook) {
+            ImageView.ScaleType.FIT_CENTER
+        } else {
+            ImageView.ScaleType.CENTER_CROP
+        }
+        artworkView.shapeAppearanceModel = com.google.android.material.shape.ShapeAppearanceModel
+            .builder(
+                requireContext(),
+                0,
+                if (isAuthor) R.style.CircleImage else R.style.SquareImage
+            )
+            .build()
+
+        val artworkPlaceholder = when (data.type) {
+            AccountContentType.BOOK.apiKey -> ir.scorika.core.R.drawable.bg_placeholder_book
+            AccountContentType.AUTHOR.apiKey -> ir.scorika.core.R.drawable.bg_placeholder_author
+            else -> ir.scorika.core.R.drawable.bg_placeholder_song
+        }
+        CardPlaceholders.loadArtwork(
+            target = artworkView,
+            url = data.artwork,
+            placeholder = requireNotNull(requireContext().getDrawable(artworkPlaceholder)).mutate(),
+            circle = isAuthor,
+            width = if (isBook) dp(48) else artworkSize,
+            height = artworkSize,
+            fitCenter = isBook
+        )
 
         setHeaderBackAction(null)
         val body = content ?: return
@@ -1053,6 +1084,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
     private data class LoadedDetails(
         val title: String,
+        val artwork: String?,
         val sources: List<MediaSource>,
         val playCount: Long?,
         val release: String?,
@@ -1078,6 +1110,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                         }
                         LoadedDetails(
                             title = song.title,
+                            artwork = song.thumb,
                             sources = song.sources,
                             playCount = song.meta?.ncp,
                             release = song.meta?.rls,
@@ -1099,6 +1132,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                         }
                         LoadedDetails(
                             title = book.title,
+                            artwork = ImageResolver.book(book.meta),
                             sources = emptyList(),
                             playCount = null,
                             release = null,
@@ -1112,6 +1146,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                         val author = AuthorRepository().getAuthor(data.id)
                         LoadedDetails(
                             title = author.title,
+                            artwork = ImageResolver.author(author.meta),
                             sources = emptyList(),
                             playCount = null,
                             release = null,
@@ -1133,6 +1168,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             loadedSources = details.sources
             item = data.copy(
                 title = details.title.ifBlank { data.title },
+                artwork = details.artwork?.takeIf { it.isNotBlank() } ?: data.artwork,
                 playCount = data.playCount ?: details.playCount,
                 release = data.release ?: details.release,
                 relatedBookIds = data.relatedBookIds.ifEmpty { details.relatedBookIds },
