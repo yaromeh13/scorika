@@ -640,7 +640,9 @@ Each list has its own in-memory search state and input:
 **List construction, row presentation, and interactions**
 
 - Build each section as a HomeSection containing HomeCard entries, then display it with the existing MediaListAdapter in a vertical RecyclerView using LinearLayoutManager. The adapter is android/app-mobile/src/main/java/ir/scorika/app/ui/home/MediaListAdapter.kt; the row layout is android/app-mobile/src/main/res/layout/item_media_list.xml.
-- Author Books use CardStyle.BOOK; Songs use CardStyle.SQUARE. The section's source and card kind must remain correct so row sizing, placeholders, navigation, and More-sheet behavior identify the item type correctly.
+- Author Books use `CardStyle.BOOK`; Songs use `CardStyle.SQUARE`. The section's source and card kind must remain correct so row sizing, placeholders, navigation, and More-sheet behavior identify the item type correctly.
+- Preserve catalog artwork shape across every catalog surface and layout: Book sections in Browse and Search use `CardStyle.BOOK` in both Grid and List; Bookmarks retain `CardStyle.BOOK` in Grid and a 3:4 portrait row in List. Song remains square and Author remains circular.
+- `MediaListAdapter` must identify a Book row from `HomeCard.catalogKind == CatalogItemKind.BOOK`, not from `PlaybackSource` or a null content type. The source describes where a section came from; `catalogKind` describes what the card represents. Keep row dimensions, placeholders, and navigation based on the actual catalog kind.
 - Each row is 76dp high and presents Artwork, a one-line title, an optional one-line subtitle, and the More action. Preserve the existing compact row background, spacing, typography, and truncation.
 - **Book Artwork:** use a 3:4 portrait box (57dp × 76dp at the current row height) with CENTER_CROP, rounded corners, and the Book placeholder.
 - **Song Artwork:** use a square 76dp × 76dp box with CENTER_CROP and rounded corners, plus the Song placeholder.
