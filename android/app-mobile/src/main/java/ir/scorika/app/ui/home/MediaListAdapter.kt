@@ -133,7 +133,6 @@ class MediaListAdapter(
                 circle,
                 width,
                 height,
-                fitCenter = isBook
             )
         }
         holder.itemView.setOnClickListener {
