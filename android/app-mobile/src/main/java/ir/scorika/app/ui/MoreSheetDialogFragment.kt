@@ -1034,7 +1034,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 else -> ir.scorika.core.R.string.More
             }
         )
-        bindCatalogCounts(subtitleView, data)
+        bindCatalogCounts(root, data)
 
         val artworkView = root.findViewById<ShapeableImageView>(R.id.moreSheetArtwork)
         val isBook = data.type == AccountContentType.BOOK.apiKey
@@ -1092,8 +1092,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         if (fetchDetails && loadedSources == null) loadTrackDetails(data, root)
     }
 
-    private fun bindCatalogCounts(subtitleView: TextView, data: ItemData) {
-        val countsContainer = requireView().findViewById<LinearLayout>(R.id.moreSheetMeta)
+    private fun bindCatalogCounts(root: View, data: ItemData) {
+        val countsContainer = root.findViewById<LinearLayout>(R.id.moreSheetMeta)
         countsContainer.removeAllViews()
         countsContainer.visibility = View.GONE
 
