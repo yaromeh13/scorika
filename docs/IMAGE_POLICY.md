@@ -18,7 +18,7 @@ This document is the single source of truth for image-source selection and artwo
 
 The PHP API's `S_image_metadata()` normalizes legacy image data for catalog items:
 
-- `meta.tmb` is the primary thumbnail. If the stored legacy `tmb` is an array, the first non-empty entry is exposed as the thumbnail string.
+- `meta.tmb` is the primary thumbnail. If the stored legacy `tmb` is an array, its first entry is exposed as the thumbnail string only when that first entry is non-empty; the API does not scan later entries to find a replacement.
 - `meta.pic` retains the full ordered legacy `tmb` list.
 - Other metadata such as `art`, `tmv`, and `cvr` is separate data. Their presence does not make them general-purpose thumbnail fallbacks.
 - All fields are optional. A missing or blank image field must be handled without a crash or a fabricated URL.
