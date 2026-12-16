@@ -38,6 +38,8 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.android.material.color.MaterialColors
 import com.google.common.util.concurrent.ListenableFuture
+import ir.scorika.app.adaptive.WindowInfoProvider
+import ir.scorika.app.adaptive.WindowWidthSizeClass
 import ir.scorika.app.databinding.ActivityMainBinding
 import ir.scorika.app.playback.MobilePlaybackService
 import ir.scorika.app.ui.PlaceholderFragments
@@ -69,6 +71,8 @@ import kotlin.math.abs
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private val windowInfoProvider by lazy { WindowInfoProvider(this) }
+    val windowInfo get() = windowInfoProvider.state
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var mediaController: MediaController? = null
     private val directExecutor = Executor { command -> command.run() }
@@ -116,6 +120,7 @@ class MainActivity : AppCompatActivity() {
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        windowInfoProvider.attach(binding.root)
         paintNavSurface()
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
@@ -190,9 +195,18 @@ class MainActivity : AppCompatActivity() {
             }
             binding.root.post {
                 applyOrientationUi(animateMini = false)
-                refreshLandscapeIcons()
+                refreshNavigationRailIcons()
                 refreshSynthSettingsShortcut()
                 applyContentInsets()
+            }
+        }
+        // Re-apply Activity chrome whenever the measured window crosses a size
+        // breakpoint, including split-screen and freeform resize without rotation.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                windowInfo.collect {
+                    applyOrientationUi(animateMini = true)
+                }
             }
         }
     }
@@ -213,6 +227,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        windowInfoProvider.refresh(newConfig)
         applyOrientationUi(animateMini = true)
 
         // MainActivity handles configChanges itself, so forward orientation updates
@@ -293,6 +308,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        windowInfoProvider.detach()
         super.onDestroy()
     }
 
@@ -322,11 +338,14 @@ class MainActivity : AppCompatActivity() {
         else -> HomeFragment()
     }
 
-    private fun isLandscape(): Boolean =
-        resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    private fun isLandscape(): Boolean = windowInfoProvider.current.isLandscape
+
+    /** Expanded windows use a rail even when the device is held in portrait. */
+    private fun usesNavigationRail(): Boolean =
+        isLandscape() || windowInfoProvider.current.widthSizeClass == WindowWidthSizeClass.EXPANDED
 
     /**
-     * Scorika uses the whole device display in landscape. System bars are
+     * Scorika uses the full app window in landscape. System bars are
      * available in portrait, but stay hidden in landscape and can be revealed
      * temporarily with an edge swipe.
      */
@@ -354,7 +373,7 @@ class MainActivity : AppCompatActivity() {
 
     fun setSynthSettingsShortcutVisible(visible: Boolean) {
         synthSettingsShortcutRequested = visible
-        binding.landSynthSettings.visibility = if (isLandscape() && visible) View.VISIBLE else View.GONE
+        binding.landSynthSettings.visibility = if (usesNavigationRail() && visible) View.VISIBLE else View.GONE
     }
 
     private fun refreshSynthSettingsShortcut() {
@@ -384,8 +403,8 @@ class MainActivity : AppCompatActivity() {
     private fun selectTab(tabId: Int) {
         currentTab = tabId
         showTab(tabId)
-        refreshLandscapeIcons()
-        if (!isLandscape()) {
+        refreshNavigationRailIcons()
+        if (!usesNavigationRail()) {
             if (binding.bottomNav.menu.findItem(tabId) != null) {
                 binding.bottomNav.selectedItemId = tabId
             }
@@ -409,11 +428,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyOrientationUi(animateMini: Boolean = true) {
         val landscape = isLandscape()
+        val useRail = usesNavigationRail()
         updateSystemBarsForOrientation()
         binding.root.orientation =
-            if (landscape) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+            if (useRail) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
         val railWidth = (64 * resources.displayMetrics.density).toInt()
-        binding.mainColumn.layoutParams = if (landscape) {
+        binding.mainColumn.layoutParams = if (useRail) {
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
         } else {
             LinearLayout.LayoutParams(
@@ -422,19 +442,22 @@ class MainActivity : AppCompatActivity() {
                 1f
             )
         }
-        binding.landscapeBar.layoutParams = if (landscape) {
+        binding.landscapeBar.layoutParams = if (useRail) {
             LinearLayout.LayoutParams(railWidth, ViewGroup.LayoutParams.MATCH_PARENT)
         } else {
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0)
         }
-        // In landscape the app column and the fixed left rail are siblings;
-        // the rail never overlays the page or its transport controls.
-        binding.bottomNav.visibility = if (landscape) View.GONE else View.VISIBLE
-        binding.landscapeBar.visibility = if (landscape) View.VISIBLE else View.GONE
+        // The rail is a sibling of the app column; it never overlays page content.
+        binding.bottomNav.visibility = if (useRail) View.GONE else View.VISIBLE
+        binding.bottomNavDivider.visibility = if (useRail) View.GONE else View.VISIBLE
+        binding.landscapeBar.visibility = if (useRail) View.VISIBLE else View.GONE
+
         val hasSession = miniPlayerWantsVisible || PlayerState.playbackInfo.value.visible
-        if (landscape) {
-            refreshLandscapeIcons()
-            setMiniPlayerVisible(false, animateMini)
+        if (useRail) {
+            refreshNavigationRailIcons()
+            // Keep the mini-player in expanded portrait windows; retain the
+            // existing full-screen behavior for actual landscape windows.
+            setMiniPlayerVisible(!landscape && !playerUiOpen && hasSession, animateMini)
         } else {
             if (binding.bottomNav.menu.findItem(currentTab) != null) {
                 suppressNavCallback = true
@@ -444,16 +467,12 @@ class MainActivity : AppCompatActivity() {
                 suppressNavCallback = false
             }
             syncBottomNavChecked()
-            if (!playerUiOpen) {
-                setMiniPlayerVisible(hasSession, animateMini)
-            } else {
-                setMiniPlayerVisible(false, animateMini)
-            }
+            setMiniPlayerVisible(!playerUiOpen && hasSession, animateMini)
         }
     }
 
-    private fun refreshLandscapeIcons() {
-        if (!isLandscape()) return
+    private fun refreshNavigationRailIcons() {
+        if (!usesNavigationRail()) return
         tintButton(binding.landMenu, R.drawable.ic_nav_menu, false)
         binding.landSynthSettings.visibility =
             if (synthSettingsShortcutRequested) View.VISIBLE else View.GONE

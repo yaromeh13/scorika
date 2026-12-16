@@ -226,7 +226,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     }
 
     private fun isLandscape(): Boolean =
-        resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        (activity as? MainActivity)?.windowInfo?.value?.isLandscape
+            ?: (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
 
     /** Sizes the portrait piano to the remaining Home viewport, keeping 4% side margins. */
     private fun updatePortraitPianoSize(recycler: RecyclerView) {
