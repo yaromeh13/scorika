@@ -200,6 +200,15 @@ class MainActivity : AppCompatActivity() {
                 applyContentInsets()
             }
         }
+        // Re-apply Activity chrome whenever the measured window crosses a size
+        // breakpoint, including split-screen and freeform resize without rotation.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                windowInfo.collect {
+                    applyOrientationUi(animateMini = true)
+                }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
