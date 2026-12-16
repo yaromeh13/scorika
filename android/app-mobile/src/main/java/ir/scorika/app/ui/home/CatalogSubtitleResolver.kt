@@ -35,7 +35,8 @@ internal object CatalogSubtitleResolver {
                 CatalogItemKind.BOOK -> card.relatedAuthorIds.mapNotNull { id ->
                     authorsById[id]?.let { resolveLocalizedTitle(it.names) }
                 }
-                CatalogItemKind.AUTHOR, null -> emptyList()
+                CatalogItemKind.AUTHOR -> listOf(card.subtitle)
+                null -> emptyList()
             }
             titles.filter(String::isNotBlank).distinct().joinToString(" · ")
         }
