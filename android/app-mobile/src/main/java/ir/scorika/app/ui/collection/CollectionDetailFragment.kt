@@ -158,7 +158,6 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.tracksLand.isNestedScrollingEnabled = false
         bindSearchInputs()
 
-        binding.landBack.setOnClickListener { parentFragmentManager.popBackStack() }
         binding.landMore.setOnClickListener { showCollectionMore() }
         binding.bookmark.setOnClickListener { toggleBookmark() }
         binding.bookmarkLand.setOnClickListener { toggleBookmark() }
