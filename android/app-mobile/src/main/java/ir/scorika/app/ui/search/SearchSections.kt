@@ -12,6 +12,7 @@ import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.data.song.SongDto
 import ir.scorika.tv.playback.PlaybackSource
 import ir.scorika.tv.util.ImageResolver
+import ir.scorika.tv.domain.resolveLocalizedTitle
 
 const val SEARCH_SONGS_SECTION_ID = "mobile_search_song"
 const val SEARCH_BOOKS_SECTION_ID = "mobile_search_book"
@@ -53,7 +54,7 @@ fun SearchState.toCategories(context: Context): List<SearchCategory> = buildList
 
 private fun BookDto.toCard(): HomeCard? {
     val id = id?.takeIf(String::isNotBlank) ?: return null
-    val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
+    val title = resolveLocalizedTitle(names)
     return HomeCard(
         id, title.ifBlank { id }, "", ImageResolver.book(meta.orEmpty()), null,
         catalogKind = CatalogItemKind.BOOK,
@@ -63,7 +64,7 @@ private fun BookDto.toCard(): HomeCard? {
 
 private fun AuthorDto.toCard(): HomeCard? {
     val id = id?.takeIf(String::isNotBlank) ?: return null
-    val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
+    val title = resolveLocalizedTitle(names)
     return HomeCard(
         id, title.ifBlank { id }, "", ImageResolver.authorThumb(meta.orEmpty()), null,
         catalogKind = CatalogItemKind.AUTHOR
@@ -72,7 +73,7 @@ private fun AuthorDto.toCard(): HomeCard? {
 
 private fun SongDto.toCard(type: ContentType): HomeCard? {
     val id = id?.takeIf(String::isNotBlank) ?: return null
-    val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
+    val title = resolveLocalizedTitle(names)
     return HomeCard(
         id, title.ifBlank { id }, "", ImageResolver.song(meta), type,
         playCount = meta?.ncp,

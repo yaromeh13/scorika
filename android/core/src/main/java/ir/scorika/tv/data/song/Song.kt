@@ -10,7 +10,7 @@ import ir.scorika.tv.util.ImageResolver
 
 data class Song(
     val id: String,
-    override val name: String? = null,
+    val name: String? = null,
     override val names: Map<String, String> = emptyMap(),
     val bookIds: List<String> = emptyList(),
     val authorIds: List<String> = emptyList(),

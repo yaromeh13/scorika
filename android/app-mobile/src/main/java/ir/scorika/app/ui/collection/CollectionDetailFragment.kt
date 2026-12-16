@@ -270,9 +270,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         val songs = SongRepository().getByIds(book.songIds)
         val authors = AuthorRepository().getByIds(book.authorIds)
         val authorNames = authors.joinToString(" · ") { author ->
-            author.name?.takeIf { it.isNotBlank() }
-                ?: author.names.values.firstOrNull { it.isNotBlank() }
-                ?: author.id
+            author.displayTitle().ifBlank { author.id }
         }
 
         bindAuthorsSection(authors)
@@ -287,9 +285,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         collectionAccountFavoriteType = null
         bookmarked = false
 
-        val title = book.name?.takeIf { it.isNotBlank() }
-            ?: book.names.values.firstOrNull { it.isNotBlank() }
-            ?: getString(R.string.collection_book_title)
+        val title = book.displayTitle().ifBlank { getString(R.string.collection_book_title) }
 
         val duration = (book.meta["dur"] as? Number)?.toLong()
         val playCount = (book.meta["ncp"] as? Number)?.toLong()
@@ -342,9 +338,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         // Filter by each Song's own song2author relation, including when Author IDs are cached.
         val songs = SongRepository().getByIds(author.songIds)
             .filter { author.id in it.authorIds }
-        val title = author.name?.takeIf { it.isNotBlank() }
-            ?: author.names.values.firstOrNull { it.isNotBlank() }
-            ?: author.id
+        val title = author.displayTitle().ifBlank { author.id }
 
         authorsSection = null
         bookSellers = emptyList()
@@ -367,9 +361,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         bindAccountBookmark(author.id.toLongOrNull(), AccountContentType.AUTHOR)
 
         val bookCards = books.map { book ->
-            val bookTitle = book.name?.takeIf { it.isNotBlank() }
-                ?: book.names.values.firstOrNull { it.isNotBlank() }
-                ?: book.id
+            val bookTitle = book.displayTitle().ifBlank { book.id }
             HomeCard(
                 id = book.id,
                 title = bookTitle,
@@ -674,9 +666,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         val cards = authors.distinctBy { it.id }.map { author ->
             HomeCard(
                 id = author.id,
-                title = author.name?.takeIf { it.isNotBlank() }
-                    ?: author.names.values.firstOrNull { it.isNotBlank() }
-                    ?: author.id,
+                title = author.displayTitle().ifBlank { author.id },
                 subtitle = "",
                 image = ImageResolver.authorThumb(author.meta),
                 contentType = null,

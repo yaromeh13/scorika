@@ -126,9 +126,7 @@ class BrowseViewModel : ViewModel() {
 
     private fun Book.toBrowseCard() = HomeCard(
         id = id,
-        title = name?.takeIf(String::isNotBlank)
-            ?: names.values.firstOrNull(String::isNotBlank)
-            ?: id,
+        title = displayTitle().ifBlank { id },
         subtitle = "",
         image = ImageResolver.book(meta),
         contentType = null,
@@ -138,9 +136,7 @@ class BrowseViewModel : ViewModel() {
 
     private fun Author.toBrowseCard() = HomeCard(
         id = id,
-        title = name?.takeIf(String::isNotBlank)
-            ?: names.values.firstOrNull(String::isNotBlank)
-            ?: id,
+        title = displayTitle().ifBlank { id },
         subtitle = "",
         image = ImageResolver.authorThumb(meta),
         contentType = null,
