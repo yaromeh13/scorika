@@ -536,6 +536,21 @@ This is one account-favorite/bookmark mechanism for all three catalog item types
 | Author | Follow / Following | Song count + Book count | Hidden | Hidden |
 | Song | Bookmark / Bookmarked | None | Hidden in this row | Hidden in this row |
 
+**Current item capabilities and API data used by these actions**
+
+The following table distinguishes the fields supplied by the PHP catalog API from the actions exposed in the detail Action Row. `seller` is a top-level item field; it is not part of `meta`. The audio path is `meta.adu`.
+
+| Item | Relevant API data | Action Row Buy | Action Row Audio | Existing More-sheet actions |
+|---|---|---|---|---|
+| Book | Top-level `seller[]` (localized `name` map and direct `url` per seller); `meta.adu` (relative audio-download path) | Visible when at least one `seller[]` entry has a usable, nonblank `url`; opens the existing seller panel with the Book and its seller list. | Visible when `meta.adu` resolves through `AudioDownloadLink.fromRelativePath(...)` to a usable destination; opens the direct audio-download flow. | Buy uses the seller list; Audio is available when `meta.adu` is nonblank and usable. |
+| Author | No `seller[]` or `meta.adu` action contract; neither field is emitted for Author by the current PHP item builder. | Hidden. | Hidden. | No seller Buy or audio-download action. |
+| Song | Top-level `seller[]` (localized `name` map and direct `url` per seller); `meta.adu` (relative audio-download path) | Hidden in this row, even when seller data exists. | Hidden in this row, even when `meta.adu` exists. | Buy is available when a seller has a usable URL; Audio is available when `meta.adu` is nonblank and resolves to a usable destination. These More-sheet actions are intentionally independent of Action Row visibility. |
+
+- Keep the field locations exactly as returned by the API: `seller[]` at the item root and `adu` inside `meta`. Never read `meta.seller` or a top-level `adu`.
+- Each seller entry contains a localized `name` map and its direct `url`. Seller names resolve using the selected app language, then English as fallback. A seller URL is opened with the existing attribution behavior (`utm_source=scorika`) and Android's normal URL handler.
+- `meta.adu` is a relative path, not an absolute URL and not a Scorika API endpoint. Resolve it using the fixed Hamrahang base `https://hamrahang.ir/`, validate it through `AudioDownloadLink.fromRelativePath(...)`, and preserve the existing `utm_source=scorika` attribution behavior.
+- The Book Action Row buttons and the Song More-sheet actions must continue to use these same canonical fields and existing flows. Do not duplicate seller/audio URL construction or conflate More-sheet availability with Action Row visibility.
+
 
 ### 8.2 Advertisement carousel widget
 
