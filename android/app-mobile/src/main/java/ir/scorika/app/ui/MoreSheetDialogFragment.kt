@@ -16,6 +16,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ImageSpan
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
@@ -83,6 +86,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         val artwork: String?,
         val type: String,
         val playCount: Long?,
+        val bookCount: Int? = null,
+        val songCount: Int? = null,
         val release: String?,
         val relatedBookIds: List<String> = emptyList(),
         val relatedAuthorIds: List<String> = emptyList(),
@@ -324,6 +329,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private fun renderNavigationMenu(root: View) {
         root.findViewById<ImageView>(R.id.moreSheetArtwork).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetSubtitle).visibility = View.GONE
+        root.findViewById<TextView>(R.id.moreSheetMeta).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetTitle).apply {
             text = getString(R.string.nav_menu)
             gravity = android.view.Gravity.CENTER
@@ -411,6 +417,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private fun renderTrackInstrumentPicker(root: View) {
         root.findViewById<ImageView>(R.id.moreSheetArtwork).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetSubtitle).visibility = View.GONE
+        root.findViewById<TextView>(R.id.moreSheetMeta).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetTitle).apply {
             text = getString(R.string.musicxml_select_instrument)
             gravity = android.view.Gravity.CENTER
@@ -449,6 +456,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private fun renderInstrumentOptions(root: View) {
         root.findViewById<ImageView>(R.id.moreSheetArtwork).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetSubtitle).visibility = View.GONE
+        root.findViewById<TextView>(R.id.moreSheetMeta).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetTitle).apply {
             text = getString(R.string.instrument_synth_settings_title)
             gravity = android.view.Gravity.CENTER
@@ -672,6 +680,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private fun renderSoundFonts(root: View) {
         root.findViewById<ImageView>(R.id.moreSheetArtwork).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetSubtitle).visibility = View.GONE
+        root.findViewById<TextView>(R.id.moreSheetMeta).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetTitle).apply {
             text = getString(R.string.more_change_instrument)
             (parent as? View)?.let { header ->
@@ -710,6 +719,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private fun renderClearOptions(root: View) {
         root.findViewById<ImageView>(R.id.moreSheetArtwork).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetSubtitle).visibility = View.GONE
+        root.findViewById<TextView>(R.id.moreSheetMeta).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetTitle).apply {
             text = getString(R.string.settings_clear_title)
             (parent as? View)?.let { header ->
@@ -749,6 +759,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private fun renderDevices(root: View) {
         root.findViewById<ImageView>(R.id.moreSheetArtwork).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetSubtitle).visibility = View.GONE
+        root.findViewById<TextView>(R.id.moreSheetMeta).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetTitle).apply {
             text = getString(R.string.settings_devices_title)
             (parent as? View)?.let { header ->
@@ -1025,6 +1036,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 else -> ir.scorika.core.R.string.More
             }
         )
+        bindCatalogCounts(root, data)
 
         val artworkView = root.findViewById<ShapeableImageView>(R.id.moreSheetArtwork)
         val isBook = data.type == AccountContentType.BOOK.apiKey
@@ -1082,6 +1094,40 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         if (fetchDetails && loadedSources == null) loadTrackDetails(data, root)
     }
 
+    private fun bindCatalogCounts(root: View, data: ItemData) {
+        val countsView = root.findViewById<TextView>(R.id.moreSheetMeta)
+        val counts = SpannableStringBuilder()
+        val numberFormat = java.text.NumberFormat.getIntegerInstance()
+
+        fun appendCount(count: Int?, iconRes: Int) {
+            if (count == null || count <= 0) return
+            if (counts.isNotEmpty()) counts.append("   ")
+            counts.append(numberFormat.format(count))
+            val drawable = requireNotNull(requireContext().getDrawable(iconRes)).mutate()
+            val size = dp(14)
+            drawable.setBounds(0, 0, size, size)
+            drawable.setTint(0xFF99FFFFFF.toInt())
+            val start = counts.length
+            counts.append(" ")
+            counts.setSpan(
+                ImageSpan(drawable, ImageSpan.ALIGN_BASELINE),
+                start,
+                counts.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+
+        when (data.type) {
+            AccountContentType.BOOK.apiKey -> appendCount(data.songCount, ir.scorika.core.R.drawable.ic_song)
+            AccountContentType.AUTHOR.apiKey -> {
+                appendCount(data.songCount, ir.scorika.core.R.drawable.ic_song)
+                appendCount(data.bookCount, ir.scorika.core.R.drawable.ic_book)
+            }
+        }
+        countsView.text = counts
+        countsView.visibility = if (counts.isNotEmpty()) View.VISIBLE else View.GONE
+    }
+
     private data class LoadedDetails(
         val title: String,
         val artwork: String?,
@@ -1091,7 +1137,9 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         val relatedBookIds: List<String>,
         val relatedAuthorIds: List<String>,
         val seller: List<Seller>,
-        val audioPath: String?
+        val audioPath: String?,
+        val bookCount: Int? = null,
+        val songCount: Int? = null
     )
 
     private fun loadTrackDetails(data: ItemData, root: View) {
@@ -1139,11 +1187,16 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                             relatedBookIds = emptyList(),
                             relatedAuthorIds = book.authorIds,
                             seller = book.seller,
-                            audioPath = book.meta["adu"] as? String
+                            audioPath = book.meta["adu"] as? String,
+                            songCount = SongRepository().getByIds(book.songIds).size
                         )
                     }
                     AccountContentType.AUTHOR.apiKey -> {
                         val author = AuthorRepository().getAuthor(data.id)
+                        val books = BookRepository().getByIds(author.bookIds)
+                        // Match Collection Detail: count only Songs explicitly related to this Author.
+                        val songs = SongRepository().getByIds(author.songIds)
+                            .filter { author.id in it.authorIds }
                         LoadedDetails(
                             title = author.title,
                             artwork = ImageResolver.author(author.meta),
@@ -1153,7 +1206,9 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                             relatedBookIds = author.bookIds,
                             relatedAuthorIds = emptyList(),
                             seller = emptyList(),
-                            audioPath = null
+                            audioPath = null,
+                            bookCount = books.size,
+                            songCount = songs.size
                         )
                     }
                     else -> null
@@ -1170,6 +1225,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 title = details.title.ifBlank { data.title },
                 artwork = details.artwork?.takeIf { it.isNotBlank() } ?: data.artwork,
                 playCount = data.playCount ?: details.playCount,
+                bookCount = data.bookCount ?: details.bookCount,
+                songCount = data.songCount ?: details.songCount,
                 release = data.release ?: details.release,
                 relatedBookIds = data.relatedBookIds.ifEmpty { details.relatedBookIds },
                 relatedAuthorIds = data.relatedAuthorIds.ifEmpty { details.relatedAuthorIds },
@@ -1717,6 +1774,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         artwork = bundle.getString(ARG_ARTWORK),
         type = bundle.getString(ARG_TYPE).orEmpty(),
         playCount = (bundle.get(ARG_PLAY_COUNT) as? Number)?.toLong(),
+        bookCount = (bundle.get(ARG_BOOK_COUNT) as? Number)?.toInt(),
+        songCount = (bundle.get(ARG_SONG_COUNT) as? Number)?.toInt(),
         release = bundle.getString(ARG_RELEASE),
         relatedBookIds = bundle.getStringArrayList(ARG_RELATED_BOOK_IDS).orEmpty(),
         audioPath = bundle.getString(ARG_AUDIO_PATH),
@@ -1796,6 +1855,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         private const val ARG_ARTWORK = "item_artwork"
         private const val ARG_TYPE = "item_type"
         private const val ARG_PLAY_COUNT = "item_play_count"
+        private const val ARG_BOOK_COUNT = "item_book_count"
+        private const val ARG_SONG_COUNT = "item_song_count"
         private const val ARG_RELEASE = "item_release"
         private const val ARG_AUDIO_PATH = "item_audio_path"
         private const val ARG_RELATED_BOOK_IDS = "related_book_ids"
@@ -1807,6 +1868,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             ARG_ARTWORK to item.artwork,
             ARG_TYPE to item.type,
             ARG_PLAY_COUNT to item.playCount,
+            ARG_BOOK_COUNT to item.bookCount,
+            ARG_SONG_COUNT to item.songCount,
             ARG_RELEASE to item.release,
             ARG_AUDIO_PATH to item.audioPath,
             ARG_RELATED_BOOK_IDS to ArrayList(item.relatedBookIds),
