@@ -483,6 +483,26 @@ Keep the following order. Hide conditional rows independently; do not insert pla
 - Provide accessible labels for icon-only actions and meaningful touch targets for score controls.
 - Score selection, measure selection, note interaction, and track controls must remain distinct actions with clearly defined state effects.
 
+### Adaptive window, navigation rail, and landscape menu
+
+- The Activity measures the available app window through `WindowInfoProvider`; do not treat the physical display resolution as the usable content size.
+- In landscape, the app uses the full app window and keeps the 64dp navigation rail on the left. The rail provides Back when applicable, the Menu button, the Songs shortcut, and the conditional synthesizer-settings shortcut.
+- Expanded-width windows also use the side navigation rail in portrait. Compact and Medium portrait windows use the bottom navigation bar.
+- The landscape Menu button opens the shared native `MoreSheetDialogFragment` in navigation-menu mode. Do not create a separate navigation-menu dialog or a second menu implementation.
+- In landscape, the sheet is positioned on the right side of the window and occupies the content area to the right of the 64dp rail; it must not cover the rail. It opens expanded to the available height. The rail remains available while the panel is open.
+- The navigation panel presents four evenly distributed horizontal destinations: Home, Live, Search, and Settings, each with its existing icon and localized label. Selecting a destination uses the Activity's existing navigation flow and then dismisses the panel.
+- The navigation-menu state uses the localized Menu header and does not show item artwork, subtitle, metadata, or an in-sheet Back action. Keep this navigation menu distinct from contextual item More actions and instrument-option sheets, even though they share the same sheet host.
+- Preserve the existing Back and dismiss behavior. Do not change the rail's destination order, menu entries, or panel geometry as an incidental screen-layout change.
+
+### See All grid and list presentation
+
+- Each See All section keeps its own default layout. The current list-by-default section IDs are `home_song`, `home_latest_songs`, `home_history_songs`, `home_favorite_songs`, `home_latest_podcasts`, `home_favorite_podcasts`, `mobile_search_song`, and `mobile_search_podcast`. Other sections default to Grid.
+- On a handheld device in landscape, a section whose selected layout is Grid is presented as a horizontally scrolling card carousel instead of a two-dimensional grid. This is a presentation adaptation; the section's selected layout remains Grid.
+- Handheld portrait Grid remains a regular Grid. Tablet Grid remains a regular Grid in both portrait and landscape. A section selected as List remains a vertical List in every orientation and device class.
+- The horizontal carousel uses the measured See All content viewport to size its cards, leaves part of the next card visible, and uses horizontal scrolling. Do not use fixed screen-pixel dimensions or change the underlying section data/order to achieve this layout.
+- Automatic pagination must continue to work when the user scrolls horizontally as well as vertically. Preserve the current visible position when the presentation is rebound after a window/orientation change.
+- Keep the existing layout-selection state separate from the effective presentation layout. Do not persist the temporary handheld-landscape carousel as a user-selected layout or force tablets into it.
+
 ### Collection Detail screen
 
 #### Screen identity and ownership
