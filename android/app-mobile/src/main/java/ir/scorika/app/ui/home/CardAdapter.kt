@@ -120,7 +120,7 @@ class CardAdapter(
         } else {
             holder.cardImage.imageTintList = null
             holder.cardImage.background = null
-            holder.cardImage.scaleType = ImageView.ScaleType.FIT_CENTER
+            holder.cardImage.scaleType = ImageView.ScaleType.CENTER_CROP
             // Circle for cover, error, and empty state so the dark plate stays round.
             CardPlaceholders.loadArtwork(
                 holder.cardImage,
