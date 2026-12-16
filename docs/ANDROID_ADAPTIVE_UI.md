@@ -30,7 +30,17 @@ The measured Activity content root is the source of dimensions. Before its first
 - `TELEVISION`: Android television UI mode.
 - `OTHER`: other UI modes.
 
-A foldable or resized window can change its available size without changing its physical device identity. Therefore, page layouts must branch on `widthSizeClass` / `heightSizeClass`, not `deviceType`.
+A foldable or resized window can change its available size without changing its physical device identity. Therefore, most page layouts should branch on `widthSizeClass` / `heightSizeClass`, not on `deviceType`. The current See All handheld-landscape carousel is a documented, screen-specific exception: it uses the best-effort `HANDHELD` hint together with the measured landscape state. Do not generalize that exception to unrelated screens.
+
+### How device type is resolved
+
+The current resolver uses Android's configuration:
+- `TELEVISION` when the UI mode is Android Television.
+- For normal UI mode, `TABLET` when `smallestScreenWidthDp` is at least 600dp; otherwise `HANDHELD`.
+- `OTHER` for other UI modes.
+
+This is a form-factor hint, not a guarantee of physical hardware identity. In particular, a foldable, desktop/freeform window, or resized app can have a window size class that differs from the device-type hint. Use the measured window dimensions for responsive sizing.
+
 
 ## Access from an Activity or Fragment
 
@@ -57,7 +67,21 @@ For height-constrained controls, also inspect `info.heightSizeClass`. Keep the s
 
 ## Activity chrome
 
-The Activity uses a bottom navigation bar for Compact and Medium windows. Expanded windows use the existing side navigation rail, including when a large tablet is held in portrait. Actual system-bar visibility remains tied to orientation, not device type.
+The Activity uses a bottom navigation bar for Compact and Medium portrait windows. It uses the existing side navigation rail in landscape and for Expanded-width windows, including when a large tablet is held in portrait. The landscape rail is 64dp wide and remains on the left.
+
+In landscape, the Activity uses the full app window. System bars are hidden and can be revealed temporarily with an edge swipe. The Menu action on the rail opens the shared navigation-menu sheet on the right, leaving the rail uncovered. That panel contains Home, Live, Search, and Settings destinations; selecting one follows the Activity's normal tab-navigation flow and closes the panel. See `ANDROID_GLOBAL_POLICY.md` for the detailed interaction contract.
+
+## See All orientation-specific presentation
+
+The current See All screen has three effective presentations: List, Grid, and Horizontal.
+
+- Sections whose selected layout is Grid become a horizontally scrolling card carousel only when `deviceType == HANDHELD` and the measured app window is landscape.
+- The carousel is not a new saved layout choice. The selected Grid state remains intact and returns to Grid when the handheld window returns to portrait.
+- Handheld portrait and Tablet portrait/landscape keep the normal Grid. List remains vertical on every device and in every orientation.
+- The carousel measures its card width from the available See All viewport, reveals part of the next card, and supports horizontal-scroll pagination.
+- The See All Fragment observes `MainActivity.windowInfo` and rebinds its presentation when the window changes. Preserve the current item/scroll position and existing section state when adapting.
+
+The exact default List section IDs and interaction invariants are maintained in `ANDROID_GLOBAL_POLICY.md`.
 
 ## Ownership
 
