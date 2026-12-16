@@ -285,7 +285,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         content = view.findViewById(R.id.moreSheetContent)
-        setHeaderBackAction(null)
+        setHeaderBackAction(onClick = null)
         when {
             clearOptionsMode -> renderClearOptions(view)
             devicesMode -> renderDevices(view)
@@ -337,7 +337,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 }
             }
         }
-        setHeaderBackAction(null)
+        setHeaderBackAction(onClick = null)
         val body = content ?: return
         body.removeAllViews()
         body.orientation = LinearLayout.HORIZONTAL
@@ -425,7 +425,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 }
             }
         }
-        setHeaderBackAction(null)
+        setHeaderBackAction(onClick = null)
         val body = content ?: return
         body.orientation = LinearLayout.VERTICAL
         body.removeAllViews()
@@ -464,7 +464,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 }
             }
         }
-        setHeaderBackAction(null)
+        setHeaderBackAction(onClick = null)
         val body = content ?: return
         body.orientation = LinearLayout.VERTICAL
         body.removeAllViews()
@@ -726,7 +726,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 }
             }
         }
-        setHeaderBackAction(null)
+        setHeaderBackAction(onClick = null)
         val body = content ?: return
         body.removeAllViews()
 
@@ -766,7 +766,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 }
             }
         }
-        setHeaderBackAction(null)
+        setHeaderBackAction(onClick = null)
         val body = content ?: return
         body.removeAllViews()
         devicesList = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
@@ -1072,7 +1072,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             fitCenter = isBook
         )
 
-        setHeaderBackAction(null)
+        setHeaderBackAction(onClick = null)
         val body = content ?: return
         body.orientation = LinearLayout.VERTICAL
         body.removeAllViews()
@@ -1440,7 +1440,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         body.removeAllViews()
         setHeaderBackAction(reverseAfterLocalization = true) {
             body.removeAllViews()
-            setHeaderBackAction(null)
+            setHeaderBackAction(onClick = null)
             renderMenu(body, data)
             loadRelatedCatalogRows(data, body)
         }
@@ -1462,7 +1462,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         body.removeAllViews()
         setHeaderBackAction {
             body.removeAllViews()
-            setHeaderBackAction(null)
+            setHeaderBackAction(onClick = null)
             renderMenu(body, data)
             loadRelatedCatalogRows(data, body)
         }
@@ -1669,7 +1669,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         body.removeAllViews()
         setHeaderBackAction {
             body.removeAllViews()
-            setHeaderBackAction(null)
+            setHeaderBackAction(onClick = null)
             renderMenu(body, data)
         }
         addSectionTitle(body, getString(R.string.more_playback_sources))
@@ -1702,7 +1702,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         body.removeAllViews()
         setHeaderBackAction {
             body.removeAllViews()
-            setHeaderBackAction(null)
+            setHeaderBackAction(onClick = null)
             renderMenu(body, data)
         }
         addSectionTitle(body, getString(R.string.more_download_sources))
