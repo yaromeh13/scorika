@@ -83,6 +83,15 @@ The current See All screen has three effective presentations: List, Grid, and Ho
 
 The exact default List section IDs and interaction invariants are maintained in `ANDROID_GLOBAL_POLICY.md`.
 
+## Browse tabs in handheld landscape
+
+The Browse screen has three category tabs (Songs, Books, Authors). When the measured window is both `HANDHELD` and landscape, these tabs move into the toolbar row immediately before its trailing actions and List/Grid display toggle. This removes the separate tab row and gives the result content more vertical space.
+
+- Handheld portrait keeps the tabs in the full-width row below the toolbar.
+- Tablet portrait and landscape keep the tabs below the toolbar.
+- Search Results and taxonomy-result screens keep their existing tab placement; this rule applies only to Browse mode.
+- Rotation and window resizing move the existing TabLayout between containers without resetting the selected category or its independent local search query.
+
 ## Ownership
 
 - Window measurement and size classes belong to `app-mobile/adaptive`.
