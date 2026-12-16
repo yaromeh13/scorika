@@ -551,6 +551,18 @@ The following table distinguishes the fields supplied by the PHP catalog API fro
 - `meta.adu` is a relative path, not an absolute URL and not a Scorika API endpoint. Resolve it using the fixed Hamrahang base `https://hamrahang.ir/`, validate it through `AudioDownloadLink.fromRelativePath(...)`, and preserve the existing `utm_source=scorika` attribution behavior.
 - The Book Action Row buttons and the Song More-sheet actions must continue to use these same canonical fields and existing flows. Do not duplicate seller/audio URL construction or conflate More-sheet availability with Action Row visibility.
 
+#### Book Detail — related Authors section
+
+Book Detail also has a separate **Authors** section for the Authors associated with that Book. This is distinct from the Author Detail Books/Songs vertical lists described below.
+
+- **Visibility condition:** show the Authors section only when the Book resolves to at least one related Author record. The implementation maps the resolved Authors to distinct cards and hides the complete section in both orientations when that card list is empty; do not show an empty Authors heading or RecyclerView.
+- **Data source:** load the Book's related Author records using the Book's `authorIds` through `AuthorRepository.getByIds(...)`. Do not infer Authors from the Book title, its Songs, or another relationship.
+- **Placement:** the section appears after the optional Lyrics section and before the About section in the detail content. Preserve this relative order in both portrait and landscape layouts.
+- **Section title:** use the localized `collection_authors_title` resource in both orientations.
+- **Presentation:** this is a horizontal, circular Author-card row, not a vertical `MediaListAdapter` list. Represent it as a `HomeSection` with `PlaybackSource.HOME` and `CardStyle.CIRCLE`, and render it with the existing Home `CardAdapter` from `android/app-mobile/src/main/java/ir/scorika/app/ui/home/CardAdapter.kt`. The row uses `item_card.xml` and a horizontal `LinearLayoutManager`; card widths are calculated with `CardMetrics.visibleCards(..., CardStyle.CIRCLE)` and corrected after measurement.
+- **Card content and interaction:** each distinct Author card uses the Author ID, localized display title (falling back to the ID), and `ImageResolver.authorThumb(author.meta)`. Tapping a card opens that Author's Collection Detail. Keep the circular artwork/placeholder behavior supplied by the existing Home card pipeline; do not substitute the vertical media-list row or create a separate Author adapter.
+- **Orientation:** maintain separate portrait and landscape RecyclerViews (`authorsCards` and `authorsCardsLand`) under the corresponding section containers. Bind the adapter only to the currently visible orientation and preserve measured card sizing when switching orientation.
+
 #### Related Books and Songs list sections
 
 CollectionDetailFragment presents related catalog items as native vertical list sections. These sections are part of the detail screen content below the header and action row; they are not the horizontal Author artwork/card section and must not be documented as grid cards.
