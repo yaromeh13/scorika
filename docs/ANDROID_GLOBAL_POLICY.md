@@ -639,6 +639,14 @@ The About section is one shared presentation component in `CollectionDetailFragm
 - Bind the same formatted values, labels, and row visibility to portrait and landscape. Rotation must not produce different About content.
 - Keep this section below the preceding optional detail sections in both orientations. Do not change the existing section order or unrelated header/action-row behavior when extending About.
 
+#### Final content section — advertisement carousel
+
+- In the portrait Collection Detail layout, the advertisement carousel is the final content block: place it after the complete About section, below all other detail sections. It must remain the last item in the portrait scroll content.
+- Reuse the shared `AdvertiseCarouselView` and the `home_advertise` section from `HomeViewModel`; do not create a Collection Detail-specific carousel, adapter, advertisement data source, or mapping.
+- The current XML places `detailAdvertiseCarousel` at the end of the portrait `NestedScrollView`, after About. Keep its initial visibility `gone`; the reusable view controls visibility based on whether usable advertisement cards exist.
+- The current landscape root has its own right-column scroll content and does not contain a landscape advertisement carousel. Preserve that existing behavior unless the product owner explicitly requests landscape placement; do not imply that the portrait carousel is automatically displayed in landscape.
+- The carousel is the final Collection Detail content section, not part of About, the Action Row, or the related Books/Songs lists. Keep its existing click-to-play and separate Buy behavior as specified in the shared Advertisement carousel widget policy below.
+
 ### 8.2 Advertisement carousel widget
 
 The Android app has a reusable native advertisement carousel, implemented by:
@@ -674,7 +682,8 @@ Before modifying this widget, inspect the current implementations and callers in
 - Preserve both Home and Collection detail placements unless the product owner explicitly requests a placement change.
 - Preserve the current portrait/landscape behavior; do not force the Home vertical list into landscape merely to expose the carousel.
 - Do not add Buy behavior to Library as a side effect of shared adapter signatures. If a generic adapter requires an `onCardBuy` callback for compilation, the Library caller must keep its existing no-op callback unless a separate Library purchase feature is explicitly approved.
-- Reuse the Core localized `Buy` string and existing green circular drawable. Never introduce hardcoded English text, a default Material button style, or a new visual treatment for the advertisement Buy shortcut.- Anchor the overlay to the physical right edge so changing app language/RTL direction does not move it to the left.
+- Reuse the Core localized `Buy` string and existing green circular drawable. Never introduce hardcoded English text, a default Material button style, or a new visual treatment for the advertisement Buy shortcut.
+- Anchor the overlay to the physical right edge so changing app language/RTL direction does not move it to the left.
 - Any change to advertisement JSON fields, seller selection, order, or URL meaning requires checking the current PHP API implementation and Web App policy first. Do not infer a new server contract from the Android mapping alone.
 - When changing this section's behavior or presentation, update this policy in the same change and state clearly which of the two placements is affected.
 
