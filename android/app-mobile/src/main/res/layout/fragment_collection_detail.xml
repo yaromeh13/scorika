@@ -181,7 +181,10 @@
                 android:clipToPadding="false"
                 android:nestedScrollingEnabled="false"
                 android:overScrollMode="never"
-                android:visibility="gone" />
+                android:visibility="gone" 
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                />
             <TextView
                 android:id="@+id/booksSearchEmpty"
                 android:layout_width="match_parent"
@@ -233,7 +236,10 @@
                 android:layout_height="wrap_content"
                 android:clipToPadding="false"
                 android:nestedScrollingEnabled="false"
-                android:overScrollMode="never" />
+                android:overScrollMode="never" 
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                />
             <TextView
                 android:id="@+id/tracksSearchEmpty"
                 android:layout_width="match_parent"
@@ -629,7 +635,10 @@
                 android:clipToPadding="false"
                 android:nestedScrollingEnabled="false"
                 android:overScrollMode="never"
-                android:visibility="gone" />
+                android:visibility="gone" 
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                />
             <TextView
                 android:id="@+id/booksSearchEmptyLand"
                 android:layout_width="match_parent"
@@ -681,7 +690,10 @@
                 android:layout_height="wrap_content"
                 android:clipToPadding="false"
                 android:nestedScrollingEnabled="false"
-                android:overScrollMode="never" />
+                android:overScrollMode="never" 
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                />
             <TextView
                 android:id="@+id/tracksSearchEmptyLand"
                 android:layout_width="match_parent"
