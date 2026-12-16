@@ -1438,7 +1438,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         authors: List<ir.scorika.tv.domain.author.Author>
     ) {
         body.removeAllViews()
-        setHeaderBackAction {
+        setHeaderBackAction(reverseAfterLocalization = true) {
             body.removeAllViews()
             setHeaderBackAction(null)
             renderMenu(body, data)
@@ -1556,8 +1556,14 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     }
 
 
-    private fun setHeaderBackAction(onClick: (() -> Unit)?) {
+    private fun setHeaderBackAction(
+        reverseAfterLocalization: Boolean = false,
+        onClick: (() -> Unit)?
+    ) {
         view?.findViewById<ImageView>(R.id.moreSheetBackButton)?.apply {
+            // The drawable is auto-mirrored for the selected app language.
+            // The Authors subpage intentionally reverses that localized result.
+            scaleX = if (reverseAfterLocalization && onClick != null) -1f else 1f
             visibility = if (onClick == null) View.GONE else View.VISIBLE
             setOnClickListener { onClick?.invoke() }
         }
