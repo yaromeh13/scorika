@@ -465,6 +465,7 @@ Keep the following order. Hide conditional rows independently; do not insert pla
 - Keep all user-facing labels and accessibility text localized through existing resources; do not hardcode translated strings. Use `LocalizedTitle.title` for related Book and Author names, with ID fallback at the UI boundary.
 - Keep the same action semantics when More is opened from a card or from the player. The current item type and ID must remain the context for every action; do not confuse tapping a media card (which follows its normal card navigation) with tapping that card's More button.
 - Preserve the More sheet's shared native presentation and in-sheet Back navigation. Do not create separate Book, Author, and Song menu implementations.
+- The shared `setHeaderBackAction` helper accepts `reverseAfterLocalization: Boolean = false` and `onClick: (() -> Unit)? = null`. A missing callback hides the Back button and clears its click action; a supplied callback shows it. When clearing the callback, call `setHeaderBackAction(onClick = null)` with the named argument. Do not pass positional `null`: the first parameter is the non-null Boolean reversal flag, so positional null is a Kotlin compile error. Keep `reverseAfterLocalization = true` limited to the Authors subpage, where the already auto-mirrored localized Back icon is intentionally reversed once more; reset to the normal direction for every other More-sheet state.
 
 ## 8. Mobile UI and interaction
 
