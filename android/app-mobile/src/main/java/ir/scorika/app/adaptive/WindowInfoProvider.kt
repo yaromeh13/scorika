@@ -45,7 +45,9 @@ class WindowInfoProvider(context: Context) {
         contentRoot = root
         root.addOnLayoutChangeListener(layoutChangeListener)
         refresh(root.resources.configuration)
-        root.post { updateFromView(root) }
+        root.post {
+            if (contentRoot === root) updateFromView(root)
+        }
     }
 
     /** Refresh after Activity.onConfigurationChanged; layout callbacks follow with measured bounds. */
