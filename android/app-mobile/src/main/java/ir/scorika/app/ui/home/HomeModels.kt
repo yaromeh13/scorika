@@ -6,6 +6,7 @@ import ir.scorika.app.R
 import ir.scorika.tv.data.MediaMeta
 import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.domain.home.HomeFeedSection
+import ir.scorika.tv.domain.resolveAuthorCardTitle
 import ir.scorika.tv.data.home.HomeFeedContent
 import ir.scorika.tv.playback.PlaybackSource
 import ir.scorika.tv.util.ImageResolver
@@ -189,10 +190,11 @@ private fun HomeData.librarySection(
             )
         }
         LibraryCategory.AUTHORS -> accountFavoriteAuthors.map { author ->
+            val title = resolveAuthorCardTitle(author.names)
             HomeCard(
                 author.id,
-                author.displayTitle().ifBlank { author.id },
-                "",
+                title.primary.ifBlank { author.id },
+                title.secondary.orEmpty(),
                 ImageResolver.authorThumb(author.meta),
                 null,
                 catalogKind = CatalogItemKind.AUTHOR
@@ -249,10 +251,11 @@ private fun HomeFeedSection.toUi(context: Context): HomeSection {
         is HomeFeedSection.Authors -> {
             style = CardStyle.CIRCLE
             cards = items.map {
+                val title = resolveAuthorCardTitle(it.names)
                 HomeCard(
                     it.id,
-                    it.displayTitle().ifBlank { it.id },
-                    "",
+                    title.primary.ifBlank { it.id },
+                    title.secondary.orEmpty(),
                     ImageResolver.authorThumb(it.meta),
                     null,
                     catalogKind = CatalogItemKind.AUTHOR

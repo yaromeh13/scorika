@@ -96,7 +96,8 @@ class MediaListAdapter(
         val isBook = card.catalogKind == CatalogItemKind.BOOK
         val circle = adaptive && section.style == CardStyle.CIRCLE
         val wide = adaptive && !isAudio && section.style == CardStyle.WIDE
-        binding.subtitle.isVisible = !circle && !card.isLoadMore
+        binding.subtitle.isVisible = !card.isLoadMore && card.subtitle.isNotBlank() &&
+            (!circle || card.catalogKind == CatalogItemKind.AUTHOR)
         binding.songMore.isVisible = !card.isLoadMore && hasMoreButton(section.id)
 
         val density = binding.root.resources.displayMetrics.density

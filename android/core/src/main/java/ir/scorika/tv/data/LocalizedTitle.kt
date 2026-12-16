@@ -48,3 +48,53 @@ fun resolveLocalizedTitle(
 
 private fun normalizeLanguageTag(language: String): String =
     language.trim().replace('_', '-').lowercase(Locale.ROOT)
+
+/**
+ * The two-line title presentation used only by Author cards.
+ *
+ * A non-English selected language shows its localized name first and English
+ * beneath it when both are available. English selection shows English only.
+ */
+data class AuthorCardTitle(
+    val primary: String,
+    val secondary: String?
+)
+
+/**
+ * Resolves the title pair for Author cards without changing the general
+ * [resolveLocalizedTitle] fallback contract used by other catalog entities.
+ */
+fun resolveAuthorCardTitle(
+    names: Map<String, String>?,
+    language: String = AppState.language
+): AuthorCardTitle {
+    val normalizedLanguage = normalizeLanguageTag(language)
+    val englishName = findNameForLanguage(names, "en")
+
+    if (normalizedLanguage.substringBefore('-') == "en") {
+        return AuthorCardTitle(primary = englishName.orEmpty(), secondary = null)
+    }
+
+    val localizedName = findNameForLanguage(names, normalizedLanguage)
+    return if (localizedName != null) {
+        AuthorCardTitle(
+            primary = localizedName,
+            secondary = englishName?.takeIf { it != localizedName }
+        )
+    } else {
+        AuthorCardTitle(primary = englishName.orEmpty(), secondary = null)
+    }
+}
+
+private fun findNameForLanguage(
+    names: Map<String, String>?,
+    language: String
+): String? {
+    if (names.isNullOrEmpty() || language.isBlank()) return null
+    val normalized = normalizeLanguageTag(language)
+    val candidates = listOf(normalized, normalized.substringBefore('-')).distinct()
+    return candidates.firstNotNullOfOrNull { candidate ->
+        names.entries.firstOrNull { normalizeLanguageTag(it.key) == candidate }
+            ?.value?.trim()?.takeIf(String::isNotEmpty)
+    }
+}

@@ -51,4 +51,54 @@ class LocalizedTitleTest {
         assertEquals("", resolveLocalizedTitle(emptyMap(), "fa"))
         assertEquals("", resolveLocalizedTitle(null, "fa"))
     }
+
+    @Test
+    fun authorCardShowsOnlyEnglishWhenEnglishIsSelected() {
+        assertEquals(
+            AuthorCardTitle("English name", null),
+            resolveAuthorCardTitle(
+                mapOf("en" to "English name", "fa" to "نام فارسی"),
+                "en-US"
+            )
+        )
+    }
+
+    @Test
+    fun authorCardShowsLocalizedNameAndEnglishSubtitleForNonEnglishLocale() {
+        assertEquals(
+            AuthorCardTitle("نام فارسی", "English name"),
+            resolveAuthorCardTitle(
+                mapOf("en" to "English name", "fa" to "نام فارسی"),
+                "fa-IR"
+            )
+        )
+    }
+
+    @Test
+    fun authorCardFallsBackToEnglishWhenLocalizedNameIsMissing() {
+        assertEquals(
+            AuthorCardTitle("English name", null),
+            resolveAuthorCardTitle(
+                mapOf("en" to "English name", "de" to "Deutscher Name"),
+                "fa"
+            )
+        )
+    }
+
+    @Test
+    fun authorCardDoesNotRequireEnglishSubtitle() {
+        assertEquals(
+            AuthorCardTitle("نام فارسی", null),
+            resolveAuthorCardTitle(mapOf("fa" to "نام فارسی"), "fa")
+        )
+    }
+
+    @Test
+    fun authorCardDoesNotUseAnUnrelatedLanguageAsFallback() {
+        assertEquals(
+            AuthorCardTitle("", null),
+            resolveAuthorCardTitle(mapOf("de" to "Deutscher Name"), "fa")
+        )
+    }
+
 }

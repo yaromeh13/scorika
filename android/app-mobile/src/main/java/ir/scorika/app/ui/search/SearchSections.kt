@@ -13,6 +13,7 @@ import ir.scorika.tv.data.song.SongDto
 import ir.scorika.tv.playback.PlaybackSource
 import ir.scorika.tv.util.ImageResolver
 import ir.scorika.tv.domain.resolveLocalizedTitle
+import ir.scorika.tv.domain.resolveAuthorCardTitle
 
 const val SEARCH_SONGS_SECTION_ID = "mobile_search_song"
 const val SEARCH_BOOKS_SECTION_ID = "mobile_search_book"
@@ -64,9 +65,10 @@ private fun BookDto.toCard(): HomeCard? {
 
 private fun AuthorDto.toCard(): HomeCard? {
     val id = id?.takeIf(String::isNotBlank) ?: return null
-    val title = resolveLocalizedTitle(names)
+    val title = resolveAuthorCardTitle(names)
     return HomeCard(
-        id, title.ifBlank { id }, "", ImageResolver.authorThumb(meta.orEmpty()), null,
+        id, title.primary.ifBlank { id }, title.secondary.orEmpty(),
+        ImageResolver.authorThumb(meta.orEmpty()), null,
         catalogKind = CatalogItemKind.AUTHOR
     )
 }
