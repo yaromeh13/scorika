@@ -1558,7 +1558,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
 
     private fun setHeaderBackAction(
         reverseAfterLocalization: Boolean = false,
-        onClick: (() -> Unit)?
+        onClick: (() -> Unit)? = null
     ) {
         view?.findViewById<ImageView>(R.id.moreSheetBackButton)?.apply {
             // The drawable is auto-mirrored for the selected app language.
