@@ -24,6 +24,7 @@ This policy governs Android mobile behavior and development. It does not redefin
 - For Android mobile work in `android/app-mobile/`, use this document: `docs/ANDROID_GLOBAL_POLICY.md`.
 - For shared score, parser, notation, playback-planning, or repository-contract work in `android/core/`, read this policy and `docs/ANDROID_MUSIC_CORE.md`. This policy governs how the mobile app consumes Core; the Music Core document records the initial implementation slice and its known limitations.
 - The Web App has its own policy: `docs/WEB_APP_POLICY.md`. A shared API change must be reconciled with that policy and with the current PHP implementation.
+- Catalog and media artwork has one cross-platform source of truth: `docs/IMAGE_POLICY.md`. Android and Web App must use the same metadata-source priorities defined there; only platform-specific loading/rendering mechanics may differ.
 - These documents are complementary. The Android policy does not override Web App behavior, and the Web App policy does not prescribe Android UI or rendering.
 - If a change spans Android and the Web App/API, inspect both clients and the server contract before editing. Update the relevant policies in the same change.
 
@@ -431,7 +432,7 @@ The header title must use the catalog model's shared `LocalizedTitle.title` valu
 
 Show the localized item type and applicable catalog counters together on one horizontal, center-aligned subtitle row. Separate type and counters with a middle dot. Each counter must be a centered number-and-icon pair with consistent spacing: Book shows its Song count (`ic_song`); Author shows Song count followed by Book count (`ic_song`, then `ic_book`); Song shows no catalog counters. Use the same repository relationships and filtering as Collection Detail (`Book.songIds`; `Author.bookIds` and Author-related Songs filtered by `song.authorIds`). Omit zero-valued counters; when no positive counts exist, show only the localized type. Keep all elements vertically centered on the same line.
 
-The More header artwork must follow the same catalog artwork rules and shared `CardPlaceholders.loadArtwork()` pipeline as the Home cards and related lists. Song uses a square CENTER_CROP with the Song placeholder; Book uses a 3:4 portrait FIT_CENTER cover with the Book placeholder; Author uses a circular crop and Author placeholder. Resolve canonical artwork from the loaded catalog model through `ImageResolver.song`, `ImageResolver.book`, or `ImageResolver.author` rather than assuming every incoming card/player URL is interchangeable. Keep the header frame dimensions consistent with the selected type.
+The More header must use the canonical source resolver and presentation rules in `docs/IMAGE_POLICY.md`, through `ImageResolver.song`, `ImageResolver.book`, or `ImageResolver.author` and the shared `CardPlaceholders.loadArtwork()` pipeline. Preserve each item's required frame ratio and placeholder; do not introduce a More-specific source or crop rule.
 
 **Main menu order and common actions**
 
@@ -530,10 +531,9 @@ This header is an approved and completed slice. The next implementation work may
 
 #### Artwork presentation
 
-- Author Detail artwork uses the same circular crop as Author cards (`CardStyle.CIRCLE` / `CardPlaceholders`) in both portrait and landscape. Apply the circular shape to both the loaded image and its placeholder/background.
-- Book Detail's portrait cover ratio and fit-center behavior remain unchanged. Song Detail and other non-Author detail artwork retain their existing square presentation with rounded corners.
-- Keep artwork treatment local to `CollectionDetailFragment`; do not change the shared card image pipeline or other screens.
-- Preserve each kind's existing artwork source, placeholder, crop, and fit behavior when changing other parts of this screen.
+- Use `docs/IMAGE_POLICY.md` for the canonical source, crop, aspect-ratio, and placeholder rules. Author Detail remains circular; Book Detail remains a 3:4 portrait frame and uses CENTER_CROP; Song Detail remains square with rounded corners and CENTER_CROP.
+- Detail screens must call the same `ImageResolver` source functions and shared artwork-loading pipeline as other catalog surfaces. Do not create a screen-specific source resolver or a conflicting crop/fit branch.
+- Keep only layout-specific frame dimensions local to `CollectionDetailFragment`; source selection and image transformation behavior remain shared.
 
 #### Detail action row — Bookmark/Follow label, counters, Buy, and Audio
 
@@ -640,11 +640,13 @@ Each list has its own in-memory search state and input:
 **List construction, row presentation, and interactions**
 
 - Build each section as a HomeSection containing HomeCard entries, then display it with the existing MediaListAdapter in a vertical RecyclerView using LinearLayoutManager. The adapter is android/app-mobile/src/main/java/ir/scorika/app/ui/home/MediaListAdapter.kt; the row layout is android/app-mobile/src/main/res/layout/item_media_list.xml.
-- Author Books use CardStyle.BOOK; Songs use CardStyle.SQUARE. The section's source and card kind must remain correct so row sizing, placeholders, navigation, and More-sheet behavior identify the item type correctly.
+- Author Books use `CardStyle.BOOK`; Songs use `CardStyle.SQUARE`. The section's source and card kind must remain correct so row sizing, placeholders, navigation, and More-sheet behavior identify the item type correctly.
+- Preserve catalog artwork shape across every catalog surface and layout: Book sections in Browse and Search use `CardStyle.BOOK` in both Grid and List; Bookmarks retain `CardStyle.BOOK` in Grid and a 3:4 portrait row in List. Song remains square and Author remains circular.
+- `MediaListAdapter` must identify a Book row from `HomeCard.catalogKind == CatalogItemKind.BOOK`, not from `PlaybackSource` or a null content type. The source describes where a section came from; `catalogKind` describes what the card represents. Keep row dimensions, placeholders, and navigation based on the actual catalog kind.
 - Each row is 76dp high and presents Artwork, a one-line title, an optional one-line subtitle, and the More action. Preserve the existing compact row background, spacing, typography, and truncation.
-- **Book Artwork:** use a 3:4 portrait box (57dp × 76dp at the current row height). Display the complete cover with aspect-preserving FIT_CENTER; do not center-crop the cover. Keep the rounded-corner treatment and Book placeholder.
-- **Song Artwork:** use a square 76dp × 76dp box with CENTER_CROP and rounded corners, plus the Song placeholder. Do not apply the Book fit-center behavior to Songs.
-- Artwork loading and transformations go through CardPlaceholders.loadArtwork(); placeholder selection goes through CardPlaceholders.drawable(). Do not add a second image-loading/cropping pipeline for these lists.
+- **Book Artwork:** use a 3:4 portrait box (57dp × 76dp at the current row height) with CENTER_CROP, rounded corners, and the Book placeholder.
+- **Song Artwork:** use a square 76dp × 76dp box with CENTER_CROP and rounded corners, plus the Song placeholder.
+- Artwork sources, crop transformations, and placeholders must follow `docs/IMAGE_POLICY.md`; loading and transformations go through `CardPlaceholders.loadArtwork()` and placeholder selection through `CardPlaceholders.drawable()`. Do not add a second image-loading/cropping pipeline for these lists.
 - Tapping a Song row opens the existing Song MusicXML player flow. Tapping a Book row opens Book Detail. The row's More button opens MoreSheetDialogFragment.showForCard(...) for that exact card and section. Preserve the distinction between tapping the row and tapping More.
 
 **Planned search consistency work**

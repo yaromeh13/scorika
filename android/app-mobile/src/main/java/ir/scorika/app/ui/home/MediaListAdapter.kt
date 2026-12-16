@@ -5,7 +5,6 @@ import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import ir.scorika.tv.data.local.ContentType
-import ir.scorika.tv.playback.PlaybackSource
 import ir.scorika.app.databinding.ItemMediaListBinding
 import ir.scorika.tv.utils.AppState
 import kotlinx.coroutines.CoroutineScope
@@ -94,7 +93,7 @@ class MediaListAdapter(
         binding.title.text = card.title
         binding.subtitle.text = card.subtitle
         val isAudio = card.contentType == ContentType.SONG
-        val isBook = section.source == PlaybackSource.AUTHOR && card.contentType == null
+        val isBook = card.catalogKind == CatalogItemKind.BOOK
         val circle = adaptive && section.style == CardStyle.CIRCLE
         val wide = adaptive && !isAudio && section.style == CardStyle.WIDE
         binding.subtitle.isVisible = !circle && !card.isLoadMore

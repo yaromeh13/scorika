@@ -43,7 +43,7 @@ fun SearchState.toCategories(context: Context): List<SearchCategory> = buildList
         )
         addCategory(
             R.string.search_tab_books, SEARCH_BOOKS_SECTION_ID, ir.scorika.core.R.string.Top_Books,
-            CardStyle.SQUARE, found.books.orEmpty().mapNotNull { it.toCard() }
+            CardStyle.BOOK, found.books.orEmpty().mapNotNull { it.toCard() }
         )
         addCategory(
             R.string.search_tab_authors, SEARCH_AUTHORS_SECTION_ID, ir.scorika.core.R.string.Top_Authors,

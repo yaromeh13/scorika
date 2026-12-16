@@ -444,7 +444,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         val id = selectedCategoryId ?: SEARCH_SONGS_SECTION_ID
         val tab = browseViewModel.state.value.tabs[id] ?: return
         val titleAndStyle = when (id) {
-            SEARCH_BOOKS_SECTION_ID -> getString(R.string.search_tab_books) to CardStyle.SQUARE
+            SEARCH_BOOKS_SECTION_ID -> getString(R.string.search_tab_books) to CardStyle.BOOK
             SEARCH_AUTHORS_SECTION_ID -> getString(R.string.search_tab_authors) to CardStyle.CIRCLE
             else -> getString(R.string.library_songs) to CardStyle.SQUARE
         }
