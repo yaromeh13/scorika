@@ -56,6 +56,8 @@ kotlin {
 dependencies {
     implementation(project(":core"))
 
+    testImplementation(libs.junit)
+
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.activity.ktx)
