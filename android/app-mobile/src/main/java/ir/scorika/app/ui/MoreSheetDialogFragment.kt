@@ -326,7 +326,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private fun renderNavigationMenu(root: View) {
         root.findViewById<ImageView>(R.id.moreSheetArtwork).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetSubtitle).visibility = View.GONE
-        root.findViewById<TextView>(R.id.moreSheetMeta).visibility = View.GONE
+        root.findViewById<LinearLayout>(R.id.moreSheetMeta).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetTitle).apply {
             text = getString(R.string.nav_menu)
             gravity = android.view.Gravity.CENTER
@@ -414,7 +414,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private fun renderTrackInstrumentPicker(root: View) {
         root.findViewById<ImageView>(R.id.moreSheetArtwork).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetSubtitle).visibility = View.GONE
-        root.findViewById<TextView>(R.id.moreSheetMeta).visibility = View.GONE
+        root.findViewById<LinearLayout>(R.id.moreSheetMeta).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetTitle).apply {
             text = getString(R.string.musicxml_select_instrument)
             gravity = android.view.Gravity.CENTER
@@ -453,7 +453,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private fun renderInstrumentOptions(root: View) {
         root.findViewById<ImageView>(R.id.moreSheetArtwork).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetSubtitle).visibility = View.GONE
-        root.findViewById<TextView>(R.id.moreSheetMeta).visibility = View.GONE
+        root.findViewById<LinearLayout>(R.id.moreSheetMeta).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetTitle).apply {
             text = getString(R.string.instrument_synth_settings_title)
             gravity = android.view.Gravity.CENTER
@@ -677,7 +677,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private fun renderSoundFonts(root: View) {
         root.findViewById<ImageView>(R.id.moreSheetArtwork).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetSubtitle).visibility = View.GONE
-        root.findViewById<TextView>(R.id.moreSheetMeta).visibility = View.GONE
+        root.findViewById<LinearLayout>(R.id.moreSheetMeta).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetTitle).apply {
             text = getString(R.string.more_change_instrument)
             (parent as? View)?.let { header ->
@@ -716,7 +716,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private fun renderClearOptions(root: View) {
         root.findViewById<ImageView>(R.id.moreSheetArtwork).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetSubtitle).visibility = View.GONE
-        root.findViewById<TextView>(R.id.moreSheetMeta).visibility = View.GONE
+        root.findViewById<LinearLayout>(R.id.moreSheetMeta).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetTitle).apply {
             text = getString(R.string.settings_clear_title)
             (parent as? View)?.let { header ->
@@ -756,7 +756,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private fun renderDevices(root: View) {
         root.findViewById<ImageView>(R.id.moreSheetArtwork).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetSubtitle).visibility = View.GONE
-        root.findViewById<TextView>(R.id.moreSheetMeta).visibility = View.GONE
+        root.findViewById<LinearLayout>(R.id.moreSheetMeta).visibility = View.GONE
         root.findViewById<TextView>(R.id.moreSheetTitle).apply {
             text = getString(R.string.settings_devices_title)
             (parent as? View)?.let { header ->
