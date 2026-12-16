@@ -30,10 +30,10 @@ internal object CatalogSubtitleResolver {
                 CatalogItemKind.SONG -> card.relatedBookIds.mapNotNull { id ->
                     booksById[id]?.let { resolveLocalizedTitle(it.names) }
                 } + card.relatedAuthorIds.mapNotNull { id ->
-                    authorsById[id]?.let { localizedTitle(it.name, it.names) }
+                    authorsById[id]?.let { resolveLocalizedTitle(it.names) }
                 }
                 CatalogItemKind.BOOK -> card.relatedAuthorIds.mapNotNull { id ->
-                    authorsById[id]?.let { localizedTitle(it.name, it.names) }
+                    authorsById[id]?.let { resolveLocalizedTitle(it.names) }
                 }
                 CatalogItemKind.AUTHOR, null -> emptyList()
             }
