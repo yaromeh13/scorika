@@ -606,20 +606,16 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         Glide.with(binding.collectionArtwork)
             .load(artworkUrl)
             .apply {
-                when {
-                    artworkCircle -> circleCrop()
-                    artworkPortrait -> centerCrop()
-                    else -> centerCrop()
-                }
+                if (artworkCircle) circleCrop() else centerCrop()
             }
             .into(binding.collectionArtwork)
         Glide.with(binding.collectionArtworkLand)
             .load(artworkUrl)
             .apply {
-                when {
-                    artworkCircle -> circleCrop()
-                    artworkPortrait -> transform(CenterCrop(), RoundedCorners(artworkCornerRadius))
-                    else -> transform(CenterCrop(), RoundedCorners(artworkCornerRadius))
+                if (artworkCircle) {
+                    circleCrop()
+                } else {
+                    transform(CenterCrop(), RoundedCorners(artworkCornerRadius))
                 }
             }
             .into(binding.collectionArtworkLand)
