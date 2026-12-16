@@ -129,7 +129,6 @@ class CardAdapter(
                 section.style == CardStyle.CIRCLE,
                 imageWidth,
                 imageHeight,
-                fitCenter = section.style == CardStyle.BOOK
             )
         }
 
