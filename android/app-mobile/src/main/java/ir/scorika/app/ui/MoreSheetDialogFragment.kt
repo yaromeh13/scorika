@@ -28,8 +28,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
-import com.bumptech.glide.Glide
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners
+import ir.scorika.app.ui.home.CardPlaceholders
 import com.google.android.material.imageview.ShapeableImageView
 import ir.scorika.tv.util.ImageResolver
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -1048,18 +1047,15 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             AccountContentType.AUTHOR.apiKey -> ir.scorika.core.R.drawable.bg_placeholder_author
             else -> ir.scorika.core.R.drawable.bg_placeholder_song
         }
-        Glide.with(artworkView)
-            .load(data.artwork)
-            .placeholder(artworkPlaceholder)
-            .error(artworkPlaceholder)
-            .apply {
-                when {
-                    isAuthor -> circleCrop()
-                    isBook -> fitCenter().transform(RoundedCorners(dp(4)))
-                    else -> centerCrop()
-                }
-            }
-            .into(artworkView)
+        CardPlaceholders.loadArtwork(
+            target = artworkView,
+            url = data.artwork,
+            placeholder = requireNotNull(requireContext().getDrawable(artworkPlaceholder)).mutate(),
+            circle = isAuthor,
+            width = if (isBook) dp(48) else artworkSize,
+            height = artworkSize,
+            fitCenter = isBook
+        )
 
         setHeaderBackAction(null)
         val body = content ?: return
