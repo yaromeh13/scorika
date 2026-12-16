@@ -324,12 +324,10 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
                 relatedAuthorIds = song.authorIds
             )
         }
-        binding.tracksTitle.text = getString(ir.scorika.core.R.string.Songs)
-        binding.tracksTitleLand.text = getString(ir.scorika.core.R.string.Songs)
         bindTracks(
             HomeSection(
                 id = "book_$id",
-                title = title,
+                title = getString(ir.scorika.core.R.string.Songs),
                 source = PlaybackSource.ALBUM,
                 style = CardStyle.SQUARE,
                 cards = cards
