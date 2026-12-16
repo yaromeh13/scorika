@@ -64,7 +64,7 @@ private fun BookDto.toCard(): HomeCard? {
 
 private fun AuthorDto.toCard(): HomeCard? {
     val id = id?.takeIf(String::isNotBlank) ?: return null
-    val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
+    val title = resolveLocalizedTitle(names)
     return HomeCard(
         id, title.ifBlank { id }, "", ImageResolver.authorThumb(meta.orEmpty()), null,
         catalogKind = CatalogItemKind.AUTHOR
@@ -73,7 +73,7 @@ private fun AuthorDto.toCard(): HomeCard? {
 
 private fun SongDto.toCard(type: ContentType): HomeCard? {
     val id = id?.takeIf(String::isNotBlank) ?: return null
-    val title = name?.takeIf(String::isNotBlank) ?: names?.values?.firstOrNull().orEmpty()
+    val title = resolveLocalizedTitle(names)
     return HomeCard(
         id, title.ifBlank { id }, "", ImageResolver.song(meta), type,
         playCount = meta?.ncp,
