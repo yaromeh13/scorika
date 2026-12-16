@@ -503,6 +503,15 @@ Keep the following order. Hide conditional rows independently; do not insert pla
 - Automatic pagination must continue to work when the user scrolls horizontally as well as vertically. Preserve the current visible position when the presentation is rebound after a window/orientation change.
 - Keep the existing layout-selection state separate from the effective presentation layout. Do not persist the temporary handheld-landscape carousel as a user-selected layout or force tablets into it.
 
+### Browse tabs in handheld landscape
+
+- Browse is the shared See All screen opened in Browse mode. Its three category tabs remain in this order: Songs, Books, Authors.
+- Only when the measured window reports `deviceType == HANDHELD` and `isLandscape == true`, place those three tabs in the Browse toolbar row, immediately before the existing trailing toolbar action group and its List/Grid display toggle. This reclaims the separate tab-row height.
+- In handheld portrait and on tablets in either orientation, keep the tabs in their existing full-width row directly below the toolbar.
+- Preserve the selected tab, each tab's independent local filter query, tab order, and all existing category behavior when moving the TabLayout between parents during rotation or window resizing.
+- Do not apply this Browse-specific placement to Search Results, taxonomy results, Home sections, or other See All usages.
+- The current Browse toolbar has a List/Grid display-toggle action; it does not currently define a separate gear/settings action. Do not invent a new settings action as part of this layout-only change.
+
 ### Collection Detail screen
 
 #### Screen identity and ownership

@@ -7,6 +7,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.appcompat.widget.AppCompatImageButton
@@ -60,6 +61,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
     private var syncButtonView: AppCompatImageButton? = null
     private var syncProgressView: ProgressBar? = null
     private var toolbarActionsView: FrameLayout? = null
+    private var toolbarEndGroupView: LinearLayout? = null
     private var syncingLibrary = false
     private val searchViewModel: SearchViewModel by viewModels()
     private val browseViewModel: BrowseViewModel by viewModels()
@@ -89,6 +91,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
                     host.windowInfo.collect {
                         section?.let { current -> bound.grid.post { bindContent(current) } }
                         updateLayoutButton()
+                        updateBrowseTabsPlacement()
                     }
                 }
             }
@@ -212,14 +215,28 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
             )
         }
         toolbarActionsView = toolbarActions
+        val toolbarEndGroup = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = bound.toolbar.layoutDirection
+            addView(
+                toolbarActions,
+                LinearLayout.LayoutParams(
+                    if (showLibrarySync) buttonSize * 2 else buttonSize,
+                    buttonSize
+                )
+            )
+        }
+        toolbarEndGroupView = toolbarEndGroup
         bound.toolbar.addView(
-            toolbarActions,
+            toolbarEndGroup,
             Toolbar.LayoutParams(
-                if (showLibrarySync) buttonSize * 2 else buttonSize,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
                 buttonSize,
                 Gravity.END or Gravity.CENTER_VERTICAL
             )
         )
+        updateBrowseTabsPlacement()
         bound.tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) {
                 if (!updatingTabs) onTabChosen(tab.position)
@@ -265,6 +282,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
 
         if (browseMode) {
             bound.toolbar.title = getString(ir.scorika.core.R.string.Browse)
+            updateBrowseTabsPlacement()
             selectedCategoryId = SEARCH_SONGS_SECTION_ID
             browseViewModel.start()
             viewLifecycleOwner.lifecycleScope.launch {
@@ -361,6 +379,54 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
                 }
             }
         }
+    }
+
+    /**
+     * Browse's category tabs share the toolbar row only on handheld landscape.
+     * Other screens and all other window classes keep the tabs below the toolbar.
+     */
+    private fun updateBrowseTabsPlacement() {
+        val bound = binding ?: return
+        val toolbar = bound.toolbar
+        val group = toolbarEndGroupView ?: return
+        val tabs = bound.tabs
+        val window = (activity as? MainActivity)?.windowInfo?.value
+        val moveToToolbar = browseMode && window?.let {
+            it.deviceType == DeviceType.HANDHELD && it.isLandscape
+        } == true
+
+        if (moveToToolbar && tabs.parent !== group) {
+            (tabs.parent as? ViewGroup)?.removeView(tabs)
+            group.addView(
+                tabs,
+                0,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    (48 * resources.displayMetrics.density).toInt()
+                )
+            )
+        } else if (!moveToToolbar && tabs.parent === group) {
+            group.removeView(tabs)
+            val contentColumn = toolbar.parent as? ViewGroup
+            val toolbarIndex = contentColumn?.indexOfChild(toolbar) ?: -1
+            if (contentColumn != null && toolbarIndex >= 0) {
+                contentColumn.addView(
+                    tabs,
+                    toolbarIndex + 1,
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    )
+                )
+            }
+        }
+
+        group.layoutDirection = toolbar.layoutDirection
+        toolbarActionsView?.layoutDirection = toolbar.layoutDirection
+        if (browseMode) {
+            toolbar.title = if (moveToToolbar) "" else getString(ir.scorika.core.R.string.Browse)
+        }
+        group.requestLayout()
     }
 
     private fun onTabChosen(position: Int) {
@@ -625,10 +691,13 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         binding?.toolbar?.post {
+            toolbarEndGroupView?.layoutDirection = binding?.toolbar?.layoutDirection
+                ?: View.LAYOUT_DIRECTION_LOCALE
             toolbarActionsView?.layoutDirection = binding?.toolbar?.layoutDirection
                 ?: View.LAYOUT_DIRECTION_LOCALE
             toolbarActionsView?.requestLayout()
             updateLayoutButton()
+            updateBrowseTabsPlacement()
         }
         val current = section ?: return
         binding?.grid?.post { bindContent(current) }
@@ -851,6 +920,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         syncButtonView = null
         syncProgressView = null
         toolbarActionsView = null
+        toolbarEndGroupView = null
         super.onDestroyView()
     }
 
