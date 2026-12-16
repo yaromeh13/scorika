@@ -33,8 +33,7 @@ object CardPlaceholders {
         placeholder: Drawable,
         circle: Boolean,
         width: Int,
-        height: Int,
-        fitCenter: Boolean = false
+        height: Int
     ) {
         val radius = (8 * target.resources.displayMetrics.density).toInt()
         Glide.with(target)
@@ -42,21 +41,11 @@ object CardPlaceholders {
             .placeholder(placeholder)
             .error(placeholder)
             .fallback(placeholder)
-            // Book covers retain their full artwork, matching the web app's centered,
-            // aspect-preserving image layout. Other card types keep their existing crop.
             .override(width, height)
-            // Books use the ImageView's FIT_CENTER scale type without a bitmap crop.
-            // Other cards retain the existing CenterCrop transformation.
-            .apply {
-                if (fitCenter) {
-                    transform(RoundedCorners(radius))
-                } else {
-                    transform(
-                        if (circle) CircleCrop() else CenterCrop(),
-                        if (circle) CircleCrop() else RoundedCorners(radius)
-                    )
-                }
-            }
+            .transform(
+                if (circle) CircleCrop() else CenterCrop(),
+                if (circle) CircleCrop() else RoundedCorners(radius)
+            )
             .into(target)
     }
 
