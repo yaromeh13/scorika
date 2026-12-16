@@ -1177,6 +1177,24 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             }
         }
 
+
+        val audioPath = data.audioPath
+            ?.trim()
+            ?.takeIf(String::isNotEmpty)
+            ?.takeIf {
+                type == AccountContentType.BOOK || type == AccountContentType.SONG
+            }
+            ?.takeIf { AudioDownloadLink.fromRelativePath(it) != null }
+        if (audioPath != null) {
+            addActionRow(
+                body,
+                ir.scorika.core.R.drawable.ic_audio,
+                getString(ir.scorika.core.R.string.audio_download_file)
+            ) {
+                openAudioDownload(audioPath)
+            }
+        }
+
         val destinationIcon = when (type) {
             AccountContentType.BOOK -> ir.scorika.core.R.drawable.ic_book
             AccountContentType.AUTHOR -> ir.scorika.core.R.drawable.ic_author
@@ -1257,25 +1275,6 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 body.addView(authorsRow, (body.childCount - 2).coerceAtLeast(0))
             }
 
-            val audioPath = data.audioPath
-                ?.trim()
-                ?.takeIf(String::isNotEmpty)
-                ?.takeIf {
-                    data.type == AccountContentType.BOOK.apiKey ||
-                        data.type == AccountContentType.SONG.apiKey
-                }
-                ?.takeIf { AudioDownloadLink.fromRelativePath(it) != null }
-            if (audioPath != null) {
-                val audioRow = addActionRow(
-                    body,
-                    ir.scorika.core.R.drawable.ic_audio,
-                    getString(ir.scorika.core.R.string.audio_download_file)
-                ) {
-                    openAudioDownload(audioPath)
-                }
-                body.removeView(audioRow)
-                body.addView(audioRow, (body.childCount - 2).coerceAtLeast(0))
-            }
         }
     }
 
