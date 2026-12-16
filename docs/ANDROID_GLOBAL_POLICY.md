@@ -77,9 +77,37 @@ The current dependency direction is:
 
 - Core must not depend on `:app-mobile`, its Activities, Fragments, Android Views, app-owned resources, or presentation classes.
 - Put reusable score/domain models, parsing, notation layout, editing commands, and shared music logic in Core when they are genuinely platform-independent or reusable.
-- Keep Activity/Fragment lifecycle, navigation, Android screen composition, permissions, Android service integration, and app-specific presentation in `:app-mobile`.- Do not duplicate Core repositories, parsers, score models, or playback-planning logic inside the app module.
+- Keep Activity/Fragment lifecycle, navigation, Android screen composition, permissions, Android service integration, and app-specific presentation in `:app-mobile`.
+- Do not duplicate Core repositories, parsers, score models, or playback-planning logic inside the app module.
 - Core must expose domain-oriented contracts; it must not return app-specific View or screen models.
 - Do not move app resources into Core merely to avoid a small amount of duplication. Resource ownership must follow actual shared use.
+ 
+### 3.4 Core type naming, shared contracts, and title resolution
+
+Use the following naming and ownership rules for Kotlin code shared through `:core`:
+
+- Keep API/transport models in the `data` layer and name them with the `Dto` suffix (for example, `SongDto`). Keep catalog/domain models in the `domain` layer with the entity name (for example, `Song`, `Book`, and `Author`). Keep conversion at an explicit mapper boundary; do not make a DTO double as the domain model.
+- The catalog has exactly three canonical domain item types: `Song`, `Book`, and `Author`. Each fully qualified class must have one canonical declaration. Do not add a second `Song`, `Book`, or `Author` declaration under a data folder or another source file with the same package and class name.
+- Keep source directories, package declarations, and type ownership aligned when adding or moving files. A file's physical folder does not change its Kotlin package. The current `LocalizedTitle.kt` and `songMapper.kt` have historical folder/package mismatches; preserve their existing package/API when making unrelated changes, and treat any path cleanup as a deliberate, separately verified refactor.
+- Put reusable domain contracts and shared algorithms in Core. Do not duplicate their logic in Fragments, adapters, ViewModels, or individual screens. Keep UI-only fallback/presentation decisions in `:app-mobile`.
+- A shared top-level Kotlin function (such as `resolveLocalizedTitle`) is a package-level API, not a mutable global variable or singleton. Give it a clear domain-oriented name, keep it stateless, and accept explicit inputs when callers/tests need deterministic behavior. Avoid creating a second resolver with slightly different fallback rules.
+- Do not rename established Kotlin packages merely to match the Android Gradle namespace. Namespace, Kotlin package, and source-folder layout are related but distinct; package migrations require checking all imports and consumers.
+
+#### Canonical localized-title contract
+
+The current Core implementation is `LocalizedTitle.kt` (package `ir.scorika.tv.domain`):
+
+- `LocalizedTitle` exposes the canonical `names: Map<String, String>?` contract and a computed `title` getter. The getter delegates to the shared top-level `resolveLocalizedTitle(names)` function.
+- The default language input is `AppState.language`; callers may pass an explicit language to `resolveLocalizedTitle(names, language)`. This uses the app's selected language value, not an independently inferred device locale.
+- Resolution order is: exact selected language tag, its base language, English (`en`), then the first non-blank value in the `names` map.
+- Language tags are trimmed, lowercased, and normalized so underscore and hyphen separators are equivalent (for example, `fa_IR` and `fa-ir`).
+- Empty or missing `names`, or a map with no non-blank values, resolves to an empty string. The resolver does **not** fall back to the legacy singular `name` field.
+- Keep legacy `name` properties only where required for API/persistence compatibility; do not use them to override `names` or create a competing title-resolution path.
+- When a screen requires a non-empty label, apply an explicit presentation fallback at the UI boundary (normally the item's stable `id`). Do not hide that fallback inside the shared resolver.
+- Catalog domain models that display localized titles should implement `LocalizedTitle`. Cards, lists, search results, and detail headers must use the shared `title`/resolver contract rather than implementing their own language selection.
+- Keep tests for selected-language match, base-language fallback, English fallback, normalized language keys, first non-blank fallback, and empty/missing maps alongside the Core resolver.
+
+
 
 ## 4. Native Android product architecture
 
@@ -311,10 +339,12 @@ The PHP API currently emits summary arrays for list/search routes and a named wr
 
 #### Localized title rule
 
-- Resolve the display title from `names`: selected app language first, then its base language when applicable, then `en`, then the first non-empty value in the map.
-- Normalize language keys case-insensitively and treat underscore and hyphen separators equivalently.
-- If no localized value exists, use the canonical `name`; if that is also empty, use the item's ID as the final UI fallback where a title is required.
-- Do not use a server-side `name` value to overwrite or mutate the `names` map.
+- The shared Core contract is `LocalizedTitle`; use its computed `title` property or the top-level `resolveLocalizedTitle(names, language)` function. Do not implement per-screen or per-model title resolvers.
+- Resolve from `names` in this order: exact selected app language, its base language when applicable, `en`, then the first non-blank value in the map.
+- The default language is `AppState.language`; an explicit language argument may be supplied for deterministic callers/tests. Normalize keys case-insensitively and treat underscore and hyphen separators equivalently.
+- If `names` is missing, empty, or contains no non-blank value, the shared resolver returns an empty string. It does not fall back to the legacy singular `name`.
+- Keep `name` as a compatibility/API field where needed, but do not use it to override `names`. If a UI element requires a title after resolution, apply an explicit UI fallback to the item's stable `id`.
+- Do not mutate the `names` map during resolution.
 
 #### Author
 
