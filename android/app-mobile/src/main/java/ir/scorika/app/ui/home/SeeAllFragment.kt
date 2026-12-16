@@ -718,17 +718,12 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
 
     /** Grid sections become horizontal carousels only on handheld landscape windows. */
     private fun presentationLayoutFor(sectionId: String): SeeAllLayout {
-        val selected = layoutFor(sectionId)
         val window = (activity as? MainActivity)?.windowInfo?.value
-        return if (
-            selected == SeeAllLayout.GRID &&
-            window?.deviceType == DeviceType.HANDHELD &&
-            window.isLandscape
-        ) {
-            SeeAllLayout.HORIZONTAL
-        } else {
-            selected
-        }
+        return resolveSeeAllPresentationLayout(
+            selected = layoutFor(sectionId),
+            deviceType = window?.deviceType ?: DeviceType.OTHER,
+            isLandscape = window?.isLandscape == true
+        )
     }
 
     /** Fits cards to the available height while keeping part of the next card visible. */
