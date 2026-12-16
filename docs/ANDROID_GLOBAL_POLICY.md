@@ -105,7 +105,7 @@ The current Core implementation is `LocalizedTitle.kt` (package `ir.scorika.tv.d
 - Keep legacy `name` properties only where required for API/persistence compatibility; do not use them to override `names` or create a competing title-resolution path.
 - When a screen requires a non-empty label, apply an explicit presentation fallback at the UI boundary (normally the item's stable `id`). Do not hide that fallback inside the shared resolver.
 - Catalog domain models that display localized titles should implement `LocalizedTitle`. Cards, lists, search results, and detail headers must use the shared `title`/resolver contract rather than implementing their own language selection.
-- Keep tests for selected-language match, base-language fallback, English fallback, normalized language keys, first non-blank fallback, and empty/missing maps alongside the Core resolver.
+- The current `LocalizedTitleTest.kt` covers selected-language match, English fallback, normalized language keys, first non-blank fallback, and empty/missing maps. Add an explicit base-language fallback test as part of the next resolver-test update; the implementation already supports that fallback.
 
 
 
