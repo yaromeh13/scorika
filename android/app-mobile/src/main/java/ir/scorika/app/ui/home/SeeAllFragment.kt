@@ -656,16 +656,16 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         } else section
         when (presentationLayoutFor(section.id)) {
             SeeAllLayout.LIST -> {
-            val state = list.layoutManager?.onSaveInstanceState()
-            list.layoutManager = LinearLayoutManager(requireContext())
-            list.adapter = MediaListAdapter(
-                section = displaySection,
-                onClick = ::onItemClick,
-                onMore = ::onItemMore,
-                adaptive = true
-            )
-            state?.let { list.layoutManager?.onRestoreInstanceState(it) }
-            return
+                val state = list.layoutManager?.onSaveInstanceState()
+                list.layoutManager = LinearLayoutManager(requireContext())
+                list.adapter = MediaListAdapter(
+                    section = displaySection,
+                    onClick = ::onItemClick,
+                    onMore = ::onItemMore,
+                    adaptive = true
+                )
+                state?.let { list.layoutManager?.onRestoreInstanceState(it) }
+                return
             }
             SeeAllLayout.HORIZONTAL -> {
                 val width = list.width - list.paddingLeft - list.paddingRight
@@ -731,7 +731,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         val availableImageHeight = (heightPx - (54f * density).toInt()).coerceAtLeast(1)
         val heightLimitedImageWidth = (availableImageHeight / style.heightRatio).toInt()
         val widthLimitedCard = (widthPx / 2.3f).toInt()
-        val horizontalCardPadding = (24f * density).toInt()
+        val horizontalCardPadding = (12f * density).toInt()
         return minOf(
             heightLimitedImageWidth + horizontalCardPadding,
             widthLimitedCard
