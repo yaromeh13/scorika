@@ -1034,6 +1034,11 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             width = if (isBook) dp(48) else artworkSize
             height = artworkSize
         }
+        artworkView.scaleType = if (isBook) {
+            ImageView.ScaleType.FIT_CENTER
+        } else {
+            ImageView.ScaleType.CENTER_CROP
+        }
         artworkView.shapeAppearanceModel = com.google.android.material.shape.ShapeAppearanceModel
             .builder(
                 requireContext(),
