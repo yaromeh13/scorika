@@ -77,8 +77,7 @@ The current dependency direction is:
 
 - Core must not depend on `:app-mobile`, its Activities, Fragments, Android Views, app-owned resources, or presentation classes.
 - Put reusable score/domain models, parsing, notation layout, editing commands, and shared music logic in Core when they are genuinely platform-independent or reusable.
-- Keep Activity/Fragment lifecycle, navigation, Android screen composition, permissions, Android service integration, and app-specific presentation in `:app-mobile`.
-- Do not duplicate Core repositories, parsers, score models, or playback-planning logic inside the app module.
+- Keep Activity/Fragment lifecycle, navigation, Android screen composition, permissions, Android service integration, and app-specific presentation in `:app-mobile`.- Do not duplicate Core repositories, parsers, score models, or playback-planning logic inside the app module.
 - Core must expose domain-oriented contracts; it must not return app-specific View or screen models.
 - Do not move app resources into Core merely to avoid a small amount of duplication. Resource ownership must follow actual shared use.
 
@@ -158,7 +157,6 @@ The Android mobile module currently declares the FluidSynth KMP dependency in `a
 - Do not modify the drawable artwork or replace the native piano widget.
 
 ### 5.4 Portrait Home piano sizing
-
 - On portrait Home, size the native `CPianoView` from the measured Home `RecyclerView` viewport rather than a fixed dp height.
 - The piano view is centered horizontally and uses 96% of the available content width, leaving equal side margins.
 - Its item occupies the remaining visible viewport height below the Home brand mark. Home shortcuts and content sections remain after the piano in the same scrollable list.
@@ -237,7 +235,6 @@ Home uses two different layouts depending on the device orientation. Keep this r
 #### Change-safety and validation
 
 Before changing CPiano, inspect the current Core View, the shared octave control, the dedicated Fragment, Home composition, and `fragment_home.xml`. Keep the following invariants:
-
 - Home and the dedicated CPiano screen use the same octave preference and slider implementation.
 - Portrait and landscape placements remain distinct and in the documented order.
 - The piano remains a native Core View, with note events exposed through `NoteListener`; do not move app-specific audio routing into Core.
@@ -295,6 +292,68 @@ The current public song response contract uses `xmls` as the MusicXML source fie
 - The current Web App policy documents that its implementation chooses the first usable filename and loads one MusicXML document at a time. Android may have its own source-selection/download lifecycle, but it must preserve the same meaning of the shared field.
 - Any future source-selection UI or metadata (hash, revision, validators, etc.) must be added through an explicit shared API contract rather than client-only assumptions.
 
+### 6.5 Canonical content item contract (Author, Book, Song)
+
+Scorika's catalog has exactly three content item types: **Author**, **Book, and Song**. These are the only catalog entities. Do not introduce Parent, Album, Playlist, or another catalog item type as a peer content entity unless the product owner explicitly approves a change to this contract. UI groupings, relationship summaries, MusicXML parts/staves, and local playback records are not additional catalog item types.
+
+#### Shared public item fields
+
+The canonical source is the current PHP implementation in `webapp/s_api.php`; the database schema in `scorikai.sql` remains authoritative for storage and relationships.
+
+- `id`: public item ID. PHP returns the database ID plus the fixed public offset. Treat it as an opaque public identifier in clients; do not apply the offset again outside the server/database boundary.
+- `name`: canonical database name and legacy/default display value. It is not a substitute for localized names.
+- `names`: optional language-to-name object from the item's `*_data.names` JSON. It may be absent or empty.
+- `url`: readable slug derived from `name`. It is descriptive, not an identifier or lookup key.
+- `meta`: item metadata object. Its contents vary by item type; preserve unknown fields where the existing cache/model supports them.
+- `full`: detail-expansion marker returned on the full Author, Book, and Song detail records. It is not a content type or a substitute for checking required fields.
+
+The PHP API currently emits summary arrays for list/search routes and a named wrapper for ID detail routes: `{book: ...}`, `{song: ...}`, or `{author: ...}`. Unified search returns `{q, songs[], books[], authors[], pagination}`. Do not normalize these response envelopes by inventing another public shape.
+
+#### Localized title rule
+
+- Resolve the display title from `names`: selected app language first, then its base language when applicable, then `en`, then the first non-empty value in the map.
+- Normalize language keys case-insensitively and treat underscore and hyphen separators equivalently.
+- If no localized value exists, use the canonical `name`; if that is also empty, use the item's ID as the final UI fallback where a title is required.
+- Do not use a server-side `name` value to overwrite or mutate the `names` map.
+
+#### Author
+
+- Summary fields: shared fields plus `meta` and optional `names`.
+- Current PHP Author `meta` may contain `act`, `des`, `tmb`, `pic`, `tmv`, `cvr`, `art`, `ytm`, `ins`, `tlg`, and `gal`. Optional fields must not be assumed present.
+- Full Author detail adds `books[]`, `songs[]`, and `full: true`.
+- Author-to-Song membership is the direct `song2author` relation. Never infer that a Song belongs to an Author merely because the Song appears in one of that Author's Books.
+
+#### Book
+
+- Summary fields: shared fields plus `meta`, optional `names`, `seller[]`, and `authors[]`.
+- Current PHP Book `meta` may contain `act`, `des`, `tmb`, `pic`, `ins`, and `adu`.
+- Each `authors[]` entry is a compact Author summary; it is a relationship representation of Author, not a fourth item type.
+- Full Book detail adds `songs[]` and `full: true`. Songs are ordered by the Book-to-Song track relation (`book2song.trk_num`, then Song ID).
+- Do not infer Book authorship from unrelated Song relationships.
+
+#### Song
+
+- Summary fields: shared fields plus `meta`, optional `names`, `xmls[]`, `lrc[]`, `ins[]`, `seller[]`, `books[]`, and `authors[]` as emitted by the current PHP summary builder.
+- Current PHP Song `meta` may contain `act`, `type: "song"`, `des`, `dur`, `adu`, `tmb`, and `pic`.
+- `xmls[]` contains MusicXML source filenames; preserve its order and treat entries as alternative source files, not fragments to concatenate. `lrc[]` contains lyric entries and `ins[]` contains instrument IDs.
+- `books[]` and `authors[]` are relationship summaries. Song-to-Author membership comes only from the direct `song2author` relation; do not inherit authors from linked Books.
+- Full Song detail adds `full: true`; its relationship summaries remain summaries and must not recursively expand into an unbounded object graph.
+- Song is the only catalog item with score/MusicXML playback semantics and the only item currently used by account playback history.
+
+#### Status, lists, and account type values
+
+- `meta.act` reflects the server-owned status: `0` inactive, `1` normal active, `2` top, `3` promoted. Do not replace it with client-only flags.
+- Public list selectors are `latest` (all active records), `top` (act=2), and `promoted` (act=3) for each of the three item types.
+- Paginated list/search requests use `page` and `per_page`; the API fetches one extra row as the `has_more` sentinel. Clients display only the requested page size.
+- Account favorite type values are Song=0, Book=1, Author=2. Account playback history is Song-only (type=0).
+- The public JSON field names above are the PHP contract. Android DTO/domain/persistence classes are adapters, not permission to invent or rename server fields.
+
+#### Explicit exclusions and current Android alignment note
+
+- There is no Parent or Album catalog item in the Scorika content contract. Do not model `parents[]`, `ParentMini`, `AlbumMini`, or equivalent peer entities.
+- The current PHP Song response uses `xmls`, `lrc`, and `ins`. Re-check the current Song DTO/mapper before relying on their end-to-end mapping: the existing Android DTO still contains legacy `sources`, `lyrics`, and `trk` properties, and the current Song mapper does not yet map the PHP `xmls`/ `lrc`/ `ins` fields into the Song domain model. This is a known DTO/mapping alignment task, not a reason to change the PHP contract.
+- Keep API DTOs, domain models, and Room entities separate where the architecture already does so. Relationship summaries must be mapped to the same three canonical item types and stored by their public IDs.
+
 ## 7. Data, persistence, and offline behavior
 
 - Keep API DTOs, domain models, and persistence entities distinct where the existing architecture separates them.
@@ -318,7 +377,6 @@ The current public song response contract uses `xmls` as the MusicXML source fie
 - Keep this local Home history behavior distinct from account playback-history synchronization. Do not add a server request or change the API contract unless a separately approved feature requires account sync.
 
 ### 7.2 Song and Book seller links
-
 - Song and Book API records may expose a top-level `seller` array. Each entry contains a localized `name` map and a direct `url`; do not move this field into `meta` or infer sellers for Authors.
 - Preserve seller data through Core DTOs, domain models, and Room cache rows. An omitted `seller` field in a partial response must not erase a previously cached seller list; an explicit empty array is authoritative.
 - Room seller columns require a forward migration and must default to an empty JSON array so existing installations retain their cached Songs and Books.
@@ -397,8 +455,7 @@ Before modifying this widget, inspect the current implementations and callers in
 - Preserve both Home and Collection detail placements unless the product owner explicitly requests a placement change.
 - Preserve the current portrait/landscape behavior; do not force the Home vertical list into landscape merely to expose the carousel.
 - Do not add Buy behavior to Library as a side effect of shared adapter signatures. If a generic adapter requires an `onCardBuy` callback for compilation, the Library caller must keep its existing no-op callback unless a separate Library purchase feature is explicitly approved.
-- Reuse the Core localized `Buy` string and existing green circular drawable. Never introduce hardcoded English text, a default Material button style, or a new visual treatment for the advertisement Buy shortcut.
-- Anchor the overlay to the physical right edge so changing app language/RTL direction does not move it to the left.
+- Reuse the Core localized `Buy` string and existing green circular drawable. Never introduce hardcoded English text, a default Material button style, or a new visual treatment for the advertisement Buy shortcut.- Anchor the overlay to the physical right edge so changing app language/RTL direction does not move it to the left.
 - Any change to advertisement JSON fields, seller selection, order, or URL meaning requires checking the current PHP API implementation and Web App policy first. Do not infer a new server contract from the Android mapping alone.
 - When changing this section's behavior or presentation, update this policy in the same change and state clearly which of the two placements is affected.
 
