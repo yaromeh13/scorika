@@ -16,9 +16,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.ImageSpan
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
@@ -1037,7 +1034,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                 else -> ir.scorika.core.R.string.More
             }
         )
-        bindCatalogCounts(subtitleView, data)
+        bindCatalogCounts(root, data)
 
         val artworkView = root.findViewById<ShapeableImageView>(R.id.moreSheetArtwork)
         val isBook = data.type == AccountContentType.BOOK.apiKey
@@ -1095,43 +1092,78 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         if (fetchDetails && loadedSources == null) loadTrackDetails(data, root)
     }
 
-    private fun bindCatalogCounts(subtitleView: TextView, data: ItemData) {
-        val subtitle = SpannableStringBuilder(subtitleView.text)
-        val counts = SpannableStringBuilder()
-        val numberFormat = java.text.NumberFormat.getIntegerInstance()
+    private fun bindCatalogCounts(root: View, data: ItemData) {
+        val countsContainer = root.findViewById<LinearLayout>(R.id.moreSheetMeta)
+        countsContainer.removeAllViews()
+        countsContainer.visibility = View.GONE
 
-        fun appendCount(count: Int?, iconRes: Int) {
-            if (count == null || count <= 0) return
-            if (counts.isNotEmpty()) counts.append("   ")
-            counts.append(numberFormat.format(count))
-            val drawable = requireNotNull(requireContext().getDrawable(iconRes)).mutate()
-            val size = dp(14)
-            drawable.setBounds(0, 0, size, size)
-            drawable.setTint(0xFF99FFFFFF.toInt())
-            val start = counts.length
-            counts.append(" ")
-            counts.setSpan(
-                ImageSpan(drawable, ImageSpan.ALIGN_BASELINE),
-                start,
-                counts.length,
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        val numberFormat = java.text.NumberFormat.getIntegerInstance()
+        val entries = when (data.type) {
+            AccountContentType.BOOK.apiKey -> listOf(
+                data.songCount to ir.scorika.core.R.drawable.ic_song
+            )
+            AccountContentType.AUTHOR.apiKey -> listOf(
+                data.songCount to ir.scorika.core.R.drawable.ic_song,
+                data.bookCount to ir.scorika.core.R.drawable.ic_book
+            )
+            else -> emptyList()
+        }.filter { (count, _) -> count != null && count > 0 }
+
+        if (entries.isEmpty()) return
+
+        val separator = TextView(requireContext()).apply {
+            text = "·"
+            setTextColor(0xFF99FFFFFF.toInt())
+            textSize = 13f
+            gravity = android.view.Gravity.CENTER
+            includeFontPadding = false
+        }
+        countsContainer.addView(
+            separator,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                marginStart = dp(7)
+                marginEnd = dp(7)
+            }
+        )
+
+        entries.forEachIndexed { index, (count, iconRes) ->
+            if (index > 0) {
+                countsContainer.addView(
+                    View(requireContext()),
+                    LinearLayout.LayoutParams(dp(10), 1)
+                )
+            }
+            val countView = TextView(requireContext()).apply {
+                text = numberFormat.format(count)
+                setTextColor(0xFF99FFFFFF.toInt())
+                textSize = 12f
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                includeFontPadding = false
+            }
+            countsContainer.addView(
+                countView,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+
+            val icon = ImageView(requireContext()).apply {
+                setImageResource(iconRes)
+                imageTintList = android.content.res.ColorStateList.valueOf(0xFF99FFFFFF.toInt())
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }
+            countsContainer.addView(
+                icon,
+                LinearLayout.LayoutParams(dp(14), dp(14)).apply {
+                    marginStart = dp(3)
+                }
             )
         }
-
-        when (data.type) {
-            AccountContentType.BOOK.apiKey -> appendCount(data.songCount, ir.scorika.core.R.drawable.ic_song)
-            AccountContentType.AUTHOR.apiKey -> {
-                appendCount(data.songCount, ir.scorika.core.R.drawable.ic_song)
-                appendCount(data.bookCount, ir.scorika.core.R.drawable.ic_book)
-            }
-        }
-
-        if (counts.isNotEmpty()) {
-            subtitle.append("  ·  ")
-            subtitle.append(counts)
-        }
-        subtitleView.text = subtitle
-        subtitleView.maxLines = 1
+        countsContainer.visibility = View.VISIBLE
     }
 
     private data class LoadedDetails(
