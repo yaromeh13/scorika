@@ -678,7 +678,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
                 val state = list.layoutManager?.onSaveInstanceState()
                 list.layoutManager = LinearLayoutManager(
                     requireContext(),
-                    RecyclerView.HORIZONTAL,
+                    LinearLayoutManager.HORIZONTAL,
                     false
                 )
                 list.adapter = CardAdapter(
