@@ -25,38 +25,40 @@ class WindowInfoTest {
     }
 
     @Test
-    fun landscapeComesFromMeasuredWindowBounds() {
+    fun orientationIsIndependentFromDeviceType() {
         assertTrue(info(widthDp = 900, heightDp = 600).isLandscape)
         assertFalse(info(widthDp = 600, heightDp = 900).isLandscape)
     }
 
     @Test
     fun deviceTypeIsOnlyAFormFactorHint() {
-        val tablet = configuration().apply {
-            smallestScreenWidthDp = 600
-        }
-        assertEquals(DeviceType.TABLET, info(800, 1000, tablet).deviceType)
-
-        val television = configuration().apply {
-            uiMode = Configuration.UI_MODE_TYPE_TELEVISION
-        }
-        assertEquals(DeviceType.TELEVISION, info(1280, 720, television).deviceType)
+        assertEquals(
+            DeviceType.TABLET,
+            WindowInfo.resolveDeviceType(Configuration.UI_MODE_TYPE_NORMAL, 600)
+        )
+        assertEquals(
+            DeviceType.HANDHELD,
+            WindowInfo.resolveDeviceType(Configuration.UI_MODE_TYPE_NORMAL, 599)
+        )
+        assertEquals(
+            DeviceType.TELEVISION,
+            WindowInfo.resolveDeviceType(Configuration.UI_MODE_TYPE_TELEVISION, 1280)
+        )
+        assertEquals(
+            DeviceType.OTHER,
+            WindowInfo.resolveDeviceType(Configuration.UI_MODE_TYPE_DESK, 900)
+        )
     }
 
     private fun info(
         widthDp: Int,
         heightDp: Int = 800,
-        configuration: Configuration = configuration()
-    ): WindowInfo = WindowInfo.fromBounds(
-        widthPx = widthDp,
-        heightPx = heightDp,
-        density = 1f,
-        configuration = configuration
+        isLandscape: Boolean = widthDp > heightDp,
+        deviceType: DeviceType = DeviceType.HANDHELD
+    ): WindowInfo = WindowInfo.fromDimensions(
+        widthDp = widthDp,
+        heightDp = heightDp,
+        isLandscape = isLandscape,
+        deviceType = deviceType
     )
-
-    private fun configuration() = Configuration().apply {
-        orientation = Configuration.ORIENTATION_PORTRAIT
-        uiMode = Configuration.UI_MODE_TYPE_NORMAL
-        smallestScreenWidthDp = 360
-    }
 }
