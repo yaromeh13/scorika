@@ -435,6 +435,38 @@ The PHP API currently emits summary arrays for list/search routes and a named wr
 - Provide accessible labels for icon-only actions and meaningful touch targets for score controls.
 - Score selection, measure selection, note interaction, and track controls must remain distinct actions with clearly defined state effects.
 
+### Collection Detail header: toolbar, artwork, title, and subtitle
+
+This section freezes the approved Collection Detail header behavior only. It covers the top bar and the artwork/title/subtitle region in portrait and landscape. The sections and controls below this header are outside this scope and will be specified separately before they are changed.
+
+#### Portrait
+
+- Keep the standard MaterialToolbar visible at the top, with the existing Back navigation icon and the collection title as its toolbar title.
+- The toolbar's More action is an always-visible icon action using the existing `ic_more` drawable and the accessible `collection_more_options` label. It opens the existing `showCollectionMore()` flow.
+- Below the toolbar, the scrollable content begins with the artwork, centered horizontally. The current artwork size is 260dp × 260dp.
+- Keep the collection title directly below the artwork. It is a separate content title as well as the title shown in the toolbar; do not remove either title or move the More action beside the content title.
+- Keep the subtitle directly below the content title. Hide the subtitle when its value is blank.
+- The portrait header order is therefore: **Toolbar (Back, title, More) → Artwork → Content title → Subtitle → remaining detail content**.
+
+#### Landscape
+
+- Hide the standard portrait MaterialToolbar completely. Do not add a replacement landscape toolbar or a toolbar menu for More.
+- Keep the two-column layout: artwork occupies the left column; the detail information and scrollable content occupy the right column.
+- The left column contains the artwork only. Do not move the title, subtitle, or More action below or around the artwork.
+- At the top of the right column, place the collection title and the More icon action together in one horizontal row. The title takes the available width; More remains beside it at the trailing side.
+- The landscape More action uses the existing `moreLand` control and opens the same `showCollectionMore()` flow as the portrait toolbar action. Do not create a separate landscape menu or a second More behavior.
+- Place the subtitle immediately below the title/More row. Hide it when its value is blank.
+- The landscape header order is therefore: **Left: Artwork | Right: Title + More → Subtitle → remaining detail content**.
+
+#### Shared behavior and change boundary
+
+- Bind the same collection title and subtitle values to the portrait and landscape header views. Keep the existing collection-specific subtitle semantics; for example, an Author with no subtitle must not gain an invented subtitle.
+- Preserve the existing artwork selection, placeholder, crop/shape, and fit behavior documented above. This header policy does not authorize changing artwork treatment.
+- Both More entry points must continue to invoke the same existing collection More-sheet behavior. Do not duplicate its implementation or change its actions as part of header work.
+- Preserve the current orientation switch: portrait uses the standard content plus toolbar; landscape uses the two-column landscape root with the standard toolbar hidden.
+- Treat this header as a completed, fixed slice. Do not rearrange its toolbar, artwork, title, subtitle, or More action while working on the lower detail sections. A change to this header requires an explicit request and an update to this policy.
+- Before changing the lower Collection Detail content, preserve this header unchanged and limit the diff to the specifically requested lower section.
+
 ### Collection detail artwork shape
 
 - Author Detail's main portrait artwork must use the same circular crop as Author cards (`CardStyle.CIRCLE` / `CardPlaceholders`), in both portrait and landscape layouts. Apply the circular shape to both the loaded image and its placeholder/background.
