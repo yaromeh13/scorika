@@ -419,9 +419,46 @@ The PHP API currently emits summary arrays for list/search routes and a named wr
 - Book metadata is already retained as a generic map; `BookEntityMapper` must preserve the cached `adu` entry when an incoming partial `meta` map omits or blanks it. Song metadata uses `MediaMeta`; its `adu` property and metadata merge must preserve a previously cached value when a partial response omits or blanks it.
 - Build the external audio destination using the fixed Hamrahang base `https://hamrahang.ir/` plus the relative `adu` path. This base is independent of Scorika's app/API base URL. Reject malformed or absolute values rather than allowing `adu` to redirect to an unrelated host.
 - Add `utm_source=scorika` using the same attribution convention as existing seller links. Preserve other query parameters and repeated values, and ensure `utm_source` appears only once.
-- In More, show the localized Core `audio_download_file` action with the Core `ic_audio` icon only for Books and Songs with a nonblank `meta.adu`. Place it after the related Go to Book / Go to Author actions; tapping it opens the direct audio URL through Android's normal URL handler, not the seller panel.
+- In More, show the localized Core `audio_download_file` action with the Core `ic_audio` icon only for Books and Songs when `AudioDownloadLink.fromRelativePath(meta.adu)` returns a usable destination. In the main More menu it appears immediately after Buy (when Buy is available), before the current-item destination and related-catalog rows. Tapping it opens the existing audio-download landing-page flow; it does not open the seller panel.
 - On Book detail only, show a circular `ic_audio` shortcut immediately after the existing Buy shortcut when `meta.adu` is usable. The new shortcut opens the same direct audio URL; it must not open More or change the existing Buy-to-seller-panel behavior. Keep the portrait and landscape layouts aligned with their existing Buy shortcut dimensions.
 - This uses the existing JSON `meta` columns in Room; it does not require a database schema migration. No PHP route or database schema change is implied by this client-side consumption.
+
+### 7.4 Catalog-item More sheet
+
+The catalog-item More sheet is the shared contextual action menu for Book, Author, and Song items. Its implementation and navigation live in `MoreSheetDialogFragment`; keep the item-specific data/repository work in Core and the menu, subpages, and Android navigation in `:app-mobile`.
+
+**Main menu order and common actions**
+
+Keep the following order. Hide conditional rows independently; do not insert placeholders for unavailable actions.
+
+1. **Bookmark / Bookmarked** — first row for all three item types. It toggles the existing account favorite state through `AccountFavoriteManager`. The icon and localized label must reflect the same saved state. Author uses the localized Follow / Following wording for this same favorite state; do not create a separate follow/subscription mechanism. The action requires a valid positive numeric catalog ID.
+2. **Buy** — only for Book and Song, and only when at least one seller has a nonblank usable URL. It opens the seller subpage in the same More sheet; it does not immediately launch a seller URL.
+3. **Download audio file** — only for Book and Song when `AudioDownloadLink.fromRelativePath(meta.adu)` resolves to a usable destination. Keep it immediately after Buy when Buy exists; if Buy is absent, it is the first applicable row after Bookmark. It opens the existing audio-download landing-page flow directly, not the seller subpage.
+4. **Go to {item title}** — always present for a valid Book, Author, or Song item. Use the matching Core icon (`ic_book`, `ic_author`, or `ic_song`) and the localized item title; use the stable item ID only when the title is empty. Clicking dismisses More and navigates to Book Detail, Author Detail, or the Song MusicXML player respectively. For Song, preserve the current MusicXML autoplay preference when opening the player.
+5. **Related catalog destinations** — add only the rows whose related records successfully resolve; their exact behavior and item-specific rules are below.
+6. **Share** — available for all three item types. Open Android's standard text-share chooser with the item title and canonical public URL in the form `https://scorika.ir/{type}/{id}`, where `type` is the item's API key.
+7. **Report** — currently visible for all three item types, but reporting is not implemented. Tapping it displays the localized unavailable message; do not claim that a report is submitted or add a backend request without a separately approved implementation.
+
+**Related Books and Authors**
+
+- **Song → Books:** resolve the Song's `bookIds` through `BookRepository`. Show one row per resolved Book, after the current-item destination and before Share/Report. Use Core's `ic_book` icon and the localized label **Go to {book title}**. Resolve the title through the shared `LocalizedTitle.title` contract (selected app language, base language, English, then first nonblank translation); use the Book ID if the result is blank. Tapping a row dismisses More and opens that Book's detail directly. Do not turn these rows into a checkbox, selection list, or intermediate chooser.
+- **Book and Song → Authors:** resolve their `authorIds` through `AuthorRepository`. If at least one Author resolves, show one **Go to Authors** row after any Song-related Book rows and before Share/Report. Do not create one Author row per author in the main menu. Tapping **Go to Authors** replaces the menu body with a localized Authors subpage in the same sheet. Each Author row uses Core's `ic_author` icon and the shared `LocalizedTitle.title` resolver, with the Author ID as the empty-title fallback. Tapping an Author dismisses the sheet and opens that Author's detail. The subpage Back action returns to the same item's More menu and reloads its related rows.
+- **Author item:** the current implementation does not add related Book or Song destination rows to the Author More menu. Do not infer or add them as part of this contract.
+- Preserve the source relationship order when rendering resolved related records. A missing or failed optional related record must not prevent the rest of the More menu from appearing. Do not show an empty **Go to Authors** row or unresolved Book row.
+
+**Seller subpage and external navigation**
+
+- The Buy row opens a seller subpage within the existing More sheet, listing only sellers with a nonblank URL. Use the Core seller icon and localized seller names. Resolve seller names using the current app language, then English, then the first nonblank supplied name; if none exists, use the URL host, with the localized Sellers label as the final fallback.
+- Tapping a seller validates that its URL uses HTTP or HTTPS, preserves existing query parameters (including repeated values), and ensures `utm_source=scorika` appears exactly once. Open it through Android's normal external URL handler; do not embed a browser.
+- The seller subpage Back action returns to the same item's More menu and restores its related rows. Keep this separate from the direct Download audio file action and from the Book detail Action Row's Buy shortcut behavior.
+
+**Shared implementation constraints**
+
+- Song and Book More actions use the same canonical root-level `seller[]` and `meta.adu` fields documented in sections 7.2–7.3. Never infer seller/audio data for Author.
+- Load related records through the existing Core repositories and their cache-first/ensure-cache behavior. Do not add a parallel API client, duplicate title resolver, or menu-specific relationship database.
+- Keep all user-facing labels and accessibility text localized through existing resources; do not hardcode translated strings. Use `LocalizedTitle.title` for related Book and Author names, with ID fallback at the UI boundary.
+- Keep the same action semantics when More is opened from a card or from the player. The current item type and ID must remain the context for every action; do not confuse tapping a media card (which follows its normal card navigation) with tapping that card's More button.
+- Preserve the More sheet's shared native presentation and in-sheet Back navigation. Do not create separate Book, Author, and Song menu implementations.
 
 ## 8. Mobile UI and interaction
 
