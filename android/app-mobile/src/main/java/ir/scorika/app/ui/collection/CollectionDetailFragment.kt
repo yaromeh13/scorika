@@ -9,6 +9,8 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.drawable.Drawable
 import android.view.Gravity
+import android.view.Menu
+import android.view.MenuItem
 import android.graphics.drawable.LayerDrawable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -150,7 +152,18 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
         binding.tracksLand.isNestedScrollingEnabled = false
         bindSearchInputs()
 
-        binding.morePortrait.setOnClickListener { showCollectionMore() }
+        val moreMenuItemId = View.generateViewId()
+        binding.toolbar.menu.add(Menu.NONE, moreMenuItemId, Menu.NONE, R.string.collection_more_options)
+            .setIcon(R.drawable.ic_more)
+            .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+        binding.toolbar.setOnMenuItemClickListener { item ->
+            if (item.itemId == moreMenuItemId) {
+                showCollectionMore()
+                true
+            } else {
+                false
+            }
+        }
         binding.moreLand.setOnClickListener { showCollectionMore() }
         binding.bookmark.setOnClickListener { toggleBookmark() }
         binding.bookmarkLand.setOnClickListener { toggleBookmark() }
