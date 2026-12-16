@@ -11,6 +11,9 @@
     <string name="Audio">صدا</string>
     <string name="Artists">هنرمندان</string>
     <string name="Authors">نویسندگان</string>
+    <string name="Song">آهنگ</string>
+    <string name="Book">کتاب</string>
+    <string name="Author">نویسنده</string>
     <string name="Songs">آهنگ‌ها</string>
     <string name="Books">کتاب‌ها</string>
     <string name="Playlists">پلی‌لیست‌ها</string>

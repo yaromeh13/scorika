@@ -1015,8 +1015,14 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private fun render(root: View, fetchDetails: Boolean = true) {
         val data = item ?: return
         root.findViewById<TextView>(R.id.moreSheetTitle).text = data.title
-        root.findViewById<TextView>(R.id.moreSheetSubtitle).text =
-            data.type.replaceFirstChar { it.uppercase() }
+        root.findViewById<TextView>(R.id.moreSheetSubtitle).text = getString(
+            when (data.type) {
+                AccountContentType.SONG.apiKey -> ir.scorika.core.R.string.Song
+                AccountContentType.BOOK.apiKey -> ir.scorika.core.R.string.Book
+                AccountContentType.AUTHOR.apiKey -> ir.scorika.core.R.string.Author
+                else -> ir.scorika.core.R.string.More
+            }
+        )
 
         Glide.with(root.findViewById<ImageView>(R.id.moreSheetArtwork))
             .load(data.artwork)
@@ -1046,6 +1052,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     }
 
     private data class LoadedDetails(
+        val title: String,
         val sources: List<MediaSource>,
         val playCount: Long?,
         val release: String?,
@@ -1070,6 +1077,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                             repository.getByIds(listOf(data.id)).singleOrNull() ?: return@launch
                         }
                         LoadedDetails(
+                            title = song.title,
                             sources = song.sources,
                             playCount = song.meta?.ncp,
                             release = song.meta?.rls,
@@ -1090,6 +1098,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                             cached ?: return@launch
                         }
                         LoadedDetails(
+                            title = book.title,
                             sources = emptyList(),
                             playCount = null,
                             release = null,
@@ -1097,6 +1106,19 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
                             relatedAuthorIds = book.authorIds,
                             seller = book.seller,
                             audioPath = book.meta["adu"] as? String
+                        )
+                    }
+                    AccountContentType.AUTHOR.apiKey -> {
+                        val author = AuthorRepository().getAuthor(data.id)
+                        LoadedDetails(
+                            title = author.title,
+                            sources = emptyList(),
+                            playCount = null,
+                            release = null,
+                            relatedBookIds = author.bookIds,
+                            relatedAuthorIds = emptyList(),
+                            seller = emptyList(),
+                            audioPath = null
                         )
                     }
                     else -> null
@@ -1110,6 +1132,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             if (item?.id != data.id || !isAdded || view == null) return@launch
             loadedSources = details.sources
             item = data.copy(
+                title = details.title.ifBlank { data.title },
                 playCount = data.playCount ?: details.playCount,
                 release = data.release ?: details.release,
                 relatedBookIds = data.relatedBookIds.ifEmpty { details.relatedBookIds },

@@ -7,6 +7,9 @@
     <string name="Browse">Browse</string>
     <string name="Audio">Audio</string>
     <string name="Authors">Authors</string>
+    <string name="Song">Song</string>
+    <string name="Book">Book</string>
+    <string name="Author">Author</string>
     <string name="Songs">Songs</string>
     <string name="Books">Books</string>
     <string name="Playlists">Playlists</string>
