@@ -1126,8 +1126,8 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
             it.loading.isVisible = false
             it.content.isVisible = false
             it.landscapeRoot.isVisible = false
-            it.toolbar.isVisible = resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
             it.error.isVisible = true
+            applyOrientationLayout(resources.configuration.orientation)
         }
     }
 
