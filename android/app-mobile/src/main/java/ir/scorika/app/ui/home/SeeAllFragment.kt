@@ -282,6 +282,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
 
         if (browseMode) {
             bound.toolbar.title = getString(ir.scorika.core.R.string.Browse)
+            updateBrowseTabsPlacement()
             selectedCategoryId = SEARCH_SONGS_SECTION_ID
             browseViewModel.start()
             viewLifecycleOwner.lifecycleScope.launch {
