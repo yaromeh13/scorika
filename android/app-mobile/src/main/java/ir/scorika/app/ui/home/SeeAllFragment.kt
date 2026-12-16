@@ -391,9 +391,9 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
         val group = toolbarEndGroupView ?: return
         val tabs = bound.tabs
         val window = (activity as? MainActivity)?.windowInfo?.value
-        val moveToToolbar = browseMode &&
-            window?.deviceType == DeviceType.HANDHELD &&
-            window.isLandscape
+        val moveToToolbar = browseMode && window?.let {
+            it.deviceType == DeviceType.HANDHELD && it.isLandscape
+        } == true
 
         if (moveToToolbar && tabs.parent !== group) {
             (tabs.parent as? ViewGroup)?.removeView(tabs)
@@ -697,6 +697,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
                 ?: View.LAYOUT_DIRECTION_LOCALE
             toolbarActionsView?.requestLayout()
             updateLayoutButton()
+            updateBrowseTabsPlacement()
         }
         val current = section ?: return
         binding?.grid?.post { bindContent(current) }
