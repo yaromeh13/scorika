@@ -162,11 +162,11 @@ The initial importer supports MusicXML `score-partwise` and compressed MXL. It d
 
 ### 5.1 Audio ownership and backend
 
-The Android mobile module currently declares the FluidSynth KMP dependency in `android/app-mobile/build.gradle.kts`. The initial music-core notes describe FluidSynth as the intended Android synthesis backend, but also record that MIDI 2.0 UMP encoding is not yet wired directly to FluidSynth.
+The Android mobile module currently declares the FluidSynth KMP dependency in `android/app-mobile/build.gradle.kts`. FluidSynth is the active native synthesis backend used by CPiano and the instrument-selection UI. SoundFont files are loaded by `SoundFontManager` through `SoundFontStore`; the bundled Fluid R3 banks are packaged as Android assets after the build preparation task. MIDI 2.0 UMP encoding is still not wired directly to FluidSynth; score playback must use an explicit adapter to FluidSynth's supported event API.
 
 - Keep Android audio native; do not route Android score playback through the Web Audio API or a WebView.
 - Keep the score model and playback plan independent from the concrete audio backend.
-- Implement an explicit adapter between the platform-neutral playback representation and the backend's supported MIDI/event API. Do not assume MIDI 2.0 UMP packets can be passed directly to FluidSynth.
+- Keep the score-playback adapter explicit between the platform-neutral playback representation and FluidSynth's supported MIDI/event API. Do not pass MIDI 2.0 UMP packets directly to FluidSynth.
 - Document capability gaps and any conversion/loss behavior in the adapter.
 - A backend failure or missing instrument must be detectable. Do not report a sample or instrument as ready when loading failed.
 - Do not block score display or leave the whole application indefinitely waiting for an instrument/sample load.
@@ -191,7 +191,7 @@ The Android mobile module currently declares the FluidSynth KMP dependency in `a
 ### 5.4 Portrait Home piano sizing
 - On portrait Home, size the native `CPianoView` from the measured Home `RecyclerView` viewport rather than a fixed dp height.
 - The piano view is centered horizontally and uses 96% of the available content width, leaving equal side margins.
-- Its item occupies the remaining visible viewport height below the Home brand mark. Home shortcuts and content sections remain after the piano in the same scrollable list.
+- Its item occupies the remaining visible viewport height after accounting for the Home brand mark and the 72dp quick instrument strip. Home shortcuts and content sections remain after the piano in the same scrollable list.
 - Recalculate the dimensions when the Home viewport changes, including configuration and window-size changes. Do not use device-screen metrics as a substitute for the measured Home container.
 - Keep the dedicated CPiano screen and the separate landscape Home piano/shortcuts arrangement unchanged.
 
@@ -203,6 +203,45 @@ The existing circular `CPiano` widget is part of the Android app shell.
 - Do not replace it with a WebView, VexFlow output, or a screenshot of the Web App piano.
 - Shared note naming or pitch conversion must live in an appropriate music/domain layer, not in duplicated UI-specific conversion tables.
 
+
+### 5.7 Shared quick instrument access
+
+The five-item quick instrument strip is a reusable Core View, hosted by Home and the dedicated CPiano screen.
+
+#### Ownership and placement
+
+- Shared implementation: `android/core/src/main/java/ir/scorika/core/instruments/InstrumentQuickAccessView.kt`.
+- The same Core component is hosted by `HomeFragment` and `CPianoFragment`; do not create separate Home/CPiano implementations or move the shared component into the app module.
+- In portrait Home, the vertical list order is: brand mark, CPiano, quick instrument strip, octave slider, Library shortcuts, then Home sections.
+- In landscape Home, the quick instrument strip is hosted in `landscapeInstrumentQuickAccessContainer` above the octave slider in the right-side Library panel.
+- On the dedicated CPiano screen, the order is toolbar, flexible piano, quick instrument strip, then octave slider.
+- All five entries currently use the shared `ic_piano` icon. Keep this until distinct instrument artwork is explicitly requested.
+- Labels and confirmation Toast messages are localized in Core resources (`values/strings.xml` and `values-fa/strings.xml`).
+
+#### Instruments and selection behavior
+
+The left-to-right order is fixed (the component uses LTR item ordering even in RTL locales):
+
+| Instrument | GM program (zero-based) |
+|---|---:|
+| Violin | 40 |
+| Flute | 73 |
+| Grand Piano | 0 |
+| Marimba | 12 |
+| Vibraphone | 11 |
+
+- Selecting an item sets that General MIDI program on FluidSynth channel 0 through `InstrumentProgramState.select(program)`, shows the matching localized “loaded” Toast, and notifies the hosting screen.
+- `InstrumentProgramState.channelZeroProgram` is the shared in-memory selected-program value used to initialize/synchronize Home and CPiano. CPiano also saves/restores its own selected program across Fragment recreation.
+- These shortcuts select a preset/program from the currently loaded SoundFont. They do **not** load a separate SF2 file per instrument and do not change the selected SoundFont bank.
+- The strip currently targets channel 0. Do not silently apply its selection to every score track or to other FluidSynth channels. Score-part instrument overrides remain track-specific.
+- When the user changes the SoundFont through the SoundFont picker, that operation is separate from selecting a quick GM program. Preserve this distinction in UI, state, and documentation.
+
+#### Change-safety and validation
+
+- Keep the reusable component in Core and keep screen hosting/callback state in the app module.
+- Preserve the exact order, GM program numbers, localized labels/Toasts, 72dp component height, and shared channel-zero selection behavior unless explicitly changed.
+- Validate selection and audible preset changes on Home and CPiano, state synchronization between those screens, portrait and landscape placement, and interaction with the More Sheet instrument picker.
+- A Toast confirms the selection action was issued; do not treat it alone as proof that an SF2 bank was newly loaded or that every preset has been acoustically validated.
 
 ### 5.6 CPiano behavior, controls, and screen placement
 
@@ -246,9 +285,9 @@ The Android `CPianoView` currently draws its own vector paths and labels on a na
 Home uses two different layouts depending on the device orientation. Keep this responsive behavior; do not lock the Activity orientation or force one arrangement into the other.
 
 1. **Portrait Home**
-   - The vertical Home `RecyclerView` order is: brand mark, native CPiano, octave slider, Library shortcuts, then Home content sections.
-   - The slider is the item immediately after the piano, directly underneath it.
-   - The piano width is 96% of the measured content width, centered with equal side margins. Its height is calculated from the measured Home viewport after accounting for the brand item and the 56dp octave-control row.
+   - The vertical Home `RecyclerView` order is: brand mark, native CPiano, quick instrument strip, octave slider, Library shortcuts, then Home content sections.
+   - The quick instrument strip is immediately after the piano; the octave slider follows the strip.
+   - The piano width is 96% of the measured content width, centered with equal side margins. Its height is calculated from the measured Home viewport after accounting for the brand item, 72dp quick instrument strip, and 56dp octave-control row.
    - The piano and slider scroll with the Home list; neither is a fixed overlay.
 2. **Landscape Home**
    - Home switches to the dedicated horizontal layout: the piano occupies the left 64% area and the Library panel occupies the right 36% area.
@@ -262,6 +301,7 @@ Home uses two different layouts depending on the device orientation. Keep this r
 - In portrait, the toolbar provides Back, the localized CPiano title, and the instrument-selection action.
 - The instrument-selection action opens the existing shared instrument options sheet through `MoreSheetDialogFragment.showInstrumentOptions(...)`. Do not create a second instrument picker for CPiano.
 - In landscape, the Back and instrument-selection toolbar buttons are hidden by the current orientation handling. Preserve the existing host/navigation behavior rather than adding a new landscape toolbar without approval.
+- The quick instrument strip sits between the piano and octave slider. The selected GM program is initialized from `InstrumentProgramState.channelZeroProgram`; the Fragment also saves its current program in instance state.
 - The selected octave is restored from the shared preference when the screen is recreated; the Fragment also saves the current octave in its instance state.
 
 #### Change-safety and validation
