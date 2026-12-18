@@ -6,7 +6,7 @@ import ir.scorika.app.R
 import ir.scorika.core.data.MediaMeta
 import ir.scorika.core.data.local.ContentType
 import ir.scorika.core.domain.home.HomeFeedSection
-import ir.scorika.tv.domain.resolveAuthorCardTitle
+import ir.scorika.core.domain.resolveAuthorCardTitle
 import ir.scorika.core.data.home.HomeFeedContent
 import ir.scorika.tv.playback.PlaybackSource
 import ir.scorika.core.util.ImageResolver

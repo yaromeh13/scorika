@@ -12,8 +12,8 @@ import ir.scorika.core.data.local.ContentType
 import ir.scorika.core.data.song.SongDto
 import ir.scorika.tv.playback.PlaybackSource
 import ir.scorika.core.util.ImageResolver
-import ir.scorika.tv.domain.resolveLocalizedTitle
-import ir.scorika.tv.domain.resolveAuthorCardTitle
+import ir.scorika.core.domain.resolveLocalizedTitle
+import ir.scorika.core.domain.resolveAuthorCardTitle
 
 const val SEARCH_SONGS_SECTION_ID = "mobile_search_song"
 const val SEARCH_BOOKS_SECTION_ID = "mobile_search_book"

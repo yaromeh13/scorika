@@ -1,6 +1,6 @@
 package ir.scorika.core.domain.author
 
-import ir.scorika.tv.domain.LocalizedTitle
+import ir.scorika.core.domain.LocalizedTitle
 
 data class Author(
     val id: String,

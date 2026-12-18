@@ -1,8 +1,8 @@
 package ir.scorika.domain
 
-import ir.scorika.tv.domain.AuthorCardTitle
-import ir.scorika.tv.domain.resolveAuthorCardTitle
-import ir.scorika.tv.domain.resolveLocalizedTitle
+import ir.scorika.core.domain.AuthorCardTitle
+import ir.scorika.core.domain.resolveAuthorCardTitle
+import ir.scorika.core.domain.resolveLocalizedTitle
 import org.junit.Assert
 import org.junit.Test
 

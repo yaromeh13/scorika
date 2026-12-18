@@ -11,7 +11,7 @@ import ir.scorika.core.data.book.BookRepository
 import ir.scorika.core.data.local.ContentType
 import ir.scorika.core.data.song.SongRepository
 import ir.scorika.core.domain.author.Author
-import ir.scorika.tv.domain.resolveAuthorCardTitle
+import ir.scorika.core.domain.resolveAuthorCardTitle
 import ir.scorika.core.domain.book.Book
 import ir.scorika.core.domain.song.Song
 import ir.scorika.core.util.ImageResolver

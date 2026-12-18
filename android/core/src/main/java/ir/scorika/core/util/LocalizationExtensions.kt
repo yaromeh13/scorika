@@ -1,5 +1,5 @@
 package ir.scorika.core.util
 
-import ir.scorika.tv.domain.LocalizedTitle
+import ir.scorika.core.domain.LocalizedTitle
 
 fun LocalizedTitle.displayTitle(): String = title

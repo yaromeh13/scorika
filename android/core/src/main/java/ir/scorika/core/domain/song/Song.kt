@@ -4,7 +4,7 @@ import ir.scorika.core.data.LyricsEntry
 import ir.scorika.core.data.MediaSource
 import ir.scorika.core.data.MediaMeta
 import ir.scorika.core.data.Seller
-import ir.scorika.tv.domain.LocalizedTitle
+import ir.scorika.core.domain.LocalizedTitle
 import ir.scorika.core.util.ImageResolver
 
 data class Song(

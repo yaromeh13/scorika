@@ -1,6 +1,6 @@
 package ir.scorika.core.data
 
-import ir.scorika.tv.domain.LocalizedTitle
+import ir.scorika.core.domain.LocalizedTitle
 
 data class SongMini(
     val id: String? = null,

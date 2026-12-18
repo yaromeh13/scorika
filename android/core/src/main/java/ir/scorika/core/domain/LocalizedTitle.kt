@@ -1,4 +1,4 @@
-package ir.scorika.tv.domain
+package ir.scorika.core.domain
 
 import ir.scorika.tv.utils.AppState
 import java.util.Locale

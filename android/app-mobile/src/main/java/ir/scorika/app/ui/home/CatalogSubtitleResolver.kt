@@ -2,7 +2,7 @@ package ir.scorika.app.ui.home
 
 import ir.scorika.core.data.author.AuthorRepository
 import ir.scorika.core.data.book.BookRepository
-import ir.scorika.tv.domain.resolveLocalizedTitle
+import ir.scorika.core.domain.resolveLocalizedTitle
 
 /**
  * Resolves the catalog relationships shown beneath compact list rows.

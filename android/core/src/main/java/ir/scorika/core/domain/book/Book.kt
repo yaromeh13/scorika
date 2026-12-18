@@ -1,7 +1,7 @@
 package ir.scorika.core.domain.book
 
 import ir.scorika.core.data.Seller
-import ir.scorika.tv.domain.LocalizedTitle
+import ir.scorika.core.domain.LocalizedTitle
 
 data class Book(
     val id: String,
