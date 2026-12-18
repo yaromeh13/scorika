@@ -1,4 +1,4 @@
-package ir.scorika.tv.data.search
+package ir.scorika.core.data.search
 
 import ir.scorika.core.data.search.SearchApiContract
 import org.junit.Assert.assertEquals

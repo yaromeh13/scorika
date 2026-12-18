@@ -1,4 +1,4 @@
-package ir.scorika.tv.data.taxonomy
+package ir.scorika.core.data.taxonomy
 
 import ir.scorika.core.data.taxonomy.TaxonomyDiscoveryRanker
 import ir.scorika.core.data.taxonomy.TaxonomyDiscoverySignals

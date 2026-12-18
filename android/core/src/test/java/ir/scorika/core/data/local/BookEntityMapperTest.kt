@@ -1,4 +1,4 @@
-package ir.scorika.tv.data.local
+package ir.scorika.core.data.local
 
 import ir.scorika.core.data.Seller
 import ir.scorika.core.data.local.BookEntityMapper
