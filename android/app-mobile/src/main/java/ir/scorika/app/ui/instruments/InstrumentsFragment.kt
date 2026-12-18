@@ -14,7 +14,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
-import androidx.core.content.ContextCompat
 import ir.scorika.core.instruments.InstrumentCardView
 import ir.scorika.core.instruments.InstrumentCatalog
 
@@ -72,11 +71,15 @@ class InstrumentsFragment : Fragment() {
             ).apply {
                 marginStart = (8 * density).toInt()
             }
-            setBackgroundResource(androidx.appcompat.R.drawable.abc_item_background_holo_dark)
-            background = ContextCompat.getDrawable(
-                ctx,
-                android.R.drawable.list_selector_background
-            )
+            val selectableBackground = android.util.TypedValue()
+            if (ctx.theme.resolveAttribute(
+                    android.R.attr.selectableItemBackgroundBorderless,
+                    selectableBackground,
+                    true
+                ) && selectableBackground.resourceId != 0
+            ) {
+                setBackgroundResource(selectableBackground.resourceId)
+            }
             contentDescription = getString(ir.scorika.app.R.string.back)
             setPadding(
                 (10 * density).toInt(),
@@ -84,7 +87,7 @@ class InstrumentsFragment : Fragment() {
                 (10 * density).toInt(),
                 (10 * density).toInt()
             )
-            scaleType = ImageButton.ScaleType.CENTER_INSIDE
+            scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
             setImageResource(ir.scorika.app.R.drawable.ic_back_chevron)
             setOnClickListener {
                 (activity as? ir.scorika.app.MainActivity)?.navigateBack()
