@@ -152,29 +152,26 @@ class ScoreCanvasView @JvmOverloads constructor(
     }
 
     private fun drawClefAndSignatures(canvas: Canvas, measure: MeasureLayout, staff: StaffLayout) {
-        val changes = staff.clefChanges.filter { change ->
-            change.position.quarterNotes >= measureStart(measure) &&
-                (change.position.quarterNotes < measureEnd(measure) ||
-                    (measure.index == 0 && change.position.quarterNotes == measureStart(measure)))
+        val start = measureStart(measure)
+        val end = measureEnd(measure)
+        val changes = staff.clefChanges.filter {
+            it.position.quarterNotes >= start && it.position.quarterNotes < end
         }
-        val clefAtStart = changes.firstOrNull()
-        val drawDefaultClef = measure.index == 0 && staff.clefChanges.isEmpty()
-        if (clefAtStart != null || drawDefaultClef) {
-            val sign = clefAtStart?.sign?.uppercase() ?: "G"
-            val symbol = when (sign) {
-                "F" -> "𝄢"
-                "C" -> "𝄡"
-                "PERCUSSION" -> "𝄥"
-                else -> "𝄞"
-            }
-            musicTextPaint.textSize = 43f
-            musicTextPaint.textAlign = Paint.Align.CENTER
-            canvas.drawText(symbol, measure.left + 23f, staff.top + 38f, musicTextPaint)
+        val clefAtStart = changes.firstOrNull { it.position.quarterNotes == start }
+        val drawDefaultClef = measure.index == 0 && clefAtStart == null
+        if (drawDefaultClef) drawClef(canvas, "G", measure.left + 23f, staff.top)
+        clefAtStart?.let { drawClef(canvas, it.sign, measure.left + 23f, staff.top) }
+        changes.filter { it.position.quarterNotes > start }.forEach { change ->
+            drawClef(canvas, change.sign, xForPosition(measure, change.position.quarterNotes), staff.top)
         }
 
         var x = measure.left + if (measure.index == 0 || clefAtStart != null) 43f else 7f
+        val activeClef = staff.clefChanges.lastOrNull { it.position.quarterNotes <= start }
         if (measure.showKeySignature) {
-            x = drawKeySignature(canvas, measure.keySignature?.fifths ?: 0, x, staff)
+            x = drawKeySignature(
+                canvas, measure.keySignature?.fifths ?: 0, x, staff,
+                activeClef?.sign ?: "G", activeClef?.line
+            )
         }
         if (measure.showTimeSignature && measure.timeSignature != null) {
             musicTextPaint.textSize = 20f
@@ -185,11 +182,35 @@ class ScoreCanvasView @JvmOverloads constructor(
         }
     }
 
+    private fun drawClef(canvas: Canvas, rawSign: String, x: Float, staffTop: Float) {
+        val symbol = when (rawSign.uppercase()) {
+            "F" -> "𝄢"
+            "C" -> "𝄡"
+            "PERCUSSION" -> "𝄥"
+            else -> "𝄞"
+        }
+        musicTextPaint.textSize = 43f
+        musicTextPaint.textAlign = Paint.Align.CENTER
+        canvas.drawText(symbol, x, staffTop + 38f, musicTextPaint)
+    }
+
+    private fun xForPosition(measure: MeasureLayout, position: ir.scorika.core.music.model.Rational): Float {
+        val source = score?.parts?.firstOrNull { it.id == measure.partId }
+            ?.measures?.getOrNull(measure.index) ?: return measure.left + measure.prefixWidth
+        val duration = source.duration.quarterNotes.toDouble().coerceAtLeast(0.25)
+        val local = (position - source.start.quarterNotes).toDouble()
+        val contentStart = measure.left + measure.prefixWidth + 18f
+        val contentEnd = measure.right - 18f
+        return contentStart + (local / duration).toFloat().coerceIn(0f, 1f) * (contentEnd - contentStart)
+    }
+
     private fun drawKeySignature(
         canvas: Canvas,
         fifths: Int,
         startX: Float,
         staff: StaffLayout,
+        clefSign: String,
+        clefLine: Int?,
     ): Float {
         if (fifths == 0) return startX
         val sharpSteps = listOf(
@@ -207,9 +228,7 @@ class ScoreCanvasView @JvmOverloads constructor(
         musicTextPaint.textAlign = Paint.Align.CENTER
         entries.forEachIndexed { index, (step, octave) ->
             val pitch = Pitch(step, octave)
-            val clef = staff.clefChanges.firstOrNull()?.sign ?: staff.clefSign ?: "G"
-            val line = staff.clefChanges.firstOrNull()?.line
-            val offset = noteOffset(pitch, clef, line)
+            val offset = noteOffset(pitch, clefSign, clefLine)
             canvas.drawText(symbol, startX + index * 9f, staff.top + offset + 6f, musicTextPaint)
         }
         return startX + entries.size * 9f + 5f
