@@ -8,9 +8,10 @@ Scorika uses the original Fluid R3 General MIDI and GS banks by Frank Wen.
 - `FluidR3_GS.sf2.flacy` — supplementary Roland GS bank (compressed source).
 - `COPYING` — original MIT license notice.
 
-The `.flacy` files are FLAC containers holding the original SF2 bytes. They are
-not playable directly by FluidSynth. The preparation script verifies the
-SHA-512 checksums and extracts the plain SF2 files before Android build tasks.
+The two compressed `.flacy` source files are tracked in this directory. They
+are FLAC containers holding the original SF2 bytes and are not playable
+directly by FluidSynth. The preparation script verifies the SHA-512 checksums
+and extracts the plain SF2 files before Android build tasks.
 
 ## Android build integration
 
