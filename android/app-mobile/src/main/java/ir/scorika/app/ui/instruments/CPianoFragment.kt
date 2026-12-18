@@ -14,6 +14,7 @@ import androidx.fragment.app.Fragment
 import ir.scorika.core.audio.AudioEngineHolder
 import ir.scorika.core.instruments.CPianoView
 import ir.scorika.core.instruments.InstrumentQuickAccessView
+import ir.scorika.core.instruments.InstrumentProgramState
 import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.MainActivity
 
@@ -34,7 +35,8 @@ class CPianoFragment : Fragment() {
         super.onCreate(savedInstanceState)
         val storedOctave = CPianoOctavePreferences.get(requireContext())
         selectedOctave = savedInstanceState?.getInt(KEY_OCTAVE, storedOctave) ?: storedOctave
-        selectedProgram = savedInstanceState?.getInt(KEY_PROGRAM, 0) ?: 0
+        selectedProgram = savedInstanceState?.getInt(KEY_PROGRAM, InstrumentProgramState.channelZeroProgram)
+            ?: InstrumentProgramState.channelZeroProgram
 
         parentFragmentManager.setFragmentResultListener(
             MoreSheetDialogFragment.RESULT_TRACK_INSTRUMENT,
@@ -43,7 +45,7 @@ class CPianoFragment : Fragment() {
             if (result.getString(MoreSheetDialogFragment.RESULT_TRACK_ID) == CPianoTrackId) {
                 selectedProgram = result.getInt(MoreSheetDialogFragment.RESULT_TRACK_PROGRAM, 0)
                     .coerceIn(0, 127)
-                AudioEngineHolder.engine.setProgram(channel = 0, program = selectedProgram)
+                InstrumentProgramState.select(selectedProgram)
             }
         }
     }
