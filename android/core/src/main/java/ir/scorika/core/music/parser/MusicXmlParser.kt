@@ -49,6 +49,7 @@ class MusicXmlParser {
                 var furthest = Rational.ZERO
                 var elementIndex = 0
                 val elements = mutableListOf<ScoreElement>()
+                val barlines = mutableListOf<BarlineMark>()
                 val lastOnsetByVoice = mutableMapOf<String, Rational>()
                 val chordGroupByVoice = mutableMapOf<String, String>()
 
@@ -145,7 +146,15 @@ class MusicXmlParser {
                                         directChildren(child, "dot").size,
                                         accidental,
                                         ties,
-                                        grace
+                                        grace,
+                                        stemDirection = directChild(child, "stem")?.textContent?.trim(),
+                                        beams = directChildren(child, "beam").map { beam ->
+                                            BeamMark(
+                                                beam.attr("number").toIntOrNull() ?: 1,
+                                                beam.textContent.trim()
+                                            )
+                                        },
+                                        notehead = directChild(child, "notehead")?.textContent?.trim()
                                     )
                                 )
                                 if (grace) {
@@ -179,12 +188,24 @@ class MusicXmlParser {
                                 tempos += TempoChange(MusicalPosition(absoluteStart + cursor), bpm)
                             }
                         }
-                        "barline" -> directChildren(child, "repeat").forEach { repeat ->
-                            repeats += RepeatInstruction(
-                                measureId,
-                                repeat.attr("direction"),
-                                repeat.attr("times").toIntOrNull()
+                        "barline" -> {
+                            val repeat = directChild(child, "repeat")
+                            val ending = directChild(child, "ending")
+                            barlines += BarlineMark(
+                                location = child.attr("location").ifBlank { "right" },
+                                style = directChild(child, "bar-style")?.textContent?.trim(),
+                                repeatDirection = repeat?.attr("direction"),
+                                repeatTimes = repeat?.attr("times")?.toIntOrNull(),
+                                endingNumber = ending?.attr("number"),
+                                endingType = ending?.attr("type")
                             )
+                            if (repeat != null) {
+                                repeats += RepeatInstruction(
+                                    measureId,
+                                    repeat.attr("direction"),
+                                    repeat.attr("times").toIntOrNull()
+                                )
+                            }
                         }
                     }
                 }
@@ -193,7 +214,7 @@ class MusicXmlParser {
                 val length = if (measureNode.attr("implicit") == "yes") furthest else maxOf(furthest, expected)
                 measures += Measure(
                     measureId, measureNumber, measureIndex, MusicalPosition(absoluteStart),
-                    MusicalDuration(length), currentTime, currentKey, elements
+                    MusicalDuration(length), currentTime, currentKey, elements, barlines
                 )
                 absoluteStart += length
             }
