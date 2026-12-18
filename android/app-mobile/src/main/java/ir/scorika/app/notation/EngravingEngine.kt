@@ -4,7 +4,6 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
-import kotlin.math.abs
 import kotlin.math.max
 
 /**
@@ -49,10 +48,18 @@ internal class EngravingEngine(typeface: Typeface) {
         return measurePaint.measureText(glyph)
     }
 
-    fun centeredRun(text: String, centerX: Float, size: Float, gap: Float = 1.5f): TextRun {
-        if (text.isEmpty()) return TextRun(0f, emptyList())
+    fun centeredRun(text: String, centerX: Float, size: Float, gap: Float = 1.5f): TextRun =
+        centeredGlyphRun(text.map { it.toString() }, centerX, size, gap)
+
+    fun centeredGlyphRun(
+        glyphs: List<String>,
+        centerX: Float,
+        size: Float,
+        gap: Float = 1.5f,
+    ): TextRun {
+        if (glyphs.isEmpty()) return TextRun(0f, emptyList())
         measurePaint.textSize = size
-        val advances = text.map { measurePaint.measureText(it.toString()) }
+        val advances = glyphs.map { measurePaint.measureText(it) }
         val width = advances.sum() + gap * (advances.size - 1).coerceAtLeast(0)
         var left = centerX - width / 2f
         val centers = advances.map { advance ->
