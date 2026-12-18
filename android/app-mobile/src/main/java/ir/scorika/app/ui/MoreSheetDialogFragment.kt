@@ -382,7 +382,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         }
     }
 
-    private fun switchToInstrumentOptions() {
+    private fun switchToInstrumentOptions(trackId: String? = null, selectedProgram: Int = 0) {
         navigationMenuMode = false
         instrumentMode = true
         soundFontMode = false
@@ -390,6 +390,8 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         devicesMode = false
         downloadMode = false
         playbackSourcesMode = false
+        instrumentTrackId = trackId
+        selectedTrackProgram = selectedProgram.coerceIn(0, 127)
         item = null
         loadedSources = null
         detailJob?.cancel()
@@ -492,8 +494,13 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             ir.scorika.core.R.drawable.ic_instrument,
             getString(R.string.more_change_instrument)
         ) {
-            soundFontMode = true
-            renderSoundFonts(root)
+            val trackId = instrumentTrackId
+            if (trackId != null) {
+                switchToTrackInstrumentPicker(trackId, selectedTrackProgram)
+            } else {
+                soundFontMode = true
+                renderSoundFonts(root)
+            }
         }
         val engine = AudioEngineHolder.engine
         addEffectSwitchRow(
@@ -2079,15 +2086,23 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             }.show(manager, TAG)
         }
 
-        fun showInstrumentOptions(manager: FragmentManager) {
+        fun showInstrumentOptions(
+            manager: FragmentManager,
+            trackId: String? = null,
+            selectedProgram: Int = 0
+        ) {
             if (manager.isStateSaved) return
             val current = manager.findFragmentByTag(TAG) as? MoreSheetDialogFragment
             if (current != null && current.isAdded) {
-                current.switchToInstrumentOptions()
+                current.switchToInstrumentOptions(trackId, selectedProgram)
                 return
             }
             MoreSheetDialogFragment().apply {
-                arguments = bundleOf(ARG_INSTRUMENT_MODE to true)
+                arguments = bundleOf(
+                    ARG_INSTRUMENT_MODE to true,
+                    ARG_INSTRUMENT_TRACK_ID to trackId,
+                    ARG_SELECTED_TRACK_PROGRAM to selectedProgram
+                )
             }.show(manager, TAG)
         }
 
