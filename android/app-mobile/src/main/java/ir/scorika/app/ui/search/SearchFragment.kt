@@ -22,12 +22,17 @@ import kotlinx.coroutines.withContext
 import ir.scorika.app.MainActivity
 import ir.scorika.app.R
 import ir.scorika.app.ui.AppDialogStyle
+import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.core.data.local.SearchHistoryStore
 import ir.scorika.core.data.taxonomy.TaxonomyOption
 import ir.scorika.core.data.taxonomy.TaxonomyRepository
 
 /** Search input and history. Results open in See All after the user submits. */
 open class SearchFragment : Fragment(R.layout.fragment_search) {
+
+    private companion object {
+        const val SOUNDFONTS_COMMAND = ".:soundfonts"
+    }
 
     private var searchInput: EditText? = null
     private var historyHeader: View? = null
@@ -110,10 +115,17 @@ open class SearchFragment : Fragment(R.layout.fragment_search) {
         val query = value.trim()
         if (query.isEmpty()) return
         val input = searchInput ?: return
-        SearchHistoryStore.add(requireContext(), query)
         input.clearFocus()
         (requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
             ?.hideSoftInputFromWindow(input.windowToken, 0)
+
+        if (query == SOUNDFONTS_COMMAND) {
+            MoreSheetDialogFragment.showSoundFonts(parentFragmentManager)
+            input.text?.clear()
+            return
+        }
+
+        SearchHistoryStore.add(requireContext(), query)
         (activity as? MainActivity)?.openSearchResults(query)
     }
 
