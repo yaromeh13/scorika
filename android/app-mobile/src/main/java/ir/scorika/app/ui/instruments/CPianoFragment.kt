@@ -13,6 +13,7 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import ir.scorika.core.audio.AudioEngineHolder
 import ir.scorika.core.instruments.CPianoView
+import ir.scorika.core.instruments.InstrumentQuickAccessView
 import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.MainActivity
 
@@ -28,6 +29,7 @@ class CPianoFragment : Fragment() {
     private var backButton: ImageButton? = null
     private var synthSettingsButton: ImageButton? = null
     private var octaveControl: CPianoOctaveControlView? = null
+    private var quickAccessControl: InstrumentQuickAccessView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -139,6 +141,12 @@ class CPianoFragment : Fragment() {
         pianoView = piano
         root.addView(piano)
 
+        val quickAccess = InstrumentQuickAccessView(ctx) { instrument ->
+            selectedProgram = instrument.program
+        }
+        quickAccessControl = quickAccess
+        root.addView(quickAccess)
+
         val slider = CPianoOctaveControlView(ctx, selectedOctave) { octave ->
             selectedOctave = octave
             CPianoOctavePreferences.set(ctx, octave)
@@ -188,6 +196,7 @@ class CPianoFragment : Fragment() {
         // allNotesOff here: that would also stop score playback on other channels.
         pianoView = null
         octaveControl = null
+        quickAccessControl = null
         backButton = null
         synthSettingsButton = null
         super.onDestroyView()
