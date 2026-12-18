@@ -365,24 +365,33 @@ class ScoreCanvasView @JvmOverloads constructor(
 
         val stemDirection = note.notation.stemDirection?.lowercase()
         val stemUp = stemUp(note, element, model)
+        val noteInkPaint = Paint(stemPaint).apply { color = paint.color }
+        val noteDotPaint = Paint(dotPaint).apply { color = paint.color }
         val hasStem = type != "whole" && type != "breve" && type != "long" &&
             stemDirection != "none"
         if (hasStem) {
             val stemX = if (stemUp) cx + 5.2f else cx - 5.2f
             val stemEndY = if (stemUp) cy - 30f else cy + 30f
-            canvas.drawLine(stemX, cy, stemX, stemEndY, stemPaint)
+            canvas.drawLine(stemX, cy, stemX, stemEndY, noteInkPaint)
             val flagCount = flagCount(type)
             if (flagCount > 0 && note.notation.beams.none { it.value in setOf("begin", "continue", "end") }) {
-                drawFlags(canvas, stemX, stemEndY, stemUp, flagCount)
+                drawFlags(canvas, stemX, stemEndY, stemUp, flagCount, noteInkPaint)
             }
         }
         repeat(note.notation.dots.coerceIn(0, 4)) { index ->
-            canvas.drawCircle(cx + 11f + index * 5f, cy - 1f, 1.5f, dotPaint)
+            canvas.drawCircle(cx + 11f + index * 5f, cy - 1f, 1.5f, noteDotPaint)
         }
-        drawArticulations(canvas, note, cx, cy, stemUp)
+        drawArticulations(canvas, note, cx, cy, stemUp, noteInkPaint)
     }
 
-    private fun drawArticulations(canvas: Canvas, note: Note, x: Float, y: Float, stemUp: Boolean) {
+    private fun drawArticulations(
+        canvas: Canvas,
+        note: Note,
+        x: Float,
+        y: Float,
+        stemUp: Boolean,
+        paint: Paint,
+    ) {
         val markY = y + if (stemUp) 13f else -13f
         note.notation.articulations.forEachIndexed { index, articulation ->
             val offsetY = markY + if (stemUp) index * 5f else -index * 5f
@@ -398,7 +407,7 @@ class ScoreCanvasView @JvmOverloads constructor(
             }
             glyphs.forEachIndexed { glyphIndex, glyph ->
                 val glyphOffset = offsetY + glyphIndex * if (stemUp) 5f else -5f
-                drawMusicGlyph(canvas, glyph, x, glyphOffset, 12f)
+                drawMusicGlyph(canvas, glyph, x, glyphOffset, 12f, paint)
             }
         }
         note.notation.ornaments.forEachIndexed { index, ornament ->
@@ -444,7 +453,9 @@ class ScoreCanvasView @JvmOverloads constructor(
             else -> null
         }
         if (glyph != null && smuflGlyphCodepoints.containsKey(glyph)) {
-            drawMusicGlyph(canvas, glyph, cx, cy + 5f, 18f, paint)
+            // SMuFL notehead glyphs are one staff-space high (one quarter of the font em).
+            // A 36px em therefore gives a ~9px head, close to the previous native oval.
+            drawMusicGlyph(canvas, glyph, cx, cy + 5f, 36f, paint)
             return
         }
         val oldStyle = paint.style
@@ -519,7 +530,14 @@ class ScoreCanvasView @JvmOverloads constructor(
         }
     }
 
-    private fun drawFlags(canvas: Canvas, x: Float, endY: Float, stemUp: Boolean, count: Int) {
+    private fun drawFlags(
+        canvas: Canvas,
+        x: Float,
+        endY: Float,
+        stemUp: Boolean,
+        count: Int,
+        paint: Paint,
+    ) {
         repeat(count.coerceIn(1, 5)) { index ->
             val offset = index * 5f
             val path = Path().apply {
@@ -531,7 +549,7 @@ class ScoreCanvasView @JvmOverloads constructor(
                     cubicTo(x - 12f, endY - 4f - offset, x - 13f, endY - 12f - offset, x - 5f, endY - 17f - offset)
                 }
             }
-            canvas.drawPath(path, stemPaint)
+            canvas.drawPath(path, paint)
         }
     }
 
@@ -588,6 +606,13 @@ class ScoreCanvasView @JvmOverloads constructor(
         val firstY = first.element.centerY + if (firstUp) -30f else 30f
         val lastY = last.element.centerY + if (lastUp) -30f else 30f
         val beamCount = segment.maxOf { item -> item.beams.count { it.value.lowercase() in setOf("begin", "continue", "end") } }.coerceIn(1, 4)
+        val beamPaint = Paint(heavyBarPaint).apply {
+            color = when {
+                segment.any { it.element.scoreElementId in activeNoteIds } -> activePaint.color
+                segment.any { it.element.scoreElementId == selectedElementId } -> selectedPaint.color
+                else -> heavyBarPaint.color
+            }
+        }
         repeat(beamCount) { index ->
             val offset = if (firstUp) index * 5f else -index * 5f
             canvas.drawLine(
@@ -595,7 +620,7 @@ class ScoreCanvasView @JvmOverloads constructor(
                 firstY + offset,
                 last.element.centerX + if (lastUp) 5f else -5f,
                 lastY + offset,
-                heavyBarPaint
+                beamPaint
             )
         }
     }
