@@ -42,6 +42,7 @@ data class DynamicLayout(
 data class LayoutElement(
     val scoreElementId: String,
     val partId: String,
+    val measureId: String,
     val staffNumber: Int,
     val bounds: LayoutRect,
     val centerX: Float,
@@ -189,6 +190,7 @@ object NotationLayoutEngine {
                     elements += LayoutElement(
                         scoreElementId = element.id,
                         partId = part.id,
+                        measureId = measure.id,
                         staffNumber = element.staffNumber,
                         bounds = LayoutRect(centerX - radiusX, centerY - 12f, centerX + radiusX, centerY + 12f),
                         centerX = centerX,

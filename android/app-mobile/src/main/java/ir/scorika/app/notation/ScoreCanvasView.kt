@@ -179,12 +179,13 @@ class ScoreCanvasView @JvmOverloads constructor(
                 activeClef?.sign ?: "G", activeClef?.line
             )
         }
-        if (measure.showTimeSignature && measure.timeSignature != null) {
+        val timeSignature = measure.timeSignature
+        if (measure.showTimeSignature && timeSignature != null) {
             musicTextPaint.textSize = 20f
             musicTextPaint.textAlign = Paint.Align.CENTER
             val centerX = x + 12f
-            canvas.drawText(measure.timeSignature.beats.toString(), centerX, staff.top + 20f, musicTextPaint)
-            canvas.drawText(measure.timeSignature.beatType.toString(), centerX, staff.top + 39f, musicTextPaint)
+            canvas.drawText(timeSignature.beats.toString(), centerX, staff.top + 20f, musicTextPaint)
+            canvas.drawText(timeSignature.beatType.toString(), centerX, staff.top + 39f, musicTextPaint)
         }
     }
 
