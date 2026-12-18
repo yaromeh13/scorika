@@ -266,6 +266,7 @@ class ScoreCanvasView @JvmOverloads constructor(
         val bottom = staff.top + 40f
         when (style) {
             "none" -> Unit
+            "heavy" -> canvas.drawLine(x, top, x, bottom, heavyBarPaint)
             "tick" -> canvas.drawLine(x, top + 16f, x, top + 24f, barPaint)
             "short" -> canvas.drawLine(x, top + 10f, x, bottom - 10f, barPaint)
             "dashed", "dotted" -> {
