@@ -5,6 +5,7 @@ import org.w3c.dom.Element
 import org.w3c.dom.Node
 import org.xml.sax.InputSource
 import java.io.StringReader
+import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
@@ -286,7 +287,14 @@ class MusicXmlParser {
 
     private fun secureFactory() = DocumentBuilderFactory.newInstance().apply {
         isNamespaceAware = false
-        setExpandEntityReferences(false)
+        isExpandEntityReferences = false
+        isXIncludeAware = false
+        runCatching { setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true) }
+        runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
+        runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
+        runCatching { setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false) }
+        runCatching { setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "") }
+        runCatching { setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "") }
     }
 
     private fun directChild(node: Node, name: String): Element? =
