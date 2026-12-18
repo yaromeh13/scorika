@@ -126,7 +126,7 @@ class MusicXmlParser {
                                 val notationNode = directChild(child, "notations")
                                 val articulations = notationNode
                                     ?.let { directChild(it, "articulations") }
-                                    ?.let { directElementChildren(it).map(Element::getTagName) }
+                                    ?.let { directElementChildren(it).map { element -> element.tagName } }
                                     .orEmpty()
                                 val ornaments = notationNode
                                     ?.let { directChild(it, "ornaments") }
