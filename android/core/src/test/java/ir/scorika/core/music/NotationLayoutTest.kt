@@ -45,6 +45,28 @@ class NotationLayoutTest {
         assertTrue(layout.elements.zipWithNext().all { (a, b) -> a.centerX <= b.centerX })
     }
 
+    @Test fun accidentalAndDotModifiersReserveHorizontalSpace() {
+        fun measureWidth(decorated: Boolean): Float {
+            val modifier = if (decorated) "<accidental>sharp</accidental><dot/>" else ""
+            val xml = """
+                <score-partwise>
+                  <part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+                  <part id="P1">
+                    <measure number="1">
+                      <attributes><divisions>16</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+                      <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration>$modifier</note>
+                      <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration></note>
+                    </measure>
+                  </part>
+                </score-partwise>
+            """.trimIndent()
+            val layout = NotationLayoutEngine.layout(MusicXmlParser().parse(xml))
+            return layout.measures.single().right - layout.measures.single().left
+        }
+
+        assertTrue(measureWidth(decorated = true) > measureWidth(decorated = false))
+    }
+
     @Test fun notePositionsRespectTrebleAndBassClefLines() {
         val xml = """
             <score-partwise><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
