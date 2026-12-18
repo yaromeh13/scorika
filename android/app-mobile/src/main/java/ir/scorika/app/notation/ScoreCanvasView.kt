@@ -499,18 +499,18 @@ class ScoreCanvasView @JvmOverloads constructor(
                 if (value == "begin") start = index
                 if (value == "end" && start >= 0) {
                     val segment = ordered.subList(start, index + 1)
-                    if (segment.size >= 2) drawBeamSegment(canvas, segment)
+                    if (segment.size >= 2) drawBeamSegment(canvas, segment, model)
                     start = -1
                 }
             }
         }
     }
 
-    private fun drawBeamSegment(canvas: Canvas, segment: List<BeamElement>) {
+    private fun drawBeamSegment(canvas: Canvas, segment: List<BeamElement>, model: NotationLayout) {
         val first = segment.first()
         val last = segment.last()
-        val firstUp = stemUp(first.note, first.element, null)
-        val lastUp = stemUp(last.note, last.element, null)
+        val firstUp = stemUp(first.note, first.element, model)
+        val lastUp = stemUp(last.note, last.element, model)
         val firstY = first.element.centerY + if (firstUp) -30f else 30f
         val lastY = last.element.centerY + if (lastUp) -30f else 30f
         val beamCount = segment.maxOf { item -> item.beams.count { it.value.lowercase() in setOf("begin", "continue", "end") } }.coerceIn(1, 4)
