@@ -368,8 +368,12 @@ class ScoreCanvasView @JvmOverloads constructor(
         note.notation.articulations.forEachIndexed { index, articulation ->
             val offsetY = markY + if (stemUp) index * 5f else -index * 5f
             when (articulation.lowercase()) {
-                "staccato", "detached-legato" -> canvas.drawCircle(x, offsetY, 1.7f, dotPaint)
-                "tenuto", "detached-legato" -> canvas.drawLine(x - 4f, offsetY, x + 4f, offsetY, stemPaint)
+                "staccato" -> canvas.drawCircle(x, offsetY, 1.7f, dotPaint)
+                "tenuto" -> canvas.drawLine(x - 4f, offsetY, x + 4f, offsetY, stemPaint)
+                "detached-legato" -> {
+                    canvas.drawCircle(x, offsetY, 1.7f, dotPaint)
+                    canvas.drawLine(x - 4f, offsetY + 4f, x + 4f, offsetY + 4f, stemPaint)
+                }
                 "accent" -> {
                     val path = Path().apply {
                         moveTo(x - 4f, offsetY - 4f); lineTo(x + 4f, offsetY)
