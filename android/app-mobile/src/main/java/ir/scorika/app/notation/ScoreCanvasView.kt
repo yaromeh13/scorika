@@ -175,7 +175,7 @@ class ScoreCanvasView @JvmOverloads constructor(
         val activeClef = staff.clefChanges.lastOrNull { it.position.quarterNotes <= start }
         if (measure.showKeySignature) {
             x = drawKeySignature(
-                canvas, measure.keySignature?.fifths ?: 0, x,
+                canvas, measure.keySignature?.fifths ?: 0, x, staff,
                 activeClef?.sign ?: "G", activeClef?.line
             )
         }
@@ -214,6 +214,7 @@ class ScoreCanvasView @JvmOverloads constructor(
         canvas: Canvas,
         fifths: Int,
         startX: Float,
+        staff: StaffLayout,
         clefSign: String,
         clefLine: Int?,
     ): Float {
