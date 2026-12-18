@@ -332,7 +332,7 @@ class ScoreCanvasView @JvmOverloads constructor(
             it.partId == element.partId && it.staffNumber == element.staffNumber
         }
         drawLedgerLines(canvas, cx, cy, staff?.top ?: (cy - 20f))
-        val accidental = note.notation.accidental ?: inferredAccidental(note.pitch)
+        val accidental = note.notation.accidental
         if (!accidental.isNullOrBlank()) {
             musicTextPaint.textSize = 21f
             musicTextPaint.textAlign = Paint.Align.CENTER
@@ -590,15 +590,6 @@ class ScoreCanvasView @JvmOverloads constructor(
         }
     }
 
-    private fun inferredAccidental(pitch: Pitch?): String? = when (pitch?.alter?.toDouble()) {
-        1.0 -> "sharp"
-        -1.0 -> "flat"
-        2.0 -> "double-sharp"
-        -2.0 -> "double-flat"
-        0.5 -> "quarter-sharp"
-        -0.5 -> "quarter-flat"
-        else -> null
-    }
 
     private fun accidentalGlyph(value: String): String = when (value.lowercase()) {
         "sharp" -> "♯"
