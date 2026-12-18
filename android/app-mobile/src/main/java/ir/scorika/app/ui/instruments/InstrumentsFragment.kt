@@ -8,12 +8,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.GridLayout
+import android.widget.ImageButton
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
-import com.google.android.material.appbar.MaterialToolbar
+import androidx.core.content.ContextCompat
 import ir.scorika.core.instruments.InstrumentCardView
 import ir.scorika.core.instruments.InstrumentCatalog
 
@@ -25,7 +26,7 @@ import ir.scorika.core.instruments.InstrumentCatalog
 class InstrumentsFragment : Fragment() {
 
     private var instrumentRoot: FrameLayout? = null
-    private var toolbar: MaterialToolbar? = null
+    private var backButton: ImageButton? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -42,16 +43,16 @@ class InstrumentsFragment : Fragment() {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
             ).apply {
-                topMargin = (56 * density).toInt()
+                topMargin = (64 * density).toInt()
             }
         }
         renderContent(content, resources.configuration)
         root.addView(content)
 
-        toolbar = MaterialToolbar(ctx).apply {
+        val header = FrameLayout(ctx).apply {
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
-                (56 * density).toInt(),
+                (64 * density).toInt(),
                 Gravity.TOP
             )
             setBackgroundColor(
@@ -61,35 +62,54 @@ class InstrumentsFragment : Fragment() {
                     0xFF121212.toInt()
                 )
             )
-            if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-                setNavigationIcon(null)
-            } else {
-                setNavigationIcon(ir.scorika.app.R.drawable.ic_back_chevron)
-            }
-            navigationContentDescription = getString(ir.scorika.app.R.string.back)
-            setNavigationOnClickListener {
-                parentFragmentManager.popBackStack()
-            }
-
-            // A centered custom title keeps the same alignment in portrait and landscape.
-            val title = TextView(ctx).apply {
-                text = getString(ir.scorika.core.R.string.instruments_title)
-                setTextColor(0xFFFFFFFF.toInt())
-                textSize = 20f
-                gravity = Gravity.CENTER
-                maxLines = 1
-            }
-            addView(
-                title,
-                androidx.appcompat.widget.Toolbar.LayoutParams(
-                    androidx.appcompat.widget.Toolbar.LayoutParams.WRAP_CONTENT,
-                    androidx.appcompat.widget.Toolbar.LayoutParams.MATCH_PARENT,
-                    Gravity.CENTER
-                )
-            )
         }
-        root.addView(toolbar)
-        updateBackNavigation(resources.configuration.orientation)
+
+        val back = ImageButton(ctx).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                (44 * density).toInt(),
+                (44 * density).toInt(),
+                Gravity.START or Gravity.CENTER_VERTICAL
+            ).apply {
+                marginStart = (8 * density).toInt()
+            }
+            setBackgroundResource(androidx.appcompat.R.drawable.abc_item_background_holo_dark)
+            background = ContextCompat.getDrawable(
+                ctx,
+                android.R.drawable.list_selector_background
+            )
+            contentDescription = getString(ir.scorika.app.R.string.back)
+            setPadding(
+                (10 * density).toInt(),
+                (10 * density).toInt(),
+                (10 * density).toInt(),
+                (10 * density).toInt()
+            )
+            scaleType = ImageButton.ScaleType.CENTER_INSIDE
+            setImageResource(ir.scorika.app.R.drawable.ic_back_chevron)
+            setOnClickListener {
+                (activity as? ir.scorika.app.MainActivity)?.navigateBack()
+            }
+        }.also { backButton = it }
+        header.addView(back)
+
+        val title = TextView(ctx).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
+            text = getString(ir.scorika.core.R.string.instruments_title)
+            setTextColor(android.graphics.Color.WHITE)
+            textSize = 24f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER
+            maxLines = 1
+        }
+        header.addView(title)
+        root.addView(header)
+        setHeaderBackVisible(
+            resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+        )
         return root
     }
 
@@ -195,27 +215,20 @@ class InstrumentsFragment : Fragment() {
     }
 
     fun onHostConfigurationChanged(newConfig: Configuration) {
-        updateBackNavigation(newConfig.orientation)
+        setHeaderBackVisible(newConfig.orientation != Configuration.ORIENTATION_LANDSCAPE)
         instrumentRoot?.let { root ->
             val content = root.getChildAt(0) as? FrameLayout ?: return
             renderContent(content, newConfig)
         }
     }
 
-    private fun updateBackNavigation(orientation: Int) {
-        toolbar?.navigationIcon = if (orientation == Configuration.ORIENTATION_LANDSCAPE) {
-            null
-        } else {
-            androidx.appcompat.content.res.AppCompatResources.getDrawable(
-                requireContext(),
-                ir.scorika.app.R.drawable.ic_back_chevron
-            )
-        }
+    fun setHeaderBackVisible(visible: Boolean) {
+        backButton?.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
     override fun onDestroyView() {
         instrumentRoot = null
-        toolbar = null
+        backButton = null
         super.onDestroyView()
     }
 
