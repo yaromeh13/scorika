@@ -19,8 +19,6 @@ import ir.scorika.core.music.model.NoteStep
 import ir.scorika.core.music.model.Pitch
 import ir.scorika.core.music.model.Score
 import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
 
 /**
  * Native, horizontally-linear score renderer.
@@ -169,7 +167,7 @@ class ScoreCanvasView @JvmOverloads constructor(
         val activeClef = staff.clefChanges.lastOrNull { it.position.quarterNotes <= start }
         if (measure.showKeySignature) {
             x = drawKeySignature(
-                canvas, measure.keySignature?.fifths ?: 0, x, staff,
+                canvas, measure.keySignature?.fifths ?: 0, x,
                 activeClef?.sign ?: "G", activeClef?.line
             )
         }
@@ -208,7 +206,6 @@ class ScoreCanvasView @JvmOverloads constructor(
         canvas: Canvas,
         fifths: Int,
         startX: Float,
-        staff: StaffLayout,
         clefSign: String,
         clefLine: Int?,
     ): Float {
@@ -326,7 +323,7 @@ class ScoreCanvasView @JvmOverloads constructor(
         val staff = model.staffs.lastOrNull {
             it.partId == element.partId && it.staffNumber == element.staffNumber
         }
-        drawLedgerLines(canvas, cx, cy, staff?.top ?: (cy - 20f), paint)
+        drawLedgerLines(canvas, cx, cy, staff?.top ?: (cy - 20f))
         val accidental = note.notation.accidental ?: inferredAccidental(note.pitch)
         if (!accidental.isNullOrBlank()) {
             musicTextPaint.textSize = 21f
@@ -336,31 +333,11 @@ class ScoreCanvasView @JvmOverloads constructor(
 
         val type = note.notation.noteType ?: durationType(note.duration.quarterNotes.toDouble())
         val hollow = type == "whole" || type == "half" || type == "breve" || type == "long"
-        val head = RectF(cx - 6.2f, cy - 4.1f, cx + 6.2f, cy + 4.1f)
-        if (hollow) {
-            val old = paint.style
-            val oldWidth = paint.strokeWidth
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = 1.5f
-            canvas.save()
-            canvas.rotate(-18f, cx, cy)
-            canvas.drawOval(head, paint)
-            canvas.restore()
-            paint.style = old
-            paint.strokeWidth = oldWidth
-        } else {
-            canvas.save()
-            canvas.rotate(-18f, cx, cy)
-            canvas.drawOval(head, paint)
-            canvas.restore()
-        }
+        drawNotehead(
+            canvas, cx, cy, paint, hollow, note.notation.notehead
+        )
 
-        val stemDirection = note.notation.stemDirection?.lowercase()
-        val stemUp = when (stemDirection) {
-            "up" -> true
-            "down" -> false
-            else -> cy >= (staff?.top ?: (cy - 20f)) + 20f
-        }
+        val stemUp = stemUp(note, element, model)
         val hasStem = type != "whole" && type != "breve" && type != "long" &&
             stemDirection != "none"
         if (hasStem) {
@@ -377,7 +354,71 @@ class ScoreCanvasView @JvmOverloads constructor(
         }
     }
 
-    private fun drawLedgerLines(canvas: Canvas, x: Float, y: Float, staffTop: Float, paint: Paint) {
+    private fun drawNotehead(
+        canvas: Canvas,
+        cx: Float,
+        cy: Float,
+        paint: Paint,
+        hollow: Boolean,
+        rawShape: String?,
+    ) {
+        val shape = rawShape?.lowercase() ?: "normal"
+        val oldStyle = paint.style
+        val oldWidth = paint.strokeWidth
+        if (hollow) {
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 1.5f
+        }
+        when (shape) {
+            "x" -> {
+                canvas.drawLine(cx - 5f, cy - 5f, cx + 5f, cy + 5f, stemPaint)
+                canvas.drawLine(cx - 5f, cy + 5f, cx + 5f, cy - 5f, stemPaint)
+            }
+            "diamond" -> {
+                val path = Path().apply {
+                    moveTo(cx, cy - 6f); lineTo(cx + 5f, cy)
+                    lineTo(cx, cy + 6f); lineTo(cx - 5f, cy); close()
+                }
+                canvas.drawPath(path, paint)
+            }
+            "triangle" -> {
+                val path = Path().apply {
+                    moveTo(cx, cy - 6f); lineTo(cx + 6f, cy + 5f)
+                    lineTo(cx - 6f, cy + 5f); close()
+                }
+                canvas.drawPath(path, paint)
+            }
+            "square" -> canvas.drawRect(cx - 5f, cy - 5f, cx + 5f, cy + 5f, paint)
+            "slash" -> canvas.drawLine(cx - 6f, cy + 6f, cx + 6f, cy - 6f, stemPaint)
+            "circle-x" -> {
+                canvas.drawCircle(cx, cy, 5f, paint)
+                canvas.drawLine(cx - 4f, cy - 4f, cx + 4f, cy + 4f, stemPaint)
+                canvas.drawLine(cx - 4f, cy + 4f, cx + 4f, cy - 4f, stemPaint)
+            }
+            else -> {
+                canvas.save()
+                canvas.rotate(-18f, cx, cy)
+                canvas.drawOval(RectF(cx - 6.2f, cy - 4.1f, cx + 6.2f, cy + 4.1f), paint)
+                canvas.restore()
+            }
+        }
+        paint.style = oldStyle
+        paint.strokeWidth = oldWidth
+    }
+
+    private fun stemUp(note: Note, element: LayoutElement, model: NotationLayout?): Boolean {
+        when (note.notation.stemDirection?.lowercase()) {
+            "up" -> return true
+            "down" -> return false
+            "none" -> return true
+        }
+        val staffTop = model?.staffs?.lastOrNull {
+            it.partId == element.partId && it.staffNumber == element.staffNumber
+        }?.top ?: (element.centerY - 20f)
+        return element.centerY >= staffTop + 20f
+    }
+
+    private fun drawLedgerLines(canvas: Canvas, x: Float, y: Float, staffTop: Float) {
         val bottom = staffTop + 40f
         if (y < staffTop - 1f) {
             var lineY = staffTop
@@ -468,8 +509,8 @@ class ScoreCanvasView @JvmOverloads constructor(
     private fun drawBeamSegment(canvas: Canvas, segment: List<BeamElement>) {
         val first = segment.first()
         val last = segment.last()
-        val firstUp = first.note.notation.stemDirection?.equals("down", true) != true
-        val lastUp = last.note.notation.stemDirection?.equals("down", true) != true
+        val firstUp = stemUp(first.note, first.element, null)
+        val lastUp = stemUp(last.note, last.element, null)
         val firstY = first.element.centerY + if (firstUp) -30f else 30f
         val lastY = last.element.centerY + if (lastUp) -30f else 30f
         val beamCount = segment.maxOf { item -> item.beams.count { it.value.lowercase() in setOf("begin", "continue", "end") } }.coerceIn(1, 4)
