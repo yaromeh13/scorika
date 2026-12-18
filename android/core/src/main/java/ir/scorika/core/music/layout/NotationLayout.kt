@@ -116,7 +116,9 @@ object NotationLayoutEngine {
 
         score.parts.forEach { part ->
             part.staves.forEach { staff ->
-                val firstClef = staff.clefChanges.firstOrNull()
+                val firstClef = staff.clefChanges.firstOrNull {
+                    it.position.quarterNotes == Rational.ZERO
+                }
                 staffs += StaffLayout(
                     partId = part.id,
                     staffNumber = staff.number,
