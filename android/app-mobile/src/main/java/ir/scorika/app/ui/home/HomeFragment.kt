@@ -49,7 +49,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private var homeOctaveAdapter: HomeOctaveAdapter? = null
     private var homeInstrumentQuickAccessAdapter: HomeInstrumentQuickAccessAdapter? = null
     private var landscapeInstrumentQuickAccess: InstrumentQuickAccessView? = null
-    private var selectedHomeProgram: Int = 0
     private var landscapeOctaveControl: CPianoOctaveControlView? = null
     private var selectedHomeOctave: Int = DEFAULT_OCTAVE
     private var orientationRefreshRunnable: Runnable? = null
@@ -130,9 +129,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         homePianoAdapter = pianoAdapter
         val octaveAdapter = HomeOctaveAdapter(selectedHomeOctave, ::updateHomeOctave)
         homeOctaveAdapter = octaveAdapter
-        val instrumentQuickAccessAdapter = HomeInstrumentQuickAccessAdapter { instrument ->
-            selectedHomeProgram = instrument.program
-        }
+        val instrumentQuickAccessAdapter = HomeInstrumentQuickAccessAdapter()
         homeInstrumentQuickAccessAdapter = instrumentQuickAccessAdapter
         sectionsView = binding.sections
         binding.sections.itemAnimator = null
@@ -151,9 +148,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             }
         }
 
-        val landscapeQuickAccess = InstrumentQuickAccessView(requireContext()) { instrument ->
-            selectedHomeProgram = instrument.program
-        }
+        val landscapeQuickAccess = InstrumentQuickAccessView(requireContext())
         landscapeInstrumentQuickAccess = landscapeQuickAccess
         binding.landscapeInstrumentQuickAccessContainer.addView(
             landscapeQuickAccess,
