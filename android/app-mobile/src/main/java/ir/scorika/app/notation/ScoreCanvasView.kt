@@ -122,9 +122,7 @@ class ScoreCanvasView @JvmOverloads constructor(
         val model = layoutModel ?: return
         val save = canvas.save()
         canvas.scale(density, density)
-        currentCanvas = canvas
-
-        model.staffs.forEach(::drawStaff)
+        model.staffs.forEach { staff -> drawStaff(canvas, staff) }
         model.measures.forEach { measure ->
             val partStaffs = model.staffs.filter { it.partId == measure.partId }
             partStaffs.forEach { staff ->
@@ -139,16 +137,13 @@ class ScoreCanvasView @JvmOverloads constructor(
         canvas.restoreToCount(save)
     }
 
-    private fun drawStaff(staff: StaffLayout) {
+    private fun drawStaff(canvas: Canvas, staff: StaffLayout) {
         // The Canvas is scaled to dp in onDraw, so all layout values remain density-independent.
-        val canvas = currentCanvas ?: return
         for (line in 0..4) {
             val y = staff.top + line * 10f
             canvas.drawLine(staff.left, y, staff.right, y, staffPaint)
         }
     }
-
-    private var currentCanvas: Canvas? = null
 
     private fun drawMeasureLabel(canvas: Canvas, measure: MeasureLayout, staff: StaffLayout) {
         if (staff.staffNumber != 1) return
