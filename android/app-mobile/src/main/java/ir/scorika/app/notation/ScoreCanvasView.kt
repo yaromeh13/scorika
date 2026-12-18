@@ -191,14 +191,15 @@ class ScoreCanvasView @JvmOverloads constructor(
         val clefLine = activeClef?.line
 
         if (hasClefAtStart) {
-            drawClef(canvas, clefSign, measure.left + 25f, staff)
+            drawClef(canvas, clefSign, measure.left + 25f, staff, clefLine)
         }
         changes.filter { it.position.quarterNotes > start }.forEach { change ->
             drawClef(
                 canvas,
                 change.sign,
                 xForPosition(measure, change.position.quarterNotes),
-                staff
+                staff,
+                change.line
             )
         }
 
@@ -226,14 +227,22 @@ class ScoreCanvasView @JvmOverloads constructor(
         }
     }
 
-    private fun drawClef(canvas: Canvas, rawSign: String, x: Float, staff: StaffLayout) {
-        val (glyph, size) = when (rawSign.uppercase()) {
-            "F" -> "fClef" to 38f
-            "C" -> "cClef" to 38f
-            "PERCUSSION" -> "unpitchedPercussionClef1" to 38f
-            else -> "gClef" to 52f
+    private fun drawClef(
+        canvas: Canvas,
+        rawSign: String,
+        x: Float,
+        staff: StaffLayout,
+        clefLine: Int?,
+    ) {
+        val (glyph, size, defaultLine) = when (rawSign.uppercase()) {
+            "F" -> Triple("fClef", 38f, 4)
+            "C" -> Triple("cClef", 38f, 3)
+            "PERCUSSION" -> Triple("unpitchedPercussionClef1", 38f, 3)
+            else -> Triple("gClef", 52f, 2)
         }
-        drawMusicGlyphCentered(canvas, glyph, x, staff.top + 20f, size)
+        val anchorLine = (clefLine ?: defaultLine).coerceIn(1, 5)
+        val anchorY = staff.top + (5 - anchorLine) * 10f
+        drawMusicGlyphCentered(canvas, glyph, x, anchorY, size)
     }
 
     private fun xForPosition(measure: MeasureLayout, position: ir.scorika.core.music.model.Rational): Float {
@@ -686,7 +695,7 @@ class ScoreCanvasView @JvmOverloads constructor(
         val digitSpacing = 12f
         val start = x - (digits.length - 1) * digitSpacing / 2f
         digits.forEachIndexed { index, digit ->
-            drawMusicGlyph(canvas, "timeSig$digit", start + index * digitSpacing, y, 20f)
+            drawMusicGlyphCentered(canvas, "timeSig$digit", start + index * digitSpacing, y, 20f)
         }
     }
 
