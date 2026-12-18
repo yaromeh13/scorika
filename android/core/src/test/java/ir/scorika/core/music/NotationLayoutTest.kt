@@ -4,6 +4,7 @@ import ir.scorika.core.music.layout.NotationLayoutEngine
 import ir.scorika.core.music.parser.MusicXmlParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NotationLayoutTest {
