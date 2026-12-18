@@ -165,7 +165,12 @@ class MainActivity : AppCompatActivity() {
 
         binding.bottomNav.setOnItemSelectedListener { item ->
             if (suppressNavCallback) return@setOnItemSelectedListener true
-            selectTab(item.itemId)
+            val previousTab = currentTab
+            currentTab = item.itemId
+            if (currentTab == R.id.nav_settings && previousTab != R.id.nav_settings) {
+                settingsReturnTab = previousTab
+            }
+            showTab(item.itemId)
             true
         }
         binding.bottomNav.setOnItemReselectedListener { item ->
@@ -178,7 +183,12 @@ class MainActivity : AppCompatActivity() {
                 // The bar still remembers this item after a tab without a
                 // portrait icon (Library) was shown, so open it as a new choice.
                 item.isChecked = true
-                selectTab(item.itemId)
+                val previousTab = currentTab
+                currentTab = item.itemId
+                if (currentTab == R.id.nav_settings && previousTab != R.id.nav_settings) {
+                    settingsReturnTab = previousTab
+                }
+                showTab(currentTab)
             }
         }
 
