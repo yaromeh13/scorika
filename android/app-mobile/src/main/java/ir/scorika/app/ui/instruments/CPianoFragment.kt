@@ -24,6 +24,7 @@ class CPianoFragment : Fragment() {
 
     private var pianoView: CPianoView? = null
     private var selectedOctave: Int = 4
+    private var selectedProgram: Int = 0
     private var backButton: ImageButton? = null
     private var synthSettingsButton: ImageButton? = null
     private var octaveControl: CPianoOctaveControlView? = null
@@ -32,10 +33,23 @@ class CPianoFragment : Fragment() {
         super.onCreate(savedInstanceState)
         val storedOctave = CPianoOctavePreferences.get(requireContext())
         selectedOctave = savedInstanceState?.getInt(KEY_OCTAVE, storedOctave) ?: storedOctave
+        selectedProgram = savedInstanceState?.getInt(KEY_PROGRAM, 0) ?: 0
+
+        parentFragmentManager.setFragmentResultListener(
+            MoreSheetDialogFragment.RESULT_TRACK_INSTRUMENT,
+            this
+        ) { _, result ->
+            if (result.getString(MoreSheetDialogFragment.RESULT_TRACK_ID) == CPianoTrackId) {
+                selectedProgram = result.getInt(MoreSheetDialogFragment.RESULT_TRACK_PROGRAM, 0)
+                    .coerceIn(0, 127)
+                AudioEngineHolder.engine.setProgram(channel = 0, program = selectedProgram)
+            }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putInt(KEY_OCTAVE, pianoView?.octave ?: selectedOctave)
+        outState.putInt(KEY_PROGRAM, selectedProgram)
         super.onSaveInstanceState(outState)
     }
 
@@ -96,7 +110,7 @@ class CPianoFragment : Fragment() {
             setPadding((8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt())
             layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (40 * density).toInt())
             setOnClickListener {
-                MoreSheetDialogFragment.showInstrumentOptions(parentFragmentManager)
+                showInstrumentOptions()
             }
         }.also { synthSettingsButton = it }
 
@@ -137,6 +151,15 @@ class CPianoFragment : Fragment() {
         return root
     }
 
+    /** Opens the shared synth options with CPiano's current GM program as context. */
+    fun showInstrumentOptions() {
+        MoreSheetDialogFragment.showInstrumentOptions(
+            parentFragmentManager,
+            CPianoTrackId,
+            selectedProgram
+        )
+    }
+
     override fun onResume() {
         super.onResume()
         (activity as? MainActivity)?.setSynthSettingsShortcutVisible(true)
@@ -172,5 +195,7 @@ class CPianoFragment : Fragment() {
 
     private companion object {
         const val KEY_OCTAVE = "cpiano_selected_octave"
+        const val KEY_PROGRAM = "cpiano_selected_program"
+        const val CPianoTrackId = "cpiano"
     }
 }
