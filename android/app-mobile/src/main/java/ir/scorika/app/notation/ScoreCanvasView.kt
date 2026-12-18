@@ -3,17 +3,29 @@ package ir.scorika.app.notation
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
+import ir.scorika.core.music.layout.DynamicLayout
+import ir.scorika.core.music.layout.LayoutElement
+import ir.scorika.core.music.layout.MeasureLayout
 import ir.scorika.core.music.layout.NotationLayout
 import ir.scorika.core.music.layout.NotationLayoutEngine
+import ir.scorika.core.music.layout.StaffLayout
+import ir.scorika.core.music.model.Note
+import ir.scorika.core.music.model.NoteStep
+import ir.scorika.core.music.model.Pitch
 import ir.scorika.core.music.model.Score
+import kotlin.math.abs
 
 /**
- * Initial native notation renderer. It intentionally draws directly to Canvas and does not
- * embed the Web App or rasterize VexFlow output.
+ * Native, horizontally-linear score renderer.
+ *
+ * The renderer deliberately keeps one continuous staff per part/staff. It does not
+ * introduce page/system wrapping; the surrounding HorizontalScrollView owns navigation.
  */
 class ScoreCanvasView @JvmOverloads constructor(
     context: Context,
@@ -38,14 +50,22 @@ class ScoreCanvasView @JvmOverloads constructor(
     var onElementSelected: ((String) -> Unit)? = null
 
     private var layoutModel: NotationLayout? = null
+    private val density get() = resources.displayMetrics.density
+
     private val staffPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFF777777.toInt()
-        strokeWidth = dp(1f)
+        strokeWidth = 0.9f
         style = Paint.Style.STROKE
     }
     private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFF999999.toInt()
-        strokeWidth = dp(1f)
+        color = 0xFF777777.toInt()
+        strokeWidth = 1.1f
+        style = Paint.Style.STROKE
+    }
+    private val heavyBarPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF555555.toInt()
+        strokeWidth = 3.2f
+        style = Paint.Style.STROKE
     }
     private val notePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFF202020.toInt()
@@ -63,12 +83,39 @@ class ScoreCanvasView @JvmOverloads constructor(
         color = 0xFF555555.toInt()
         style = Paint.Style.FILL
     }
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF777777.toInt()
+        textSize = 10f
+        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+    }
+    private val musicTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF202020.toInt()
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("serif", Typeface.NORMAL)
+    }
+    private val stemPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF202020.toInt()
+        strokeWidth = 1.35f
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF202020.toInt()
+        style = Paint.Style.FILL
+    }
+    private val dynamicPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF333333.toInt()
+        textSize = 16f
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
+    }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val model = layoutModel
-        val density = resources.displayMetrics.density
-        val desiredWidth = ((model?.contentWidth ?: 0f) * density).toInt().coerceAtLeast(suggestedMinimumWidth)
-        val desiredHeight = ((model?.contentHeight ?: 0f) * density).toInt().coerceAtLeast(suggestedMinimumHeight)
+        val desiredWidth = ((model?.contentWidth ?: 0f) * density).toInt()
+            .coerceAtLeast(suggestedMinimumWidth)
+        val desiredHeight = ((model?.contentHeight ?: 0f) * density).toInt()
+            .coerceAtLeast(suggestedMinimumHeight)
         setMeasuredDimension(
             resolveSize(desiredWidth, widthMeasureSpec),
             resolveSize(desiredHeight, heightMeasureSpec)
@@ -78,59 +125,532 @@ class ScoreCanvasView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val model = layoutModel ?: return
-
-        model.staffs.forEach { staff ->
-            for (line in 0..4) {
-                val y = dp(staff.top + line * 10f)
-                canvas.drawLine(dp(staff.left), y, dp(staff.right), y, staffPaint)
-            }
-        }
-
+        val save = canvas.save()
+        canvas.scale(density, density)
+        model.staffs.forEach { staff -> drawStaff(canvas, staff) }
         model.measures.forEach { measure ->
             val partStaffs = model.staffs.filter { it.partId == measure.partId }
             partStaffs.forEach { staff ->
-                canvas.drawLine(
-                    dp(measure.left), dp(staff.top),
-                    dp(measure.left), dp(staff.top + 40f), barPaint
-                )
-                canvas.drawLine(
-                    dp(measure.right), dp(staff.top),
-                    dp(measure.right), dp(staff.top + 40f), barPaint
-                )
+                drawMeasureLabel(canvas, measure, staff)
+                drawClefAndSignatures(canvas, measure, staff)
+                drawMeasureBarlines(canvas, measure, staff)
             }
         }
 
-        model.elements.forEach { element ->
-            val paint = when {
-                element.scoreElementId in activeNoteIds -> activePaint
-                element.scoreElementId == selectedElementId -> selectedPaint
-                element.isRest -> restPaint
-                else -> notePaint
+        model.elements.forEach { element -> drawElement(canvas, element, model) }
+        model.dynamics.forEach { drawDynamic(canvas, it) }
+        drawBeamGroups(canvas, model)
+        canvas.restoreToCount(save)
+    }
+
+    private fun drawStaff(canvas: Canvas, staff: StaffLayout) {
+        // The Canvas is scaled to dp in onDraw, so all layout values remain density-independent.
+        for (line in 0..4) {
+            val y = staff.top + line * 10f
+            canvas.drawLine(staff.left, y, staff.right, y, staffPaint)
+        }
+    }
+
+    private fun drawMeasureLabel(canvas: Canvas, measure: MeasureLayout, staff: StaffLayout) {
+        if (staff.staffNumber != 1) return
+        labelPaint.textAlign = Paint.Align.LEFT
+        canvas.drawText(measure.number, measure.left + 2f, staff.top - 8f, labelPaint)
+    }
+
+    private fun drawClefAndSignatures(canvas: Canvas, measure: MeasureLayout, staff: StaffLayout) {
+        val start = measureStart(measure)
+        val end = measureEnd(measure)
+        val changes = staff.clefChanges.filter {
+            it.position.quarterNotes >= start && it.position.quarterNotes < end
+        }
+        val clefAtStart = changes.firstOrNull { it.position.quarterNotes == start }
+        val drawDefaultClef = measure.index == 0 && clefAtStart == null
+        if (drawDefaultClef) drawClef(canvas, "G", measure.left + 23f, staff.top)
+        clefAtStart?.let { drawClef(canvas, it.sign, measure.left + 23f, staff.top) }
+        changes.filter { it.position.quarterNotes > start }.forEach { change ->
+            drawClef(canvas, change.sign, xForPosition(measure, change.position.quarterNotes), staff.top)
+        }
+
+        var x = measure.left + if (measure.index == 0 || clefAtStart != null) 43f else 7f
+        val activeClef = staff.clefChanges.lastOrNull { it.position.quarterNotes <= start }
+        if (measure.showKeySignature) {
+            x = drawKeySignature(
+                canvas, measure.keySignature?.fifths ?: 0, x, staff,
+                activeClef?.sign ?: "G", activeClef?.line
+            )
+        }
+        if (measure.showTimeSignature && measure.timeSignature != null) {
+            musicTextPaint.textSize = 20f
+            musicTextPaint.textAlign = Paint.Align.CENTER
+            val centerX = x + 12f
+            canvas.drawText(measure.timeSignature.beats.toString(), centerX, staff.top + 20f, musicTextPaint)
+            canvas.drawText(measure.timeSignature.beatType.toString(), centerX, staff.top + 39f, musicTextPaint)
+        }
+    }
+
+    private fun drawClef(canvas: Canvas, rawSign: String, x: Float, staffTop: Float) {
+        val symbol = when (rawSign.uppercase()) {
+            "F" -> "𝄢"
+            "C" -> "𝄡"
+            "PERCUSSION" -> "𝄥"
+            else -> "𝄞"
+        }
+        musicTextPaint.textSize = 43f
+        musicTextPaint.textAlign = Paint.Align.CENTER
+        canvas.drawText(symbol, x, staffTop + 38f, musicTextPaint)
+    }
+
+    private fun xForPosition(measure: MeasureLayout, position: ir.scorika.core.music.model.Rational): Float {
+        val source = score?.parts?.firstOrNull { it.id == measure.partId }
+            ?.measures?.getOrNull(measure.index) ?: return measure.left + measure.prefixWidth
+        val duration = source.duration.quarterNotes.toDouble().coerceAtLeast(0.25)
+        val local = (position - source.start.quarterNotes).toDouble()
+        val contentStart = measure.left + measure.prefixWidth + 18f
+        val contentEnd = measure.right - 18f
+        return contentStart + (local / duration).toFloat().coerceIn(0f, 1f) * (contentEnd - contentStart)
+    }
+
+    private fun drawKeySignature(
+        canvas: Canvas,
+        fifths: Int,
+        startX: Float,
+        staff: StaffLayout,
+        clefSign: String,
+        clefLine: Int?,
+    ): Float {
+        if (fifths == 0) return startX
+        val sharpSteps = listOf(
+            NoteStep.F to 5, NoteStep.C to 5, NoteStep.G to 5, NoteStep.D to 5,
+            NoteStep.A to 4, NoteStep.E to 5, NoteStep.B to 4
+        )
+        val flatSteps = listOf(
+            NoteStep.B to 4, NoteStep.E to 5, NoteStep.A to 4, NoteStep.D to 5,
+            NoteStep.G to 4, NoteStep.C to 5, NoteStep.F to 4
+        )
+        val entries = if (fifths > 0) sharpSteps.take(fifths.coerceAtMost(7))
+            else flatSteps.take(abs(fifths).coerceAtMost(7))
+        val symbol = if (fifths > 0) "♯" else "♭"
+        musicTextPaint.textSize = 20f
+        musicTextPaint.textAlign = Paint.Align.CENTER
+        entries.forEachIndexed { index, (step, octave) ->
+            val pitch = Pitch(step, octave)
+            val offset = noteOffset(pitch, clefSign, clefLine)
+            canvas.drawText(symbol, startX + index * 9f, staff.top + offset + 6f, musicTextPaint)
+        }
+        return startX + entries.size * 9f + 5f
+    }
+
+    private fun drawMeasureBarlines(canvas: Canvas, measure: MeasureLayout, staff: StaffLayout) {
+        val leftMarks = measure.barlines.filter { it.location.equals("left", true) }
+        val rightMarks = measure.barlines.filter { it.location.equals("right", true) }
+        val middleMarks = measure.barlines.filter { it.location.equals("middle", true) }
+
+        leftMarks.forEach { drawBarline(canvas, measure.left, staff, it.style, it.repeatDirection) }
+        middleMarks.forEach { drawBarline(canvas, (measure.left + measure.right) / 2f, staff, it.style, it.repeatDirection) }
+        if (rightMarks.isNotEmpty()) {
+            rightMarks.forEach { drawBarline(canvas, measure.right, staff, it.style, it.repeatDirection) }
+        } else {
+            drawBarline(canvas, measure.right, staff, "regular", null)
+        }
+    }
+
+    private fun drawBarline(
+        canvas: Canvas,
+        x: Float,
+        staff: StaffLayout,
+        rawStyle: String?,
+        repeatDirection: String?,
+    ) {
+        val style = rawStyle?.lowercase() ?: "regular"
+        val top = staff.top
+        val bottom = staff.top + 40f
+        when (style) {
+            "none" -> Unit
+            "heavy" -> canvas.drawLine(x, top, x, bottom, heavyBarPaint)
+            "tick" -> canvas.drawLine(x, top + 16f, x, top + 24f, barPaint)
+            "short" -> canvas.drawLine(x, top + 10f, x, bottom - 10f, barPaint)
+            "dashed", "dotted" -> {
+                val old = barPaint.pathEffect
+                barPaint.pathEffect = android.graphics.DashPathEffect(
+                    if (style == "dotted") floatArrayOf(1.5f, 3f) else floatArrayOf(5f, 3f), 0f
+                )
+                canvas.drawLine(x, top, x, bottom, barPaint)
+                barPaint.pathEffect = old
             }
-            val cx = dp(element.centerX)
-            val cy = dp(element.centerY)
-            if (element.isRest) {
-                canvas.drawRect(
-                    RectF(cx - dp(5f), cy - dp(4f), cx + dp(5f), cy + dp(4f)),
-                    paint
-                )
-            } else {
-                canvas.save()
-                canvas.rotate(-18f, cx, cy)
-                canvas.drawOval(
-                    RectF(cx - dp(6f), cy - dp(4f), cx + dp(6f), cy + dp(4f)),
-                    paint
-                )
-                canvas.restore()
-                canvas.drawLine(cx + dp(5f), cy, cx + dp(5f), cy - dp(30f), paint)
+            "light-light" -> {
+                canvas.drawLine(x - 2.5f, top, x - 2.5f, bottom, barPaint)
+                canvas.drawLine(x + 2.5f, top, x + 2.5f, bottom, barPaint)
+            }
+            "light-heavy" -> {
+                canvas.drawLine(x - 3f, top, x - 3f, bottom, barPaint)
+                canvas.drawLine(x + 1.5f, top, x + 1.5f, bottom, heavyBarPaint)
+            }
+            "heavy-light" -> {
+                canvas.drawLine(x - 2f, top, x - 2f, bottom, heavyBarPaint)
+                canvas.drawLine(x + 3f, top, x + 3f, bottom, barPaint)
+            }
+            "heavy-heavy" -> {
+                canvas.drawLine(x - 3f, top, x - 3f, bottom, heavyBarPaint)
+                canvas.drawLine(x + 2f, top, x + 2f, bottom, heavyBarPaint)
+            }
+            else -> canvas.drawLine(x, top, x, bottom, barPaint)
+        }
+        when (repeatDirection?.lowercase()) {
+            "forward" -> drawRepeatDots(canvas, x + 6f, staff)
+            "backward" -> drawRepeatDots(canvas, x - 6f, staff)
+        }
+    }
+
+    private fun drawRepeatDots(canvas: Canvas, x: Float, staff: StaffLayout) {
+        canvas.drawCircle(x, staff.top + 15f, 1.7f, dotPaint)
+        canvas.drawCircle(x, staff.top + 25f, 1.7f, dotPaint)
+    }
+
+    private fun drawElement(canvas: Canvas, element: LayoutElement, model: NotationLayout) {
+        val paint = when {
+            element.scoreElementId in activeNoteIds -> activePaint
+            element.scoreElementId == selectedElementId -> selectedPaint
+            element.isRest -> restPaint
+            else -> notePaint
+        }
+        val note = element.note
+        if (note != null) {
+            drawNote(canvas, element, note, paint, model)
+        } else {
+            drawRest(canvas, element, paint)
+        }
+    }
+
+    private fun drawNote(
+        canvas: Canvas,
+        element: LayoutElement,
+        note: Note,
+        paint: Paint,
+        model: NotationLayout,
+    ) {
+        val cx = element.centerX
+        val cy = element.centerY
+        val staff = model.staffs.lastOrNull {
+            it.partId == element.partId && it.staffNumber == element.staffNumber
+        }
+        drawLedgerLines(canvas, cx, cy, staff?.top ?: (cy - 20f))
+        val accidental = note.notation.accidental
+        if (!accidental.isNullOrBlank()) {
+            musicTextPaint.textSize = 21f
+            musicTextPaint.textAlign = Paint.Align.CENTER
+            canvas.drawText(accidentalGlyph(accidental), cx - 15f, cy + 7f, musicTextPaint)
+        }
+
+        val type = note.notation.noteType ?: durationType(note.duration.quarterNotes.toDouble())
+        val hollow = type == "whole" || type == "half" || type == "breve" || type == "long"
+        drawNotehead(
+            canvas, cx, cy, paint, hollow, note.notation.notehead
+        )
+
+        val stemDirection = note.notation.stemDirection?.lowercase()
+        val stemUp = stemUp(note, element, model)
+        val hasStem = type != "whole" && type != "breve" && type != "long" &&
+            stemDirection != "none"
+        if (hasStem) {
+            val stemX = if (stemUp) cx + 5.2f else cx - 5.2f
+            val stemEndY = if (stemUp) cy - 30f else cy + 30f
+            canvas.drawLine(stemX, cy, stemX, stemEndY, stemPaint)
+            val flagCount = flagCount(type)
+            if (flagCount > 0 && note.notation.beams.none { it.value in setOf("begin", "continue", "end") }) {
+                drawFlags(canvas, stemX, stemEndY, stemUp, flagCount)
+            }
+        }
+        repeat(note.notation.dots.coerceIn(0, 4)) { index ->
+            canvas.drawCircle(cx + 11f + index * 5f, cy - 1f, 1.5f, dotPaint)
+        }
+        drawArticulations(canvas, note, cx, cy, stemUp)
+    }
+
+    private fun drawArticulations(canvas: Canvas, note: Note, x: Float, y: Float, stemUp: Boolean) {
+        val markY = y + if (stemUp) 13f else -13f
+        note.notation.articulations.forEachIndexed { index, articulation ->
+            val offsetY = markY + if (stemUp) index * 5f else -index * 5f
+            when (articulation.lowercase()) {
+                "staccato" -> canvas.drawCircle(x, offsetY, 1.7f, dotPaint)
+                "tenuto" -> canvas.drawLine(x - 4f, offsetY, x + 4f, offsetY, stemPaint)
+                "detached-legato" -> {
+                    canvas.drawCircle(x, offsetY, 1.7f, dotPaint)
+                    canvas.drawLine(x - 4f, offsetY + 4f, x + 4f, offsetY + 4f, stemPaint)
+                }
+                "accent" -> {
+                    val path = Path().apply {
+                        moveTo(x - 4f, offsetY - 4f); lineTo(x + 4f, offsetY)
+                        lineTo(x - 4f, offsetY + 4f)
+                    }
+                    canvas.drawPath(path, stemPaint)
+                }
+                "strong-accent", "marcato" -> {
+                    val path = Path().apply {
+                        moveTo(x - 4f, offsetY - 4f); lineTo(x, offsetY + 2f)
+                        lineTo(x + 4f, offsetY - 4f)
+                    }
+                    canvas.drawPath(path, stemPaint)
+                }
+                "staccatissimo" -> {
+                    val path = Path().apply {
+                        moveTo(x, offsetY - 4f); lineTo(x + 3f, offsetY + 3f)
+                        lineTo(x - 3f, offsetY + 3f); close()
+                    }
+                    canvas.drawPath(path, dotPaint)
+                }
+            }
+        }
+        note.notation.ornaments.forEachIndexed { index, ornament ->
+            val label = when (ornament.lowercase()) {
+                "trill-mark" -> "tr"
+                "mordent", "inverted-mordent" -> "m"
+                "turn", "inverted-turn" -> "turn"
+                else -> ""
+            }
+            if (label.isNotEmpty()) {
+                musicTextPaint.textSize = 12f
+                musicTextPaint.textAlign = Paint.Align.CENTER
+                canvas.drawText(label, x, y - 12f - index * 9f, musicTextPaint)
             }
         }
     }
 
+    private fun drawDynamic(canvas: Canvas, dynamic: DynamicLayout) {
+        dynamicPaint.textSize = if (dynamic.value.length > 2) 14f else 16f
+        canvas.drawText(dynamic.value, dynamic.x, dynamic.y, dynamicPaint)
+    }
+
+    private fun drawNotehead(
+        canvas: Canvas,
+        cx: Float,
+        cy: Float,
+        paint: Paint,
+        hollow: Boolean,
+        rawShape: String?,
+    ) {
+        val shape = rawShape?.lowercase() ?: "normal"
+        val oldStyle = paint.style
+        val oldWidth = paint.strokeWidth
+        if (hollow) {
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 1.5f
+        }
+        when (shape) {
+            "x" -> {
+                canvas.drawLine(cx - 5f, cy - 5f, cx + 5f, cy + 5f, stemPaint)
+                canvas.drawLine(cx - 5f, cy + 5f, cx + 5f, cy - 5f, stemPaint)
+            }
+            "diamond" -> {
+                val path = Path().apply {
+                    moveTo(cx, cy - 6f); lineTo(cx + 5f, cy)
+                    lineTo(cx, cy + 6f); lineTo(cx - 5f, cy); close()
+                }
+                canvas.drawPath(path, paint)
+            }
+            "triangle" -> {
+                val path = Path().apply {
+                    moveTo(cx, cy - 6f); lineTo(cx + 6f, cy + 5f)
+                    lineTo(cx - 6f, cy + 5f); close()
+                }
+                canvas.drawPath(path, paint)
+            }
+            "square" -> canvas.drawRect(cx - 5f, cy - 5f, cx + 5f, cy + 5f, paint)
+            "slash" -> canvas.drawLine(cx - 6f, cy + 6f, cx + 6f, cy - 6f, stemPaint)
+            "circle-x" -> {
+                canvas.drawCircle(cx, cy, 5f, paint)
+                canvas.drawLine(cx - 4f, cy - 4f, cx + 4f, cy + 4f, stemPaint)
+                canvas.drawLine(cx - 4f, cy + 4f, cx + 4f, cy - 4f, stemPaint)
+            }
+            else -> {
+                canvas.save()
+                canvas.rotate(-18f, cx, cy)
+                canvas.drawOval(RectF(cx - 6.2f, cy - 4.1f, cx + 6.2f, cy + 4.1f), paint)
+                canvas.restore()
+            }
+        }
+        paint.style = oldStyle
+        paint.strokeWidth = oldWidth
+    }
+
+    private fun stemUp(note: Note, element: LayoutElement, model: NotationLayout?): Boolean {
+        when (note.notation.stemDirection?.lowercase()) {
+            "up" -> return true
+            "down" -> return false
+            "none" -> return true
+        }
+        val staffTop = model?.staffs?.lastOrNull {
+            it.partId == element.partId && it.staffNumber == element.staffNumber
+        }?.top ?: (element.centerY - 20f)
+        return element.centerY >= staffTop + 20f
+    }
+
+    private fun drawLedgerLines(canvas: Canvas, x: Float, y: Float, staffTop: Float) {
+        val bottom = staffTop + 40f
+        if (y < staffTop - 1f) {
+            var lineY = staffTop
+            while (lineY >= y - 1f) {
+                canvas.drawLine(x - 10f, lineY, x + 10f, lineY, staffPaint)
+                lineY -= 10f
+            }
+        } else if (y > bottom + 1f) {
+            var lineY = bottom
+            while (lineY <= y + 1f) {
+                canvas.drawLine(x - 10f, lineY, x + 10f, lineY, staffPaint)
+                lineY += 10f
+            }
+        }
+    }
+
+    private fun drawFlags(canvas: Canvas, x: Float, endY: Float, stemUp: Boolean, count: Int) {
+        repeat(count.coerceIn(1, 5)) { index ->
+            val offset = index * 5f
+            val path = Path().apply {
+                if (stemUp) {
+                    moveTo(x, endY + offset)
+                    cubicTo(x + 12f, endY + 4f + offset, x + 13f, endY + 12f + offset, x + 5f, endY + 17f + offset)
+                } else {
+                    moveTo(x, endY - offset)
+                    cubicTo(x - 12f, endY - 4f - offset, x - 13f, endY - 12f - offset, x - 5f, endY - 17f - offset)
+                }
+            }
+            canvas.drawPath(path, stemPaint)
+        }
+    }
+
+    private fun drawRest(canvas: Canvas, element: LayoutElement, paint: Paint) {
+        val cx = element.centerX
+        val cy = element.centerY
+        val type = element.rest?.let { durationType(it.duration.quarterNotes.toDouble()) } ?: "quarter"
+        when (type) {
+            "whole", "breve", "long" -> canvas.drawRect(cx - 6f, cy - 1f, cx + 6f, cy + 4f, paint)
+            "half" -> canvas.drawRect(cx - 6f, cy - 4f, cx + 6f, cy + 1f, paint)
+            "eighth", "16th", "32nd", "64th" -> {
+                val path = Path().apply {
+                    moveTo(cx, cy - 9f)
+                    lineTo(cx - 2f, cy + 4f)
+                    cubicTo(cx + 11f, cy + 1f, cx + 10f, cy + 12f, cx + 2f, cy + 13f)
+                }
+                canvas.drawPath(path, stemPaint)
+                if (type != "eighth") canvas.drawLine(cx + 1f, cy + 2f, cx + 8f, cy + 8f, stemPaint)
+            }
+            else -> {
+                val path = Path().apply {
+                    moveTo(cx + 2f, cy - 12f)
+                    lineTo(cx - 3f, cy - 3f)
+                    lineTo(cx + 4f, cy + 1f)
+                    lineTo(cx - 3f, cy + 8f)
+                    lineTo(cx + 2f, cy + 13f)
+                }
+                canvas.drawPath(path, stemPaint)
+            }
+        }
+        repeat(element.rest?.dots?.coerceIn(0, 4) ?: 0) { index ->
+            canvas.drawCircle(cx + 10f + index * 5f, cy, 1.5f, dotPaint)
+        }
+    }
+
+    private fun drawBeamGroups(canvas: Canvas, model: NotationLayout) {
+        val groups = model.elements.mapNotNull { element ->
+            val note = element.note ?: return@mapNotNull null
+            val beams = note.notation.beams
+            if (beams.isEmpty()) return@mapNotNull null
+            BeamElement(element, note, beams)
+        }.groupBy { it.element.partId + "|" + it.element.measureId + "|" + it.element.staffNumber + "|" + it.note.voiceId }
+
+        groups.values.forEach { group ->
+            val ordered = group.sortedBy { it.element.centerX }
+            var start = -1
+            ordered.forEachIndexed { index, item ->
+                val value = item.beams.firstOrNull { it.number == 1 }?.value?.lowercase()
+                if (value == "begin") start = index
+                if (value == "end" && start >= 0) {
+                    val segment = ordered.subList(start, index + 1)
+                    if (segment.size >= 2) drawBeamSegment(canvas, segment, model)
+                    start = -1
+                }
+            }
+        }
+    }
+
+    private fun drawBeamSegment(canvas: Canvas, segment: List<BeamElement>, model: NotationLayout) {
+        val first = segment.first()
+        val last = segment.last()
+        val firstUp = stemUp(first.note, first.element, model)
+        val lastUp = stemUp(last.note, last.element, model)
+        val firstY = first.element.centerY + if (firstUp) -30f else 30f
+        val lastY = last.element.centerY + if (lastUp) -30f else 30f
+        val beamCount = segment.maxOf { item -> item.beams.count { it.value.lowercase() in setOf("begin", "continue", "end") } }.coerceIn(1, 4)
+        repeat(beamCount) { index ->
+            val offset = if (firstUp) index * 5f else -index * 5f
+            canvas.drawLine(
+                first.element.centerX + if (firstUp) 5f else -5f,
+                firstY + offset,
+                last.element.centerX + if (lastUp) 5f else -5f,
+                lastY + offset,
+                heavyBarPaint
+            )
+        }
+    }
+
+
+    private fun accidentalGlyph(value: String): String = when (value.lowercase()) {
+        "sharp" -> "♯"
+        "flat" -> "♭"
+        "natural" -> "♮"
+        "double-sharp" -> "𝄪"
+        "flat-flat", "double-flat" -> "𝄫"
+        "quarter-sharp" -> "♯"
+        "quarter-flat" -> "♭"
+        else -> value
+    }
+
+    private fun durationType(quarters: Double): String = when {
+        quarters >= 8.0 -> "breve"
+        quarters >= 4.0 -> "whole"
+        quarters >= 2.0 -> "half"
+        quarters >= 1.0 -> "quarter"
+        quarters >= 0.5 -> "eighth"
+        quarters >= 0.25 -> "16th"
+        quarters >= 0.125 -> "32nd"
+        quarters >= 0.0625 -> "64th"
+        else -> "128th"
+    }
+
+    private fun flagCount(type: String): Int = when (type) {
+        "eighth" -> 1
+        "16th" -> 2
+        "32nd" -> 3
+        "64th" -> 4
+        "128th" -> 5
+        else -> 0
+    }
+
+    private fun noteOffset(pitch: Pitch, clef: String?, clefLine: Int?): Float {
+        val step = when (pitch.step) {
+            NoteStep.C -> 0; NoteStep.D -> 1; NoteStep.E -> 2; NoteStep.F -> 3
+            NoteStep.G -> 4; NoteStep.A -> 5; NoteStep.B -> 6
+        }
+        val absolute = pitch.octave * 7 + step
+        val (reference, line) = when (clef?.uppercase()) {
+            "F" -> (3 * 7 + 3) to (clefLine ?: 4)
+            "C" -> (4 * 7) to (clefLine ?: 3)
+            else -> (4 * 7 + 4) to (clefLine ?: 2)
+        }
+        return 40f - ((line - 1) * 2 + absolute - reference) * 5f
+    }
+
+    private fun measureStart(measure: MeasureLayout) =
+        score?.parts?.firstOrNull { it.id == measure.partId }?.measures
+            ?.getOrNull(measure.index)?.start?.quarterNotes ?: ir.scorika.core.music.model.Rational.ZERO
+
+    private fun measureEnd(measure: MeasureLayout) =
+        score?.parts?.firstOrNull { it.id == measure.partId }?.measures
+            ?.getOrNull(measure.index)?.let { it.start.quarterNotes + it.duration.quarterNotes }
+            ?: measureStart(measure)
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_UP) {
             val model = layoutModel ?: return false
-            val density = resources.displayMetrics.density
             val selected = model.hitTest(event.x / density, event.y / density)
             if (selected != null) {
                 selectedElementId = selected
@@ -147,5 +667,9 @@ class ScoreCanvasView @JvmOverloads constructor(
         return true
     }
 
-    private fun dp(value: Float): Float = value * resources.displayMetrics.density
+    private data class BeamElement(
+        val element: LayoutElement,
+        val note: Note,
+        val beams: List<ir.scorika.core.music.model.BeamMark>,
+    )
 }

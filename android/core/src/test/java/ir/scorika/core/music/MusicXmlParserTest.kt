@@ -46,6 +46,44 @@ class MusicXmlParserTest {
         assertTrue(score.source.originalXml.contains("DOCTYPE"))
     }
 
+    @Test fun parsesBeamStemAndBarlineEngravingMetadata() {
+        val source = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+              <part id="P1"><measure number="1">
+                <attributes><divisions>1</divisions></attributes>
+                <note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration>
+                  <voice>1</voice><stem>down</stem><beam number="1">begin</beam>
+                  <notations><articulations><staccato/><accent/></articulations><ornaments><trill-mark/></ornaments></notations>
+                </note>
+                <note><pitch><step>A</step><octave>4</octave></pitch><duration>1</duration>
+                  <voice>1</voice><stem>down</stem><beam number="1">end</beam></note>
+                <direction><direction-type><metronome><beat-unit>half</beat-unit>
+                  <beat-unit-dot/><per-minute>60</per-minute></metronome><dynamics><mf/></dynamics>
+                </direction-type></direction>
+                <barline location="right"><bar-style>light-heavy</bar-style>
+                  <repeat direction="backward" times="3"/>
+                  <ending number="1" type="start"/>
+                </barline>
+              </measure></part>
+            </score-partwise>
+        """.trimIndent()
+        val score = MusicXmlParser().parse(source)
+        val notes = score.parts.single().measures.single().elements.filterIsInstance<Note>()
+        assertEquals("down", notes.first().notation.stemDirection)
+        assertEquals("begin", notes.first().notation.beams.single().value)
+        assertEquals(listOf("staccato", "accent"), notes.first().notation.articulations)
+        assertEquals(listOf("trill-mark"), notes.first().notation.ornaments)
+        assertEquals(180.0, score.tempoChanges.single().beatsPerMinute.toDouble(), 0.0001)
+        assertEquals("mf", score.dynamics.single().value)
+        val barline = score.parts.single().measures.single().barlines.single()
+        assertEquals("light-heavy", barline.style)
+        assertEquals("backward", barline.repeatDirection)
+        assertEquals(3, barline.repeatTimes)
+        assertEquals("1", barline.endingNumber)
+        assertEquals(1, score.repeats.size)
+    }
+
     @Test fun pianoPartUsesTwoIndependentDefaultTracks() {
         val tracks = PlaybackRouter.createDefaultTracks(MusicXmlParser().parse(xml))
         assertEquals(2, tracks.size)

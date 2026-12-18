@@ -8,6 +8,7 @@ data class Score(
     val repeats: List<RepeatInstruction>,
     val source: ScoreSource,
     val diagnostics: List<ScoreDiagnostic> = emptyList(),
+    val dynamics: List<DynamicMark> = emptyList(),
 )
 data class Part(
     val id: String,
@@ -29,6 +30,7 @@ data class Measure(
     val timeSignature: TimeSignature?,
     val keySignature: KeySignature?,
     val elements: List<ScoreElement>,
+    val barlines: List<BarlineMark> = emptyList(),
 )
 
 sealed interface ScoreElement {
@@ -88,6 +90,29 @@ data class NoteNotation(
     val accidental: String?,
     val ties: Set<String>,
     val grace: Boolean,
+    val stemDirection: String? = null,
+    val beams: List<BeamMark> = emptyList(),
+    val notehead: String? = null,
+    val articulations: List<String> = emptyList(),
+    val ornaments: List<String> = emptyList(),
+)
+
+data class BeamMark(val number: Int, val value: String)
+
+data class DynamicMark(
+    val partId: String,
+    val position: MusicalPosition,
+    val staffNumber: Int,
+    val value: String,
+)
+
+data class BarlineMark(
+    val location: String,
+    val style: String?,
+    val repeatDirection: String? = null,
+    val repeatTimes: Int? = null,
+    val endingNumber: String? = null,
+    val endingType: String? = null,
 )
 data class SourceInstrument(
     val id: String,
