@@ -1,13 +1,16 @@
-package ir.scorika.tv.domain
+package ir.scorika.domain
 
-import org.junit.Assert.assertEquals
+import ir.scorika.tv.domain.AuthorCardTitle
+import ir.scorika.tv.domain.resolveAuthorCardTitle
+import ir.scorika.tv.domain.resolveLocalizedTitle
+import org.junit.Assert
 import org.junit.Test
 
 class LocalizedTitleTest {
 
     @Test
     fun selectedLocaleWinsOverEnglishAndOtherNames() {
-        assertEquals(
+        Assert.assertEquals(
             "عنوان فارسی",
             resolveLocalizedTitle(
                 linkedMapOf("en" to "English title", "fa" to "عنوان فارسی"),
@@ -18,7 +21,7 @@ class LocalizedTitleTest {
 
     @Test
     fun englishIsUsedWhenSelectedLocaleIsMissingOrBlank() {
-        assertEquals(
+        Assert.assertEquals(
             "English title",
             resolveLocalizedTitle(
                 mapOf("fa" to "   ", "en" to "English title"),
@@ -29,7 +32,7 @@ class LocalizedTitleTest {
 
     @Test
     fun languageKeysAreMatchedCaseInsensitivelyAndWithEitherSeparator() {
-        assertEquals(
+        Assert.assertEquals(
             "Persian title",
             resolveLocalizedTitle(mapOf("FA_ir" to "Persian title"), "fa-IR")
         )
@@ -37,7 +40,7 @@ class LocalizedTitleTest {
 
     @Test
     fun firstNonEmptyNameIsTheFinalFallback() {
-        assertEquals(
+        Assert.assertEquals(
             "First available",
             resolveLocalizedTitle(
                 linkedMapOf("fa" to " ", "de" to "First available", "fr" to "Another"),
@@ -48,13 +51,13 @@ class LocalizedTitleTest {
 
     @Test
     fun emptyNamesResolveToAnEmptyTitle() {
-        assertEquals("", resolveLocalizedTitle(emptyMap(), "fa"))
-        assertEquals("", resolveLocalizedTitle(null, "fa"))
+        Assert.assertEquals("", resolveLocalizedTitle(emptyMap(), "fa"))
+        Assert.assertEquals("", resolveLocalizedTitle(null, "fa"))
     }
 
     @Test
     fun authorCardShowsOnlyEnglishWhenEnglishIsSelected() {
-        assertEquals(
+        Assert.assertEquals(
             AuthorCardTitle("English name", null),
             resolveAuthorCardTitle(
                 mapOf("en" to "English name", "fa" to "نام فارسی"),
@@ -65,7 +68,7 @@ class LocalizedTitleTest {
 
     @Test
     fun authorCardShowsLocalizedNameAndEnglishSubtitleForNonEnglishLocale() {
-        assertEquals(
+        Assert.assertEquals(
             AuthorCardTitle("نام فارسی", "English name"),
             resolveAuthorCardTitle(
                 mapOf("en" to "English name", "fa" to "نام فارسی"),
@@ -76,7 +79,7 @@ class LocalizedTitleTest {
 
     @Test
     fun authorCardFallsBackToEnglishWhenLocalizedNameIsMissing() {
-        assertEquals(
+        Assert.assertEquals(
             AuthorCardTitle("English name", null),
             resolveAuthorCardTitle(
                 mapOf("en" to "English name", "de" to "Deutscher Name"),
@@ -87,7 +90,7 @@ class LocalizedTitleTest {
 
     @Test
     fun authorCardDoesNotRequireEnglishSubtitle() {
-        assertEquals(
+        Assert.assertEquals(
             AuthorCardTitle("نام فارسی", null),
             resolveAuthorCardTitle(mapOf("fa" to "نام فارسی"), "fa")
         )
@@ -95,7 +98,7 @@ class LocalizedTitleTest {
 
     @Test
     fun authorCardDoesNotUseAnUnrelatedLanguageAsFallback() {
-        assertEquals(
+        Assert.assertEquals(
             AuthorCardTitle("", null),
             resolveAuthorCardTitle(mapOf("de" to "Deutscher Name"), "fa")
         )
