@@ -488,6 +488,8 @@ class MainActivity : AppCompatActivity() {
         binding.bottomNav.visibility = if (useRail) View.GONE else View.VISIBLE
         binding.bottomNavDivider.visibility = if (useRail) View.GONE else View.VISIBLE
         binding.landscapeBar.visibility = if (useRail) View.VISIBLE else View.GONE
+        (supportFragmentManager.findFragmentByTag("tab_${R.id.nav_settings}") as? SettingsFragment)
+            ?.setHeaderBackVisible(!landscape)
 
         val hasSession = miniPlayerWantsVisible || PlayerState.playbackInfo.value.visible
         if (useRail) {
