@@ -1,24 +1,30 @@
 # Bravura SMuFL assets
 
-Scorika bundles the official Bravura reference music font and its matching SMuFL metadata.
+Official Bravura music-notation assets bundled with Scorika.
 
-## Bundled files
+## Included files
 
-- `../fonts/Bravura.otf` — Bravura music-symbol font.
-- `Bravura.json` — complete official Bravura metadata document: engraving defaults, glyph bounding boxes, advance widths, anchors, alternates, ligatures, optional glyphs, and sets.
-- `../fonts/OFL.txt` — SIL Open Font License 1.1.
-- `../fonts/FONTLOG.txt` — upstream font history and version notes.
+- `../../fonts/Bravura.otf` — primary Bravura SMuFL music-symbol OpenType font.
+- `../../fonts/OFL.txt` — SIL Open Font License 1.1.
+- `../../fonts/FONTLOG.txt` — upstream font history.
+- `Bravura.json` — official consolidated SMuFL metadata, including engraving defaults, glyph bounding boxes, advance widths, anchors, alternates, ligatures, optional glyphs, and sets.
 
-## Version and source
+## Upstream and version
 
-The metadata reports **Bravura 1.482**. The font, metadata, license, and font log are taken from the official Steinberg repository:
+Source: https://github.com/steinbergmedia/bravura
 
-- https://github.com/steinbergmedia/bravura/blob/master/redist/otf/Bravura.otf
-- https://github.com/steinbergmedia/bravura/blob/master/redist/Bravura.json
-- https://github.com/steinbergmedia/bravura/blob/master/redist/OFL.txt
-- https://github.com/steinbergmedia/bravura/blob/master/redist/FONTLOG.txt
+Metadata and font release: **Bravura 1.482**, dated 24 August 2026.
 
-The upstream distribution provides one `Bravura.json` metadata file. Separate `glyphnames.json`, `classes.json`, and `ranges.json` files are not part of this distribution; the relevant metadata is represented by the official JSON and the SMuFL specification.
+- Font: https://github.com/steinbergmedia/bravura/blob/master/redist/otf/Bravura.otf
+- Metadata: https://github.com/steinbergmedia/bravura/blob/master/redist/Bravura.json
+- License: https://github.com/steinbergmedia/bravura/blob/master/redist/OFL.txt
+- Font log: https://github.com/steinbergmedia/bravura/blob/master/redist/FONTLOG.txt
+
+The upstream distribution supplies one consolidated `Bravura.json`; separate `glyphnames.json`, `classes.json`, and `ranges.json` files are not part of that release. Glyph names and code-point assignments are defined by the SMuFL specification.
+
+## License
+
+Bravura is licensed under SIL Open Font License 1.1. Keep the included `OFL.txt` and `FONTLOG.txt` with the font. The reserved font name Bravura may not be used for a modified font without permission.
 
 ## Android asset paths
 
@@ -27,8 +33,4 @@ The upstream distribution provides one `Bravura.json` metadata file. Separate `g
 - `scorika/fonts/FONTLOG.txt`
 - `scorika/music-fonts/bravura/Bravura.json`
 
-These are bundled assets. Application code still needs to load the font and metadata before using them for engraving.
-
-## License
-
-Bravura is distributed under the SIL Open Font License 1.1. Keep the accompanying license and font log with the font. The reserved font name **Bravura** applies to modified font versions as described in the license.
+These files are bundled resources. Runtime loading and integration with the engraving renderer are separate work.
