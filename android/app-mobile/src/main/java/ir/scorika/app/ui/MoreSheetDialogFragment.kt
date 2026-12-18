@@ -390,6 +390,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         devicesMode = false
         downloadMode = false
         playbackSourcesMode = false
+        trackInstrumentMode = false
         instrumentTrackId = trackId
         selectedTrackProgram = selectedProgram.coerceIn(0, 127)
         item = null
