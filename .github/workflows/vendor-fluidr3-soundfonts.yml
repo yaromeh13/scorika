@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - chore/fluidr3-soundfont-build-assets
+      - chore/vendor-fluidr3-binaries
 
 permissions:
   contents: write
