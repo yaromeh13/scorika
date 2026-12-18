@@ -73,54 +73,101 @@ class CPianoFragment : Fragment() {
             )
         }
 
-        val toolbar = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            val pad = (12 * density).toInt()
-            setPadding(pad, pad, pad, pad)
+        val header = FrameLayout(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (64 * density).toInt()
+            )
+            setBackgroundColor(
+                com.google.android.material.color.MaterialColors.getColor(
+                    this,
+                    com.google.android.material.R.attr.colorSurface,
+                    0xFF121212.toInt()
+                )
+            )
         }
 
         val back = ImageButton(ctx).apply {
-            setImageResource(ir.scorika.app.R.drawable.ic_back_chevron)
-            setBackgroundColor(Color.TRANSPARENT)
+            layoutParams = FrameLayout.LayoutParams(
+                (44 * density).toInt(),
+                (44 * density).toInt(),
+                Gravity.START or Gravity.CENTER_VERTICAL
+            ).apply {
+                marginStart = (8 * density).toInt()
+            }
+            val selectableBackground = android.util.TypedValue()
+            if (ctx.theme.resolveAttribute(
+                    android.R.attr.selectableItemBackgroundBorderless,
+                    selectableBackground,
+                    true
+                ) && selectableBackground.resourceId != 0
+            ) {
+                setBackgroundResource(selectableBackground.resourceId)
+            }
             contentDescription = getString(ir.scorika.app.R.string.back)
-            setPadding((8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt())
-            layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (40 * density).toInt())
+            setPadding(
+                (10 * density).toInt(),
+                (10 * density).toInt(),
+                (10 * density).toInt(),
+                (10 * density).toInt()
+            )
+            scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+            setImageResource(ir.scorika.app.R.drawable.ic_back_chevron)
             setOnClickListener {
                 parentFragmentManager.popBackStack()
             }
         }.also { backButton = it }
+        header.addView(back)
 
         val title = TextView(ctx).apply {
-            text = getString(ir.scorika.core.R.string.instrument_cpiano_name)
-            setTextColor(0xFFEEEEEE.toInt())
-            textSize = 18f
-            val lp = LinearLayout.LayoutParams(
-                0,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                1f
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
             )
+            text = getString(ir.scorika.core.R.string.instrument_cpiano_name)
+            setTextColor(Color.WHITE)
+            textSize = 24f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
-            textAlignment = View.TEXT_ALIGNMENT_CENTER
-            layoutParams = lp
+            maxLines = 1
         }
+        header.addView(title)
 
         val selectInstrument = ImageButton(ctx).apply {
-            setImageResource(ir.scorika.core.R.drawable.ic_general)
-            imageTintList = ColorStateList.valueOf(0xFFF1F1F4.toInt())
-            setBackgroundColor(Color.TRANSPARENT)
+            layoutParams = FrameLayout.LayoutParams(
+                (44 * density).toInt(),
+                (44 * density).toInt(),
+                Gravity.END or Gravity.CENTER_VERTICAL
+            ).apply {
+                marginEnd = (8 * density).toInt()
+            }
+            val selectableBackground = android.util.TypedValue()
+            if (ctx.theme.resolveAttribute(
+                    android.R.attr.selectableItemBackgroundBorderless,
+                    selectableBackground,
+                    true
+                ) && selectableBackground.resourceId != 0
+            ) {
+                setBackgroundResource(selectableBackground.resourceId)
+            }
             contentDescription = getString(ir.scorika.app.R.string.instrument_select)
-            setPadding((8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt())
-            layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (40 * density).toInt())
+            setPadding(
+                (10 * density).toInt(),
+                (10 * density).toInt(),
+                (10 * density).toInt(),
+                (10 * density).toInt()
+            )
+            scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+            setImageResource(ir.scorika.core.R.drawable.ic_general)
+            imageTintList = ColorStateList.valueOf(Color.WHITE)
             setOnClickListener {
                 showInstrumentOptions()
             }
         }.also { synthSettingsButton = it }
+        header.addView(selectInstrument)
 
-        toolbar.addView(back)
-        toolbar.addView(title)
-        toolbar.addView(selectInstrument)
-        root.addView(toolbar)
+        root.addView(header)
 
         val piano = CPianoView(ctx).apply {
             octave = selectedOctave
