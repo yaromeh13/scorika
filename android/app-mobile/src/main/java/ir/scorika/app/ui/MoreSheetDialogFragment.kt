@@ -396,6 +396,23 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         view?.let(::renderInstrumentOptions)
     }
 
+    private fun switchToSoundFonts() {
+        navigationMenuMode = false
+        instrumentMode = true
+        soundFontMode = true
+        clearOptionsMode = false
+        devicesMode = false
+        downloadMode = false
+        playbackSourcesMode = false
+        trackInstrumentMode = false
+        instrumentTrackId = null
+        item = null
+        loadedSources = null
+        detailJob?.cancel()
+        relationsJob?.cancel()
+        view?.let(::renderSoundFonts)
+    }
+
     private fun switchToTrackInstrumentPicker(trackId: String, selectedProgram: Int) {
         trackInstrumentMode = true
         instrumentMode = false
@@ -2071,6 +2088,21 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
             }
             MoreSheetDialogFragment().apply {
                 arguments = bundleOf(ARG_INSTRUMENT_MODE to true)
+            }.show(manager, TAG)
+        }
+
+        fun showSoundFonts(manager: FragmentManager) {
+            if (manager.isStateSaved) return
+            val current = manager.findFragmentByTag(TAG) as? MoreSheetDialogFragment
+            if (current != null && current.isAdded) {
+                current.switchToSoundFonts()
+                return
+            }
+            MoreSheetDialogFragment().apply {
+                arguments = bundleOf(
+                    ARG_INSTRUMENT_MODE to true,
+                    ARG_SOUNDFONT_MODE to true
+                )
             }.show(manager, TAG)
         }
 
