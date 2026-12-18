@@ -1,8 +1,25 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.gradle.api.tasks.Exec
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+}
+
+val prepareSoundFonts by tasks.registering(Exec::class) {
+    val scriptFile = rootProject.file("scripts/prepare-soundfonts.py")
+    val pythonCommand = if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
+        listOf("py", "-3")
+    } else {
+        listOf("python3")
+    }
+
+    commandLine(pythonCommand + scriptFile.absolutePath)
+    workingDir(rootProject.projectDir)
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn(prepareSoundFonts)
 }
 
 android {
