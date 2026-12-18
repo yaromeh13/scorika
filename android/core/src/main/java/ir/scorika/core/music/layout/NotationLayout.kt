@@ -1,17 +1,11 @@
 package ir.scorika.core.music.layout
 
-import ir.scorika.core.music.model.Measure
-import ir.scorika.core.music.model.Note
-import ir.scorika.core.music.model.Part
-import ir.scorika.core.music.model.Pitch
-import ir.scorika.core.music.model.Rest
-import ir.scorika.core.music.model.Score
-import ir.scorika.core.music.model.ScoreElement
-import ir.scorika.core.music.model.NoteStep
+import ir.scorika.core.music.model.*
 
 data class LayoutRect(val left: Float, val top: Float, val right: Float, val bottom: Float) {
     fun contains(x: Float, y: Float) = x >= left && x <= right && y >= top && y <= bottom
 }
+
 data class StaffLayout(
     val partId: String,
     val staffNumber: Int,
@@ -19,14 +13,24 @@ data class StaffLayout(
     val left: Float,
     val right: Float,
     val clefSign: String?,
+    val clefChanges: List<ClefChange>,
 )
+
 data class MeasureLayout(
     val partId: String,
     val measureId: String,
     val index: Int,
+    val number: String,
     val left: Float,
     val right: Float,
+    val prefixWidth: Float,
+    val keySignature: KeySignature?,
+    val timeSignature: TimeSignature?,
+    val showKeySignature: Boolean,
+    val showTimeSignature: Boolean,
+    val barlines: List<BarlineMark>,
 )
+
 data class LayoutElement(
     val scoreElementId: String,
     val partId: String,
@@ -35,7 +39,10 @@ data class LayoutElement(
     val centerX: Float,
     val centerY: Float,
     val isRest: Boolean,
+    val note: Note? = null,
+    val rest: Rest? = null,
 )
+
 data class NotationLayout(
     val contentWidth: Float,
     val contentHeight: Float,
@@ -46,27 +53,61 @@ data class NotationLayout(
     fun hitTest(x: Float, y: Float): String? =
         elements.lastOrNull { it.bounds.contains(x, y) }?.scoreElementId
 }
+
 data class NotationLayoutConfig(
     val leftMargin: Float = 28f,
-    val topMargin: Float = 28f,
-    val minimumMeasureWidth: Float = 132f,
-    val widthPerQuarter: Float = 72f,
+    val rightMargin: Float = 28f,
+    val topMargin: Float = 34f,
+    val minimumMeasureWidth: Float = 156f,
+    val widthPerQuarter: Float = 58f,
+    val minimumEventSpacing: Float = 28f,
+    val noteInset: Float = 18f,
     val staffLineSpacing: Float = 10f,
-    val staffRowGap: Float = 38f,
-    val partGap: Float = 38f,
+    val staffRowGap: Float = 30f,
+    val partGap: Float = 34f,
 )
 
 object NotationLayoutEngine {
     fun layout(score: Score, config: NotationLayoutConfig = NotationLayoutConfig()): NotationLayout {
         val maxMeasures = score.parts.maxOfOrNull { it.measures.size } ?: 0
-        val widths = (0 until maxMeasures).map { index ->
-            val duration = score.parts.mapNotNull { it.measures.getOrNull(index)?.duration?.quarterNotes }
-                .maxOrNull()?.toDouble() ?: 0.0
-            maxOf(config.minimumMeasureWidth, duration.toFloat() * config.widthPerQuarter)
+        val measureMetrics = (0 until maxMeasures).map { index ->
+            val candidates = score.parts.mapNotNull { part ->
+                part.measures.getOrNull(index)?.let { measure ->
+                    val duration = measure.duration.quarterNotes.toDouble().coerceAtLeast(0.25)
+                    val eventCount = measure.elements
+                        .map { it.position.quarterNotes }
+                        .distinct()
+                        .size
+                    val previous = part.measures.getOrNull(index - 1)
+                    val showKey = index == 0 || measure.keySignature != previous?.keySignature
+                    val showTime = index == 0 || measure.timeSignature != previous?.timeSignature
+                    val clefAtStart = part.staves.any { staff ->
+                        staff.clefChanges.any { it.position.quarterNotes == measure.start.quarterNotes }
+                    }
+                    val prefix = (if (index == 0 || clefAtStart) 48f else 12f) +
+                        (if (showKey && measure.keySignature != null) {
+                            (measure.keySignature.fifths.coerceIn(-7, 7).let { kotlin.math.abs(it) } * 10f) + 10f
+                        } else 0f) +
+                        (if (showTime && measure.timeSignature != null) 30f else 0f)
+                    val rhythmic = maxOf(
+                        duration.toFloat() * config.widthPerQuarter,
+                        (eventCount - 1).coerceAtLeast(0) * config.minimumEventSpacing + config.noteInset * 2f
+                    )
+                    Triple(prefix, rhythmic, measure)
+                }
+            }
+            val prefix = candidates.maxOfOrNull { it.first } ?: 12f
+            val rhythmic = candidates.maxOfOrNull { it.second } ?: config.widthPerQuarter * 4f
+            val width = maxOf(config.minimumMeasureWidth, prefix + rhythmic + config.noteInset)
+            MeasureMetric(prefix, width)
         }
+
         val lefts = mutableListOf<Float>()
         var x = config.leftMargin
-        widths.forEach { width -> lefts += x; x += width }
+        measureMetrics.forEach { metric ->
+            lefts += x
+            x += metric.width
+        }
 
         val staffs = mutableListOf<StaffLayout>()
         val measureLayouts = mutableListOf<MeasureLayout>()
@@ -75,41 +116,83 @@ object NotationLayoutEngine {
 
         score.parts.forEach { part ->
             part.staves.forEach { staff ->
-                val clef = staff.clefChanges.lastOrNull()?.sign
-                staffs += StaffLayout(part.id, staff.number, y, config.leftMargin, x, clef)
-                y += 50f + config.staffRowGap
+                val firstClef = staff.clefChanges.firstOrNull()
+                staffs += StaffLayout(
+                    partId = part.id,
+                    staffNumber = staff.number,
+                    top = y,
+                    left = config.leftMargin,
+                    right = x,
+                    clefSign = firstClef?.sign ?: "G",
+                    clefChanges = staff.clefChanges.sortedBy { it.position }
+                )
+                y += config.staffLineSpacing * 4f + config.staffRowGap
             }
-            y += config.partGap
 
             part.measures.forEach { measure ->
+                val metric = measureMetrics.getOrNull(measure.index)
+                    ?: MeasureMetric(12f, config.minimumMeasureWidth)
                 val measureLeft = lefts.getOrElse(measure.index) { config.leftMargin }
-                val measureWidth = widths.getOrElse(measure.index) { config.minimumMeasureWidth }
-                val measureRight = measureLeft + measureWidth
-                measureLayouts += MeasureLayout(part.id, measure.id, measure.index, measureLeft, measureRight)
+                val measureRight = measureLeft + metric.width
+                val previous = part.measures.getOrNull(measure.index - 1)
+                val showKey = measure.index == 0 || measure.keySignature != previous?.keySignature
+                val showTime = measure.index == 0 || measure.timeSignature != previous?.timeSignature
+                measureLayouts += MeasureLayout(
+                    partId = part.id,
+                    measureId = measure.id,
+                    index = measure.index,
+                    number = measure.number,
+                    left = measureLeft,
+                    right = measureRight,
+                    prefixWidth = metric.prefixWidth,
+                    keySignature = measure.keySignature,
+                    timeSignature = measure.timeSignature,
+                    showKeySignature = showKey,
+                    showTimeSignature = showTime,
+                    barlines = measure.barlines
+                )
+
+                val duration = measure.duration.quarterNotes.toDouble().coerceAtLeast(0.25)
+                val contentStart = measureLeft + metric.prefixWidth + config.noteInset
+                val contentEnd = measureRight - config.noteInset
+                val contentSpan = (contentEnd - contentStart).coerceAtLeast(config.minimumEventSpacing)
                 measure.elements.forEach { element ->
                     val staff = staffs.lastOrNull {
                         it.partId == part.id && it.staffNumber == element.staffNumber
-                    } ?: staffs.firstOrNull { it.partId == part.id }
+                    } ?: staffs.lastOrNull { it.partId == part.id }
                     val staffTop = staff?.top ?: config.topMargin
                     val local = (element.position.quarterNotes - measure.start.quarterNotes).toDouble()
-                    val duration = measure.duration.quarterNotes.toDouble().takeIf { it > 0.0 } ?: 1.0
-                    val centerX = measureLeft + (local / duration).toFloat().coerceIn(0f, 1f) * measureWidth
-                    val centerY = if (element is Note) {
-                        staffTop + noteVerticalOffset(element.pitch, staff?.clefSign)
+                    val centerX = contentStart + (local / duration).toFloat().coerceIn(0f, 1f) * contentSpan
+                    val note = element as? Note
+                    val rest = element as? Rest
+                    val clef = staff?.clefChanges
+                        ?.lastOrNull { it.position <= element.position }
+                        ?.sign ?: staff?.clefSign ?: "G"
+                    val centerY = if (note != null) {
+                        staffTop + noteVerticalOffset(note.pitch, clef, staff?.clefChanges
+                            ?.lastOrNull { it.position <= element.position }?.line)
                     } else {
                         staffTop + 20f
                     }
+                    val radiusX = if (note?.chordGroupId != null) 11f else 10f
                     elements += LayoutElement(
-                        element.id, part.id, element.staffNumber,
-                        LayoutRect(centerX - 9f, centerY - 7f, centerX + 9f, centerY + 7f),
-                        centerX, centerY, element is Rest
+                        scoreElementId = element.id,
+                        partId = part.id,
+                        staffNumber = element.staffNumber,
+                        bounds = LayoutRect(centerX - radiusX, centerY - 12f, centerX + radiusX, centerY + 12f),
+                        centerX = centerX,
+                        centerY = centerY,
+                        isRest = rest != null,
+                        note = note,
+                        rest = rest
                     )
                 }
             }
+            y += config.partGap
         }
 
         return NotationLayout(
-            contentWidth = x + config.leftMargin,
+            contentWidth = x + config.rightMargin,
             contentHeight = y + config.topMargin,
             staffs = staffs,
             measures = measureLayouts,
@@ -117,14 +200,22 @@ object NotationLayoutEngine {
         )
     }
 
-    private fun noteVerticalOffset(pitch: Pitch?, clef: String?): Float {
+    private fun noteVerticalOffset(pitch: Pitch?, clef: String?, clefLine: Int?): Float {
         if (pitch == null) return 20f
         val stepIndex = when (pitch.step) {
             NoteStep.C -> 0; NoteStep.D -> 1; NoteStep.E -> 2; NoteStep.F -> 3
             NoteStep.G -> 4; NoteStep.A -> 5; NoteStep.B -> 6
         }
-        val absolute = pitch.octave * 7 + stepIndex
-        val bottomLine = if (clef.equals("F", true)) 2 * 7 + 4 else 4 * 7 + 2
-        return 40f - (absolute - bottomLine) * 5f
+        val absolutePitch = pitch.octave * 7 + stepIndex
+        val (referencePitch, referenceLine) = when (clef?.uppercase()) {
+            "F" -> (3 * 7 + 3) to (clefLine ?: 4)
+            "C" -> (4 * 7) to (clefLine ?: 3)
+            "PERCUSSION", "percussion" -> (4 * 7 + 2) to (clefLine ?: 3)
+            else -> (4 * 7 + 4) to (clefLine ?: 2)
+        }
+        val staffPositionFromBottom = (referenceLine - 1) * 2 + absolutePitch - referencePitch
+        return 40f - staffPositionFromBottom * 5f
     }
+
+    private data class MeasureMetric(val prefixWidth: Float, val width: Float)
 }
