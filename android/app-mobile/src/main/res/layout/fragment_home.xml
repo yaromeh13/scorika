@@ -40,6 +40,11 @@
                 android:overScrollMode="never" />
 
             <FrameLayout
+                android:id="@+id/landscapeInstrumentQuickAccessContainer"
+                android:layout_width="match_parent"
+                android:layout_height="72dp" />
+
+            <FrameLayout
                 android:id="@+id/landscapeOctaveContainer"
                 android:layout_width="match_parent"
                 android:layout_height="56dp" />
