@@ -29,6 +29,7 @@ data class Measure(
     val timeSignature: TimeSignature?,
     val keySignature: KeySignature?,
     val elements: List<ScoreElement>,
+    val barlines: List<BarlineMark> = emptyList(),
 )
 
 sealed interface ScoreElement {
@@ -88,6 +89,20 @@ data class NoteNotation(
     val accidental: String?,
     val ties: Set<String>,
     val grace: Boolean,
+    val stemDirection: String? = null,
+    val beams: List<BeamMark> = emptyList(),
+    val notehead: String? = null,
+)
+
+data class BeamMark(val number: Int, val value: String)
+
+data class BarlineMark(
+    val location: String,
+    val style: String?,
+    val repeatDirection: String? = null,
+    val repeatTimes: Int? = null,
+    val endingNumber: String? = null,
+    val endingType: String? = null,
 )
 data class SourceInstrument(
     val id: String,
