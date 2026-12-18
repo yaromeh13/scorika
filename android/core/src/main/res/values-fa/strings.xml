@@ -52,4 +52,14 @@
     <string name="Top_Authors">هنرمندان برتر</string>
     <string name="Top_Books">کتاب‌های برتر</string>
 
+    <string name="quick_instrument_violin">ویولن</string>
+    <string name="quick_instrument_flute">فلوت</string>
+    <string name="quick_instrument_grand_piano">گرند پیانو</string>
+    <string name="quick_instrument_marimba">ماریمبا</string>
+    <string name="quick_instrument_vibraphone">ویبرافون</string>
+    <string name="quick_instrument_violin_loaded">صدای ویولن بارگذاری شد</string>
+    <string name="quick_instrument_flute_loaded">صدای فلوت بارگذاری شد</string>
+    <string name="quick_instrument_grand_piano_loaded">صدای گرند پیانو بارگذاری شد</string>
+    <string name="quick_instrument_marimba_loaded">صدای ماریمبا بارگذاری شد</string>
+    <string name="quick_instrument_vibraphone_loaded">صدای ویبرافون بارگذاری شد</string>
 </resources>
