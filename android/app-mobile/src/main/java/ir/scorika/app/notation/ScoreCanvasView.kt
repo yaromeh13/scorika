@@ -9,6 +9,7 @@ import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
+import org.json.JSONObject
 import ir.scorika.core.music.layout.DynamicLayout
 import ir.scorika.core.music.layout.LayoutElement
 import ir.scorika.core.music.layout.MeasureLayout
@@ -51,6 +52,25 @@ class ScoreCanvasView @JvmOverloads constructor(
 
     private var layoutModel: NotationLayout? = null
     private val density get() = resources.displayMetrics.density
+    private val musicTypeface: Typeface = runCatching {
+        Typeface.createFromAsset(context.assets, "scorika/fonts/Bravura.otf")
+    }.getOrDefault(Typeface.create(Typeface.SERIF, Typeface.NORMAL))
+    private val smuflGlyphCodepoints: Map<String, Int> by lazy(LazyThreadSafetyMode.NONE) {
+        runCatching {
+            val json = context.assets.open(
+                "scorika/music-fonts/bravura/glyphnames.json"
+            ).bufferedReader().use { JSONObject(it.readText()) }
+            buildMap {
+                val keys = json.keys()
+                while (keys.hasNext()) {
+                    val name = keys.next()
+                    val codepoint = json.getJSONObject(name).getString("codepoint")
+                        .removePrefix("U+").toInt(16)
+                    put(name, codepoint)
+                }
+            }
+        }.getOrDefault(emptyMap())
+    }
 
     private val staffPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFF777777.toInt()
@@ -91,7 +111,7 @@ class ScoreCanvasView @JvmOverloads constructor(
     private val musicTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFF202020.toInt()
         textAlign = Paint.Align.CENTER
-        typeface = Typeface.create("serif", Typeface.NORMAL)
+        typeface = musicTypeface
     }
     private val stemPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFF202020.toInt()
@@ -181,24 +201,20 @@ class ScoreCanvasView @JvmOverloads constructor(
         }
         val timeSignature = measure.timeSignature
         if (measure.showTimeSignature && timeSignature != null) {
-            musicTextPaint.textSize = 20f
-            musicTextPaint.textAlign = Paint.Align.CENTER
             val centerX = x + 12f
-            canvas.drawText(timeSignature.beats.toString(), centerX, staff.top + 20f, musicTextPaint)
-            canvas.drawText(timeSignature.beatType.toString(), centerX, staff.top + 39f, musicTextPaint)
+            drawTimeSignatureNumber(canvas, timeSignature.beats, centerX, staff.top + 20f)
+            drawTimeSignatureNumber(canvas, timeSignature.beatType, centerX, staff.top + 39f)
         }
     }
 
     private fun drawClef(canvas: Canvas, rawSign: String, x: Float, staffTop: Float) {
-        val symbol = when (rawSign.uppercase()) {
-            "F" -> "𝄢"
-            "C" -> "𝄡"
-            "PERCUSSION" -> "𝄥"
-            else -> "𝄞"
+        val glyph = when (rawSign.uppercase()) {
+            "F" -> "fClef"
+            "C" -> "cClef"
+            "PERCUSSION" -> "unpitchedPercussionClef1"
+            else -> "gClef"
         }
-        musicTextPaint.textSize = 43f
-        musicTextPaint.textAlign = Paint.Align.CENTER
-        canvas.drawText(symbol, x, staffTop + 38f, musicTextPaint)
+        drawMusicGlyph(canvas, glyph, x, staffTop + 38f, 43f)
     }
 
     private fun xForPosition(measure: MeasureLayout, position: ir.scorika.core.music.model.Rational): Float {
@@ -230,13 +246,11 @@ class ScoreCanvasView @JvmOverloads constructor(
         )
         val entries = if (fifths > 0) sharpSteps.take(fifths.coerceAtMost(7))
             else flatSteps.take(abs(fifths).coerceAtMost(7))
-        val symbol = if (fifths > 0) "♯" else "♭"
-        musicTextPaint.textSize = 20f
-        musicTextPaint.textAlign = Paint.Align.CENTER
+        val glyph = if (fifths > 0) "accidentalSharp" else "accidentalFlat"
         entries.forEachIndexed { index, (step, octave) ->
             val pitch = Pitch(step, octave)
             val offset = noteOffset(pitch, clefSign, clefLine)
-            canvas.drawText(symbol, startX + index * 9f, staff.top + offset + 6f, musicTextPaint)
+            drawMusicGlyph(canvas, glyph, startX + index * 9f, staff.top + offset + 6f, 20f)
         }
         return startX + entries.size * 9f + 5f
     }
@@ -337,15 +351,16 @@ class ScoreCanvasView @JvmOverloads constructor(
         drawLedgerLines(canvas, cx, cy, staff?.top ?: (cy - 20f))
         val accidental = note.notation.accidental
         if (!accidental.isNullOrBlank()) {
-            musicTextPaint.textSize = 21f
-            musicTextPaint.textAlign = Paint.Align.CENTER
-            canvas.drawText(accidentalGlyph(accidental), cx - 15f, cy + 7f, musicTextPaint)
+            drawMusicGlyph(
+                canvas, accidentalGlyphName(accidental), cx - 15f, cy + 7f, 21f,
+                fallbackText = accidental
+            )
         }
 
         val type = note.notation.noteType ?: durationType(note.duration.quarterNotes.toDouble())
         val hollow = type == "whole" || type == "half" || type == "breve" || type == "long"
         drawNotehead(
-            canvas, cx, cy, paint, hollow, note.notation.notehead
+            canvas, cx, cy, paint, hollow, note.notation.notehead, type
         )
 
         val stemDirection = note.notation.stemDirection?.lowercase()
@@ -371,48 +386,30 @@ class ScoreCanvasView @JvmOverloads constructor(
         val markY = y + if (stemUp) 13f else -13f
         note.notation.articulations.forEachIndexed { index, articulation ->
             val offsetY = markY + if (stemUp) index * 5f else -index * 5f
-            when (articulation.lowercase()) {
-                "staccato" -> canvas.drawCircle(x, offsetY, 1.7f, dotPaint)
-                "tenuto" -> canvas.drawLine(x - 4f, offsetY, x + 4f, offsetY, stemPaint)
-                "detached-legato" -> {
-                    canvas.drawCircle(x, offsetY, 1.7f, dotPaint)
-                    canvas.drawLine(x - 4f, offsetY + 4f, x + 4f, offsetY + 4f, stemPaint)
-                }
-                "accent" -> {
-                    val path = Path().apply {
-                        moveTo(x - 4f, offsetY - 4f); lineTo(x + 4f, offsetY)
-                        lineTo(x - 4f, offsetY + 4f)
-                    }
-                    canvas.drawPath(path, stemPaint)
-                }
-                "strong-accent", "marcato" -> {
-                    val path = Path().apply {
-                        moveTo(x - 4f, offsetY - 4f); lineTo(x, offsetY + 2f)
-                        lineTo(x + 4f, offsetY - 4f)
-                    }
-                    canvas.drawPath(path, stemPaint)
-                }
-                "staccatissimo" -> {
-                    val path = Path().apply {
-                        moveTo(x, offsetY - 4f); lineTo(x + 3f, offsetY + 3f)
-                        lineTo(x - 3f, offsetY + 3f); close()
-                    }
-                    canvas.drawPath(path, dotPaint)
-                }
+            val side = if (stemUp) "Below" else "Above"
+            val glyphs = when (articulation.lowercase()) {
+                "staccato" -> listOf("articStaccato$side")
+                "tenuto" -> listOf("articTenuto$side")
+                "detached-legato" -> listOf("articStaccato$side", "articTenuto$side")
+                "accent" -> listOf("articAccent$side")
+                "strong-accent", "marcato" -> listOf("articMarcato$side")
+                "staccatissimo" -> listOf("articStaccatissimo$side")
+                else -> emptyList()
+            }
+            glyphs.forEachIndexed { glyphIndex, glyph ->
+                val glyphOffset = offsetY + glyphIndex * if (stemUp) 5f else -5f
+                drawMusicGlyph(canvas, glyph, x, glyphOffset, 12f)
             }
         }
         note.notation.ornaments.forEachIndexed { index, ornament ->
-            val label = when (ornament.lowercase()) {
-                "trill-mark" -> "tr"
-                "mordent", "inverted-mordent" -> "m"
-                "turn", "inverted-turn" -> "turn"
-                else -> ""
+            val glyph = when (ornament.lowercase()) {
+                "trill-mark" -> "ornamentTrill"
+                "mordent", "inverted-mordent" -> "ornamentMordent"
+                "turn" -> "ornamentTurn"
+                "inverted-turn" -> "ornamentTurnInverted"
+                else -> null
             }
-            if (label.isNotEmpty()) {
-                musicTextPaint.textSize = 12f
-                musicTextPaint.textAlign = Paint.Align.CENTER
-                canvas.drawText(label, x, y - 12f - index * 9f, musicTextPaint)
-            }
+            glyph?.let { drawMusicGlyph(canvas, it, x, y - 12f - index * 9f, 15f) }
         }
     }
 
@@ -428,8 +425,28 @@ class ScoreCanvasView @JvmOverloads constructor(
         paint: Paint,
         hollow: Boolean,
         rawShape: String?,
+        type: String,
     ) {
         val shape = rawShape?.lowercase() ?: "normal"
+        val glyph = when (shape) {
+            "normal" -> when (type) {
+                "breve" -> "noteheadDoubleWhole"
+                "whole" -> "noteheadWhole"
+                "half" -> "noteheadHalf"
+                else -> "noteheadBlack"
+            }
+            "x" -> "noteheadXBlack"
+            "diamond" -> "noteheadDiamondBlack"
+            "triangle" -> "noteheadTriangleUpBlack"
+            "square" -> "noteheadSquareBlack"
+            "slash" -> "noteheadSlashVerticalEnds"
+            "circle-x" -> "noteheadCircleX"
+            else -> null
+        }
+        if (glyph != null && smuflGlyphCodepoints.containsKey(glyph)) {
+            drawMusicGlyph(canvas, glyph, cx, cy + 5f, 18f, paint)
+            return
+        }
         val oldStyle = paint.style
         val oldWidth = paint.strokeWidth
         if (hollow) {
@@ -522,29 +539,19 @@ class ScoreCanvasView @JvmOverloads constructor(
         val cx = element.centerX
         val cy = element.centerY
         val type = element.rest?.let { durationType(it.duration.quarterNotes.toDouble()) } ?: "quarter"
-        when (type) {
-            "whole", "breve", "long" -> canvas.drawRect(cx - 6f, cy - 1f, cx + 6f, cy + 4f, paint)
-            "half" -> canvas.drawRect(cx - 6f, cy - 4f, cx + 6f, cy + 1f, paint)
-            "eighth", "16th", "32nd", "64th" -> {
-                val path = Path().apply {
-                    moveTo(cx, cy - 9f)
-                    lineTo(cx - 2f, cy + 4f)
-                    cubicTo(cx + 11f, cy + 1f, cx + 10f, cy + 12f, cx + 2f, cy + 13f)
-                }
-                canvas.drawPath(path, stemPaint)
-                if (type != "eighth") canvas.drawLine(cx + 1f, cy + 2f, cx + 8f, cy + 8f, stemPaint)
-            }
-            else -> {
-                val path = Path().apply {
-                    moveTo(cx + 2f, cy - 12f)
-                    lineTo(cx - 3f, cy - 3f)
-                    lineTo(cx + 4f, cy + 1f)
-                    lineTo(cx - 3f, cy + 8f)
-                    lineTo(cx + 2f, cy + 13f)
-                }
-                canvas.drawPath(path, stemPaint)
-            }
+        val glyph = when (type) {
+            "breve" -> "restDoubleWhole"
+            "long" -> "restLonga"
+            "whole" -> "restWhole"
+            "half" -> "restHalf"
+            "eighth" -> "rest8th"
+            "16th" -> "rest16th"
+            "32nd" -> "rest32nd"
+            "64th" -> "rest64th"
+            "128th" -> "rest128th"
+            else -> "restQuarter"
         }
+        drawMusicGlyph(canvas, glyph, cx, cy + 8f, 24f, paint)
         repeat(element.rest?.dots?.coerceIn(0, 4) ?: 0) { index ->
             canvas.drawCircle(cx + 10f + index * 5f, cy, 1.5f, dotPaint)
         }
@@ -594,15 +601,47 @@ class ScoreCanvasView @JvmOverloads constructor(
     }
 
 
-    private fun accidentalGlyph(value: String): String = when (value.lowercase()) {
-        "sharp" -> "♯"
-        "flat" -> "♭"
-        "natural" -> "♮"
-        "double-sharp" -> "𝄪"
-        "flat-flat", "double-flat" -> "𝄫"
-        "quarter-sharp" -> "♯"
-        "quarter-flat" -> "♭"
+    private fun accidentalGlyphName(value: String): String = when (value.lowercase()) {
+        "sharp" -> "accidentalSharp"
+        "flat" -> "accidentalFlat"
+        "natural" -> "accidentalNatural"
+        "double-sharp" -> "accidentalDoubleSharp"
+        "flat-flat", "double-flat" -> "accidentalDoubleFlat"
+        "quarter-sharp" -> "accidentalQuarterToneSharpStein"
+        "quarter-flat" -> "accidentalQuarterToneFlatStein"
         else -> value
+    }
+
+    private fun drawTimeSignatureNumber(canvas: Canvas, value: Int, x: Float, y: Float) {
+        val digits = value.toString()
+        val digitSpacing = 12f
+        val start = x - (digits.length - 1) * digitSpacing / 2f
+        digits.forEachIndexed { index, digit ->
+            drawMusicGlyph(canvas, "timeSig$digit", start + index * digitSpacing, y, 20f)
+        }
+    }
+
+    private fun drawMusicGlyph(
+        canvas: Canvas,
+        glyphName: String,
+        x: Float,
+        baselineY: Float,
+        size: Float,
+        paint: Paint = musicTextPaint,
+        fallbackText: String? = null,
+    ) {
+        val codepoint = smuflGlyphCodepoints[glyphName]
+        val text = codepoint?.let { it.toChar().toString() } ?: fallbackText ?: return
+        val oldSize = paint.textSize
+        val oldAlign = paint.textAlign
+        val oldTypeface = paint.typeface
+        paint.textSize = size
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = musicTypeface
+        canvas.drawText(text, x, baselineY, paint)
+        paint.textSize = oldSize
+        paint.textAlign = oldAlign
+        paint.typeface = oldTypeface
     }
 
     private fun durationType(quarters: Double): String = when {
