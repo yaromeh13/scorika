@@ -18,7 +18,7 @@ import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.MainActivity
 
 /**
- * Full-screen host for the reusable [CPianoView] widget + octave slider.
+ * Full-screen host for the reusable [CPianoView], quick instrument strip, and octave slider.
  * Routes note events into the shared [AudioEngineHolder].
  */
 class CPianoFragment : Fragment() {
@@ -29,7 +29,6 @@ class CPianoFragment : Fragment() {
     private var backButton: ImageButton? = null
     private var synthSettingsButton: ImageButton? = null
     private var octaveControl: CPianoOctaveControlView? = null
-    private var quickAccessControl: InstrumentQuickAccessView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -144,7 +143,6 @@ class CPianoFragment : Fragment() {
         val quickAccess = InstrumentQuickAccessView(ctx) { instrument ->
             selectedProgram = instrument.program
         }
-        quickAccessControl = quickAccess
         root.addView(quickAccess)
 
         val slider = CPianoOctaveControlView(ctx, selectedOctave) { octave ->
@@ -196,7 +194,6 @@ class CPianoFragment : Fragment() {
         // allNotesOff here: that would also stop score playback on other channels.
         pianoView = null
         octaveControl = null
-        quickAccessControl = null
         backButton = null
         synthSettingsButton = null
         super.onDestroyView()
