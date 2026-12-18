@@ -174,7 +174,8 @@ class ScoreCanvasView @JvmOverloads constructor(
     private fun drawMeasureLabel(canvas: Canvas, measure: MeasureLayout, staff: StaffLayout) {
         if (staff.staffNumber != 1) return
         labelPaint.textAlign = Paint.Align.LEFT
-        canvas.drawText(measure.number, measure.left + 2f, staff.top - 8f, labelPaint)
+        val displayNumber = if (measure.number == "0") (measure.index + 1).toString() else measure.number
+        canvas.drawText(displayNumber, measure.left + 2f, staff.top - 8f, labelPaint)
     }
 
     private fun drawClefAndSignatures(canvas: Canvas, measure: MeasureLayout, staff: StaffLayout) {
@@ -184,37 +185,64 @@ class ScoreCanvasView @JvmOverloads constructor(
             it.position.quarterNotes >= start && it.position.quarterNotes < end
         }
         val clefAtStart = changes.firstOrNull { it.position.quarterNotes == start }
-        val drawDefaultClef = measure.index == 0 && clefAtStart == null
-        if (drawDefaultClef) drawClef(canvas, "G", measure.left + 23f, staff.top)
-        clefAtStart?.let { drawClef(canvas, it.sign, measure.left + 23f, staff.top) }
+        val hasClefAtStart = measure.index == 0 || clefAtStart != null
+        val activeClef = staff.clefChanges.lastOrNull { it.position.quarterNotes <= start }
+        val clefSign = activeClef?.sign ?: staff.clefSign ?: "G"
+        val clefLine = activeClef?.line
+
+        if (hasClefAtStart) {
+            drawClef(canvas, clefSign, measure.left + 25f, staff, clefLine)
+        }
         changes.filter { it.position.quarterNotes > start }.forEach { change ->
-            drawClef(canvas, change.sign, xForPosition(measure, change.position.quarterNotes), staff.top)
+            drawClef(
+                canvas,
+                change.sign,
+                xForPosition(measure, change.position.quarterNotes),
+                staff,
+                change.line
+            )
         }
 
-        var x = measure.left + if (measure.index == 0 || clefAtStart != null) 43f else 7f
-        val activeClef = staff.clefChanges.lastOrNull { it.position.quarterNotes <= start }
+        var x = measure.left + if (hasClefAtStart) 58f else 8f
         if (measure.showKeySignature) {
             x = drawKeySignature(
-                canvas, measure.keySignature?.fifths ?: 0, x, staff,
-                activeClef?.sign ?: "G", activeClef?.line
+                canvas,
+                measure.keySignature?.fifths ?: 0,
+                x,
+                staff,
+                clefSign,
+                clefLine
             )
         }
         val timeSignature = measure.timeSignature
         if (measure.showTimeSignature && timeSignature != null) {
-            val centerX = x + 12f
-            drawTimeSignatureNumber(canvas, timeSignature.beats, centerX, staff.top + 20f)
-            drawTimeSignatureNumber(canvas, timeSignature.beatType, centerX, staff.top + 39f)
+            val digits = maxOf(
+                timeSignature.beats.toString().length,
+                timeSignature.beatType.toString().length
+            )
+            val timeWidth = digits * 12f + 8f
+            val centerX = x + timeWidth / 2f
+            drawTimeSignatureNumber(canvas, timeSignature.beats, centerX, staff.top + 10f)
+            drawTimeSignatureNumber(canvas, timeSignature.beatType, centerX, staff.top + 30f)
         }
     }
 
-    private fun drawClef(canvas: Canvas, rawSign: String, x: Float, staffTop: Float) {
-        val glyph = when (rawSign.uppercase()) {
-            "F" -> "fClef"
-            "C" -> "cClef"
-            "PERCUSSION" -> "unpitchedPercussionClef1"
-            else -> "gClef"
+    private fun drawClef(
+        canvas: Canvas,
+        rawSign: String,
+        x: Float,
+        staff: StaffLayout,
+        clefLine: Int?,
+    ) {
+        val (glyph, size, defaultLine) = when (rawSign.uppercase()) {
+            "F" -> Triple("fClef", 38f, 4)
+            "C" -> Triple("cClef", 38f, 3)
+            "PERCUSSION" -> Triple("unpitchedPercussionClef1", 38f, 3)
+            else -> Triple("gClef", 52f, 2)
         }
-        drawMusicGlyph(canvas, glyph, x, staffTop + 38f, 43f)
+        val anchorLine = (clefLine ?: defaultLine).coerceIn(1, 5)
+        val anchorY = staff.top + (5 - anchorLine) * 10f
+        drawMusicGlyphCentered(canvas, glyph, x, anchorY, size)
     }
 
     private fun xForPosition(measure: MeasureLayout, position: ir.scorika.core.music.model.Rational): Float {
@@ -236,23 +264,48 @@ class ScoreCanvasView @JvmOverloads constructor(
         clefLine: Int?,
     ): Float {
         if (fifths == 0) return startX
-        val sharpSteps = listOf(
-            NoteStep.F to 5, NoteStep.C to 5, NoteStep.G to 5, NoteStep.D to 5,
-            NoteStep.A to 4, NoteStep.E to 5, NoteStep.B to 4
-        )
-        val flatSteps = listOf(
-            NoteStep.B to 4, NoteStep.E to 5, NoteStep.A to 4, NoteStep.D to 5,
-            NoteStep.G to 4, NoteStep.C to 5, NoteStep.F to 4
-        )
-        val entries = if (fifths > 0) sharpSteps.take(fifths.coerceAtMost(7))
-            else flatSteps.take(abs(fifths).coerceAtMost(7))
+        val positions = when (clefSign.uppercase()) {
+            "F" -> {
+                val sharps = listOf(
+                    NoteStep.F to 3, NoteStep.C to 3, NoteStep.G to 3, NoteStep.D to 3,
+                    NoteStep.A to 2, NoteStep.E to 3, NoteStep.B to 2
+                )
+                val flats = listOf(
+                    NoteStep.B to 2, NoteStep.E to 3, NoteStep.A to 2, NoteStep.D to 3,
+                    NoteStep.G to 2, NoteStep.C to 3, NoteStep.F to 2
+                )
+                if (fifths > 0) sharps else flats
+            }
+            "C" -> {
+                val sharps = listOf(
+                    NoteStep.F to 4, NoteStep.C to 4, NoteStep.G to 4, NoteStep.D to 4,
+                    NoteStep.A to 3, NoteStep.E to 4, NoteStep.B to 3
+                )
+                val flats = listOf(
+                    NoteStep.B to 3, NoteStep.E to 4, NoteStep.A to 3, NoteStep.D to 4,
+                    NoteStep.G to 3, NoteStep.C to 4, NoteStep.F to 3
+                )
+                if (fifths > 0) sharps else flats
+            }
+            else -> {
+                val sharps = listOf(
+                    NoteStep.F to 5, NoteStep.C to 5, NoteStep.G to 5, NoteStep.D to 5,
+                    NoteStep.A to 4, NoteStep.E to 5, NoteStep.B to 4
+                )
+                val flats = listOf(
+                    NoteStep.B to 4, NoteStep.E to 5, NoteStep.A to 4, NoteStep.D to 5,
+                    NoteStep.G to 4, NoteStep.C to 5, NoteStep.F to 4
+                )
+                if (fifths > 0) sharps else flats
+            }
+        }
+        val entries = positions.take(abs(fifths).coerceAtMost(7))
         val glyph = if (fifths > 0) "accidentalSharp" else "accidentalFlat"
         entries.forEachIndexed { index, (step, octave) ->
-            val pitch = Pitch(step, octave)
-            val offset = noteOffset(pitch, clefSign, clefLine)
-            drawMusicGlyph(canvas, glyph, startX + index * 9f, staff.top + offset + 6f, 20f)
+            val offset = noteOffset(Pitch(step, octave), clefSign, clefLine)
+            drawMusicGlyphCentered(canvas, glyph, startX + index * 13f, staff.top + offset, 20f)
         }
-        return startX + entries.size * 9f + 5f
+        return startX + entries.size * 13f + if (entries.isEmpty()) 0f else 5f
     }
 
     private fun drawMeasureBarlines(canvas: Canvas, measure: MeasureLayout, staff: StaffLayout) {
@@ -455,7 +508,7 @@ class ScoreCanvasView @JvmOverloads constructor(
         if (glyph != null && smuflGlyphCodepoints.containsKey(glyph)) {
             // SMuFL notehead glyphs are one staff-space high (one quarter of the font em).
             // A 36px em therefore gives a ~9px head, close to the previous native oval.
-            drawMusicGlyph(canvas, glyph, cx, cy + 5f, 36f, paint)
+            drawMusicGlyphCentered(canvas, glyph, cx, cy, 36f, paint)
             return
         }
         val oldStyle = paint.style
@@ -642,8 +695,33 @@ class ScoreCanvasView @JvmOverloads constructor(
         val digitSpacing = 12f
         val start = x - (digits.length - 1) * digitSpacing / 2f
         digits.forEachIndexed { index, digit ->
-            drawMusicGlyph(canvas, "timeSig$digit", start + index * digitSpacing, y, 20f)
+            drawMusicGlyphCentered(canvas, "timeSig$digit", start + index * digitSpacing, y, 20f)
         }
+    }
+
+    private fun drawMusicGlyphCentered(
+        canvas: Canvas,
+        glyphName: String,
+        centerX: Float,
+        centerY: Float,
+        size: Float,
+        paint: Paint = musicTextPaint,
+    ) {
+        val codepoint = smuflGlyphCodepoints[glyphName] ?: return
+        val text = String(Character.toChars(codepoint))
+        val oldSize = paint.textSize
+        val oldAlign = paint.textAlign
+        val oldTypeface = paint.typeface
+        paint.textSize = size
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = musicTypeface
+        val bounds = android.graphics.Rect()
+        paint.getTextBounds(text, 0, text.length, bounds)
+        val baselineY = centerY - (bounds.top + bounds.bottom) / 2f
+        canvas.drawText(text, centerX, baselineY, paint)
+        paint.textSize = oldSize
+        paint.textAlign = oldAlign
+        paint.typeface = oldTypeface
     }
 
     private fun drawMusicGlyph(

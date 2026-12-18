@@ -94,11 +94,18 @@ object NotationLayoutEngine {
                     val clefAtStart = part.staves.any { staff ->
                         staff.clefChanges.any { it.position.quarterNotes == measure.start.quarterNotes }
                     }
-                    val prefix = (if (index == 0 || clefAtStart) 48f else 12f) +
-                        (if (showKey && measure.keySignature != null) {
-                            (measure.keySignature.fifths.coerceIn(-7, 7).let { kotlin.math.abs(it) } * 10f) + 10f
-                        } else 0f) +
-                        (if (showTime && measure.timeSignature != null) 30f else 0f)
+                    val clefWidth = if (index == 0 || clefAtStart) 58f else 8f
+                    val keyWidth = if (showKey && measure.keySignature != null) {
+                        kotlin.math.abs(measure.keySignature.fifths.coerceIn(-7, 7)) * 13f +
+                            if (measure.keySignature.fifths == 0) 0f else 5f
+                    } else 0f
+                    val timeWidth = if (showTime && measure.timeSignature != null) {
+                        maxOf(
+                            measure.timeSignature.beats.toString().length,
+                            measure.timeSignature.beatType.toString().length
+                        ) * 12f + 8f
+                    } else 0f
+                    val prefix = clefWidth + keyWidth + timeWidth
                     val rhythmic = maxOf(
                         duration.toFloat() * config.widthPerQuarter,
                         (eventCount - 1).coerceAtLeast(0) * config.minimumEventSpacing + config.noteInset * 2f
