@@ -24,9 +24,11 @@ The script places the verified, uncompressed files in:
 
 `android/app-mobile/src/main/assets/soundfont/`
 
-FluidSynth can then load the SF2 files from the app's packaged assets (the
-application may copy them to its internal files directory when it needs a
-filesystem path).
+Android's standard main-assets source set packages these generated files into the app. They are therefore available at runtime under the asset directory `soundfont/` (for example, `soundfont/FluidR3_GM.sf2`). The compressed `.flacy` files remain build inputs in `android/core/soundfonts/`; they are not the runtime SoundFont assets and are not directly loadable by FluidSynth.
+
+At runtime, `SoundFontStore.listAll(context)` enumerates every `.sf2` file in the bundled `assets/soundfont/` directory and the user's private `filesDir/soundfonts/` directory. When a bundled bank is selected, `resolveForLoad()` lazily copies that one asset to `cacheDir/soundfont/` to provide FluidSynth with a real filesystem path. User-provided files are loaded from their private files directory. `SoundFontManager.select()` calls the shared audio engine's `loadSoundFont(path)` and updates the current display name only when the engine reports success.
+
+The five Home/CPiano quick instrument buttons do not load five different SF2 files. They select GM programs (Violin 40, Flute 73, Grand Piano 0, Marimba 12, Vibraphone 11) on channel 0 of whichever SoundFont is currently loaded.
 
 ## Requirements
 
