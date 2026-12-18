@@ -46,8 +46,8 @@ class NotationLayoutTest {
     }
 
     @Test fun accidentalAndDotModifiersReserveHorizontalSpace() {
-        fun measureWidth(decorated: Boolean): Float {
-            val modifier = if (decorated) "<accidental>sharp</accidental><dot/>" else ""
+        fun adjacentEventGap(decorated: Boolean): Float {
+            val modifier = if (decorated) "<dot/><accidental>sharp</accidental>" else ""
             val xml = """
                 <score-partwise>
                   <part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
@@ -64,7 +64,7 @@ class NotationLayoutTest {
             return layout.elements[1].centerX - layout.elements[0].centerX
         }
 
-        assertTrue(measureWidth(decorated = true) > measureWidth(decorated = false))
+        assertTrue(adjacentEventGap(decorated = true) > adjacentEventGap(decorated = false))
     }
 
     @Test fun notePositionsRespectTrebleAndBassClefLines() {
