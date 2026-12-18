@@ -61,7 +61,7 @@ class NotationLayoutTest {
                 </score-partwise>
             """.trimIndent()
             val layout = NotationLayoutEngine.layout(MusicXmlParser().parse(xml))
-            return layout.measures.single().right - layout.measures.single().left
+            return layout.elements[1].centerX - layout.elements[0].centerX
         }
 
         assertTrue(measureWidth(decorated = true) > measureWidth(decorated = false))
