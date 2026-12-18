@@ -341,7 +341,7 @@ class MusicXmlParser {
     private fun secureFactory() = DocumentBuilderFactory.newInstance().apply {
         isNamespaceAware = false
         isExpandEntityReferences = false
-        isXIncludeAware = false
+        runCatching { isXIncludeAware = false }
         runCatching { setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true) }
         runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
         runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
