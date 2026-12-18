@@ -719,8 +719,10 @@ class ScoreCanvasView @JvmOverloads constructor(
         val lastStaffTop = model.staffs.lastOrNull {
             it.partId == last.element.partId && it.staffNumber == last.element.staffNumber
         }?.top ?: (last.element.centerY - 20f)
-        val firstGlyph = engravingEngine.noteheadGlyph(first.note.notation.notehead, durationType(first.note.duration.quarterNotes.toDouble()))
-        val lastGlyph = engravingEngine.noteheadGlyph(last.note.notation.notehead, durationType(last.note.duration.quarterNotes.toDouble()))
+        val firstType = first.note.notation.noteType ?: durationType(first.note.duration.quarterNotes.toDouble())
+        val lastType = last.note.notation.noteType ?: durationType(last.note.duration.quarterNotes.toDouble())
+        val firstGlyph = engravingEngine.noteheadGlyph(first.note.notation.notehead, firstType)
+        val lastGlyph = engravingEngine.noteheadGlyph(last.note.notation.notehead, lastType)
         val firstStem = engravingEngine.stemGeometry(
             first.element.centerX, first.element.centerY, firstUp,
             firstGlyph?.let(::smuflGlyphText), 36f, firstStaffTop
