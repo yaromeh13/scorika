@@ -35,11 +35,12 @@ internal class EngravingEngine(typeface: Typeface) {
         measurePaint.textSize = size
         val bounds = Rect()
         measurePaint.getTextBounds(text, 0, text.length, bounds)
+        val advance = measurePaint.measureText(text)
         return RectF(
-            bounds.left.toFloat(),
-            bounds.top.toFloat(),
-            bounds.right.toFloat(),
-            bounds.bottom.toFloat()
+            bounds.left - advance / 2f,
+            (bounds.top - bounds.bottom) / 2f,
+            bounds.right - advance / 2f,
+            (bounds.bottom - bounds.top) / 2f
         )
     }
 
