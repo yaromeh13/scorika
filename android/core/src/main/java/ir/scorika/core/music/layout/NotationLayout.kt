@@ -31,6 +31,14 @@ data class MeasureLayout(
     val barlines: List<BarlineMark>,
 )
 
+data class DynamicLayout(
+    val partId: String,
+    val staffNumber: Int,
+    val x: Float,
+    val y: Float,
+    val value: String,
+)
+
 data class LayoutElement(
     val scoreElementId: String,
     val partId: String,
@@ -49,6 +57,7 @@ data class NotationLayout(
     val staffs: List<StaffLayout>,
     val measures: List<MeasureLayout>,
     val elements: List<LayoutElement>,
+    val dynamics: List<DynamicLayout> = emptyList(),
 ) {
     fun hitTest(x: Float, y: Float): String? =
         elements.lastOrNull { it.bounds.contains(x, y) }?.scoreElementId
@@ -193,12 +202,36 @@ object NotationLayoutEngine {
             y += config.partGap
         }
 
+        val dynamicLayouts = score.dynamics.mapNotNull { mark ->
+            val part = score.parts.firstOrNull { it.id == mark.partId } ?: return@mapNotNull null
+            val sourceMeasure = part.measures.firstOrNull { measure ->
+                mark.position.quarterNotes >= measure.start.quarterNotes &&
+                    mark.position.quarterNotes < measure.start.quarterNotes + measure.duration.quarterNotes
+            } ?: part.measures.lastOrNull()?.takeIf {
+                mark.position.quarterNotes == it.start.quarterNotes + it.duration.quarterNotes
+            } ?: return@mapNotNull null
+            val measureLayout = measureLayouts.firstOrNull {
+                it.partId == mark.partId && it.measureId == sourceMeasure.id
+            } ?: return@mapNotNull null
+            val staff = staffs.lastOrNull {
+                it.partId == mark.partId && it.staffNumber == mark.staffNumber
+            } ?: staffs.lastOrNull { it.partId == mark.partId } ?: return@mapNotNull null
+            val duration = sourceMeasure.duration.quarterNotes.toDouble().coerceAtLeast(0.25)
+            val local = (mark.position.quarterNotes - sourceMeasure.start.quarterNotes).toDouble()
+            val contentStart = measureLayout.left + measureLayout.prefixWidth + config.noteInset
+            val contentEnd = measureLayout.right - config.noteInset
+            val markX = contentStart + (local / duration).toFloat().coerceIn(0f, 1f) *
+                (contentEnd - contentStart).coerceAtLeast(config.minimumEventSpacing)
+            DynamicLayout(mark.partId, mark.staffNumber, markX, staff.top + 57f, mark.value)
+        }
+
         return NotationLayout(
             contentWidth = x + config.rightMargin,
             contentHeight = y + config.topMargin,
             staffs = staffs,
             measures = measureLayouts,
-            elements = elements
+            elements = elements,
+            dynamics = dynamicLayouts
         )
     }
 
