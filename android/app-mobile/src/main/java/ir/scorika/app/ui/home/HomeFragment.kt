@@ -376,7 +376,7 @@ private class HomeBrandAdapter : RecyclerView.Adapter<HomeBrandAdapter.Holder>()
 
 /** Places the reusable five-instrument strip between the Home piano and octave slider. */
 private class HomeInstrumentQuickAccessAdapter(
-    private val onSelected: (QuickInstrument) -> Unit
+    private val onSelected: (QuickInstrument) -> Unit = {}
 ) : RecyclerView.Adapter<HomeInstrumentQuickAccessAdapter.Holder>() {
     class Holder(val control: InstrumentQuickAccessView) : RecyclerView.ViewHolder(control)
 
