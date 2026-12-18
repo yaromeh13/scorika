@@ -399,6 +399,8 @@ class MainActivity : AppCompatActivity() {
             }
             if (current is MusicXmlPlayerFragment) {
                 current.showInstrumentOptions()
+            } else if (current is CPianoFragment) {
+                current.showInstrumentOptions()
             } else {
                 MoreSheetDialogFragment.showInstrumentOptions(supportFragmentManager)
             }
