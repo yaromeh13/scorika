@@ -39,7 +39,7 @@ fun SearchState.toCategories(context: Context): List<SearchCategory> = buildList
     }
     data?.let { found ->
         addCategory(
-            R.string.search_tab_tracks, SEARCH_SONGS_SECTION_ID, R.string.library_songs,
+            R.string.library_songs, SEARCH_SONGS_SECTION_ID, R.string.library_songs,
             CardStyle.SQUARE, found.songs.orEmpty().mapNotNull { it.toCard(ContentType.SONG) }
         )
         addCategory(
