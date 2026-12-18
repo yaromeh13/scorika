@@ -29,6 +29,7 @@ class MusicXmlParser {
         val parts = mutableListOf<Part>()
         val tempos = mutableListOf<TempoChange>()
         val repeats = mutableListOf<RepeatInstruction>()
+        val dynamics = mutableListOf<DynamicMark>()
 
         directChildren(root, "part").forEachIndexed { partIndex, partNode ->
             val partId = partNode.attr("id").ifBlank { "part-" + (partIndex + 1) }
@@ -122,6 +123,15 @@ class MusicXmlParser {
                                         "Note " + elementId + " has no standard pitch; original XML remains available."
                                     )
                                 }
+                                val notationNode = directChild(child, "notations")
+                                val articulations = notationNode
+                                    ?.let { directChild(it, "articulations") }
+                                    ?.let { directElementChildren(it).map(Element::getTagName) }
+                                    .orEmpty()
+                                val ornaments = notationNode
+                                    ?.let { directChild(it, "ornaments") }
+                                    ?.let { directElementChildren(it).map(Element::getTagName) }
+                                    .orEmpty()
                                 val ties = linkedSetOf<String>()
                                 directChildren(child, "tie").forEach {
                                     it.attr("type").takeIf(String::isNotBlank)?.let(ties::add)
@@ -155,7 +165,9 @@ class MusicXmlParser {
                                                 beam.textContent.trim()
                                             )
                                         },
-                                        notehead = directChild(child, "notehead")?.textContent?.trim()
+                                        notehead = directChild(child, "notehead")?.textContent?.trim(),
+                                        articulations = articulations,
+                                        ornaments = ornaments
                                     )
                                 )
                                 if (grace) {
@@ -182,11 +194,23 @@ class MusicXmlParser {
                         }
                         "direction" -> {
                             val sound = findDescendant(child, "sound")
-                            val bpm = sound?.attr("tempo")?.takeIf(String::isNotBlank)?.let {
+                            val soundBpm = sound?.attr("tempo")?.takeIf(String::isNotBlank)?.let {
                                 runCatching { Rational.fromDecimal(it) }.getOrNull()
                             }
+                            val metronomeBpm = parseMetronomeBpm(findDescendant(child, "metronome"))
+                            val bpm = soundBpm ?: metronomeBpm
                             if (bpm != null && bpm > Rational.ZERO) {
                                 tempos += TempoChange(MusicalPosition(absoluteStart + cursor), bpm)
+                            }
+                            findDescendant(child, "dynamics")?.let { markGroup ->
+                                directElementChildren(markGroup).forEach { mark ->
+                                    dynamics += DynamicMark(
+                                        partId = partId,
+                                        position = MusicalPosition(absoluteStart + cursor),
+                                        staffNumber = child.childText("staff")?.toIntOrNull()?.coerceAtLeast(1) ?: 1,
+                                        value = mark.tagName
+                                    )
+                                }
                             }
                         }
                         "barline" -> {
@@ -236,7 +260,8 @@ class MusicXmlParser {
             tempoChanges = tempos.sortedBy { it.position },
             repeats = repeats,
             source = ScoreSource("MusicXML score-partwise", xml),
-            diagnostics = diagnostics
+            diagnostics = diagnostics,
+            dynamics = dynamics.sortedBy { it.position }
         )
     }
 
@@ -272,6 +297,34 @@ class MusicXmlParser {
                 instruments
             )
         }
+    }
+
+    private fun parseMetronomeBpm(node: Element?): Rational? {
+        if (node == null) return null
+        val perMinute = node.childText("per-minute")?.let {
+            runCatching { Rational.fromDecimal(it) }.getOrNull()
+        } ?: return null
+        val beatUnit = when (node.childText("beat-unit")?.lowercase()) {
+            "maxima" -> Rational.of(32)
+            "long" -> Rational.of(16)
+            "breve" -> Rational.of(8)
+            "whole" -> Rational.of(4)
+            "half" -> Rational.of(2)
+            "quarter" -> Rational.ONE
+            "eighth" -> Rational.of(1, 2)
+            "16th" -> Rational.of(1, 4)
+            "32nd" -> Rational.of(1, 8)
+            "64th" -> Rational.of(1, 16)
+            "128th" -> Rational.of(1, 32)
+            else -> return null
+        }
+        var dotMultiplier = Rational.ONE
+        var addition = Rational.of(1, 2)
+        repeat(directChildren(node, "beat-unit-dot").size.coerceIn(0, 4)) {
+            dotMultiplier += addition
+            addition /= Rational.of(2)
+        }
+        return perMinute * beatUnit * dotMultiplier
     }
 
     private fun parsePitch(node: Element, accidental: String?): Pitch? {
