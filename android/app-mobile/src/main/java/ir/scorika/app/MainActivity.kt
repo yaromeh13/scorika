@@ -394,7 +394,14 @@ class MainActivity : AppCompatActivity() {
         }
         binding.landSongs.setOnClickListener { openNavigationTab(R.id.nav_songs) }
         binding.landSynthSettings.setOnClickListener {
-            MoreSheetDialogFragment.showInstrumentOptions(supportFragmentManager)
+            val current = supportFragmentManager.fragments.firstOrNull {
+                it.isAdded && !it.isHidden && it.id == R.id.fragmentContainer
+            }
+            if (current is MusicXmlPlayerFragment) {
+                current.showInstrumentOptions()
+            } else {
+                MoreSheetDialogFragment.showInstrumentOptions(supportFragmentManager)
+            }
         }
     }
 

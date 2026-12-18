@@ -166,7 +166,7 @@ class MusicXmlPlayerFragment : Fragment() {
             contentDescription = getString(R.string.instrument_select)
             setPadding(dp(8), dp(8), dp(8), dp(8))
             setOnClickListener {
-                MoreSheetDialogFragment.showInstrumentOptions(parentFragmentManager)
+                showInstrumentOptions()
             }
         }.also { button ->
             headerSettingsButton = button
@@ -746,6 +746,19 @@ class MusicXmlPlayerFragment : Fragment() {
             requireActivity(),
             getString(R.string.musicxml_tempo_settings),
             content
+        )
+    }
+
+    fun showInstrumentOptions() {
+        val selected = if (::trackBarView.isInitialized) {
+            trackBarView.selectedTrackInstrument()
+        } else {
+            null
+        }
+        MoreSheetDialogFragment.showInstrumentOptions(
+            parentFragmentManager,
+            selected?.first,
+            selected?.second ?: 0
         )
     }
 

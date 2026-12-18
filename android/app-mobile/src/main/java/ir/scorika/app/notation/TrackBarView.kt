@@ -90,6 +90,11 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
         rebuild()
     }
 
+    fun selectedTrackInstrument(): Pair<String, Int>? {
+        val selected = rows.firstOrNull { it.id == activeTrackId } ?: return null
+        return selected.id to selected.program
+    }
+
     fun updateTrackProgram(trackId: String, program: Int) {
         rows.firstOrNull { it.id == trackId }?.let {
             it.program = program.coerceIn(0, 127)
