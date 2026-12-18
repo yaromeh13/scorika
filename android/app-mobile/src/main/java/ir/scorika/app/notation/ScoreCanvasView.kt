@@ -622,7 +622,7 @@ class ScoreCanvasView @JvmOverloads constructor(
             "128th" -> "rest128th"
             else -> "restQuarter"
         }
-        drawMusicGlyphCentered(canvas, glyph, cx, cy, 24f, paint)
+        drawMusicGlyph(canvas, glyph, cx, cy + 8f, 24f, paint)
         repeat(element.rest?.dots?.coerceIn(0, 4) ?: 0) { index ->
             canvas.drawCircle(cx + 10f + index * 5f, cy, 1.5f, dotPaint)
         }
