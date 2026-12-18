@@ -158,7 +158,10 @@ class ScoreCanvasView @JvmOverloads constructor(
             }
         }
 
-        model.elements.forEach { element -> drawElement(canvas, element, model) }
+        val beamStemTips = buildBeamStemTips(model)
+        model.elements.forEach { element ->
+            drawElement(canvas, element, model, beamStemTips[element.scoreElementId])
+        }
         model.dynamics.forEach { drawDynamic(canvas, it) }
         drawBeamGroups(canvas, model)
         canvas.restoreToCount(save)
@@ -217,8 +220,10 @@ class ScoreCanvasView @JvmOverloads constructor(
         }
         val timeSignature = measure.timeSignature
         if (measure.showTimeSignature && timeSignature != null) {
-            val beatsWidth = engravingEngine.centeredRun(timeSignature.beats.toString(), 0f, 20f).width
-            val beatTypeWidth = engravingEngine.centeredRun(timeSignature.beatType.toString(), 0f, 20f).width
+            val beatsGlyphs = timeSignature.beats.toString().map { smuflGlyphText("timeSig$it") ?: it.toString() }
+            val beatTypeGlyphs = timeSignature.beatType.toString().map { smuflGlyphText("timeSig$it") ?: it.toString() }
+            val beatsWidth = engravingEngine.centeredGlyphRun(beatsGlyphs, 0f, 20f).width
+            val beatTypeWidth = engravingEngine.centeredGlyphRun(beatTypeGlyphs, 0f, 20f).width
             val timeWidth = maxOf(beatsWidth, beatTypeWidth) + 8f
             val centerX = x + timeWidth / 2f
             drawTimeSignatureNumber(canvas, timeSignature.beats, centerX, staff.top + 10f)
@@ -375,7 +380,12 @@ class ScoreCanvasView @JvmOverloads constructor(
         canvas.drawCircle(x, staff.top + 25f, 1.7f, dotPaint)
     }
 
-    private fun drawElement(canvas: Canvas, element: LayoutElement, model: NotationLayout) {
+    private fun drawElement(
+        canvas: Canvas,
+        element: LayoutElement,
+        model: NotationLayout,
+        beamStemTip: Float?,
+    ) {
         val paint = when {
             element.scoreElementId in activeNoteIds -> activePaint
             element.scoreElementId == selectedElementId -> selectedPaint
@@ -384,7 +394,7 @@ class ScoreCanvasView @JvmOverloads constructor(
         }
         val note = element.note
         if (note != null) {
-            drawNote(canvas, element, note, paint, model)
+            drawNote(canvas, element, note, paint, model, beamStemTip)
         } else {
             drawRest(canvas, element, paint)
         }
@@ -396,6 +406,7 @@ class ScoreCanvasView @JvmOverloads constructor(
         note: Note,
         paint: Paint,
         model: NotationLayout,
+        beamStemTip: Float?,
     ) {
         val cx = element.centerX
         val cy = element.centerY
@@ -434,7 +445,7 @@ class ScoreCanvasView @JvmOverloads constructor(
                 staffTop = staff?.top ?: (cy - 20f),
             )
             val stemX = stemGeometry.x
-            val stemEndY = stemGeometry.tipY
+            val stemEndY = beamStemTip ?: stemGeometry.tipY
             canvas.drawLine(stemX, cy, stemX, stemEndY, noteInkPaint)
             val flagCount = flagCount(type)
             if (flagCount > 0 && note.notation.beams.none { it.value in setOf("begin", "continue", "end") }) {
@@ -624,7 +635,7 @@ class ScoreCanvasView @JvmOverloads constructor(
         }
     }
 
-    private fun drawBeamGroups(canvas: Canvas, model: NotationLayout) {
+    private fun beamSegments(model: NotationLayout): List<List<BeamElement>> {
         val groups = model.elements.mapNotNull { element ->
             val note = element.note ?: return@mapNotNull null
             val beams = note.notation.beams
@@ -632,19 +643,69 @@ class ScoreCanvasView @JvmOverloads constructor(
             BeamElement(element, note, beams)
         }.groupBy { it.element.partId + "|" + it.element.measureId + "|" + it.element.staffNumber + "|" + it.note.voiceId }
 
-        groups.values.forEach { group ->
+        return groups.values.flatMap { group ->
             val ordered = group.sortedBy { it.element.centerX }
+            val segments = mutableListOf<List<BeamElement>>()
             var start = -1
             ordered.forEachIndexed { index, item ->
                 val value = item.beams.firstOrNull { it.number == 1 }?.value?.lowercase()
                 if (value == "begin") start = index
                 if (value == "end" && start >= 0) {
-                    val segment = ordered.subList(start, index + 1)
-                    if (segment.size >= 2) drawBeamSegment(canvas, segment, model)
+                    val segment = ordered.subList(start, index + 1).toList()
+                    if (segment.size >= 2) segments += segment
                     start = -1
                 }
             }
+            segments
         }
+    }
+
+    private fun buildBeamStemTips(model: NotationLayout): Map<String, Float> {
+        val tips = mutableMapOf<String, Float>()
+        beamSegments(model).forEach { segment ->
+            val first = segment.first()
+            val last = segment.last()
+            val firstUp = stemUp(first.note, first.element, model)
+            val lastUp = stemUp(last.note, last.element, model)
+            val firstTop = model.staffs.lastOrNull {
+                it.partId == first.element.partId && it.staffNumber == first.element.staffNumber
+            }?.top ?: (first.element.centerY - 20f)
+            val lastTop = model.staffs.lastOrNull {
+                it.partId == last.element.partId && it.staffNumber == last.element.staffNumber
+            }?.top ?: (last.element.centerY - 20f)
+            val firstType = first.note.notation.noteType ?: durationType(first.note.duration.quarterNotes.toDouble())
+            val lastType = last.note.notation.noteType ?: durationType(last.note.duration.quarterNotes.toDouble())
+            val firstGlyph = engravingEngine.noteheadGlyph(first.note.notation.notehead, firstType)
+            val lastGlyph = engravingEngine.noteheadGlyph(last.note.notation.notehead, lastType)
+            val firstStem = engravingEngine.stemGeometry(
+                first.element.centerX, first.element.centerY, firstUp,
+                firstGlyph?.let(::smuflGlyphText), 36f, firstTop
+            )
+            val lastStem = engravingEngine.stemGeometry(
+                last.element.centerX, last.element.centerY, lastUp,
+                lastGlyph?.let(::smuflGlyphText), 36f, lastTop
+            )
+            val dx = (lastStem.x - firstStem.x).takeIf { abs(it) > 0.001f } ?: return@forEach
+            segment.forEach { item ->
+                val itemUp = stemUp(item.note, item.element, model)
+                val itemTop = model.staffs.lastOrNull {
+                    it.partId == item.element.partId && it.staffNumber == item.element.staffNumber
+                }?.top ?: (item.element.centerY - 20f)
+                val itemType = item.note.notation.noteType ?: durationType(item.note.duration.quarterNotes.toDouble())
+                val itemGlyph = engravingEngine.noteheadGlyph(item.note.notation.notehead, itemType)
+                val itemStem = engravingEngine.stemGeometry(
+                    item.element.centerX, item.element.centerY, itemUp,
+                    itemGlyph?.let(::smuflGlyphText), 36f, itemTop
+                )
+                val fraction = ((itemStem.x - firstStem.x) / dx).coerceIn(0f, 1f)
+                tips[item.element.scoreElementId] = firstStem.tipY + (lastStem.tipY - firstStem.tipY) * fraction
+            }
+        }
+        return tips
+    }
+
+    private fun drawBeamGroups(canvas: Canvas, model: NotationLayout) {
+        beamSegments(model).forEach { drawBeamSegment(canvas, it, model) }
     }
 
     private fun drawBeamSegment(canvas: Canvas, segment: List<BeamElement>, model: NotationLayout) {
@@ -703,10 +764,11 @@ class ScoreCanvasView @JvmOverloads constructor(
     }
 
     private fun drawTimeSignatureNumber(canvas: Canvas, value: Int, x: Float, y: Float) {
-        val digits = value.toString()
-        val run = engravingEngine.centeredRun(digits, x, 20f, gap = 1.5f)
-        digits.forEachIndexed { index, digit ->
-            drawMusicGlyphCentered(canvas, "timeSig$digit", run.centers[index], y, 20f)
+        val glyphs = value.toString().map { "timeSig$it" }
+        val measured = glyphs.map { smuflGlyphText(it) ?: it }
+        val run = engravingEngine.centeredGlyphRun(measured, x, 20f, gap = 1.5f)
+        glyphs.forEachIndexed { index, glyph ->
+            drawMusicGlyphCentered(canvas, glyph, run.centers[index], y, 20f)
         }
     }
 
