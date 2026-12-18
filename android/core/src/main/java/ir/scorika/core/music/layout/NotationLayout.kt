@@ -106,7 +106,12 @@ object NotationLayoutEngine {
                         .mapValues { (_, events) ->
                             val notes = events.filterIsInstance<Note>()
                             val accidentalWidth = if (notes.any { !it.notation.accidental.isNullOrBlank() }) 13f else 0f
-                            val dotWidth = (notes.maxOfOrNull { it.notation.dots.coerceIn(0, 4) } ?: 0) * 4f
+                            val restDots = events.filterIsInstance<Rest>().maxOfOrNull { it.dots.coerceIn(0, 4) } ?: 0
+                            val dotCount = maxOf(
+                                notes.maxOfOrNull { it.notation.dots.coerceIn(0, 4) } ?: 0,
+                                restDots
+                            )
+                            val dotWidth = dotCount * 4f
                             val chordWidth = if (notes.any { it.chordGroupId != null }) 3f else 0f
                             accidentalWidth + dotWidth + chordWidth
                         }
@@ -128,12 +133,12 @@ object NotationLayoutEngine {
             }
             val firstExtra = eventPositions.firstOrNull()?.let { extras[it] ?: 0f } ?: 0f
             val lastExtra = eventPositions.lastOrNull()?.let { extras[it] ?: 0f } ?: 0f
-            val minimumSpan = config.noteInset * 2f + firstExtra / 2f + lastExtra / 2f + gaps.sum()
+            val minimumSpan = firstExtra / 2f + lastExtra / 2f + gaps.sum()
             val rhythmic = maxOf(duration.toFloat() * config.widthPerQuarter, minimumSpan)
             val remaining = (rhythmic - minimumSpan).coerceAtLeast(0f)
             val eventOffsets = linkedMapOf<Rational, Float>()
             if (eventPositions.isNotEmpty()) {
-                var offset = config.noteInset + firstExtra / 2f +
+                var offset = firstExtra / 2f +
                     remaining * (eventPositions.first().toDouble() / duration).toFloat().coerceIn(0f, 1f)
                 eventOffsets[eventPositions.first()] = offset
                 for (eventIndex in 1 until eventPositions.size) {
