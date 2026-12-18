@@ -134,7 +134,7 @@ The Web App remains an independent browser application. Its responsive layout an
 
 ### 4.3 Score workspace and notation
 
-The initial Android music-core implementation is recorded in `docs/ANDROID_MUSIC_CORE.md`. It includes a platform-independent score model, an initial MusicXML parser, a first-pass notation layout, and a native Canvas renderer.
+The Android music-core implementation is recorded in `docs/ANDROID_MUSIC_CORE.md`. It includes a platform-independent score model, a secure MusicXML/MXL importer, a duration- and density-aware linear notation layout, and a native Canvas renderer. Engraving remains incremental and must be validated independently from parsing and playback.
 
 Policy:
 
@@ -142,14 +142,20 @@ Policy:
 - Keep parsing, notation layout, rendering, and playback support as separately verifiable capabilities. Parsing a construct does not prove that it is engraved or played correctly.
 - Do not silently convert unsupported notation into a different musical meaning.
 - Keep the native renderer reusable and independent from Activity/Fragment code.
-- Canvas rendering is currently an initial renderer, not a complete engraving engine. Do not describe it as feature-equivalent to VexFlow or as supporting every MusicXML construct.
-- Expand engraving incrementally with tests and explicit support boundaries. Chords, accidentals, ties, beams, dynamics, and page/system breaking require deliberate implementation and validation.
+- Canvas rendering is an incremental native engraving engine, not a complete engraving engine. Do not describe it as feature-equivalent to VexFlow or as supporting every MusicXML construct.
+- Android score presentation intentionally remains one continuous horizontal score. All measures follow one another on the same staff rows and are navigated with horizontal scrolling. Do not add automatic page/system wrapping or copy OSMD's reflow behavior unless the product requirement changes.
+- Measure width must account for rhythmic duration and event density. Reserve readable space for clefs, key/time signatures, accidentals, noteheads, ledger lines, stems, beams, and barlines; avoid placing the first note underneath a barline or signature.
+- Render distinct MusicXML barline styles and repeat marks as distinct visual forms. Preserve clef changes at their actual musical positions and calculate note staff positions from the active clef, including its line.
+- Current native rendering includes staff/measure layout, clefs, key/time signatures, common barline styles/repeat dots, note/rest duration shapes, accidentals, ledger lines, stems, dots, and basic beam groups. Unsupported constructs must remain visibly or diagnostically unsupported rather than being silently reinterpreted.
+- The score/track-bar switch and track-bar measure blocks remain a separate presentation of the existing playback plan. Engraving/layout changes must not change playback routing, measure order, mute/solo, instrument selection, or transport policy.
+- OSMD files under `o/` may be consulted as a behavioral/reference implementation when a MusicXML or engraving detail is unclear. Do not make Android depend on its JavaScript bundle, WebView, or browser rendering pipeline.
+- Expand engraving incrementally with tests and explicit support boundaries. Chords, ties, dynamics, articulations, ornaments, lyrics, tuplets, and more complex beam/tie groups still require deliberate implementation and validation.
 - Per-note or per-element interaction must be attached to stable score/layout identities, not inferred from transient pixel positions alone.
 - Keep score editing command-based where the existing Core design provides commands, composite commands, undo/redo, and revision tracking. New edits must preserve undoability and deterministic state transitions.
 
 ### 4.4 MusicXML and MXL import boundaries
 
-The initial importer supports MusicXML `score-partwise` and compressed MXL. It does not yet support `score-timewise`.
+The importer supports MusicXML `score-partwise` and compressed MXL. It does not yet support `score-timewise`. The parser also preserves beam/stem/notehead metadata and measure barline/repeat/ending metadata for the renderer and later editing work.
 
 - Keep external entities and external DTD loading disabled.
 - Do not extract MXL archive paths directly to the filesystem. Preserve the current in-memory archive handling unless a reviewed requirement changes it.
