@@ -155,7 +155,7 @@ Policy:
 
 ### 4.4 MusicXML and MXL import boundaries
 
-The importer supports MusicXML `score-partwise` and compressed MXL. It does not yet support `score-timewise`. The parser also preserves beam/stem/notehead metadata and measure barline/repeat/ending metadata for the renderer and later editing work.
+The importer supports MusicXML `score-partwise` and compressed MXL. It does not yet support `score-timewise`. The parser also preserves beam/stem/notehead, articulation/ornament, measure barline/repeat/ending, metronome-tempo, and dynamic-mark metadata for rendering and later editing work.
 
 - Keep external entities and external DTD loading disabled.
 - Do not extract MXL archive paths directly to the filesystem. Preserve the current in-memory archive handling unless a reviewed requirement changes it.
