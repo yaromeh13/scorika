@@ -1,6 +1,7 @@
 package ir.scorika.app.ui
 
 import androidx.appcompat.app.AlertDialog
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
@@ -33,6 +34,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentSettingsBinding.bind(view)
+        setHeaderBackVisible(resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE)
 
         binding.settingsBack.setOnClickListener { (activity as? MainActivity)?.navigateBack() }
         binding.loginAction.setOnClickListener { (activity as? MainActivity)?.openLogin() }
@@ -101,6 +103,11 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     override fun onResume() {
         super.onResume()
         refreshAccountState()
+    }
+
+    fun setHeaderBackVisible(visible: Boolean) {
+        view?.findViewById<View>(R.id.settingsBack)?.visibility =
+            if (visible) View.VISIBLE else View.GONE
     }
 
     fun refreshAccountState() {
