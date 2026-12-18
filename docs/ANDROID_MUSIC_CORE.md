@@ -7,14 +7,14 @@ This document records the first implementation slice of the Scorika music archit
 - Exact rational musical time and fractional pitch alterations.
 - A platform-independent score model for parts, staves, voices, measures, notes, rests, pitches, clefs, key/time signatures, source instruments, tempo marks, and repeat marks.
 - Secure MusicXML score-partwise parsing. External entities, external DTD loading, and external schema access are disabled where supported by the platform XML provider; the source XML is retained with the parsed score.
-- Parsing of note stem direction, beam levels, notehead metadata, and barline location/style/repeat/ending metadata.
+- Parsing of note stem direction, beam levels, notehead metadata, articulations and ornaments, barline location/style/repeat/ending metadata, metronome tempo marks, and dynamic marks.
 - Plain MusicXML and compressed MXL import. MXL entries are read in memory and archive paths are never extracted to the filesystem.
 - Default piano grand-staff routing into independent upper- and lower-staff playback tracks.
 - Per-track user instrument override. A user override has priority over source instrument metadata and applies only to its own playback track.
 - An initial playback plan with Note On/Off events, mute/solo filtering, and deterministic same-position ordering.
 - MIDI 2.0 UMP packet representation and MIDI 2.0 Channel Voice Note On/Off encoding.
 - A platform-neutral, horizontally linear notation layout with measure widths derived from rhythmic duration and event density, active-clef-aware note placement, and stable element hit testing.
-- Native Canvas engraving for five-line staffs, measure numbering, treble/bass/C clefs, key/time signatures, common single/double/final/dashed/dotted barlines, repeat dots, duration-sensitive note/rest heads, accidentals, ledger lines, stems, flags, dots, and basic beam groups.
+- Native Canvas engraving for five-line staffs, measure numbering, treble/bass/C clefs, key/time signatures, common single/double/final/dashed/dotted barlines, repeat dots, duration-sensitive note/rest heads, explicit accidentals, ledger lines, stems, flags, dots, basic beam groups, dynamic marks, common articulations, and shorthand ornament labels.
 - Command-based score editing with pitch/duration changes, add/delete operations, composite commands, undo, redo, and revision numbers.
 - Platform-neutral project/workspace models and a repository contract.
 
