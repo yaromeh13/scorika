@@ -34,7 +34,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentSettingsBinding.bind(view)
 
-        binding.settingsBack.setOnClickListener { (activity as? MainActivity)?.openHomeTab() }
+        binding.settingsBack.setOnClickListener { (activity as? MainActivity)?.navigateBack() }
         binding.loginAction.setOnClickListener { (activity as? MainActivity)?.openLogin() }
         binding.devicesAction.setOnClickListener {
             MoreSheetDialogFragment.showDevices(parentFragmentManager)
