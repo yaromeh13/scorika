@@ -15,6 +15,7 @@ import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.widget.ImageButton
 import android.widget.LinearLayout
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -73,6 +74,8 @@ class MainActivity : AppCompatActivity() {
     private var mediaController: MediaController? = null
     private val directExecutor = Executor { command -> command.run() }
     private var currentTab = R.id.nav_home
+    private var settingsReturnTab = R.id.nav_home
+    private lateinit var appBackCallback: OnBackPressedCallback
     private var synthSettingsShortcutRequested = false
     private var miniPlayerWantsVisible = false
     private var playerUiOpen = false
@@ -150,11 +153,19 @@ class MainActivity : AppCompatActivity() {
 
         currentTab = savedInstanceState?.getInt(KEY_TAB, R.id.nav_home)
             ?: intent.getIntExtra(EXTRA_OPEN_TAB, R.id.nav_home)
+        settingsReturnTab = savedInstanceState?.getInt(KEY_SETTINGS_RETURN_TAB, R.id.nav_home)
+            ?: R.id.nav_home
+
+        appBackCallback = object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                navigateBack()
+            }
+        }
+        onBackPressedDispatcher.addCallback(this, appBackCallback)
 
         binding.bottomNav.setOnItemSelectedListener { item ->
             if (suppressNavCallback) return@setOnItemSelectedListener true
-            currentTab = item.itemId
-            showTab(item.itemId)
+            selectTab(item.itemId)
             true
         }
         binding.bottomNav.setOnItemReselectedListener { item ->
@@ -167,8 +178,7 @@ class MainActivity : AppCompatActivity() {
                 // The bar still remembers this item after a tab without a
                 // portrait icon (Library) was shown, so open it as a new choice.
                 item.isChecked = true
-                currentTab = item.itemId
-                showTab(currentTab)
+                selectTab(item.itemId)
             }
         }
 
@@ -219,6 +229,7 @@ class MainActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_TAB, currentTab)
+        outState.putInt(KEY_SETTINGS_RETURN_TAB, settingsReturnTab)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -357,7 +368,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindLandscapeBar() {
-        binding.landBack.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
+        binding.landBack.setOnClickListener { navigateBack() }
         binding.landMenu.setOnClickListener {
             MoreSheetDialogFragment.showNavigationMenu(supportFragmentManager)
         }
@@ -397,6 +408,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun selectTab(tabId: Int) {
+        if (tabId == R.id.nav_settings && currentTab != R.id.nav_settings) {
+            settingsReturnTab = currentTab
+        }
         currentTab = tabId
         showTab(tabId)
         refreshNavigationRailIcons()
@@ -405,6 +419,23 @@ class MainActivity : AppCompatActivity() {
                 binding.bottomNav.selectedItemId = tabId
             }
             syncBottomNavChecked()
+        }
+    }
+
+    /** Handles Back consistently for Settings, nested screens, the landscape rail, and Android. */
+    fun navigateBack() {
+        if (supportFragmentManager.backStackEntryCount == 0 && currentTab == R.id.nav_settings) {
+            val targetTab = settingsReturnTab.takeIf { it != R.id.nav_settings } ?: R.id.nav_home
+            selectTab(targetTab)
+            return
+        }
+
+        // Let FragmentManager and any other registered callbacks handle nested routes first.
+        appBackCallback.isEnabled = false
+        try {
+            onBackPressedDispatcher.onBackPressed()
+        } finally {
+            appBackCallback.isEnabled = true
         }
     }
 
@@ -866,6 +897,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_OPEN_TAB = "ir.scorika.app.extra.OPEN_TAB"
         private const val KEY_TAB = "current_tab"
+        private const val KEY_SETTINGS_RETURN_TAB = "settings_return_tab"
         private const val TAG_NOW_PLAYING = "now_playing"
         private const val TAG_MUSICXML_PLAYER = "musicxml_player"
     }
