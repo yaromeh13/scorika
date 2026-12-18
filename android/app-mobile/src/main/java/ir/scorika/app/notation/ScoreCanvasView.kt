@@ -345,6 +345,7 @@ class ScoreCanvasView @JvmOverloads constructor(
             canvas, cx, cy, paint, hollow, note.notation.notehead
         )
 
+        val stemDirection = note.notation.stemDirection?.lowercase()
         val stemUp = stemUp(note, element, model)
         val hasStem = type != "whole" && type != "breve" && type != "long" &&
             stemDirection != "none"
