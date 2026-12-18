@@ -75,6 +75,7 @@ class MainActivity : AppCompatActivity() {
     private val directExecutor = Executor { command -> command.run() }
     private var currentTab = R.id.nav_home
     private var settingsReturnTab = R.id.nav_home
+    private var instrumentsReturnTab = R.id.nav_home
     private lateinit var appBackCallback: OnBackPressedCallback
     private var synthSettingsShortcutRequested = false
     private var miniPlayerWantsVisible = false
@@ -155,6 +156,8 @@ class MainActivity : AppCompatActivity() {
             ?: intent.getIntExtra(EXTRA_OPEN_TAB, R.id.nav_home)
         settingsReturnTab = savedInstanceState?.getInt(KEY_SETTINGS_RETURN_TAB, R.id.nav_home)
             ?: R.id.nav_home
+        instrumentsReturnTab = savedInstanceState?.getInt(KEY_INSTRUMENTS_RETURN_TAB, R.id.nav_home)
+            ?: R.id.nav_home
 
         appBackCallback = object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -169,6 +172,9 @@ class MainActivity : AppCompatActivity() {
             currentTab = item.itemId
             if (currentTab == R.id.nav_settings && previousTab != R.id.nav_settings) {
                 settingsReturnTab = previousTab
+            }
+            if (currentTab == R.id.nav_live && previousTab != R.id.nav_live) {
+                instrumentsReturnTab = previousTab
             }
             showTab(item.itemId)
             true
@@ -187,6 +193,9 @@ class MainActivity : AppCompatActivity() {
                 currentTab = item.itemId
                 if (currentTab == R.id.nav_settings && previousTab != R.id.nav_settings) {
                     settingsReturnTab = previousTab
+                }
+                if (currentTab == R.id.nav_live && previousTab != R.id.nav_live) {
+                    instrumentsReturnTab = previousTab
                 }
                 showTab(currentTab)
             }
@@ -240,6 +249,7 @@ class MainActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_TAB, currentTab)
         outState.putInt(KEY_SETTINGS_RETURN_TAB, settingsReturnTab)
+        outState.putInt(KEY_INSTRUMENTS_RETURN_TAB, instrumentsReturnTab)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -421,6 +431,9 @@ class MainActivity : AppCompatActivity() {
         if (tabId == R.id.nav_settings && currentTab != R.id.nav_settings) {
             settingsReturnTab = currentTab
         }
+        if (tabId == R.id.nav_live && currentTab != R.id.nav_live) {
+            instrumentsReturnTab = currentTab
+        }
         currentTab = tabId
         showTab(tabId)
         refreshNavigationRailIcons()
@@ -434,10 +447,18 @@ class MainActivity : AppCompatActivity() {
 
     /** Handles Back consistently for Settings, nested screens, the landscape rail, and Android. */
     fun navigateBack() {
-        if (supportFragmentManager.backStackEntryCount == 0 && currentTab == R.id.nav_settings) {
-            val targetTab = settingsReturnTab.takeIf { it != R.id.nav_settings } ?: R.id.nav_home
-            selectTab(targetTab)
-            return
+        if (supportFragmentManager.backStackEntryCount == 0) {
+            val targetTab = when (currentTab) {
+                R.id.nav_settings ->
+                    settingsReturnTab.takeIf { it != R.id.nav_settings } ?: R.id.nav_home
+                R.id.nav_live ->
+                    instrumentsReturnTab.takeIf { it != R.id.nav_live } ?: R.id.nav_home
+                else -> null
+            }
+            if (targetTab != null) {
+                selectTab(targetTab)
+                return
+            }
         }
 
         // Let FragmentManager and any other registered callbacks handle nested routes first.
@@ -489,6 +510,8 @@ class MainActivity : AppCompatActivity() {
         binding.bottomNavDivider.visibility = if (useRail) View.GONE else View.VISIBLE
         binding.landscapeBar.visibility = if (useRail) View.VISIBLE else View.GONE
         (supportFragmentManager.findFragmentByTag("tab_${R.id.nav_settings}") as? SettingsFragment)
+            ?.setHeaderBackVisible(!landscape)
+        (supportFragmentManager.findFragmentByTag("tab_${R.id.nav_live}") as? InstrumentsFragment)
             ?.setHeaderBackVisible(!landscape)
 
         val hasSession = miniPlayerWantsVisible || PlayerState.playbackInfo.value.visible
@@ -910,6 +933,7 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_OPEN_TAB = "ir.scorika.app.extra.OPEN_TAB"
         private const val KEY_TAB = "current_tab"
         private const val KEY_SETTINGS_RETURN_TAB = "settings_return_tab"
+        private const val KEY_INSTRUMENTS_RETURN_TAB = "instruments_return_tab"
         private const val TAG_NOW_PLAYING = "now_playing"
         private const val TAG_MUSICXML_PLAYER = "musicxml_player"
     }
