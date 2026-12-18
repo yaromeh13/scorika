@@ -9,6 +9,7 @@ import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
+import ir.scorika.core.music.layout.DynamicLayout
 import ir.scorika.core.music.layout.LayoutElement
 import ir.scorika.core.music.layout.MeasureLayout
 import ir.scorika.core.music.layout.NotationLayout
@@ -102,6 +103,12 @@ class ScoreCanvasView @JvmOverloads constructor(
         color = 0xFF202020.toInt()
         style = Paint.Style.FILL
     }
+    private val dynamicPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF333333.toInt()
+        textSize = 16f
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
+    }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val model = layoutModel
@@ -131,6 +138,7 @@ class ScoreCanvasView @JvmOverloads constructor(
         }
 
         model.elements.forEach { element -> drawElement(canvas, element, model) }
+        model.dynamics.forEach { drawDynamic(canvas, it) }
         drawBeamGroups(canvas, model)
         canvas.restoreToCount(save)
     }
@@ -352,6 +360,57 @@ class ScoreCanvasView @JvmOverloads constructor(
         repeat(note.notation.dots.coerceIn(0, 4)) { index ->
             canvas.drawCircle(cx + 11f + index * 5f, cy - 1f, 1.5f, dotPaint)
         }
+        drawArticulations(canvas, note, cx, cy, stemUp)
+    }
+
+    private fun drawArticulations(canvas: Canvas, note: Note, x: Float, y: Float, stemUp: Boolean) {
+        val markY = y + if (stemUp) 13f else -13f
+        note.notation.articulations.forEachIndexed { index, articulation ->
+            val offsetY = markY + if (stemUp) index * 5f else -index * 5f
+            when (articulation.lowercase()) {
+                "staccato", "detached-legato" -> canvas.drawCircle(x, offsetY, 1.7f, dotPaint)
+                "tenuto", "detached-legato" -> canvas.drawLine(x - 4f, offsetY, x + 4f, offsetY, stemPaint)
+                "accent" -> {
+                    val path = Path().apply {
+                        moveTo(x - 4f, offsetY - 4f); lineTo(x + 4f, offsetY)
+                        lineTo(x - 4f, offsetY + 4f)
+                    }
+                    canvas.drawPath(path, stemPaint)
+                }
+                "strong-accent", "marcato" -> {
+                    val path = Path().apply {
+                        moveTo(x - 4f, offsetY - 4f); lineTo(x, offsetY + 2f)
+                        lineTo(x + 4f, offsetY - 4f)
+                    }
+                    canvas.drawPath(path, stemPaint)
+                }
+                "staccatissimo" -> {
+                    val path = Path().apply {
+                        moveTo(x, offsetY - 4f); lineTo(x + 3f, offsetY + 3f)
+                        lineTo(x - 3f, offsetY + 3f); close()
+                    }
+                    canvas.drawPath(path, dotPaint)
+                }
+            }
+        }
+        note.notation.ornaments.forEachIndexed { index, ornament ->
+            val label = when (ornament.lowercase()) {
+                "trill-mark" -> "tr"
+                "mordent", "inverted-mordent" -> "m"
+                "turn", "inverted-turn" -> "turn"
+                else -> ""
+            }
+            if (label.isNotEmpty()) {
+                musicTextPaint.textSize = 12f
+                musicTextPaint.textAlign = Paint.Align.CENTER
+                canvas.drawText(label, x, y - 12f - index * 9f, musicTextPaint)
+            }
+        }
+    }
+
+    private fun drawDynamic(canvas: Canvas, dynamic: DynamicLayout) {
+        dynamicPaint.textSize = if (dynamic.value.length > 2) 14f else 16f
+        canvas.drawText(dynamic.value, dynamic.x, dynamic.y, dynamicPaint)
     }
 
     private fun drawNotehead(
