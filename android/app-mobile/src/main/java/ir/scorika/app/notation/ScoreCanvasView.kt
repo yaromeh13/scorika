@@ -686,6 +686,9 @@ class ScoreCanvasView @JvmOverloads constructor(
                 lastGlyph?.let(::smuflGlyphText), 36f, lastTop
             )
             val dx = (lastStem.x - firstStem.x).takeIf { abs(it) > 0.001f } ?: return@forEach
+            val (beamStartY, beamEndY) = beamLineEndpoints(
+                firstStem.x, firstStem.tipY, lastStem.x, lastStem.tipY
+            )
             segment.forEach { item ->
                 val itemUp = stemUp(item.note, item.element, model)
                 val itemTop = model.staffs.lastOrNull {
@@ -698,10 +701,23 @@ class ScoreCanvasView @JvmOverloads constructor(
                     itemGlyph?.let(::smuflGlyphText), 36f, itemTop
                 )
                 val fraction = ((itemStem.x - firstStem.x) / dx).coerceIn(0f, 1f)
-                tips[item.element.scoreElementId] = firstStem.tipY + (lastStem.tipY - firstStem.tipY) * fraction
+                tips[item.element.scoreElementId] = beamStartY + (beamEndY - beamStartY) * fraction
             }
         }
         return tips
+    }
+
+    private fun beamLineEndpoints(
+        firstX: Float,
+        firstY: Float,
+        lastX: Float,
+        lastY: Float,
+    ): Pair<Float, Float> {
+        val dx = (lastX - firstX).coerceAtLeast(0.001f)
+        val slope = ((lastY - firstY) / dx).coerceIn(-0.25f, 0.25f)
+        val centerY = (firstY + lastY) / 2f
+        val halfRun = dx / 2f
+        return (centerY - slope * halfRun) to (centerY + slope * halfRun)
     }
 
     private fun drawBeamGroups(canvas: Canvas, model: NotationLayout) {
@@ -731,8 +747,9 @@ class ScoreCanvasView @JvmOverloads constructor(
             last.element.centerX, last.element.centerY, lastUp,
             lastGlyph?.let(::smuflGlyphText), 36f, lastStaffTop
         )
-        val firstY = firstStem.tipY
-        val lastY = lastStem.tipY
+        val (firstY, lastY) = beamLineEndpoints(
+            firstStem.x, firstStem.tipY, lastStem.x, lastStem.tipY
+        )
         val beamCount = segment.maxOf { item -> item.beams.count { it.value.lowercase() in setOf("begin", "continue", "end") } }.coerceIn(1, 4)
         val beamPaint = Paint(heavyBarPaint).apply {
             color = when {
