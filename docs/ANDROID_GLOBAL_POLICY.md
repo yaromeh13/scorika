@@ -191,7 +191,7 @@ The Android mobile module currently declares the FluidSynth KMP dependency in `a
 ### 5.4 Portrait Home piano sizing
 - On portrait Home, size the native `CPianoView` from the measured Home `RecyclerView` viewport rather than a fixed dp height.
 - The piano view is centered horizontally and uses 96% of the available content width, leaving equal side margins.
-- Its item occupies the remaining visible viewport height below the Home brand mark. Home shortcuts and content sections remain after the piano in the same scrollable list.
+- Its item occupies the remaining visible viewport height after accounting for the Home brand mark and the 72dp quick instrument strip. Home shortcuts and content sections remain after the piano in the same scrollable list.
 - Recalculate the dimensions when the Home viewport changes, including configuration and window-size changes. Do not use device-screen metrics as a substitute for the measured Home container.
 - Keep the dedicated CPiano screen and the separate landscape Home piano/shortcuts arrangement unchanged.
 
@@ -285,9 +285,9 @@ The Android `CPianoView` currently draws its own vector paths and labels on a na
 Home uses two different layouts depending on the device orientation. Keep this responsive behavior; do not lock the Activity orientation or force one arrangement into the other.
 
 1. **Portrait Home**
-   - The vertical Home `RecyclerView` order is: brand mark, native CPiano, octave slider, Library shortcuts, then Home content sections.
+   - The vertical Home `RecyclerView` order is: brand mark, native CPiano, quick instrument strip, octave slider, Library shortcuts, then Home content sections.
    - The quick instrument strip is immediately after the piano; the octave slider follows the strip.
-   - The piano width is 96% of the measured content width, centered with equal side margins. Its height is calculated from the measured Home viewport after accounting for the brand item and the 56dp octave-control row.
+   - The piano width is 96% of the measured content width, centered with equal side margins. Its height is calculated from the measured Home viewport after accounting for the brand item, 72dp quick instrument strip, and 56dp octave-control row.
    - The piano and slider scroll with the Home list; neither is a fixed overlay.
 2. **Landscape Home**
    - Home switches to the dedicated horizontal layout: the piano occupies the left 64% area and the Library panel occupies the right 36% area.
