@@ -1,0 +1,53 @@
+name: Vendor Fluid R3 SoundFonts
+
+on:
+  push:
+    branches:
+      - chore/fluidr3-soundfont-build-assets
+
+permissions:
+  contents: write
+
+jobs:
+  vendor-soundfonts:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Download and verify compressed SoundFonts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p android/core/soundfonts
+          cd android/core/soundfonts
+
+          curl --fail --location --retry 3 \
+            https://raw.githubusercontent.com/pinkflames/fluid-soundfont/main/original/FluidR3_GM.sf2.flacy \
+            --output FluidR3_GM.sf2.flacy
+          curl --fail --location --retry 3 \
+            https://raw.githubusercontent.com/pinkflames/fluid-soundfont/main/original/FluidR3_GS.sf2.flacy \
+            --output FluidR3_GS.sf2.flacy
+
+          printf '%s  %s\n' \
+            '3233ea80c40410bbe1318c1a08e993821dd9d8ebc4fdd5449e117c61dcb288b2ba28552312537ee8cb941c451d1935eb4d805aa342f5d139d934dfe9a284acb9' \
+            'FluidR3_GM.sf2.flacy' \
+            'f24a1e97dff65aa6553913c076a8af17ddb484ff4de8dd5ede036fd9f9bee46d37e87809de4a1ab0423eff6dab82a8a02b56ae04dd4577ed78aab58cca866519' \
+            'FluidR3_GS.sf2.flacy' | sha512sum --check
+
+      - name: Commit compressed SoundFonts to the PR branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android/core/soundfonts/FluidR3_GM.sf2.flacy android/core/soundfonts/FluidR3_GS.sf2.flacy
+          if git diff --cached --quiet; then
+            echo "SoundFont files are already up to date."
+            exit 0
+          fi
+          git commit -m "Add compressed Fluid R3 GM and GS SoundFonts"
+          git push
