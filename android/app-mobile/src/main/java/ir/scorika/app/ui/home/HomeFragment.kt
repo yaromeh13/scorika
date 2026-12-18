@@ -30,6 +30,8 @@ import ir.scorika.app.ui.player.PlaybackStarter
 import ir.scorika.app.ui.player.AdvertisePlayerActivity
 import ir.scorika.core.audio.AudioEngineHolder
 import ir.scorika.core.instruments.CPianoView
+import ir.scorika.core.instruments.InstrumentQuickAccessView
+import ir.scorika.core.instruments.QuickInstrument
 import ir.scorika.core.instruments.NoteListener
 import ir.scorika.core.data.local.ContentType
 import kotlinx.coroutines.launch
@@ -45,6 +47,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private var pianoSizeGlobalLayoutListener: ViewTreeObserver.OnGlobalLayoutListener? = null
     private var homePianoAdapter: HomePianoAdapter? = null
     private var homeOctaveAdapter: HomeOctaveAdapter? = null
+    private var homeInstrumentQuickAccessAdapter: HomeInstrumentQuickAccessAdapter? = null
+    private var landscapeInstrumentQuickAccess: InstrumentQuickAccessView? = null
+    private var selectedHomeProgram: Int = 0
     private var landscapeOctaveControl: CPianoOctaveControlView? = null
     private var selectedHomeOctave: Int = DEFAULT_OCTAVE
     private var orientationRefreshRunnable: Runnable? = null
@@ -125,11 +130,15 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         homePianoAdapter = pianoAdapter
         val octaveAdapter = HomeOctaveAdapter(selectedHomeOctave, ::updateHomeOctave)
         homeOctaveAdapter = octaveAdapter
+        val instrumentQuickAccessAdapter = HomeInstrumentQuickAccessAdapter { instrument ->
+            selectedHomeProgram = instrument.program
+        }
+        homeInstrumentQuickAccessAdapter = instrumentQuickAccessAdapter
         sectionsView = binding.sections
         binding.sections.itemAnimator = null
         binding.sections.layoutManager = LinearLayoutManager(requireContext())
         binding.sections.adapter = ConcatAdapter(
-            brandAdapter, pianoAdapter, octaveAdapter, portraitShortcuts, sectionsAdapter
+            brandAdapter, pianoAdapter, instrumentQuickAccessAdapter, octaveAdapter, portraitShortcuts, sectionsAdapter
         )
         val pianoSizeListener = ViewTreeObserver.OnGlobalLayoutListener {
             updatePortraitPianoSize(binding.sections)
@@ -141,6 +150,16 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 updatePortraitPianoSize(binding.sections)
             }
         }
+
+        val landscapeQuickAccess = InstrumentQuickAccessView(requireContext()) { instrument ->
+            selectedHomeProgram = instrument.program
+        }
+        landscapeInstrumentQuickAccess = landscapeQuickAccess
+        binding.landscapeInstrumentQuickAccessContainer.addView(
+            landscapeQuickAccess,
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        )
 
         val landscapeControl = CPianoOctaveControlView(
             requireContext(), selectedHomeOctave, ::updateHomeOctave
@@ -242,7 +261,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
         val pianoWidth = (contentWidth * 0.96f).toInt()
         val octaveControlHeight = (HomeOctaveAdapter.HEIGHT_DP * resources.displayMetrics.density).toInt()
-        val pianoHeight = contentHeight - brandHeight - octaveControlHeight
+        val quickAccessHeight = (InstrumentQuickAccessView.QUICK_ACCESS_HEIGHT_DP * resources.displayMetrics.density).toInt()
+        val pianoHeight = contentHeight - brandHeight - quickAccessHeight - octaveControlHeight
         if (pianoWidth <= 0 || pianoHeight <= 0) return
 
         homePianoAdapter?.updateSize(pianoWidth, pianoHeight)
@@ -305,6 +325,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         pianoSizeGlobalLayoutListener = null
         homePianoAdapter = null
         homeOctaveAdapter = null
+        homeInstrumentQuickAccessAdapter = null
+        landscapeInstrumentQuickAccess = null
         landscapeOctaveControl = null
         sectionsView = null
         shortcutsAdapter = null
@@ -357,7 +379,28 @@ private class HomeBrandAdapter : RecyclerView.Adapter<HomeBrandAdapter.Holder>()
     override fun onBindViewHolder(holder: Holder, position: Int) = Unit
 }
 
-/** Places the shared octave slider directly below the portrait Home piano. */
+/** Places the reusable five-instrument strip between the Home piano and octave slider. */
+private class HomeInstrumentQuickAccessAdapter(
+    private val onSelected: (QuickInstrument) -> Unit
+) : RecyclerView.Adapter<HomeInstrumentQuickAccessAdapter.Holder>() {
+    class Holder(val control: InstrumentQuickAccessView) : RecyclerView.ViewHolder(control)
+
+    override fun getItemCount(): Int = 1
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+        val control = InstrumentQuickAccessView(parent.context, onSelected).apply {
+            layoutParams = RecyclerView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (InstrumentQuickAccessView.QUICK_ACCESS_HEIGHT_DP * resources.displayMetrics.density).toInt()
+            )
+        }
+        return Holder(control)
+    }
+
+    override fun onBindViewHolder(holder: Holder, position: Int) = Unit
+}
+
+/** Places the shared octave slider directly below the instrument shortcuts on Home. */
 private class HomeOctaveAdapter(
     initialOctave: Int,
     private val onChanged: (Int) -> Unit
