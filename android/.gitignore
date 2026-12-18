@@ -33,5 +33,8 @@ google-services.json
 Thumbs.db
 desktop.ini
 
+# Generated SoundFonts (recreated from the compressed sources before build)
+app-mobile/src/main/assets/soundfont/*.sf2
+
 app-tv/src/test/
 app-tv/src/androidTest/
