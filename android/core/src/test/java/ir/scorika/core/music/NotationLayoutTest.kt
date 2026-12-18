@@ -22,4 +22,48 @@ class NotationLayoutTest {
         assertEquals(score.parts.single().measures.single().elements.single().id,
             layout.hitTest(element.centerX, element.centerY))
     }
+    @Test fun spacingExpandsForDenseMeasuresAndKeepsLinearOrder() {
+        val xml = """
+            <score-partwise><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+            <part id="P1">
+              <measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+                <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration></note>
+                <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration></note>
+                <note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration></note>
+                <note><pitch><step>F</step><octave>4</octave></pitch><duration>1</duration></note>
+              </measure>
+              <measure number="2"><attributes><divisions>4</divisions></attributes>
+                ${(1..16).joinToString("") { "<note><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration></note>" }}
+              </measure>
+            </part></score-partwise>
+        """.trimIndent()
+        val layout = NotationLayoutEngine.layout(MusicXmlParser().parse(xml))
+        assertEquals(2, layout.measures.size)
+        assertTrue(layout.measures[1].right - layout.measures[1].left >
+            layout.measures[0].right - layout.measures[0].left)
+        assertTrue(layout.elements.zipWithNext().all { (a, b) -> a.centerX <= b.centerX })
+    }
+
+    @Test fun notePositionsRespectTrebleAndBassClefLines() {
+        val xml = """
+            <score-partwise><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+            <part id="P1"><measure number="1">
+              <attributes><divisions>1</divisions><staves>2</staves>
+                <clef number="1"><sign>G</sign><line>2</line></clef>
+                <clef number="2"><sign>F</sign><line>4</line></clef>
+              </attributes>
+              <note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><staff>1</staff></note>
+              <backup><duration>1</duration></backup>
+              <note><pitch><step>F</step><octave>3</octave></pitch><duration>1</duration><staff>2</staff></note>
+            </measure></part></score-partwise>
+        """.trimIndent()
+        val layout = NotationLayoutEngine.layout(MusicXmlParser().parse(xml))
+        val treble = layout.elements.first()
+        val bass = layout.elements.last()
+        val trebleStaff = layout.staffs.first { it.staffNumber == 1 }
+        val bassStaff = layout.staffs.first { it.staffNumber == 2 }
+        assertEquals(trebleStaff.top + 40f, treble.centerY, 0.001f)
+        assertEquals(bassStaff.top + 10f, bass.centerY, 0.001f)
+    }
+
 }
