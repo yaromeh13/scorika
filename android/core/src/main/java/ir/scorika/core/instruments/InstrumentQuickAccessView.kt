@@ -9,6 +9,19 @@ import android.widget.Toast
 import ir.scorika.core.R
 import ir.scorika.core.audio.AudioEngineHolder
 
+/** Shared channel-zero GM program so Home and instrument screens stay in sync. */
+object InstrumentProgramState {
+    @Volatile
+    var channelZeroProgram: Int = 0
+        private set
+
+    fun select(program: Int) {
+        val selected = program.coerceIn(0, 127)
+        AudioEngineHolder.engine.setProgram(channel = 0, program = selected)
+        channelZeroProgram = selected
+    }
+}
+
 /** The five one-tap GM instruments shared by Home and instrument screens. */
 enum class QuickInstrument(
     val program: Int,
@@ -49,7 +62,7 @@ class InstrumentQuickAccessView(
                 layoutParams = LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
                 contentDescription = context.getString(instrument.titleRes)
                 setOnClickListener {
-                    AudioEngineHolder.engine.setProgram(channel = 0, program = instrument.program)
+                    InstrumentProgramState.select(instrument.program)
                     Toast.makeText(
                         context,
                         context.getString(instrument.loadedMessageRes),
