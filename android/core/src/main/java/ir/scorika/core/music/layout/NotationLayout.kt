@@ -84,10 +84,6 @@ object NotationLayoutEngine {
             val candidates = score.parts.mapNotNull { part ->
                 part.measures.getOrNull(index)?.let { measure ->
                     val duration = measure.duration.quarterNotes.toDouble().coerceAtLeast(0.25)
-                    val eventCount = measure.elements
-                        .map { it.position.quarterNotes }
-                        .distinct()
-                        .size
                     val previous = part.measures.getOrNull(index - 1)
                     val showKey = index == 0 || measure.keySignature != previous?.keySignature
                     val showTime = index == 0 || measure.timeSignature != previous?.timeSignature
@@ -105,18 +101,51 @@ object NotationLayoutEngine {
                             measure.timeSignature.beatType.toString().length
                         ) * 12f + 8f
                     } else 0f
-                    val prefix = clefWidth + keyWidth + timeWidth
-                    val rhythmic = maxOf(
-                        duration.toFloat() * config.widthPerQuarter,
-                        (eventCount - 1).coerceAtLeast(0) * config.minimumEventSpacing + config.noteInset * 2f
+                    val eventExtras = measure.elements
+                        .groupBy { it.position.quarterNotes - measure.start.quarterNotes }
+                        .mapValues { (_, events) ->
+                            val notes = events.filterIsInstance<Note>()
+                            val accidentalWidth = if (notes.any { !it.notation.accidental.isNullOrBlank() }) 13f else 0f
+                            val dotWidth = (notes.maxOfOrNull { it.notation.dots.coerceIn(0, 4) } ?: 0) * 4f
+                            val chordWidth = if (notes.any { it.chordGroupId != null }) 3f else 0f
+                            accidentalWidth + dotWidth + chordWidth
+                        }
+                    MeasureCandidate(
+                        prefix = clefWidth + keyWidth + timeWidth,
+                        duration = duration,
+                        eventExtras = eventExtras
                     )
-                    Triple(prefix, rhythmic, measure)
                 }
             }
-            val prefix = candidates.maxOfOrNull { it.first } ?: 12f
-            val rhythmic = candidates.maxOfOrNull { it.second } ?: config.widthPerQuarter * 4f
-            val width = maxOf(config.minimumMeasureWidth, prefix + rhythmic + config.noteInset)
-            MeasureMetric(prefix, width)
+            val prefix = candidates.maxOfOrNull { it.prefix } ?: 12f
+            val duration = candidates.maxOfOrNull { it.duration } ?: 4f
+            val eventPositions = candidates.flatMap { it.eventExtras.keys }.distinct().sorted()
+            val extras = eventPositions.associateWith { position ->
+                candidates.maxOfOrNull { it.eventExtras[position] ?: 0f } ?: 0f
+            }
+            val gaps = eventPositions.zipWithNext { left, right ->
+                config.minimumEventSpacing + ((extras[left] ?: 0f) + (extras[right] ?: 0f)) / 2f
+            }
+            val firstExtra = eventPositions.firstOrNull()?.let { extras[it] ?: 0f } ?: 0f
+            val lastExtra = eventPositions.lastOrNull()?.let { extras[it] ?: 0f } ?: 0f
+            val minimumSpan = config.noteInset * 2f + firstExtra / 2f + lastExtra / 2f + gaps.sum()
+            val rhythmic = maxOf(duration.toFloat() * config.widthPerQuarter, minimumSpan)
+            val remaining = (rhythmic - minimumSpan).coerceAtLeast(0f)
+            val eventOffsets = linkedMapOf<Rational, Float>()
+            if (eventPositions.isNotEmpty()) {
+                var offset = config.noteInset + firstExtra / 2f +
+                    remaining * (eventPositions.first().toDouble() / duration).toFloat().coerceIn(0f, 1f)
+                eventOffsets[eventPositions.first()] = offset
+                for (eventIndex in 1 until eventPositions.size) {
+                    val previousPosition = eventPositions[eventIndex - 1]
+                    val position = eventPositions[eventIndex]
+                    val elapsed = (position - previousPosition).toDouble().toFloat()
+                    offset += gaps[eventIndex - 1] + remaining * (elapsed / duration.toFloat()).coerceIn(0f, 1f)
+                    eventOffsets[position] = offset
+                }
+            }
+            val width = maxOf(config.minimumMeasureWidth, prefix + rhythmic + config.noteInset * 2f)
+            MeasureMetric(prefix, width, eventOffsets)
         }
 
         val lefts = mutableListOf<Float>()
@@ -181,7 +210,10 @@ object NotationLayoutEngine {
                     } ?: staffs.lastOrNull { it.partId == part.id }
                     val staffTop = staff?.top ?: config.topMargin
                     val local = (element.position.quarterNotes - measure.start.quarterNotes).toDouble()
-                    val centerX = contentStart + (local / duration).toFloat().coerceIn(0f, 1f) * contentSpan
+                    val localPosition = element.position.quarterNotes - measure.start.quarterNotes
+                    val centerOffset = metric.eventOffsets[localPosition]
+                        ?: (local / duration).toFloat().coerceIn(0f, 1f) * contentSpan
+                    val centerX = contentStart + centerOffset
                     val note = element as? Note
                     val rest = element as? Rest
                     val clef = staff?.clefChanges
@@ -229,8 +261,11 @@ object NotationLayoutEngine {
             val local = (mark.position.quarterNotes - sourceMeasure.start.quarterNotes).toDouble()
             val contentStart = measureLayout.left + measureLayout.prefixWidth + config.noteInset
             val contentEnd = measureLayout.right - config.noteInset
-            val markX = contentStart + (local / duration).toFloat().coerceIn(0f, 1f) *
-                (contentEnd - contentStart).coerceAtLeast(config.minimumEventSpacing)
+            val metric = measureMetrics.getOrNull(sourceMeasure.index)
+            val markX = contentStart + (metric?.eventOffsets?.get(
+                mark.position.quarterNotes - sourceMeasure.start.quarterNotes
+            ) ?: (local / duration).toFloat().coerceIn(0f, 1f) *
+                (contentEnd - contentStart).coerceAtLeast(config.minimumEventSpacing))
             DynamicLayout(mark.partId, mark.staffNumber, markX, staff.top + 57f, mark.value)
         }
 
@@ -261,5 +296,15 @@ object NotationLayoutEngine {
         return 40f - staffPositionFromBottom * 5f
     }
 
-    private data class MeasureMetric(val prefixWidth: Float, val width: Float)
+    private data class MeasureCandidate(
+        val prefix: Float,
+        val duration: Double,
+        val eventExtras: Map<Rational, Float>,
+    )
+
+    private data class MeasureMetric(
+        val prefixWidth: Float,
+        val width: Float,
+        val eventOffsets: Map<Rational, Float> = emptyMap(),
+    )
 }
