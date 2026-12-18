@@ -96,14 +96,14 @@ internal class EngravingEngine(typeface: Typeface) {
         staffTop: Float,
         staffSpace: Float = 10f,
     ): StemGeometry {
-        val glyphBounds = noteheadGlyph?.let { glyphBounds(it, noteheadSize) }
+        val measuredBounds = noteheadGlyph?.let { glyphBounds(it, noteheadSize) }
             ?.takeIf { it.width() > 0f && it.height() > 0f }
             ?: RectF(-6f, -4f, 6f, 4f)
         val headBounds = RectF(
-            centerX + glyphBounds.left,
-            centerY + glyphBounds.top,
-            centerX + glyphBounds.right,
-            centerY + glyphBounds.bottom
+            centerX + measuredBounds.left,
+            centerY + measuredBounds.top,
+            centerX + measuredBounds.right,
+            centerY + measuredBounds.bottom
         )
         // SMuFL notehead stems attach at the outer edge, not at a fixed offset
         // from the nominal note center.
