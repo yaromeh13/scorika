@@ -45,4 +45,14 @@
     <string name="more_go_to_authors">Go to Authors</string>
     <string name="Top_Authors">Top Authors</string>
     <string name="Top_Books">Top Books</string>
+    <string name="quick_instrument_violin">Violin</string>
+    <string name="quick_instrument_flute">Flute</string>
+    <string name="quick_instrument_grand_piano">Grand Piano</string>
+    <string name="quick_instrument_marimba">Marimba</string>
+    <string name="quick_instrument_vibraphone">Vibraphone</string>
+    <string name="quick_instrument_violin_loaded">violin loaded</string>
+    <string name="quick_instrument_flute_loaded">flute loaded</string>
+    <string name="quick_instrument_grand_piano_loaded">grand piano loaded</string>
+    <string name="quick_instrument_marimba_loaded">marimba loaded</string>
+    <string name="quick_instrument_vibraphone_loaded">vibraphone loaded</string>
 </resources>
