@@ -123,7 +123,7 @@ object NotationLayoutEngine {
                 }
             }
             val prefix = candidates.maxOfOrNull { it.prefix } ?: 12f
-            val duration = candidates.maxOfOrNull { it.duration } ?: 4f
+            val duration = candidates.maxOfOrNull { it.duration } ?: 4.0
             val eventPositions = candidates.flatMap { it.eventExtras.keys }.distinct().sorted()
             val extras = eventPositions.associateWith { position ->
                 candidates.maxOfOrNull { it.eventExtras[position] ?: 0f } ?: 0f
