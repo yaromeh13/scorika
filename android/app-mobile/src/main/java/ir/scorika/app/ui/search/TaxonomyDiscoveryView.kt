@@ -8,7 +8,7 @@ import android.view.View
 import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import ir.scorika.tv.data.taxonomy.TaxonomyOption
+import ir.scorika.core.data.taxonomy.TaxonomyOption
 
 /** Mobile-owned rectangular card presentation for the shared Core taxonomy options. */
 class TaxonomyDiscoveryView(

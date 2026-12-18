@@ -9,11 +9,11 @@ import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import ir.scorika.app.R
-import ir.scorika.tv.data.auth.AuthRequest
-import ir.scorika.tv.data.auth.AuthSessionStore
-import ir.scorika.tv.data.favorite.AccountSyncRepository
+import ir.scorika.core.data.auth.AuthRequest
+import ir.scorika.core.data.auth.AuthSessionStore
+import ir.scorika.core.data.favorite.AccountSyncRepository
 import ir.scorika.tv.favorite.FavoriteManager
-import ir.scorika.tv.network.ApiClient
+import ir.scorika.core.network.ApiClient
 import kotlinx.coroutines.launch
 
 class LoginFragment : Fragment(R.layout.fragment_login) {

@@ -25,9 +25,9 @@ import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.notation.ScoreCanvasView
 import ir.scorika.app.notation.TrackBarView
 import ir.scorika.app.playback.ScorePlaybackController
-import ir.scorika.tv.data.song.SongRepository
-import ir.scorika.tv.data.local.ContentType
-import ir.scorika.tv.data.local.DatabaseProvider
+import ir.scorika.core.data.song.SongRepository
+import ir.scorika.core.data.local.ContentType
+import ir.scorika.core.data.local.DatabaseProvider
 import ir.scorika.tv.data.local.playback.PlaybackHistoryRepository
 import ir.scorika.app.audio.SynthAudioPreferences
 import ir.scorika.app.playback.ScorePlaybackStatus
@@ -38,12 +38,10 @@ import ir.scorika.core.music.playback.CoreTransport
 import ir.scorika.core.music.playback.TransportSnapshot
 import ir.scorika.core.music.playback.PlaybackPlanBuilder
 import ir.scorika.core.music.playback.PlaybackBar
-import ir.scorika.core.music.playback.GeneralMidiInstruments
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream

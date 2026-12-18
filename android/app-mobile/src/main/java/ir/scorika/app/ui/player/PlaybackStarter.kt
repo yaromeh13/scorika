@@ -4,12 +4,11 @@ import android.content.Context
 import android.widget.Toast
 import ir.scorika.app.R
 import ir.scorika.app.ui.home.HomeSection
-import ir.scorika.tv.data.local.ContentType
 import ir.scorika.tv.playback.PlaybackItem
 import ir.scorika.tv.playback.PlaybackManager
 import ir.scorika.tv.playback.PlaybackSession
-import ir.scorika.tv.player.MediaType
-import ir.scorika.tv.player.PlayerManager
+import ir.scorika.core.player.MediaType
+import ir.scorika.core.player.PlayerManager
 
 object PlaybackStarter {
 

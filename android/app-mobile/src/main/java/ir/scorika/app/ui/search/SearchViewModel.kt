@@ -3,16 +3,16 @@ package ir.scorika.app.ui.search
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ir.scorika.tv.data.search.SearchCoordinator
-import ir.scorika.tv.data.search.SearchDto
+import ir.scorika.core.data.search.SearchCoordinator
+import ir.scorika.core.data.search.SearchDto
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import ir.scorika.tv.data.taxonomy.TaxonomyRepository
-import ir.scorika.tv.data.auth.AuthSessionStore
+import ir.scorika.core.data.taxonomy.TaxonomyRepository
+import ir.scorika.core.data.auth.AuthSessionStore
 
 data class SearchState(
     val data: SearchDto? = null,

@@ -1,9 +1,9 @@
 package ir.scorika.app.ui
 
 import android.content.Context
-import ir.scorika.tv.data.auth.AuthSessionManager
-import ir.scorika.tv.data.auth.AuthSessionStore
-import ir.scorika.tv.data.favorite.AccountSyncRepository
+import ir.scorika.core.data.auth.AuthSessionManager
+import ir.scorika.core.data.auth.AuthSessionStore
+import ir.scorika.core.data.favorite.AccountSyncRepository
 
 /** Single account-sync entry point shared by Settings and Library. */
 object AccountSyncAction {

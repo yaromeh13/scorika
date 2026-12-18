@@ -27,7 +27,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners
 import ir.scorika.app.R
-import ir.scorika.app.MainActivity
 import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import ir.scorika.app.databinding.FragmentCollectionDetailBinding
 import ir.scorika.app.ui.home.CardStyle
@@ -44,24 +43,24 @@ import ir.scorika.app.ui.player.ArtworkAtmosphere
 import ir.scorika.app.ui.player.LyricsTypography
 import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.ui.AudioDownloadLink
-import ir.scorika.tv.util.formatCompactCount
-import ir.scorika.tv.util.ImageResolver
-import ir.scorika.tv.data.book.BookRepository
-import ir.scorika.tv.data.Seller
-import ir.scorika.tv.data.author.AuthorRepository
-import ir.scorika.tv.data.local.ContentType
-import ir.scorika.tv.data.local.AccountContentType
-import ir.scorika.tv.data.favorite.AccountFavoriteManager
-import ir.scorika.tv.lyrics.LyricsEngine
-import ir.scorika.tv.lyrics.LyricsParser
-import ir.scorika.tv.lyrics.LyricsScope
-import ir.scorika.tv.data.song.SongRepository
+import ir.scorika.core.util.formatCompactCount
+import ir.scorika.core.util.ImageResolver
+import ir.scorika.core.data.book.BookRepository
+import ir.scorika.core.data.Seller
+import ir.scorika.core.data.author.AuthorRepository
+import ir.scorika.core.data.local.ContentType
+import ir.scorika.core.data.local.AccountContentType
+import ir.scorika.core.data.favorite.AccountFavoriteManager
+import ir.scorika.core.lyrics.LyricsEngine
+import ir.scorika.core.lyrics.LyricsParser
+import ir.scorika.core.lyrics.LyricsScope
+import ir.scorika.core.data.song.SongRepository
+import ir.scorika.core.domain.author.Author
 import ir.scorika.tv.playback.PlaybackSource
-import ir.scorika.tv.util.displayTitle
-import ir.scorika.tv.util.formatDisplayDate
+import ir.scorika.core.util.displayTitle
+import ir.scorika.core.util.formatDisplayDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.collect
 import java.text.NumberFormat
 import java.text.Normalizer
 import java.util.Locale
@@ -657,7 +656,7 @@ class CollectionDetailFragment : Fragment(R.layout.fragment_collection_detail) {
     }
 
         /** Uses the existing circular collection-person row for Scorika Authors. */
-    private fun bindAuthorsSection(authors: List<ir.scorika.tv.domain.author.Author>) {
+    private fun bindAuthorsSection(authors: List<Author>) {
         clearPendingAuthorLayoutListeners()
         binding.authorsTitle.text = getString(R.string.collection_authors_title)
         binding.authorsTitleLand.text = getString(R.string.collection_authors_title)

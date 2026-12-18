@@ -8,7 +8,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import ir.scorika.tv.playback.PlaybackManager
-import ir.scorika.tv.player.PlayerManager
+import ir.scorika.core.player.PlayerManager
 
 /**
  * Owns the mobile ExoPlayer for the lifetime of background playback.

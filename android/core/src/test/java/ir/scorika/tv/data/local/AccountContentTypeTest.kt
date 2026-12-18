@@ -1,5 +1,6 @@
 package ir.scorika.tv.data.local
 
+import ir.scorika.core.data.local.AccountContentType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

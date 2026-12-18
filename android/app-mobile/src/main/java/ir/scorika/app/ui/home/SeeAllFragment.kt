@@ -43,7 +43,8 @@ import ir.scorika.app.ui.search.SEARCH_BOOKS_SECTION_ID
 import ir.scorika.app.ui.search.SEARCH_AUTHORS_SECTION_ID
 import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.ui.PaginationPreferences
-import ir.scorika.tv.data.local.ContentType
+import ir.scorika.core.data.auth.AuthSessionStore
+import ir.scorika.core.data.local.ContentType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.text.Normalizer
@@ -351,7 +352,7 @@ class SeeAllFragment : Fragment(R.layout.fragment_see_all) {
                     }
                     else -> {
                         val message = if (
-                            ir.scorika.tv.data.auth.AuthSessionStore.isLoggedIn(requireContext())
+                            AuthSessionStore.isLoggedIn(requireContext())
                         ) {
                             R.string.settings_sync_failed
                         } else {

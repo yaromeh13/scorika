@@ -1,7 +1,8 @@
 package ir.scorika.tv.data.local
 
-import ir.scorika.tv.data.Seller
-import ir.scorika.tv.data.song.SongDto
+import ir.scorika.core.data.local.SongEntityMapper
+import ir.scorika.core.data.Seller
+import ir.scorika.core.data.song.SongDto
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

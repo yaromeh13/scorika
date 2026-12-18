@@ -3,14 +3,14 @@ package ir.scorika.app.ui.home
 import android.content.Context
 import androidx.annotation.StringRes
 import ir.scorika.app.R
-import ir.scorika.tv.data.MediaMeta
-import ir.scorika.tv.data.local.ContentType
-import ir.scorika.tv.domain.home.HomeFeedSection
+import ir.scorika.core.data.MediaMeta
+import ir.scorika.core.data.local.ContentType
+import ir.scorika.core.domain.home.HomeFeedSection
 import ir.scorika.tv.domain.resolveAuthorCardTitle
-import ir.scorika.tv.data.home.HomeFeedContent
+import ir.scorika.core.data.home.HomeFeedContent
 import ir.scorika.tv.playback.PlaybackSource
-import ir.scorika.tv.util.ImageResolver
-import ir.scorika.tv.util.displayTitle
+import ir.scorika.core.util.ImageResolver
+import ir.scorika.core.util.displayTitle
 
 enum class CardStyle(val heightRatio: Float) {
     SQUARE(1f),

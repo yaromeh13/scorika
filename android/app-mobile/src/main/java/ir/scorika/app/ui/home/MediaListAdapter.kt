@@ -4,7 +4,7 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
-import ir.scorika.tv.data.local.ContentType
+import ir.scorika.core.data.local.ContentType
 import ir.scorika.app.databinding.ItemMediaListBinding
 import ir.scorika.tv.utils.AppState
 import kotlinx.coroutines.CoroutineScope

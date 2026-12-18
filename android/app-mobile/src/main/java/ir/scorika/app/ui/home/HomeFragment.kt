@@ -31,7 +31,7 @@ import ir.scorika.app.ui.player.AdvertisePlayerActivity
 import ir.scorika.core.audio.AudioEngineHolder
 import ir.scorika.core.instruments.CPianoView
 import ir.scorika.core.instruments.NoteListener
-import ir.scorika.tv.data.local.ContentType
+import ir.scorika.core.data.local.ContentType
 import kotlinx.coroutines.launch
 
 class HomeFragment : Fragment(R.layout.fragment_home) {

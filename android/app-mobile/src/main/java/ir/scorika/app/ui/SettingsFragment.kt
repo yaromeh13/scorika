@@ -15,13 +15,12 @@ import ir.scorika.app.audio.AudioBootstrap
 import ir.scorika.app.audio.SynthAudioPreferences
 import ir.scorika.app.R
 import ir.scorika.app.databinding.FragmentSettingsBinding
-import ir.scorika.app.ui.AccountSyncAction
 import ir.scorika.app.ui.home.LibraryShortcutsAdapter
-import ir.scorika.tv.player.MediaType
-import ir.scorika.tv.data.auth.AuthSessionStore
-import ir.scorika.tv.data.auth.AuthRequest
+import ir.scorika.core.player.MediaType
+import ir.scorika.core.data.auth.AuthSessionStore
+import ir.scorika.core.data.auth.AuthRequest
 import ir.scorika.tv.favorite.FavoriteManager
-import ir.scorika.tv.network.ApiClient
+import ir.scorika.core.network.ApiClient
 import android.graphics.Color
 import ir.scorika.tv.settings.PlaybackQualityManager
 import ir.scorika.tv.settings.QualityLevel

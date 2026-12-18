@@ -1,0 +1,39 @@
+package ir.scorika.core.domain.home
+
+import ir.scorika.core.domain.author.Author
+import ir.scorika.core.domain.book.Book
+import ir.scorika.core.domain.song.Song
+import ir.scorika.tv.playback.PlaybackSource
+
+/** UI-independent groups of content assembled for a Home feed. */
+sealed class HomeFeedSection(
+    open val title: String?,
+    open val sessionId: String,
+    open val sessionTitle: String,
+    open val sessionSource: PlaybackSource
+) {
+    data class Songs(
+        override val title: String?,
+        val items: List<Song>,
+        override val sessionId: String,
+        override val sessionTitle: String,
+        override val sessionSource: PlaybackSource
+    ) : HomeFeedSection(title, sessionId, sessionTitle, sessionSource)
+
+    data class Authors(
+        override val title: String?,
+        val items: List<Author>,
+        override val sessionId: String,
+        override val sessionTitle: String,
+        override val sessionSource: PlaybackSource
+    ) : HomeFeedSection(title, sessionId, sessionTitle, sessionSource)
+
+    data class Books(
+        override val title: String?,
+        val items: List<Book>,
+        override val sessionId: String,
+        override val sessionTitle: String,
+        override val sessionSource: PlaybackSource
+    ) : HomeFeedSection(title, sessionId, sessionTitle, sessionSource)
+
+}

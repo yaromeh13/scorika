@@ -7,8 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
-import ir.scorika.app.R
-import ir.scorika.tv.lyrics.LyricsLine
+import ir.scorika.core.lyrics.LyricsLine
 
 class LyricsDetailAdapter(
     private val playerMode: Boolean,

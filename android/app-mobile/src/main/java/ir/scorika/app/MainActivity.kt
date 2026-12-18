@@ -1,7 +1,5 @@
 package ir.scorika.app
 
-import ir.scorika.app.R
-
 import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Intent
@@ -32,7 +30,6 @@ import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.media3.common.Player
 import com.bumptech.glide.Glide
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -58,11 +55,10 @@ import ir.scorika.app.ui.player.ArtworkAtmosphere
 import ir.scorika.app.ui.player.NowPlayingFragment
 import ir.scorika.app.ui.player.LyricsDetailFragment
 import ir.scorika.tv.playback.PlaybackManager
-import ir.scorika.tv.data.local.ContentType
-import ir.scorika.tv.player.PlaybackInfoState
-import ir.scorika.tv.player.PlaybackState
-import ir.scorika.tv.player.PlayerManager
-import ir.scorika.tv.player.PlayerState
+import ir.scorika.core.player.PlaybackInfoState
+import ir.scorika.core.player.PlaybackState
+import ir.scorika.core.player.PlayerManager
+import ir.scorika.core.player.PlayerState
 import ir.scorika.tv.utils.AppState
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executor

@@ -1,5 +1,6 @@
 package ir.scorika.tv.data.search
 
+import ir.scorika.core.data.search.SearchResultRanker
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

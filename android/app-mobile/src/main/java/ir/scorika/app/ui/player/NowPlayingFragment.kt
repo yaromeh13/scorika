@@ -26,16 +26,15 @@ import com.bumptech.glide.Glide
 import com.google.android.material.imageview.ShapeableImageView
 import ir.scorika.app.R
 import ir.scorika.app.MainActivity
-import ir.scorika.tv.data.local.ContentType
+import ir.scorika.core.data.local.ContentType
 import ir.scorika.tv.favorite.FavoriteManager
-import ir.scorika.tv.lyrics.LyricsEngine
-import ir.scorika.tv.lyrics.LyricsScope
+import ir.scorika.core.lyrics.LyricsEngine
+import ir.scorika.core.lyrics.LyricsScope
 import ir.scorika.tv.playback.PlaybackItem
 import ir.scorika.tv.playback.PlaybackManager
-import ir.scorika.tv.player.PlaybackState
-import ir.scorika.tv.player.PlayerManager
-import ir.scorika.tv.player.PlayerState
-import ir.scorika.tv.util.displayTitle
+import ir.scorika.core.player.PlaybackState
+import ir.scorika.core.player.PlayerManager
+import ir.scorika.core.player.PlayerState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 

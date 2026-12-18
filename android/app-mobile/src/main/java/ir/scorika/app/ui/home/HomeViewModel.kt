@@ -4,18 +4,19 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import ir.scorika.tv.data.home.HomeRepository
-import ir.scorika.tv.data.home.HomeFeedEntry
-import ir.scorika.tv.data.home.HomeFeedRepository
-import ir.scorika.tv.data.home.AdvertiseRepository
-import ir.scorika.tv.data.local.entity.AdvertiseEntity
-import ir.scorika.tv.data.local.AccountContentType
-import ir.scorika.tv.data.local.DatabaseProvider
-import ir.scorika.tv.data.book.BookRepository
-import ir.scorika.tv.data.song.SongRepository
-import ir.scorika.tv.data.author.AuthorRepository
-import ir.scorika.tv.domain.book.Book
-import ir.scorika.tv.domain.author.Author
-import ir.scorika.tv.domain.home.HomeFeedSection
+import ir.scorika.core.data.home.HomeFeedEntry
+import ir.scorika.core.data.home.HomeFeedRepository
+import ir.scorika.core.data.home.AdvertiseRepository
+import ir.scorika.core.data.local.entity.AdvertiseEntity
+import ir.scorika.core.data.local.AccountContentType
+import ir.scorika.core.data.local.DatabaseProvider
+import ir.scorika.core.data.book.BookRepository
+import ir.scorika.core.data.song.SongRepository
+import ir.scorika.core.data.author.AuthorRepository
+import ir.scorika.core.domain.book.Book
+import ir.scorika.core.domain.song.Song
+import ir.scorika.core.domain.author.Author
+import ir.scorika.core.domain.home.HomeFeedSection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -24,7 +25,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
@@ -36,7 +36,7 @@ data class HomeData(
     val sections: List<HomeFeedSection> = emptyList(),
     val promotedFeed: List<HomeFeedEntry> = emptyList(),
     val advertisements: List<AdvertiseEntity> = emptyList(),
-    val accountFavoriteSongs: List<ir.scorika.tv.domain.song.Song> = emptyList(),
+    val accountFavoriteSongs: List<Song> = emptyList(),
     val accountFavoriteBooks: List<Book> = emptyList(),
     val accountFavoriteAuthors: List<Author> = emptyList()
 ) {

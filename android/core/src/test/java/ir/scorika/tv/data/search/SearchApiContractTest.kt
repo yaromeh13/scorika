@@ -1,5 +1,6 @@
 package ir.scorika.tv.data.search
 
+import ir.scorika.core.data.search.SearchApiContract
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

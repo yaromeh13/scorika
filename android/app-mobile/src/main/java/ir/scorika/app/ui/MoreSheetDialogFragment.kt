@@ -30,7 +30,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
 import ir.scorika.app.ui.home.CardPlaceholders
 import com.google.android.material.imageview.ShapeableImageView
-import ir.scorika.tv.util.ImageResolver
+import ir.scorika.core.util.ImageResolver
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -41,34 +41,35 @@ import ir.scorika.app.MainActivity
 import ir.scorika.app.ui.home.HomeSection
 import ir.scorika.app.ui.home.HomeCard
 import ir.scorika.app.ui.home.CatalogItemKind
-import ir.scorika.tv.data.local.ContentType
-import ir.scorika.tv.data.local.AccountContentType
-import ir.scorika.tv.data.favorite.AccountFavoriteManager
-import ir.scorika.tv.data.local.DatabaseProvider
-import ir.scorika.tv.data.taxonomy.TaxonomyRepository
-import ir.scorika.tv.data.local.SearchHistoryStore
+import ir.scorika.core.data.local.ContentType
+import ir.scorika.core.data.local.AccountContentType
+import ir.scorika.core.data.favorite.AccountFavoriteManager
+import ir.scorika.core.data.local.DatabaseProvider
+import ir.scorika.core.data.taxonomy.TaxonomyRepository
+import ir.scorika.core.data.local.SearchHistoryStore
 import ir.scorika.tv.data.local.playback.PlaybackHistoryRepository
-import ir.scorika.tv.data.auth.AuthDevice
-import ir.scorika.tv.data.auth.AuthRequest
-import ir.scorika.tv.data.auth.AuthSessionManager
-import ir.scorika.tv.data.auth.AuthSessionStore
-import ir.scorika.tv.network.ApiClient
+import ir.scorika.core.data.auth.AuthDevice
+import ir.scorika.core.data.auth.AuthRequest
+import ir.scorika.core.data.auth.AuthSessionManager
+import ir.scorika.core.data.auth.AuthSessionStore
+import ir.scorika.core.network.ApiClient
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
 import android.graphics.Color
 import java.text.DateFormat
 import java.util.Date
-import ir.scorika.tv.data.MediaSource
-import ir.scorika.tv.data.Seller
-import ir.scorika.tv.data.song.SongRepository
-import ir.scorika.tv.data.book.BookRepository
-import ir.scorika.tv.data.author.AuthorRepository
+import ir.scorika.core.data.MediaSource
+import ir.scorika.core.data.Seller
+import ir.scorika.core.data.song.SongRepository
+import ir.scorika.core.data.book.BookRepository
+import ir.scorika.core.data.author.AuthorRepository
 import ir.scorika.tv.playback.PlaybackItem
-import ir.scorika.tv.player.PlayerManager
-import ir.scorika.tv.player.PlayerState
+import ir.scorika.core.player.PlayerManager
+import ir.scorika.core.player.PlayerState
 import ir.scorika.tv.playback.PlaybackManager
 import ir.scorika.core.audio.SoundFontPickerView
 import ir.scorika.core.audio.AudioEngineHolder
+import ir.scorika.core.domain.author.Author
 import ir.scorika.core.music.playback.GeneralMidiInstruments
 
 /**
@@ -1430,7 +1431,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
     private fun showRelatedAuthors(
         data: ItemData,
         body: LinearLayout,
-        authors: List<ir.scorika.tv.domain.author.Author>
+        authors: List<Author>
     ) {
         body.removeAllViews()
         setHeaderBackAction(reverseAfterLocalization = true) {

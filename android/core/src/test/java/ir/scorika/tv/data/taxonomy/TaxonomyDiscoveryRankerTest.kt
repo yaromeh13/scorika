@@ -1,5 +1,8 @@
 package ir.scorika.tv.data.taxonomy
 
+import ir.scorika.core.data.taxonomy.TaxonomyDiscoveryRanker
+import ir.scorika.core.data.taxonomy.TaxonomyDiscoverySignals
+import ir.scorika.core.data.taxonomy.TaxonomyOption
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

@@ -1,0 +1,133 @@
+package ir.scorika.core.data.home
+
+import androidx.room.withTransaction
+import ir.scorika.core.data.local.DatabaseProvider
+import ir.scorika.core.data.local.DatabaseUpdater
+import ir.scorika.core.data.local.HomeFeedCachePolicy
+import ir.scorika.core.data.local.dao.HomeFeedDao
+import ir.scorika.core.data.local.entity.HomeFeedCacheEntity
+import ir.scorika.core.data.local.entity.HomeFeedItemEntity
+import ir.scorika.core.data.song.SongRepository
+import ir.scorika.core.domain.song.Song
+import ir.scorika.core.network.ApiClient
+import kotlinx.coroutines.CancellationException
+
+sealed interface HomeFeedContent {
+    data class SongItem(val value: Song) : HomeFeedContent
+}
+
+data class HomeFeedEntry(
+    val position: Int,
+    val type: String,
+    val id: String,
+    val content: HomeFeedContent?
+)
+
+private data class PositionedPromotedItem(
+    val item: HomeFeedItemDto,
+    val type: String
+)
+
+/**
+ * Shared ordered Home feed repository for Android Mobile and Android TV.
+ * API groups are unpacked here; canonical Room tables and feed references stay unchanged.
+ */
+class HomeFeedRepository(
+    private val dao: HomeFeedDao = DatabaseProvider.database().homeFeedDao(),
+    private val songRepository: SongRepository = SongRepository(),
+) {
+
+    companion object {
+        const val PROMOTED_FEED = "promoted"
+        private val SUPPORTED_TYPES = setOf("song")
+    }
+
+    suspend fun getPromotedFeed(forceRefresh: Boolean = false): List<HomeFeedEntry> {
+        val cachedItems = dao.getItems(PROMOTED_FEED)
+        val cache = dao.getCache(PROMOTED_FEED)
+        val shouldFetch = forceRefresh ||
+            HomeFeedCachePolicy.shouldFetch(cache?.lastFetchedAt)
+
+        if (shouldFetch) {
+            try {
+                return refreshPromoted()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                // Keep the last successfully stored feed and its timestamp.
+            }
+        }
+
+        return resolveLocalFeed(cachedItems)
+    }
+
+    suspend fun refreshPromoted(): List<HomeFeedEntry> {
+        val response = ApiClient.api.getPromotedFeed()
+        val items = buildList {
+            response.song.forEach { add(PositionedPromotedItem(it, it.meta?.type.orEmpty())) }
+        }.filter { it.type in SUPPORTED_TYPES }
+
+        if (items.any { entry ->
+                val item = entry.item
+                entry.type !in SUPPORTED_TYPES ||
+                    (item.meta == null) ||
+                    item.position <= 0 || item.id.isBlank() || item.name.isNullOrBlank()
+            }) {
+            error("Promoted feed contains an invalid or incomplete Mini Card")
+        }
+        if (items.map { it.item.position }.distinct().size != items.size) {
+            error("Promoted feed contains duplicate positions")
+        }
+
+        val orderedItems = items.sortedBy { it.item.position }
+
+        orderedItems.forEach { entry ->
+            val item = entry.item
+            when (entry.type) {
+                "song" -> DatabaseUpdater.song.syncMini(item.toSongDto("song"))
+            }
+        }
+
+        val entities = orderedItems.map { entry ->
+            HomeFeedItemEntity(
+                feedKey = PROMOTED_FEED,
+                position = entry.item.position,
+                type = entry.type,
+                contentId = entry.item.id
+            )
+        }
+
+        // Verify every card using batched reads from the canonical local tables.
+        val resolvedFeed = resolveLocalFeed(entities)
+        if (resolvedFeed.any { it.content == null }) {
+            error("Promoted feed could not store every Mini Card")
+        }
+
+        DatabaseProvider.database().withTransaction {
+            dao.deleteItems(PROMOTED_FEED)
+            if (entities.isNotEmpty()) dao.insertItems(entities)
+            dao.putCache(
+                HomeFeedCacheEntity(
+                    feedKey = PROMOTED_FEED,
+                    lastFetchedAt = System.currentTimeMillis()
+                )
+            )
+        }
+
+        return resolvedFeed
+    }
+
+    private suspend fun resolveLocalFeed(items: List<HomeFeedItemEntity>): List<HomeFeedEntry> {
+        if (items.isEmpty()) return emptyList()
+
+        val songIds = items.filter { it.type == "song" }.map { it.contentId }
+        val songs = songRepository.getByIds(songIds).associateBy { it.id }
+
+        return items.sortedBy { it.position }.map { item ->
+            val content = if (item.type == "song") {
+                songs[item.contentId]?.let { HomeFeedContent.SongItem(it) }
+            } else null
+            HomeFeedEntry(item.position, item.type, item.contentId, content)
+        }
+    }
+}

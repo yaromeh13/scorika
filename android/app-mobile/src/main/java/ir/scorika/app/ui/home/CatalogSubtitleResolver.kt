@@ -1,7 +1,7 @@
 package ir.scorika.app.ui.home
 
-import ir.scorika.tv.data.author.AuthorRepository
-import ir.scorika.tv.data.book.BookRepository
+import ir.scorika.core.data.author.AuthorRepository
+import ir.scorika.core.data.book.BookRepository
 import ir.scorika.tv.domain.resolveLocalizedTitle
 
 /**

@@ -9,9 +9,8 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import com.bumptech.glide.load.resource.bitmap.CircleCrop
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners
-import ir.scorika.tv.data.local.ContentType
-import ir.scorika.tv.data.local.MediaPlaceholderKey
-import ir.scorika.tv.data.local.toMediaPlaceholderKey
+import ir.scorika.core.data.local.MediaPlaceholderKey
+import ir.scorika.core.data.local.toMediaPlaceholderKey
 
 /** Default cover art icons mirrored from the Android TV app. */
 object CardPlaceholders {

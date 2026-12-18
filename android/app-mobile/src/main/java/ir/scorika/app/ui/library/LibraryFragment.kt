@@ -21,10 +21,10 @@ import ir.scorika.app.ui.MusicXmlAutoPlayPreferences
 import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.ui.home.CardStyle
 import ir.scorika.app.ui.home.HomeViewModel
-import ir.scorika.app.ui.home.LibraryCategory
 import ir.scorika.app.ui.home.SectionAdapter
 import ir.scorika.app.ui.home.toLibrarySections
-import ir.scorika.tv.data.local.ContentType
+import ir.scorika.core.data.auth.AuthSessionStore
+import ir.scorika.core.data.local.ContentType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -95,7 +95,7 @@ class LibraryFragment : Fragment(R.layout.fragment_library_mobile) {
                         viewModel.refresh()
                     }
                     else -> {
-                        val message = if (ir.scorika.tv.data.auth.AuthSessionStore.isLoggedIn(requireContext())) {
+                        val message = if (AuthSessionStore.isLoggedIn(requireContext())) {
                             R.string.settings_sync_failed
                         } else {
                             R.string.settings_sync_sign_in

@@ -12,11 +12,11 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
 import ir.scorika.app.R
-import ir.scorika.tv.lyrics.LyricsEngine
-import ir.scorika.tv.lyrics.LyricsParser
-import ir.scorika.tv.lyrics.LyricsScope
-import ir.scorika.tv.player.PlayerManager
-import ir.scorika.tv.player.PlayerState
+import ir.scorika.core.lyrics.ParsedLyrics
+import ir.scorika.core.lyrics.LyricsEngine
+import ir.scorika.core.lyrics.LyricsScope
+import ir.scorika.core.player.PlayerManager
+import ir.scorika.core.player.PlayerState
 import kotlinx.coroutines.launch
 
 /** Full lyrics page with independent static-detail and synchronized-player modes. */
@@ -27,7 +27,7 @@ class LyricsDetailFragment : Fragment(R.layout.fragment_lyrics_detail_mobile) {
     private lateinit var recycler: RecyclerView
     private lateinit var zoomLayout: PinchZoomLayout
     private lateinit var adapter: LyricsDetailAdapter
-    private var parsed = ir.scorika.tv.lyrics.ParsedLyrics(emptyList())
+    private var parsed = ParsedLyrics(emptyList())
     private var lastBody: String? = null
     private var lastActiveIndex = Int.MIN_VALUE
     private var playerMode = false

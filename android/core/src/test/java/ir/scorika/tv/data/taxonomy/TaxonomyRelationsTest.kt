@@ -1,5 +1,8 @@
 package ir.scorika.tv.data.taxonomy
 
+import ir.scorika.core.data.taxonomy.TaxonomyOption
+import ir.scorika.core.data.taxonomy.TaxonomyRelations
+import ir.scorika.core.data.taxonomy.mergePlaylistTaxonomyTags
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

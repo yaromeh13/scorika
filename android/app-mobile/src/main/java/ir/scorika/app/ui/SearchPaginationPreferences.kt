@@ -1,7 +1,7 @@
 package ir.scorika.app.ui
 
 import android.content.Context
-import ir.scorika.tv.data.search.SearchApiContract
+import ir.scorika.core.data.search.SearchApiContract
 
 /** One mobile-wide paging preference shared by Search and Home See All. */
 object PaginationPreferences {

@@ -6,12 +6,12 @@ import ir.scorika.app.ui.home.CardStyle
 import ir.scorika.app.ui.home.HomeCard
 import ir.scorika.app.ui.home.CatalogItemKind
 import ir.scorika.app.ui.home.HomeSection
-import ir.scorika.tv.data.book.BookDto
-import ir.scorika.tv.data.author.AuthorDto
-import ir.scorika.tv.data.local.ContentType
-import ir.scorika.tv.data.song.SongDto
+import ir.scorika.core.data.book.BookDto
+import ir.scorika.core.data.author.AuthorDto
+import ir.scorika.core.data.local.ContentType
+import ir.scorika.core.data.song.SongDto
 import ir.scorika.tv.playback.PlaybackSource
-import ir.scorika.tv.util.ImageResolver
+import ir.scorika.core.util.ImageResolver
 import ir.scorika.tv.domain.resolveLocalizedTitle
 import ir.scorika.tv.domain.resolveAuthorCardTitle
 

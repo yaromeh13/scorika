@@ -22,9 +22,9 @@ import kotlinx.coroutines.withContext
 import ir.scorika.app.MainActivity
 import ir.scorika.app.R
 import ir.scorika.app.ui.AppDialogStyle
-import ir.scorika.tv.data.local.SearchHistoryStore
-import ir.scorika.tv.data.taxonomy.TaxonomyOption
-import ir.scorika.tv.data.taxonomy.TaxonomyRepository
+import ir.scorika.core.data.local.SearchHistoryStore
+import ir.scorika.core.data.taxonomy.TaxonomyOption
+import ir.scorika.core.data.taxonomy.TaxonomyRepository
 
 /** Search input and history. Results open in See All after the user submits. */
 open class SearchFragment : Fragment(R.layout.fragment_search) {
