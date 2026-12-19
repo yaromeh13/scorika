@@ -636,7 +636,8 @@ class ScoreCanvasView @JvmOverloads constructor(
         model: NotationLayout,
     ) {
         val rest = element.rest
-        val type = rest?.let { durationType(it.duration.quarterNotes.toDouble()) } ?: "quarter"
+        val parsedType = rest?.let { durationType(it.duration.quarterNotes.toDouble()) } ?: "quarter"
+        val type = RestEngravingGeometry.vexFlowDurationType(parsedType)
         val glyph = when (type) {
             "breve" -> "restDoubleWhole"
             "long" -> "restLonga"
