@@ -1058,9 +1058,9 @@ class ScoreCanvasView @JvmOverloads constructor(
     private fun accidentalColumnType(glyphName: String, sourceValue: String): String {
         val normalized = glyphName.lowercase()
         return when {
-            normalized == "accidentalDoubleFlat" || sourceValue == "flat-flat" || sourceValue == "double-flat" -> "bb"
-            normalized == "accidentalFlat" || sourceValue == "flat" -> "b"
-            normalized == "accidentalDoubleSharp" || sourceValue == "double-sharp" || sourceValue == "sharp-sharp" -> "##"
+            normalized == "accidentaldoubleflat" || sourceValue == "flat-flat" || sourceValue == "double-flat" -> "bb"
+            normalized == "accidentalflat" || sourceValue == "flat" -> "b"
+            normalized == "accidentaldoublesharp" || sourceValue == "double-sharp" || sourceValue == "sharp-sharp" -> "##"
             else -> "n"
         }
     }
