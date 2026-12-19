@@ -129,6 +129,10 @@ The playback timeline may contain multiple occurrences of the same source measur
 - The overlay remains present and interactive even when the optional measure divider lines are hidden. The `showMeasureLines` setting controls only the visual lines; it must not disable measure selection or seeking.
 - The track-bar view is built from planned tracks and expanded playable bars.
 - Track-bar measure blocks seek to the corresponding playback-bar start position.
+- Track-bar blocks display a sequence number on every fifth block: the first block is unnumbered, followed by 5, 10, 15, 20, and so on. The count follows the ordered `playableBars` list, so repeated playback occurrences are counted as separate timeline blocks.
+- The number labels are independently controlled by the **Measure numbers in track bar** option, located immediately after **Show measure lines** in the instrument/options sheet. The preference is stored in `SynthAudioPreferences`, defaults to enabled for a fresh installation, and can be changed without rebuilding the track-bar content.
+- Turning the option off hides only the numeric labels; measure blocks, active-measure highlighting, seeking, and scrolling remain available. The setting is observed while the player is active and is applied when track-bar content is loaded.
+- When playback enters a different measure, the track timeline scrolls horizontally as needed to keep the active block within a safe visible region. The fixed track-information column does not move. This is measure-follow behavior, not pixel-for-pixel mirroring of the score Canvas scroll position.
 - Track selection and track-level mute/solo actions are routed to the playback controller.
 - The score view and track-bar view are alternate presentations of the same playback plan; changing presentation must not change measure order, playback routing, or transport state.
 
