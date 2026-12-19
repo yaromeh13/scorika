@@ -84,6 +84,25 @@ class MusicXmlParserTest {
         assertEquals(1, score.repeats.size)
     }
 
+    @Test fun parsesMusicXmlRestDisplayStepAndOctave() {
+        val source = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+              <part id="P1"><measure number="1"><attributes><divisions>1</divisions></attributes>
+                <note><rest><display-step>A</display-step><display-octave>4</display-octave></rest>
+                  <duration>1</duration><voice>1</voice></note>
+                <note><rest><display-step>C</display-step></rest><duration>1</duration><voice>1</voice></note>
+              </measure></part>
+            </score-partwise>
+        """.trimIndent()
+        val rests = MusicXmlParser().parse(source).parts.single().measures.single().elements.filterIsInstance<Rest>()
+        assertEquals(2, rests.size)
+        assertEquals(ir.scorika.core.music.model.NoteStep.A, rests[0].displayPitch?.step)
+        assertEquals(4, rests[0].displayPitch?.octave)
+        // OSMD also treats an incomplete pair as no explicit rest pitch.
+        assertEquals(null, rests[1].displayPitch)
+    }
+
     @Test fun pianoPartUsesTwoIndependentDefaultTracks() {
         val tracks = PlaybackRouter.createDefaultTracks(MusicXmlParser().parse(xml))
         assertEquals(2, tracks.size)
