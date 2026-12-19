@@ -1,0 +1,1 @@
+The PowerShell launcher downloads the current sdk-archives.csv from yaromeh13/scorika/main before starting the proxy.
