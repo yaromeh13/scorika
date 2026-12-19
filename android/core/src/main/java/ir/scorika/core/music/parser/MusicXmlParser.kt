@@ -386,22 +386,26 @@ class MusicXmlParser {
                 smuflGlyphName = accidentalNode?.attr("smufl")?.takeIf(String::isNotBlank)
             )
         }
-        if (fifths == null && custom.isEmpty()) return null
+        // MusicXML requires either the traditional fifths form or the ordered
+        // non-traditional key-step/key-alter form, never both.
+        if ((fifths == null && custom.isEmpty()) || (fifths != null && custom.isNotEmpty())) return null
+        val cancelFifths = node.childText("cancel")?.toIntOrNull()
+        val currentEntryCount = if (custom.isNotEmpty()) custom.size else kotlin.math.abs(fifths ?: 0)
+        val cancelledEntryCount = kotlin.math.abs(cancelFifths ?: 0)
         val keyOctaves = children.filter { it.tagName == "key-octave" }.mapNotNull { octaveNode ->
             val number = octaveNode.attr("number").toIntOrNull()?.takeIf { it > 0 } ?: return@mapNotNull null
+            val cancel = octaveNode.attr("cancel").equals("yes", ignoreCase = true)
+            val validCount = if (cancel) cancelledEntryCount else currentEntryCount
+            if (number > validCount || (cancel && cancelFifths == null)) return@mapNotNull null
             val octave = octaveNode.textContent.trim().toIntOrNull() ?: return@mapNotNull null
-            KeySignatureOctave(
-                number = number,
-                octave = octave,
-                cancel = octaveNode.attr("cancel").equals("yes", ignoreCase = true)
-            )
+            KeySignatureOctave(number = number, octave = octave, cancel = cancel)
         }
         return KeySignature(
             fifths = fifths ?: 0,
             mode = node.childText("mode"),
             staffNumber = node.attr("number").toIntOrNull()?.takeIf { it > 0 },
             alterations = custom,
-            cancelFifths = node.childText("cancel")?.toIntOrNull(),
+            cancelFifths = cancelFifths,
             cancelLocation = directChild(node, "cancel")?.attr("location")?.takeIf(String::isNotBlank),
             keyOctaves = keyOctaves,
             printObject = !node.attr("print-object").equals("no", ignoreCase = true)
