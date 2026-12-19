@@ -178,7 +178,7 @@ object NotationLayoutEngine {
                     val dynamicEventExtras = score.dynamics.filter { mark ->
                         mark.partId == part.id && mark.printObject &&
                             mark.position.quarterNotes >= measure.start.quarterNotes &&
-                            mark.position.quarterNotes <= measure.start.quarterNotes + measure.duration.quarterNotes
+                            mark.position.quarterNotes < measure.start.quarterNotes + measure.duration.quarterNotes
                     }.groupBy { it.position.quarterNotes - measure.start.quarterNotes }
                         .mapValues { (_, marks) -> marks.sumOf { mark ->
                             val size = mark.fontSize ?: 18.67f
@@ -332,7 +332,7 @@ object NotationLayoutEngine {
         fun positionX(partId: String, position: Rational): Float? {
             val part = score.parts.firstOrNull { it.id == partId } ?: return null
             val measure = part.measures.firstOrNull {
-                position >= it.start.quarterNotes && position <= it.start.quarterNotes + it.duration.quarterNotes
+                position >= it.start.quarterNotes && position < it.start.quarterNotes + it.duration.quarterNotes
             } ?: return null
             val layout = measureLayouts.firstOrNull { it.partId == partId && it.measureId == measure.id } ?: return null
             val duration = measure.duration.quarterNotes.toDouble().coerceAtLeast(0.25)
