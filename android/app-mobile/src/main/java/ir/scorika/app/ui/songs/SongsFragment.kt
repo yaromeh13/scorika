@@ -57,7 +57,7 @@ class SongsFragment : Fragment() {
 
         if (scoreFiles.isEmpty()) {
             content.addView(TextView(context).apply {
-                text = getString(R.string.songs_test_score_subtitle)
+                text = getString(R.string.songs_no_local_scores)
                 textSize = 13f
                 setTextColor(onSurface)
                 alpha = 0.72f
