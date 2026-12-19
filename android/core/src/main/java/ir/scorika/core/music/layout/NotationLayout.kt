@@ -26,6 +26,7 @@ data class MeasureLayout(
     val prefixWidth: Float,
     val keySignature: KeySignature?,
     val timeSignature: TimeSignature?,
+    val keySignatures: List<KeySignature> = emptyList(),
     val showKeySignature: Boolean,
     val showTimeSignature: Boolean,
     val barlines: List<BarlineMark>,
@@ -99,15 +100,24 @@ object NotationLayoutEngine {
                 part.measures.getOrNull(index)?.let { measure ->
                     val duration = measure.duration.quarterNotes.toDouble().coerceAtLeast(0.25)
                     val previous = part.measures.getOrNull(index - 1)
-                    val showKey = index == 0 || measure.keySignature != previous?.keySignature
+                    val currentKeys = measure.keySignatures.ifEmpty { listOfNotNull(measure.keySignature) }
+                    val previousKeys = previous?.let {
+                        it.keySignatures.ifEmpty { listOfNotNull(it.keySignature) }
+                    }.orEmpty()
+                    val showKey = index == 0 || currentKeys != previousKeys
                     val showTime = index == 0 || measure.timeSignature != previous?.timeSignature
                     val clefAtStart = part.staves.any { staff ->
                         staff.clefChanges.any { it.position.quarterNotes == measure.start.quarterNotes }
                     }
                     val clefWidth = if (index == 0 || clefAtStart) 58f else 8f
-                    val keyWidth = if (showKey && measure.keySignature != null) {
-                        kotlin.math.abs(measure.keySignature.fifths.coerceIn(-7, 7)) * 17f +
-                            if (measure.keySignature.fifths == 0) 0f else 5f
+                    val keyWidth = if (showKey) {
+                        currentKeys.filter { it.printObject }.maxOfOrNull { key ->
+                            val count = if (key.alterations.isNotEmpty()) key.alterations.size
+                                else kotlin.math.abs(key.fifths).coerceAtMost(8)
+                            val cancellation = kotlin.math.abs(key.cancelFifths ?: 0).coerceAtMost(8)
+                            count * 22f + cancellation * 18f +
+                                if (count + cancellation == 0) 0f else 5f
+                        } ?: 0f
                     } else 0f
                     val timeWidth = if (showTime && measure.timeSignature != null) {
                         // VexFlow's 30pt music font is about 40 CSS px, plus 15px
@@ -207,7 +217,11 @@ object NotationLayoutEngine {
                 val measureLeft = lefts.getOrElse(measure.index) { config.leftMargin }
                 val measureRight = measureLeft + metric.width
                 val previous = part.measures.getOrNull(measure.index - 1)
-                val showKey = measure.index == 0 || measure.keySignature != previous?.keySignature
+                val currentKeys = measure.keySignatures.ifEmpty { listOfNotNull(measure.keySignature) }
+                val previousKeys = previous?.let {
+                    it.keySignatures.ifEmpty { listOfNotNull(it.keySignature) }
+                }.orEmpty()
+                val showKey = measure.index == 0 || currentKeys != previousKeys
                 val showTime = measure.index == 0 || measure.timeSignature != previous?.timeSignature
                 measureLayouts += MeasureLayout(
                     partId = part.id,
@@ -219,6 +233,7 @@ object NotationLayoutEngine {
                     prefixWidth = metric.prefixWidth,
                     keySignature = measure.keySignature,
                     timeSignature = measure.timeSignature,
+                    keySignatures = currentKeys,
                     showKeySignature = showKey,
                     showTimeSignature = showTime,
                     barlines = measure.barlines
