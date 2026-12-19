@@ -37,6 +37,10 @@ data class Measure(
     /** All active MusicXML key signatures; an unnumbered signature applies to every staff. */
     val keySignatures: List<KeySignature> = emptyList(),
     val keySignatureChanges: List<KeySignatureChange> = emptyList(),
+    /** Nominal bar length from the active time signature; distinct from actual duration. */
+    val nominalDuration: MusicalDuration? = null,
+    /** MusicXML implicit measure, including short measures inferred from their contents. */
+    val isImplicit: Boolean = false,
 )
 
 sealed interface ScoreElement {
