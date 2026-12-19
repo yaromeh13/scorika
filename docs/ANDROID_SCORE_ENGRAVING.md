@@ -390,3 +390,17 @@ This is a targeted native port of the accidental-column rules, not a claim that 
 - Parser and layout tests cover mid-measure key changes and confirm that those positions receive independent horizontal spacing.
 - Android geometry tests cover collision-column assignment, flat-line thresholds, wide-glyph spacing, and unison-sign sharing behavior.
 - Device comparison is still required for custom microtonal signatures, all supported clefs and clef lines, cancellation order, dense chords, and multi-staff scores.
+
+
+## 19. Dynamic marks and crescendo/diminuendo wedges
+
+Android now models MusicXML dynamics as engraved direction objects instead of plain tag-name strings.
+
+- Standard marks (including compound forms such as `ppp`, `sfz`, `rfz`, `sfp`, and `ffff`) and `other-dynamics` text are preserved; custom text is rendered verbatim.
+- Direction `offset` is converted from MusicXML divisions and applied to the absolute musical position. Staff and voice associations are retained.
+- Mark/group placement, default and relative x/y, font size/family/style/weight, color, and `print-object` are retained. Numeric MusicXML font sizes are converted from points to Android logical pixels.
+- Layout reserves horizontal event space based on the visible text run, uses above/below placement, and applies explicit MusicXML position offsets. Canvas honors the requested font styling and color with a serif italic engraving fallback.
+- `print-object="no"` marks remain in the parsed score but are omitted from layout and drawing.
+- MusicXML `wedge` start/stop pairs are matched by part, staff, and number. Crescendo and diminuendo hairpins are drawn with MusicXML spread, line type, placement, and niente state.
+
+The current `webapp/index.php` initializes VexFlow but has no dedicated dynamic-mark rendering pass; the web wrapper is therefore not a parity baseline for this feature. OSMD/VexFlow engraving conventions are used as references, while the Android implementation remains native Canvas. Regression tests cover compound/custom marks, MusicXML positioning/font metadata, print suppression, wedge pairing, and hairpin geometry.
