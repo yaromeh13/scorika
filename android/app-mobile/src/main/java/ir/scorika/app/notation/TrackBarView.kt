@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -50,6 +51,7 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
     private var bars: List<PlaybackBar> = emptyList()
     private var activeTrackId: String? = null
     private var activeBarIndex = -1
+    private var showMeasureNumbers = true
     private var landscape = false
     private val infoRows = mutableListOf<LinearLayout>()
     private val barViews = mutableListOf<MutableList<View>>()
@@ -99,6 +101,17 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
         rows.firstOrNull { it.id == trackId }?.let {
             it.program = program.coerceIn(0, 127)
             rebuild()
+        }
+    }
+
+    fun setShowMeasureNumbers(show: Boolean) {
+        if (showMeasureNumbers == show) return
+        showMeasureNumbers = show
+        barViews.forEach { row ->
+            row.forEach { block ->
+                (block as? FrameLayout)?.getChildAt(0)?.visibility =
+                    if (show && (block.tag as? Boolean == true)) View.VISIBLE else View.GONE
+            }
         }
     }
 
@@ -252,12 +265,25 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
                 minimumHeight = dp(28)
             }
             val rowBlocks = mutableListOf<View>()
-            bars.forEach { bar ->
-                val block = View(context).apply {
+            bars.forEachIndexed { barPosition, bar ->
+                val hasNumber = (barPosition + 1) % 5 == 0
+                val block = FrameLayout(context).apply {
                     background = blockBackground(index, bar.index == activeBarIndex)
                     isClickable = true
                     isFocusable = true
+                    tag = hasNumber
                     contentDescription = "Measure ${bar.measureNumber}"
+                    addView(TextView(context).apply {
+                        text = if (hasNumber) (barPosition + 1).toString() else ""
+                        gravity = Gravity.CENTER
+                        textSize = 9f
+                        setTextColor(Color.WHITE)
+                        visibility = if (showMeasureNumbers && hasNumber) View.VISIBLE else View.GONE
+                        setShadowLayer(dp(1).toFloat(), 0f, 0f, Color.BLACK)
+                    }, FrameLayout.LayoutParams(
+                        LayoutParams.MATCH_PARENT,
+                        LayoutParams.MATCH_PARENT
+                    ))
                     setOnClickListener { onSeekBar?.invoke(bar) }
                 }
                 timelineRow.addView(block, LayoutParams(dp(32), dp(28)).apply {
