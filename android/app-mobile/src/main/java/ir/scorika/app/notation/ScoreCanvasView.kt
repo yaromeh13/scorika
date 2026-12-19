@@ -819,8 +819,8 @@ class ScoreCanvasView @JvmOverloads constructor(
             }
             connectedPairs.forEach { (a, b) ->
                 drawFilledBeam(
-                    a.first.element.centerX.let { if (level == 1) firstStem.x else stemX(a.first, model) },
-                    if (level == 1) lastStem.x else stemX(b.first, model),
+                    stemX(a.first, model),
+                    stemX(b.first, model),
                     level
                 )
             }
