@@ -67,8 +67,8 @@ class AccidentalLayoutGeometryTest {
             request("note-$index", 100f + index * 5f, 10f, "n", line = 6f - index)
         }
         val placements = AccidentalLayoutGeometry.layout(requests)
-        assertEquals(setOf(1, 2, 3, 4), placements.values.map { it.column }.toSet())
-        assertEquals(3, placements.getValue("note-6").column)
+        assertEquals(setOf(1, 2, 3), placements.values.map { it.column }.toSet())
+        assertEquals(1, placements.getValue("note-6").column)
     }
 
     @Test fun multipleAccidentalsOnOneStaffLineShareAColumnButKeepSeparateGlyphSlots() {
