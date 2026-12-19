@@ -190,6 +190,32 @@ class MusicXmlParserTest {
         assertEquals(1, measures[1].keySignatures.single().cancelFifths)
     }
 
+    @Test fun globalCKeyChangeCancelsDifferentTraditionalStaffKeysIndependently() {
+        val source = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Grand Staff</part-name></score-part></part-list>
+              <part id="P1"><measure number="1">
+                <attributes><divisions>1</divisions><staves>2</staves>
+                  <key number="1"><fifths>1</fifths></key>
+                  <key number="2"><fifths>-2</fifths></key>
+                </attributes>
+                <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><staff>1</staff></note>
+              </measure>
+              <measure number="2">
+                <attributes><key><fifths>0</fifths></key></attributes>
+                <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><staff>1</staff></note>
+              </measure></part>
+            </score-partwise>
+        """.trimIndent()
+        val second = MusicXmlParser().parse(source).parts.single().measures[1]
+        assertEquals(1, second.keySignatures.size)
+        assertEquals(3, second.keySignatureChanges.single().changedSignatures.size)
+        assertEquals(1, second.keySignatureChanges.single().changedSignatures
+            .single { it.staffNumber == 1 }.cancelFifths)
+        assertEquals(-2, second.keySignatureChanges.single().changedSignatures
+            .single { it.staffNumber == 2 }.cancelFifths)
+    }
+
     @Test fun pianoPartUsesTwoIndependentDefaultTracks() {
         val tracks = PlaybackRouter.createDefaultTracks(MusicXmlParser().parse(xml))
         assertEquals(2, tracks.size)
