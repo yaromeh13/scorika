@@ -50,8 +50,16 @@ class AccidentalLayoutGeometryTest {
                 request("b", 110f, 10f, "n", line = 1.5f),
             )
         )
+        val doubleSharp = AccidentalLayoutGeometry.layout(
+            listOf(
+                request("a", 100f, 10f, "n", line = 4f),
+                request("b", 110f, 10f, "##", line = 1.5f),
+            )
+        )
         assertTrue(ordinary.getValue("a").column != ordinary.getValue("b").column)
-        assertTrue(flat.getValue("a").column != flat.getValue("b").column)
+        // The flat-line and double-sharp adjustments reduce the effective collision reach.
+        assertEquals(flat.getValue("a").column, flat.getValue("b").column)
+        assertEquals(doubleSharp.getValue("a").column, doubleSharp.getValue("b").column)
     }
 
     private fun request(
