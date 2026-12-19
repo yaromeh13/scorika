@@ -423,8 +423,10 @@ class MusicXmlParser {
         }
         // MusicXML requires either the traditional fifths form or the ordered
         // non-traditional key-step/key-alter form, never both.
-        if ((fifths == null && custom.isEmpty()) || (fifths != null && custom.isNotEmpty())) return null
         val cancelFifths = node.childText("cancel")?.toIntOrNull()
+        val mode = node.childText("mode")
+        if ((fifths == null && custom.isEmpty()) || (fifths != null && custom.isNotEmpty()) ||
+            (custom.isNotEmpty() && (cancelFifths != null || mode != null))) return null
         val currentEntryCount = if (custom.isNotEmpty()) custom.size else kotlin.math.abs(fifths ?: 0)
         val cancelledEntryCount = kotlin.math.abs(cancelFifths ?: 0)
         val keyOctaves = children.filter { it.tagName == "key-octave" }.mapNotNull { octaveNode ->
@@ -437,7 +439,7 @@ class MusicXmlParser {
         }
         return KeySignature(
             fifths = fifths ?: 0,
-            mode = node.childText("mode"),
+            mode = mode,
             staffNumber = node.attr("number").toIntOrNull()?.takeIf { it > 0 },
             alterations = custom,
             cancelFifths = cancelFifths,
