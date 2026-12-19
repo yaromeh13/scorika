@@ -28,6 +28,7 @@ data class MeasureLayout(
     val timeSignature: TimeSignature?,
     val keySignatures: List<KeySignature> = emptyList(),
     val keySignatureChanges: List<KeySignatureChange> = emptyList(),
+    val eventOffsets: Map<Rational, Float> = emptyMap(),
     val showKeySignature: Boolean,
     val showTimeSignature: Boolean,
     val barlines: List<BarlineMark>,
@@ -251,6 +252,7 @@ object NotationLayoutEngine {
                     timeSignature = measure.timeSignature,
                     keySignatures = currentKeys,
                     keySignatureChanges = measure.keySignatureChanges,
+                    eventOffsets = metric.eventOffsets,
                     showKeySignature = showKey,
                     showTimeSignature = showTime,
                     barlines = measure.barlines
