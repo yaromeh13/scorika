@@ -52,6 +52,7 @@ class ScoreCanvasView @JvmOverloads constructor(
 
     private var layoutModel: NotationLayout? = null
     private val density get() = resources.displayMetrics.density
+    private val staffLineSpacing = 10f
     private val musicTypeface: Typeface = runCatching {
         Typeface.createFromAsset(context.assets, "scorika/fonts/Bravura.otf")
     }.getOrDefault(Typeface.create(Typeface.SERIF, Typeface.NORMAL))
@@ -170,7 +171,7 @@ class ScoreCanvasView @JvmOverloads constructor(
     private fun drawStaff(canvas: Canvas, staff: StaffLayout) {
         // The Canvas is scaled to dp in onDraw, so all layout values remain density-independent.
         for (line in 0..4) {
-            val y = staff.top + line * 10f
+            val y = staff.top + line * staffLineSpacing
             canvas.drawLine(staff.left, y, staff.right, y, staffPaint)
         }
     }
