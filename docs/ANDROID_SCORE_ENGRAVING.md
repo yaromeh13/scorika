@@ -243,3 +243,30 @@ The measure-number target is the current Web App VexFlow 5.11.0 output, not a ge
 - Keep measure order, XML numbering, note positions, hit-testing, and playback timing unchanged.
 
 Validation should include a normal score numbered 1, 2, 3, ... (expect no 1 and visible 2 onward), plus a score whose first XML measure has an explicit non-default number (expect that number to remain visible). Compare the label center and baseline against the VexFlow reference at the same staff spacing.
+
+
+## 14. Ledger-line positions (updated)
+
+### VexFlow 5.11 reference
+
+The web renderer delegates ledger-line placement to `StaveNote.getLedgerLines()`:
+
+- It reads the highest and lowest notehead staff-line positions.
+- Above the staff, it iterates from staff position 6 upward; below the staff, it iterates from position 0 downward.
+- It creates a ledger line only for those out-of-staff positions. The top and bottom staff lines are not themselves ledger lines.
+- A note in the immediately adjacent staff space can require the nearest outside ledger line as a guide, but must never cause a duplicate line to be drawn on the outermost staff line.
+
+### Android defect and correction
+
+The previous `ScoreCanvasView.drawLedgerLines()` started its upper loop at `staffTop` and its lower loop at `staffBottom`. Therefore any note just outside the staff drew a short duplicate line directly over the top/bottom staff line. This is the extra line visible in the Android capture but absent in the VexFlow capture.
+
+The replacement `LedgerLineGeometry.positions()` starts at `staffTop - staffLineSpacing` above and `staffBottom + staffLineSpacing` below. It uses the same staff-position threshold behavior as VexFlow: for every complete staff-space of notehead displacement outside the staff, add the corresponding ledger line, including the nearest ledger line for a note in the space beyond it. It never returns the outermost staff-line coordinate.
+
+### Regression coverage
+
+`LedgerLineGeometryTest` verifies:
+- Notes inside the staff and in the immediately adjacent spaces do not create an extra line on a staff boundary.
+- The first ledger line is one complete staff-space beyond the top/bottom staff line.
+- Notes farther outside receive the same sequence of ledger-line positions as VexFlow.
+
+The note pitch mapping, notehead position, note spacing, and hit-testing are unchanged. The existing fixed ledger-line horizontal span is also unchanged; this correction is specifically for vertical placement/count.

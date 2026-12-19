@@ -599,19 +599,10 @@ class ScoreCanvasView @JvmOverloads constructor(
     }
 
     private fun drawLedgerLines(canvas: Canvas, x: Float, y: Float, staffTop: Float) {
-        val bottom = staffTop + 40f
-        if (y < staffTop - 1f) {
-            var lineY = staffTop
-            while (lineY >= y - 1f) {
-                canvas.drawLine(x - 10f, lineY, x + 10f, lineY, staffPaint)
-                lineY -= 10f
-            }
-        } else if (y > bottom + 1f) {
-            var lineY = bottom
-            while (lineY <= y + 1f) {
-                canvas.drawLine(x - 10f, lineY, x + 10f, lineY, staffPaint)
-                lineY += 10f
-            }
+        // VexFlow starts ledger lines at staff positions 0 and 6, not on the
+        // bottom/top staff lines when a note is merely in the adjacent space.
+        LedgerLineGeometry.positions(y, staffTop, staffLineSpacing).forEach { lineY ->
+            canvas.drawLine(x - 10f, lineY, x + 10f, lineY, staffPaint)
         }
     }
 
