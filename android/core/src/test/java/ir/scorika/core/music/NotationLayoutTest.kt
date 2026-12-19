@@ -94,6 +94,23 @@ class NotationLayoutTest {
         assertTrue(nextEventGap(3) > nextEventGap(1))
     }
 
+    @Test fun midMeasureKeyChangeReceivesItsOwnEventOffset() {
+        val xml = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+              <part id="P1"><measure number="1">
+                <attributes><divisions>1</divisions><key><fifths>0</fifths></key></attributes>
+                <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice></note>
+                <attributes><key><key-step>F</key-step><key-alter>1</key-alter></key></attributes>
+                <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice></note>
+              </measure></part>
+            </score-partwise>
+        """.trimIndent()
+        val measure = NotationLayoutEngine.layout(MusicXmlParser().parse(xml)).measures.single()
+        assertTrue(measure.eventOffsets.containsKey(ir.scorika.core.music.model.Rational.of(1)))
+        assertEquals(1, measure.keySignatureChanges.size)
+    }
+
     @Test fun customAndStaffSpecificKeySignaturesReachTheRenderedLayout() {
         val xml = """
             <score-partwise>
