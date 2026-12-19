@@ -25,7 +25,7 @@ tasks.matching { it.name == "preBuild" }.configureEach {
 android {
     namespace = "ir.scorika.app"
     compileSdk = 36
-    ndkVersion = "30.0.16248370"
+    ndkPath = "L:/Software/Android/android-ndk-r30"
 
     defaultConfig {
         applicationId = "ir.scorika.app"
