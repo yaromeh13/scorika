@@ -302,7 +302,7 @@ Regression tests cover the line selected for whole/half versus shorter rests and
 
 - The bundled OSMD parser's `VoiceGenerator.addRestNote` reads `display-step` and `display-octave` as direct children of `rest`.
 - It creates a pitch for the rest only when **both** values are present. An incomplete pair is treated as no explicit display pitch.
-- The pitch is passed into the graphical note model, so the rest can use the same active staff/clef pitch grid as notes. OSMD also has independent rest-alignment and collision rules; those are not equivalent to simply assigning a fixed vertical offset.
+- The pitch is passed into the graphical note model, so the rest can use the same active staff/clef pitch grid as notes. OSMD also exposes independent rest-alignment and collision rules; its bundled default is `AlignRests = Never`, while optional alignment modes are not equivalent to simply assigning a fixed vertical offset.
 - OSMD's `display-step` parsing for unpitched notes is a separate percussion path and must not be confused with rest positioning.
 
 ### Kotlin implementation
