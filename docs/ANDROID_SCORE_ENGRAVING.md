@@ -216,3 +216,30 @@ The native stem geometry follows the relevant single-note rules from the bundled
 - Flag glyphs are still drawn by the native custom path implementation. Their optical shape/extension is not a full port of VexFlow's flag-glyph metrics.
 
 Validation: compare up/down stems on staff lines, spaces, and ledger lines, plus flagged notes and beamed notes. Check both notehead attachment and total visible length; a correct numerical stem length can still look different if the selected glyph's actual ink bounds differ.
+
+
+## 13. Measure-number engraving (updated)
+
+The measure-number target is the current Web App VexFlow 5.11.0 output, not a generic bar-number convention.
+
+### Web reference: VexFlow
+
+- The Web App's `webapp/index.php` calls `stave.setMeasure(Mi + 1)` only when `Mi > 0`. Therefore the opening measure has no visible number, while every later measure is numbered (2, 3, 4, ...).
+- VexFlow's `Stave.setMeasure` stores the value; `Stave.draw` renders it centered on the stave's left edge (`Stave.x`) using `measureText` to center the text.
+- The baseline is `getYForTopText(0) + 3`. With VexFlow's default `spaceAboveStaffLn = 4`, `topTextPosition = 1`, and the current 10-unit staff spacing, this resolves to 7 logical units above the top staff line.
+- The Stave text style is 8pt, equivalent to approximately 10.67 CSS px. Its preferred text face is Academico (with Bravura as fallback).
+
+### OSMD comparison
+
+- The bundled OSMD reference enables measure numbers by default, uses XML measure numbers by default, and suppresses the ordinary opening number 1. It can still show a non-default printed number on the first measure.
+- OSMD's default `MeasureNumberLabelOffset = 2` is an interval setting (also exposed through the `measureNumberInterval` option). It is a separate numbering policy and is not copied into Android because the current Web App explicitly labels every measure after the first.
+- OSMD positions labels with left-bottom alignment and a skyline collision check. That is a more complete page/system engraving algorithm; Android currently keeps a simple linear staff and anchors the label to the measure start. Do not claim skyline-equivalent placement.
+
+### Android implementation
+
+- `MeasureLayout.displayNumber` returns no label for the default first-measure number 1; it preserves an explicit non-default XML number on the first measure and returns the source/fallback number for every later measure.
+- Draw the label only on staff 1, centered at `measure.left`, with baseline `staff.top - 7f`.
+- Use 10.67 logical units for the text size to match VexFlow's 8pt Stave font. Academico is not bundled in Android, so the current renderer uses the platform serif face as a documented approximation; Bravura remains the music-glyph font.
+- Keep measure order, XML numbering, note positions, hit-testing, and playback timing unchanged.
+
+Validation should include a normal score numbered 1, 2, 3, ... (expect no 1 and visible 2 onward), plus a score whose first XML measure has an explicit non-default number (expect that number to remain visible). Compare the label center and baseline against the VexFlow reference at the same staff spacing.

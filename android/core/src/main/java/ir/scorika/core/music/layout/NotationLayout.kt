@@ -29,7 +29,20 @@ data class MeasureLayout(
     val showKeySignature: Boolean,
     val showTimeSignature: Boolean,
     val barlines: List<BarlineMark>,
-)
+) {
+    /**
+     * VexFlow's web renderer omits the default label "1" on the opening measure.
+     * Preserve explicit non-default XML labels and show every subsequent measure.
+     */
+    val displayNumber: String?
+        get() {
+            val printed = when {
+                number.isBlank() || number == "0" -> (index + 1).toString()
+                else -> number
+            }
+            return printed.takeIf { it.isNotBlank() && (index > 0 || it != "1") }
+        }
+}
 
 data class DynamicLayout(
     val partId: String,

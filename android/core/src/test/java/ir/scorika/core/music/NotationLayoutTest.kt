@@ -106,4 +106,45 @@ class NotationLayoutTest {
         assertEquals(bassStaff.top + 10f, bass.centerY, 0.001f)
     }
 
+
+    @Test fun measureNumbersOmitTheDefaultFirstNumberAndShowEveryFollowingMeasure() {
+        val xml = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+              <part id="P1">
+                <measure number="1">
+                  <attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+                  <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration></note>
+                </measure>
+                <measure number="2">
+                  <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration></note>
+                </measure>
+                <measure number="3">
+                  <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration></note>
+                </measure>
+              </part>
+            </score-partwise>
+        """.trimIndent()
+
+        val measures = NotationLayoutEngine.layout(MusicXmlParser().parse(xml)).measures
+        assertEquals(listOf(null, "2", "3"), measures.map { it.displayNumber })
+    }
+
+    @Test fun firstMeasureKeepsAnExplicitNonDefaultXmlNumber() {
+        val xml = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+              <part id="P1">
+                <measure number="5">
+                  <attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+                  <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration></note>
+                </measure>
+              </part>
+            </score-partwise>
+        """.trimIndent()
+
+        val firstMeasure = NotationLayoutEngine.layout(MusicXmlParser().parse(xml)).measures.single()
+        assertEquals("5", firstMeasure.displayNumber)
+    }
+
 }
