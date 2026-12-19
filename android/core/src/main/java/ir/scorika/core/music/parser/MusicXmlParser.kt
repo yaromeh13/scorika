@@ -341,30 +341,35 @@ class MusicXmlParser {
     }
 
     private fun parseKeySignature(node: Element): KeySignature? {
-        val fifthsText = node.childText("fifths")
-        val fifths = fifthsText?.toIntOrNull()
-        val steps = directChildren(node, "key-step")
-        val alters = directChildren(node, "key-alter")
-        val custom = if (steps.isNotEmpty() || alters.isNotEmpty()) {
-            if (steps.isEmpty() || steps.size != alters.size) return null
-            steps.zip(alters).mapIndexed { index, (stepNode, alterNode) ->
-                val step = runCatching {
-                    NoteStep.valueOf(stepNode.textContent.trim().uppercase())
-                }.getOrNull() ?: return null
-                val alter = runCatching {
-                    Rational.fromDecimal(alterNode.textContent.trim())
-                }.getOrNull() ?: return null
-                val accidentalNode = directChildren(node, "key-accidental").getOrNull(index)
-                KeySignatureAlteration(
-                    step = step,
-                    alter = alter,
-                    accidental = accidentalNode?.textContent?.trim()?.takeIf(String::isNotBlank),
-                    smuflGlyphName = accidentalNode?.attr("smufl")?.takeIf(String::isNotBlank)
-                )
+        val children = directElementChildren(node)
+        val fifths = node.childText("fifths")?.toIntOrNull()
+        val custom = mutableListOf<KeySignatureAlteration>()
+        var index = 0
+        while (index < children.size) {
+            if (children[index].tagName != "key-step") {
+                index++
+                continue
             }
-        } else emptyList()
+            val stepNode = children.getOrNull(index + 1)?.takeIf { it.tagName == "key-alter" }
+                ?: return null
+            val step = runCatching {
+                NoteStep.valueOf(children[index].textContent.trim().uppercase())
+            }.getOrNull() ?: return null
+            val alter = runCatching {
+                Rational.fromDecimal(stepNode.textContent.trim())
+            }.getOrNull() ?: return null
+            index += 2
+            val accidentalNode = children.getOrNull(index)?.takeIf { it.tagName == "key-accidental" }
+            if (accidentalNode != null) index++
+            custom += KeySignatureAlteration(
+                step = step,
+                alter = alter,
+                accidental = accidentalNode?.textContent?.trim()?.takeIf(String::isNotBlank),
+                smuflGlyphName = accidentalNode?.attr("smufl")?.takeIf(String::isNotBlank)
+            )
+        }
         if (fifths == null && custom.isEmpty()) return null
-        val keyOctaves = directChildren(node, "key-octave").mapNotNull { octaveNode ->
+        val keyOctaves = children.filter { it.tagName == "key-octave" }.mapNotNull { octaveNode ->
             val number = octaveNode.attr("number").toIntOrNull()?.takeIf { it > 0 } ?: return@mapNotNull null
             val octave = octaveNode.textContent.trim().toIntOrNull() ?: return@mapNotNull null
             KeySignatureOctave(
