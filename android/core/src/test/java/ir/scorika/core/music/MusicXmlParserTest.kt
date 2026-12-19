@@ -6,6 +6,7 @@ import ir.scorika.core.music.parser.MusicXmlParser
 import ir.scorika.core.music.playback.PlaybackRouter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class MusicXmlParserTest {
@@ -100,7 +101,7 @@ class MusicXmlParserTest {
         assertEquals(ir.scorika.core.music.model.NoteStep.A, rests[0].displayPitch?.step)
         assertEquals(4, rests[0].displayPitch?.octave)
         // OSMD also treats an incomplete pair as no explicit rest pitch.
-        assertEquals(null, rests[1].displayPitch)
+        assertNull(rests[1].displayPitch)
     }
 
     @Test fun pianoPartUsesTwoIndependentDefaultTracks() {
