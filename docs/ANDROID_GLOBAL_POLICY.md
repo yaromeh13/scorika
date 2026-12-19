@@ -872,3 +872,7 @@ When an approved change affects Android architecture or shared behavior:
 2. Update this policy and, where relevant, `docs/ANDROID_MUSIC_CORE.md` or `docs/WEB_APP_POLICY.md`.
 3. Keep the PHP API, Web client, Android DTOs, and database schema aligned for shared contract changes.
 4. Record incomplete capabilities as incomplete; do not convert a planned feature into a verified implementation claim.
+
+### Android score engraving parity update
+
+The native score renderer remains a Kotlin/Canvas implementation; VexFlow 5.11.0 is its engraving reference, not an Android runtime dependency. Beam grouping, filled beam geometry, stem-to-beam joins, supported MusicXML beam levels/hooks, and final content-height calculation are documented in [ANDROID_SCORE_ENGRAVING.md](ANDROID_SCORE_ENGRAVING.md). The Kotlin implementation is intentionally not claimed to be a complete port of VexFlow's beam optimizer; preserve that limitation in future documentation and reviews.

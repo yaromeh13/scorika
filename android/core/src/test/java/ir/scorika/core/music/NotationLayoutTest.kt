@@ -67,6 +67,23 @@ class NotationLayoutTest {
         assertTrue(adjacentEventGap(decorated = true) > adjacentEventGap(decorated = false))
     }
 
+    @Test fun contentHeightUsesRenderedExtentsInsteadOfTrailingPartSpacing() {
+        val xml = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+              <part id="P1"><measure number="1">
+                <attributes><divisions>1</divisions></attributes>
+                <note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration></note>
+              </measure></part>
+            </score-partwise>
+        """.trimIndent()
+        val layout = NotationLayoutEngine.layout(MusicXmlParser().parse(xml))
+        val lastStaffBottom = layout.staffs.maxOf { it.top + 40f }
+        val noteStemExtent = layout.elements.maxOf { it.centerY + 36f }
+        assertTrue(layout.contentHeight >= maxOf(lastStaffBottom, noteStemExtent) + 24f)
+        assertTrue(layout.contentHeight < 172f)
+    }
+
     @Test fun notePositionsRespectTrebleAndBassClefLines() {
         val xml = """
             <score-partwise><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>

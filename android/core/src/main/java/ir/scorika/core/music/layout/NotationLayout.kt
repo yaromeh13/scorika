@@ -75,6 +75,7 @@ data class NotationLayoutConfig(
     val staffLineSpacing: Float = 10f,
     val staffRowGap: Float = 30f,
     val partGap: Float = 34f,
+    val bottomMargin: Float = 24f,
 )
 
 object NotationLayoutEngine {
@@ -276,9 +277,17 @@ object NotationLayoutEngine {
             DynamicLayout(mark.partId, mark.staffNumber, markX, staff.top + 57f, mark.value)
         }
 
+        // The y cursor includes trailing staff-row and part gaps. Those are useful
+        // between staves/parts, but must not be counted as blank space below the
+        // final rendered staff. Include note/stem and dynamic extents instead.
+        val lastStaffBottom = staffs.maxOfOrNull { it.top + config.staffLineSpacing * 4f } ?: config.topMargin
+        val noteAndStemBottom = elements.maxOfOrNull { it.centerY + 36f } ?: lastStaffBottom
+        val dynamicBottom = dynamicLayouts.maxOfOrNull { it.y + 8f } ?: lastStaffBottom
+        val contentBottom = maxOf(lastStaffBottom, noteAndStemBottom, dynamicBottom)
+
         return NotationLayout(
             contentWidth = x + config.rightMargin,
-            contentHeight = y + config.topMargin,
+            contentHeight = contentBottom + config.bottomMargin,
             staffs = staffs,
             measures = measureLayouts,
             elements = elements,

@@ -184,3 +184,19 @@ Before changing engraving scale or placement:
 - Web reference renderer: `webapp/js/vexflow.js`
 - Bundled Bravura font: `android/app-mobile/src/main/assets/scorika/fonts/Bravura.otf`
 - SMuFL glyph-name map: `android/app-mobile/src/main/assets/scorika/music-fonts/bravura/glyphnames.json`
+
+
+## 11. Beam fitting and final content height (updated)
+
+The Android beam renderer now shares one fitted beam line between stem endpoints and filled polygons:
+
+- The line is fitted against all stem tips using a least-squares slope, then clamped to VexFlow's default range of -0.25 to +0.25. This is closer to VexFlow's group-wide fit than calculating a slope from only the first and last note.
+- The group currently uses the first note's resolved stem direction for beam geometry. Mixed-direction groups still need dedicated validation against VexFlow's automatic direction selection.
+- Stems start at the measured notehead edge. Up-stems meet the inner edge of the primary beam; down-stems meet the corresponding inner edge from the opposite side.
+- Primary groups are built from ordered MusicXML begin, continue, and end markers. Rests and unmarked notes break a group.
+- Secondary levels are supported through level 8. MusicXML forward/backward hooks use a 10-unit partial beam length, matching VexFlow's default partialBeamLength.
+- This is not a full port of VexFlow's iterative slope-cost optimization, forced partial-beam direction rules, continuation beams, French beams, or stem collision-avoidance pass. Do not describe Android as algorithmically identical to VexFlow.
+
+Core contentHeight is now based on the lowest rendered extent (staff bottom, note/stem allowance, and dynamic text) plus a 24-unit bottom margin. It no longer adds accumulated trailing staff-row and part gaps after the final part. Inter-staff and inter-part gaps remain unchanged.
+
+A regression test was added for final content height. Run Core tests and the consuming Android app build before treating the geometry as device-verified.
