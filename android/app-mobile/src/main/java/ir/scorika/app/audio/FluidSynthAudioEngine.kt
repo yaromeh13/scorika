@@ -161,11 +161,12 @@ class FluidSynthAudioEngine(
     }
 
     override fun allNotesOff() {
-        // fluidsynth-kmp has no controlChange API; release active range on all channels.
+        // fluidsynth-kmp has no controlChange API; release every MIDI key and center pitch wheels.
         for (ch in 0..15) {
-            for (n in 21..108) {
+            for (n in 0..127) {
                 runCatching { player.noteOff(ch, n) }
             }
+            setPitchBend(ch, 0)
         }
     }
 
