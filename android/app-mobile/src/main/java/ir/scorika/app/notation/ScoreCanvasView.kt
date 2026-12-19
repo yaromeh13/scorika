@@ -179,6 +179,7 @@ class ScoreCanvasView @JvmOverloads constructor(
             )
         }
         model.dynamics.forEach { drawDynamic(canvas, it) }
+        model.dynamicWedges.forEach { drawDynamicWedge(canvas, it) }
         drawBeamGroups(canvas, model)
         canvas.restoreToCount(save)
     }
@@ -722,8 +723,60 @@ class ScoreCanvasView @JvmOverloads constructor(
     }
 
     private fun drawDynamic(canvas: Canvas, dynamic: DynamicLayout) {
-        dynamicPaint.textSize = if (dynamic.value.length > 2) 14f else 16f
-        canvas.drawText(dynamic.value, dynamic.x, dynamic.y, dynamicPaint)
+        if (!dynamic.printObject || dynamic.displayText.isBlank()) return
+        val oldSize = dynamicPaint.textSize
+        val oldTypeface = dynamicPaint.typeface
+        val oldAlign = dynamicPaint.textAlign
+        val oldColor = dynamicPaint.color
+        dynamicPaint.textSize = dynamic.fontSize
+        dynamicPaint.textAlign = Paint.Align.CENTER
+        val style = when {
+            dynamic.fontWeight.equals("bold", true) && dynamic.fontStyle.equals("italic", true) -> Typeface.BOLD_ITALIC
+            dynamic.fontWeight.equals("bold", true) -> Typeface.BOLD
+            dynamic.fontStyle.equals("italic", true) -> Typeface.ITALIC
+            else -> Typeface.NORMAL
+        }
+        val family = when (dynamic.fontFamily?.lowercase()) {
+            "sans-serif", "arial", "helvetica" -> Typeface.SANS_SERIF
+            "monospace" -> Typeface.MONOSPACE
+            else -> Typeface.SERIF
+        }
+        dynamicPaint.typeface = Typeface.create(family, style)
+        dynamicPaint.color = dynamic.color?.let {
+            runCatching { android.graphics.Color.parseColor(it) }.getOrNull()
+        } ?: 0xFF333333.toInt()
+        canvas.drawText(dynamic.displayText, dynamic.x, dynamic.y, dynamicPaint)
+        dynamicPaint.textSize = oldSize
+        dynamicPaint.typeface = oldTypeface
+        dynamicPaint.textAlign = oldAlign
+        dynamicPaint.color = oldColor
+    }
+
+    private fun drawDynamicWedge(canvas: Canvas, wedge: ir.scorika.core.music.layout.DynamicWedgeLayout) {
+        if (wedge.endX <= wedge.startX) return
+        val oldWidth = stemPaint.strokeWidth
+        val oldEffect = stemPaint.pathEffect
+        stemPaint.strokeWidth = 1.15f
+        stemPaint.pathEffect = when (wedge.lineType?.lowercase()) {
+            "dashed" -> android.graphics.DashPathEffect(floatArrayOf(5f, 3f), 0f)
+            "dotted" -> android.graphics.DashPathEffect(floatArrayOf(1.5f, 3f), 0f)
+            else -> null
+        }
+        val a = wedge.startSpread / 2f
+        val b = wedge.endSpread / 2f
+        val upper = Path().apply {
+            moveTo(wedge.startX, wedge.centerY - (if (wedge.crescendo) a else b))
+            lineTo(wedge.endX, wedge.centerY - (if (wedge.crescendo) b else a))
+        }
+        val lower = Path().apply {
+            moveTo(wedge.startX, wedge.centerY + (if (wedge.crescendo) a else b))
+            lineTo(wedge.endX, wedge.centerY + (if (wedge.crescendo) b else a))
+        }
+        canvas.drawPath(upper, stemPaint)
+        canvas.drawPath(lower, stemPaint)
+        if (wedge.niente) canvas.drawCircle(if (wedge.crescendo) wedge.startX else wedge.endX, wedge.centerY, 2.4f, dotPaint)
+        stemPaint.strokeWidth = oldWidth
+        stemPaint.pathEffect = oldEffect
     }
 
     private fun drawNotehead(
