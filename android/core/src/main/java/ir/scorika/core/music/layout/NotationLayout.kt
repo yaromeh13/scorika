@@ -55,7 +55,7 @@ data class DynamicLayout(
     val value: String,
     val displayText: String = value,
     val glyphName: String? = null,
-    val fontSize: Float = 18.67f,
+    val fontSize: Float = 23f,
     val placement: String = "below",
     val color: String? = null,
     val fontFamily: String? = null,
@@ -181,7 +181,7 @@ object NotationLayoutEngine {
                             mark.position.quarterNotes < measure.start.quarterNotes + measure.duration.quarterNotes
                     }.groupBy { it.position.quarterNotes - measure.start.quarterNotes }
                         .mapValues { (_, marks) -> marks.sumOf { mark ->
-                            val size = mark.fontSize ?: 18.67f
+                            val size = mark.fontSize ?: (config.staffLineSpacing * 2.3f)
                             (maxOf(size * mark.displayText.length * 0.62f, size) + 4f).toDouble()
                         }.toFloat() }
                     val eventExtras = (noteEventExtras.keys + keyChangeExtras.keys + dynamicEventExtras.keys)
@@ -359,32 +359,38 @@ object NotationLayoutEngine {
             }
             val siblingIndex = siblings.indexOfFirst { it === mark }.coerceAtLeast(0)
             val siblingWidths = siblings.map { sibling ->
-                val siblingSize = sibling.fontSize ?: 18.67f
+                val siblingSize = sibling.fontSize ?: (config.staffLineSpacing * 2.3f)
                 if (dynamicGlyphName(sibling.value) != null) siblingSize * 1.05f
                 else maxOf(siblingSize * sibling.displayText.length * 0.62f, siblingSize)
             }
             val totalRunWidth = siblingWidths.sum() + (siblings.size - 1).coerceAtLeast(0) * 4f
             val precedingWidth = siblingWidths.take(siblingIndex).sum() + siblingIndex * 4f
             val runOffset = -totalRunWidth / 2f + precedingWidth + measuredWidth / 2f
+            // OSMD places dynamics against the actual skyline/bottomline over the
+            // label's horizontal span. Use the same range-based approach with
+            // native notehead, stem, flag, rest and articulation extents.
+            val collisionLeft = x + runOffset - measuredWidth / 2f - 3f
+            val collisionRight = x + runOffset + measuredWidth / 2f + 3f
             val nearby = elements.filter {
                 it.partId == mark.partId && it.staffNumber == mark.staffNumber &&
-                    kotlin.math.abs(it.centerX - x) <= 28f
+                    it.bounds.left <= collisionRight && it.bounds.right >= collisionLeft
             }
-            val aboveInkBottom = nearby.minOfOrNull { element ->
-                val note = element.note
-                val stemUp = note?.notation?.stemDirection?.equals("up", true)
-                    ?: (element.centerY >= staff.top + 20f)
-                element.centerY - if (stemUp) 36f else 5f
+            val aboveInkTop = nearby.minOfOrNull {
+                DynamicCollisionGeometry.topExtent(it, staff.top)
             } ?: staff.top
-            val belowInkBottom = nearby.maxOfOrNull { element ->
-                val note = element.note
-                val stemDown = note?.notation?.stemDirection?.equals("down", true)
-                    ?: (element.centerY < staff.top + 20f)
-                element.centerY + if (stemDown) 36f else 5f
-            } ?: (staff.top + 40f)
+            val belowInkBottom = nearby.maxOfOrNull {
+                DynamicCollisionGeometry.bottomExtent(it, staff.top)
+            } ?: (staff.top + config.staffLineSpacing * 4f)
             val isAbove = mark.placement.equals("above", true)
-            val baseline = if (isAbove) minOf(staff.top - 12f, aboveInkBottom - 8f)
-                else maxOf(staff.top + 58f, belowInkBottom + 8f)
+            val baseline = if (isAbove) {
+                aboveInkTop - size * 0.85f - config.staffLineSpacing * 0.5f
+            } else {
+                maxOf(
+                    staff.top + config.staffLineSpacing * 4f + size * 0.85f +
+                        config.staffLineSpacing * 0.5f,
+                    belowInkBottom + size * 0.85f + config.staffLineSpacing * 0.5f
+                )
+            }
             DynamicLayout(
                 mark.partId, mark.staffNumber,
                 x + runOffset + (mark.defaultX ?: 0f) + (mark.relativeX ?: 0f),
