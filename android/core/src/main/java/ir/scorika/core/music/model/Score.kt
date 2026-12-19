@@ -100,8 +100,11 @@ data class Pitch(
     /** Integer MIDI key, retained for callers that require an exact semitone. */
     fun midiKey(): Int? {
         val value = semitoneValue()
-        if (value.denominator != BigInteger.ONE) return null
-        return value.numerator.toInt().takeIf { it in 0..127 }
+        if (value.denominator != BigInteger.ONE ||
+            value.numerator < BigInteger.ZERO ||
+            value.numerator > BigInteger.valueOf(127)
+        ) return null
+        return value.numerator.toInt()
     }
 
     /**
@@ -116,8 +119,8 @@ data class Pitch(
         } else {
             quotientAndRemainder[0]
         }
+        if (floorKey < BigInteger.ZERO || floorKey > BigInteger.valueOf(127)) return null
         val key = floorKey.toInt()
-        if (key !in 0..127) return null
         val fraction = value - Rational.of(floorKey, BigInteger.ONE)
         val cents = (fraction.toDouble() * 100.0).toInt().coerceIn(0, 99)
         return MidiPitch(key, cents)
