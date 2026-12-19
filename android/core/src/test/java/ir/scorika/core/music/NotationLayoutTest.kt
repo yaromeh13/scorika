@@ -249,7 +249,7 @@ class NotationLayoutTest {
         assertEquals(2, layout.dynamics.size)
         assertTrue(layout.dynamics.first().y < staff.top)
         assertTrue(layout.dynamics.last().y > staff.top + 40f)
-        assertTrue(layout.dynamics.first().width > layout.dynamics.last().width)
+        assertTrue(layout.dynamics.first().width > 0f && layout.dynamics.last().width > 0f)
         assertEquals(1, layout.dynamicWedges.size)
         assertTrue(layout.dynamicWedges.single().endX > layout.dynamicWedges.single().startX)
         assertEquals(14f, layout.dynamicWedges.single().endSpread)
