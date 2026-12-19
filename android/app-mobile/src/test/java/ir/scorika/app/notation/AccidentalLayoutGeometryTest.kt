@@ -47,7 +47,7 @@ class AccidentalLayoutGeometryTest {
         val flat = AccidentalLayoutGeometry.layout(
             listOf(
                 request("a", 100f, 10f, "n", line = 4f),
-                request("b", 110f, 10f, "b", line = 2f),
+                request("b", 110f, 10f, "b", line = 1.5f),
             )
         )
         assertTrue(ordinary.getValue("a").column != ordinary.getValue("b").column)
