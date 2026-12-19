@@ -53,12 +53,10 @@ class ScoreCanvasView @JvmOverloads constructor(
     private var layoutModel: NotationLayout? = null
     private val density get() = resources.displayMetrics.density
     private val staffLineSpacing = 10f
-    // The bundled VexFlow 5.11 renderer uses its default 30px Bravura text size
-    // for numeric time signatures. Its top/bottom text baselines are stave lines 1 and 3.
-    private val timeSignatureGlyphSize = 30f
+    // VexFlow stores its default music font size as 30pt. Canvas renders points
+    // at 4/3 CSS px, so the equivalent Android logical size is 40 units.
+    private val timeSignatureGlyphSize = 40f
     private val timeSignatureHorizontalPadding = 15f
-    private val timeSignatureTopBaselineOffset = staffLineSpacing
-    private val timeSignatureBottomBaselineOffset = staffLineSpacing * 3f
     private val musicTypeface: Typeface = runCatching {
         Typeface.createFromAsset(context.assets, "scorika/fonts/Bravura.otf")
     }.getOrDefault(Typeface.create(Typeface.SERIF, Typeface.NORMAL))
@@ -232,18 +230,19 @@ class ScoreCanvasView @JvmOverloads constructor(
             val beatsWidth = timeSignatureTextWidth(beatsText)
             val beatTypeWidth = timeSignatureTextWidth(beatTypeText)
             val widestRun = maxOf(beatsWidth, beatTypeWidth)
+            val lineShift = timeSignatureLineShift(beatsText, beatTypeText)
             val textStartX = x + timeSignatureHorizontalPadding
             drawTimeSignatureText(
                 canvas,
                 beatsText,
                 textStartX + (widestRun - beatsWidth) / 2f,
-                staff.top + timeSignatureTopBaselineOffset
+                staff.top + staffLineSpacing * (1f - lineShift)
             )
             drawTimeSignatureText(
                 canvas,
                 beatTypeText,
                 textStartX + (widestRun - beatTypeWidth) / 2f,
-                staff.top + timeSignatureBottomBaselineOffset
+                staff.top + staffLineSpacing * (3f + lineShift)
             )
         }
     }
@@ -255,9 +254,9 @@ class ScoreCanvasView @JvmOverloads constructor(
         staff: StaffLayout,
         clefLine: Int?,
     ) {
-        // VexFlow 5.11 uses its default 39px notation font size for clefs.
-        // Paint textSize is also expressed in pixels, so use the same size here.
-        val size = 39f
+        // VexFlow 5.11 stores the default clef size as 30pt (40 CSS px).
+        // Android Canvas uses pixel-sized Paint text in this density-scaled coordinate space.
+        val size = 40f
         val (glyph, defaultLine) = when (rawSign.uppercase()) {
             "F" -> "fClef" to 4
             "C" -> "cClef" to 3
@@ -816,6 +815,25 @@ class ScoreCanvasView @JvmOverloads constructor(
         paint.textSize = oldSize
         paint.typeface = oldTypeface
         return width
+    }
+
+    private fun timeSignatureLineShift(topText: String, bottomText: String): Float {
+        val paint = musicTextPaint
+        val oldSize = paint.textSize
+        val oldTypeface = paint.typeface
+        paint.textSize = timeSignatureGlyphSize
+        paint.typeface = musicTypeface
+        val bounds = android.graphics.Rect()
+        paint.getTextBounds(topText, 0, topText.length, bounds)
+        val topHeight = bounds.height()
+        paint.getTextBounds(bottomText, 0, bottomText.length, bounds)
+        val glyphHeight = maxOf(topHeight, bounds.height())
+        paint.textSize = oldSize
+        paint.typeface = oldTypeface
+
+        // VexFlow shifts numeric signature baselines by half a staff space
+        // when the taller text run's measured ink height exceeds 30px.
+        return if (glyphHeight > 30) 0.5f else 0f
     }
 
     private fun drawTimeSignatureText(canvas: Canvas, text: String, leftX: Float, baselineY: Float) {

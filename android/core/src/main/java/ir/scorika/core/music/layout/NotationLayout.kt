@@ -96,12 +96,12 @@ object NotationLayoutEngine {
                             if (measure.keySignature.fifths == 0) 0f else 5f
                     } else 0f
                     val timeWidth = if (showTime && measure.timeSignature != null) {
-                        // VexFlow uses 30px Bravura digits plus 15px padding on each side.
-                        // Reserve conservatively in Core; Android measures the actual font run when drawing.
+                        // VexFlow's 30pt music font is about 40 CSS px, plus 15px
+                        // padding on each side. Core reserves conservatively; Android measures Bravura.
                         maxOf(
                             measure.timeSignature.beats.toString().length,
                             measure.timeSignature.beatType.toString().length
-                        ) * 18f + 30f
+                        ) * 24f + 30f
                     } else 0f
                     val eventExtras = measure.elements
                         .groupBy { it.position.quarterNotes - measure.start.quarterNotes }
