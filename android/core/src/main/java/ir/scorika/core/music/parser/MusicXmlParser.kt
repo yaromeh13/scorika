@@ -77,6 +77,7 @@ class MusicXmlParser {
                                 }
                             }
                             var keyChanged = false
+                            val changedKeys = mutableListOf<KeySignature>()
                             directChildren(child, "key").forEach { keyNode ->
                                 val parsedKey = parseKeySignature(keyNode)
                                 if (parsedKey == null) {
@@ -91,13 +92,15 @@ class MusicXmlParser {
                                         currentKeySignatures
                                             .filterNot { it.staffNumber == parsedKey.staffNumber } + parsedKey
                                     }
+                                    changedKeys += parsedKey
                                     keyChanged = true
                                 }
                             }
                             if (keyChanged) {
                                 keySignatureChanges += KeySignatureChange(
-                                    MusicalPosition(absoluteStart + cursor),
-                                    currentKeySignatures
+                                    position = MusicalPosition(absoluteStart + cursor),
+                                    signatures = currentKeySignatures,
+                                    changedSignatures = changedKeys
                                 )
                                 if (cursor == Rational.ZERO) {
                                     measureStartKeySignatures = currentKeySignatures
