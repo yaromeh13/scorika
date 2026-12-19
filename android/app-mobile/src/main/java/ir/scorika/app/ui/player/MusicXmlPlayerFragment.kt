@@ -70,6 +70,7 @@ class MusicXmlPlayerFragment : Fragment() {
     private var repeatEnabled = false
     private var playableBars: List<PlaybackBar> = emptyList()
     private var transportMeasureOverlay: View? = null
+    private var showMeasureLines = false
     private val synthPreferences by lazy {
         requireContext().applicationContext.getSharedPreferences("synth_audio_settings", android.content.Context.MODE_PRIVATE)
     }
@@ -122,6 +123,7 @@ class MusicXmlPlayerFragment : Fragment() {
         savedInstanceState: Bundle?,
     ): View {
         val context = requireContext()
+        showMeasureLines = SynthAudioPreferences.getShowMeasureLines(context)
         val surface = MaterialColors.getColor(
             requireActivity().window.decorView,
             com.google.android.material.R.attr.colorSurface
@@ -352,6 +354,7 @@ class MusicXmlPlayerFragment : Fragment() {
 
                 override fun onDraw(canvas: android.graphics.Canvas) {
                     super.onDraw(canvas)
+                    if (!showMeasureLines) return
                     val count = playableBars.size
                     if (count < 2 || width <= 0) return
                     for (index in 1 until count) {
@@ -381,7 +384,7 @@ class MusicXmlPlayerFragment : Fragment() {
                 }
             }
             transportMeasureOverlay = measureOverlay
-            measureOverlay.visibility = if (SynthAudioPreferences.getShowMeasureLines(context)) View.VISIBLE else View.GONE
+            measureOverlay.visibility = View.VISIBLE
             addView(measureOverlay, android.widget.FrameLayout.LayoutParams(-1, -1))
             addView(transportTime, android.widget.FrameLayout.LayoutParams(
                 -1, -1
@@ -666,8 +669,8 @@ class MusicXmlPlayerFragment : Fragment() {
     }
 
     private fun updateMeasureLineVisibility() {
-        transportMeasureOverlay?.visibility =
-            if (SynthAudioPreferences.getShowMeasureLines(requireContext())) View.VISIBLE else View.GONE
+        showMeasureLines = SynthAudioPreferences.getShowMeasureLines(requireContext())
+        transportMeasureOverlay?.invalidate()
     }
 
     private fun renderTransport(state: TransportSnapshot) {
