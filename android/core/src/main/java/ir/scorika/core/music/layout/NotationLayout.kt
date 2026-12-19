@@ -27,6 +27,7 @@ data class MeasureLayout(
     val keySignature: KeySignature?,
     val timeSignature: TimeSignature?,
     val keySignatures: List<KeySignature> = emptyList(),
+    val keySignatureChanges: List<KeySignatureChange> = emptyList(),
     val showKeySignature: Boolean,
     val showTimeSignature: Boolean,
     val barlines: List<BarlineMark>,
@@ -127,7 +128,7 @@ object NotationLayoutEngine {
                             measure.timeSignature.beatType.toString().length
                         ) * 24f + 30f
                     } else 0f
-                    val eventExtras = measure.elements
+                    val noteEventExtras = measure.elements
                         .groupBy { it.position.quarterNotes - measure.start.quarterNotes }
                         .mapValues { (_, events) ->
                             val notes = events.filterIsInstance<Note>()
@@ -144,6 +145,21 @@ object NotationLayoutEngine {
                             val chordWidth = if (notes.any { it.chordGroupId != null }) 3f else 0f
                             accidentalWidth + dotWidth + chordWidth
                         }
+                    val keyChangeExtras = measure.keySignatureChanges
+                        .filter { it.position.quarterNotes > measure.start.quarterNotes }
+                        .groupBy { it.position.quarterNotes - measure.start.quarterNotes }
+                        .mapValues { (_, changes) ->
+                            changes.maxOfOrNull { change ->
+                                change.signatures.filter { it.printObject }.maxOfOrNull { key ->
+                                    val count = if (key.alterations.isNotEmpty()) key.alterations.size
+                                        else kotlin.math.abs(key.fifths).coerceAtMost(8)
+                                    count * 22f + kotlin.math.abs(key.cancelFifths ?: 0).coerceAtMost(8) * 18f + 5f
+                                } ?: 0f
+                            } ?: 0f
+                        }
+                    val eventExtras = (noteEventExtras.keys + keyChangeExtras.keys).associateWith { position ->
+                        (noteEventExtras[position] ?: 0f) + (keyChangeExtras[position] ?: 0f)
+                    }
                     MeasureCandidate(
                         prefix = clefWidth + keyWidth + timeWidth,
                         duration = duration,
@@ -234,6 +250,7 @@ object NotationLayoutEngine {
                     keySignature = measure.keySignature,
                     timeSignature = measure.timeSignature,
                     keySignatures = currentKeys,
+                    keySignatureChanges = measure.keySignatureChanges,
                     showKeySignature = showKey,
                     showTimeSignature = showTime,
                     barlines = measure.barlines
