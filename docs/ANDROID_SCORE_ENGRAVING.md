@@ -294,3 +294,23 @@ The native rest renderer is aligned to the bundled Web App VexFlow 5.11.0 behavi
 - Keep MusicXML duration, voice timing, score-element IDs, selection, and playback unchanged.
 
 Regression tests cover the line selected for whole/half versus shorter rests and the duration-specific augmentation-dot baseline offsets. Visual validation should compare whole, half, quarter, eighth, and dotted versions against the Web App at the same 10-unit staff spacing.
+
+
+## 16. MusicXML rest display position (OSMD comparison)
+
+### OSMD reference in `o/opensheetmusicdisplay.min.js`
+
+- The bundled OSMD parser's `VoiceGenerator.addRestNote` reads `display-step` and `display-octave` as direct children of `rest`.
+- It creates a pitch for the rest only when **both** values are present. An incomplete pair is treated as no explicit display pitch.
+- The pitch is passed into the graphical note model, so the rest can use the same active staff/clef pitch grid as notes. OSMD also exposes independent rest-alignment and collision rules; its bundled default is `AlignRests = Never`, while optional alignment modes are not equivalent to simply assigning a fixed vertical offset.
+- OSMD's `display-step` parsing for unpitched notes is a separate percussion path and must not be confused with rest positioning.
+
+### Kotlin implementation
+
+- `Rest.displayPitch` preserves the optional written display pitch without changing duration, timing, voice, staff, playback, or measure-rest semantics.
+- `MusicXmlParser` reads the two child elements from inside `rest`, and accepts the pair only when both are valid. A partial pair falls back to the existing default position, matching OSMD's parser behavior.
+- `NotationLayoutEngine` maps the display pitch through the active clef change and its actual MusicXML clef line, using the same diatonic staff-grid calculation as pitched notes. This supports treble, bass, C clefs, and clef changes rather than assuming treble clef.
+- `ScoreCanvasView` shifts the duration-specific VexFlow default rest baseline by the calculated staff-grid displacement. With no display pitch, the existing VexFlow duration defaults remain unchanged.
+- The web renderer currently constructs rests at a fixed `B4` key and does not parse these MusicXML display fields. This change intentionally improves native Kotlin's MusicXML fidelity; it does not claim web/Kotlin parity for custom rest positions.
+
+Regression tests cover complete and incomplete XML display-position pairs, and custom positions on treble and bass staves. This implements the OSMD parsing contract, but it does not port OSMD's full multi-voice rest collision/vertical alignment algorithm. Visual comparison is still required for overlapping voices and densely populated measures.

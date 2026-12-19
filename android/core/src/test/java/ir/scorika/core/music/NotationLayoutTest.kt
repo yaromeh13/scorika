@@ -106,6 +106,27 @@ class NotationLayoutTest {
         assertEquals(bassStaff.top + 10f, bass.centerY, 0.001f)
     }
 
+    @Test fun restDisplayPitchUsesActiveStaffClefAndClefLine() {
+        val xml = """
+            <score-partwise><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+            <part id="P1"><measure number="1">
+              <attributes><divisions>1</divisions><staves>2</staves>
+                <clef number="1"><sign>G</sign><line>2</line></clef>
+                <clef number="2"><sign>F</sign><line>4</line></clef>
+              </attributes>
+              <note><rest><display-step>E</display-step><display-octave>4</display-octave></rest>
+                <duration>1</duration><voice>1</voice><staff>1</staff></note>
+              <backup><duration>1</duration></backup>
+              <note><rest><display-step>F</display-step><display-octave>3</display-octave></rest>
+                <duration>1</duration><voice>5</voice><staff>2</staff></note>
+            </measure></part></score-partwise>
+        """.trimIndent()
+        val layout = NotationLayoutEngine.layout(MusicXmlParser().parse(xml))
+        val trebleStaff = layout.staffs.first { it.staffNumber == 1 }
+        val bassStaff = layout.staffs.first { it.staffNumber == 2 }
+        assertEquals(trebleStaff.top + 40f, layout.elements[0].centerY, 0.001f)
+        assertEquals(bassStaff.top + 10f, layout.elements[1].centerY, 0.001f)
+    }
 
     @Test fun measureNumbersOmitTheDefaultFirstNumberAndShowEveryFollowingMeasure() {
         val xml = """

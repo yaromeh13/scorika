@@ -111,7 +111,8 @@ class MusicXmlParser {
                                     elementId, partId, measureId, staffNumber, voiceId,
                                     MusicalPosition(absoluteStart + onset), duration,
                                     restNode.attr("measure") == "yes",
-                                    directChildren(child, "dot").size
+                                    directChildren(child, "dot").size,
+                                    parseRestDisplayPitch(child)
                                 )
                             } else {
                                 val pitchNode = directChild(child, "pitch")
@@ -336,6 +337,16 @@ class MusicXmlParser {
             runCatching { Rational.fromDecimal(it) }.getOrNull()
         } ?: Rational.ZERO
         return Pitch(step, octave, alter, accidental)
+    }
+
+    /** MusicXML rest placement is defined only when both display-step and display-octave exist. */
+    private fun parseRestDisplayPitch(noteNode: Element): Pitch? {
+        val restNode = directChild(noteNode, "rest") ?: return null
+        val step = restNode.childText("display-step")?.uppercase()?.let {
+            runCatching { NoteStep.valueOf(it) }.getOrNull()
+        } ?: return null
+        val octave = restNode.childText("display-octave")?.toIntOrNull() ?: return null
+        return Pitch(step, octave)
     }
 
     private fun secureFactory() = DocumentBuilderFactory.newInstance().apply {

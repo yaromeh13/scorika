@@ -653,7 +653,11 @@ class ScoreCanvasView @JvmOverloads constructor(
         val staffTop = model.staffs.lastOrNull {
             it.partId == element.partId && it.staffNumber == element.staffNumber
         }?.top ?: (element.centerY - 20f)
-        val baselineY = RestEngravingGeometry.baselineY(staffTop, staffLineSpacing, type)
+        // OSMD uses rest/display-step + display-octave as the rest's written pitch.
+        // Shift the duration-specific default glyph baseline by the same staff-grid
+        // delta used by note positioning. With no XML display pitch, this is zero.
+        val customPositionShift = element.centerY - (staffTop + 20f)
+        val baselineY = RestEngravingGeometry.baselineY(staffTop, staffLineSpacing, type) + customPositionShift
         val glyphSize = RestEngravingGeometry.VEXFLOW_MUSIC_GLYPH_SIZE
         drawMusicGlyph(canvas, glyph, element.centerX, baselineY, glyphSize, paint)
 
