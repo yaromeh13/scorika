@@ -86,14 +86,29 @@ class MusicXmlParser {
                                         "Ignored an incomplete or invalid key signature in $measureId."
                                     )
                                 } else {
-                                    val effectiveKey = withImplicitKeyCancellation(parsedKey, currentKeySignatures)
+                                    val previousKeys = currentKeySignatures
+                                    val effectiveKey = withImplicitKeyCancellation(parsedKey, previousKeys)
                                     currentKeySignatures = if (effectiveKey.staffNumber == null) {
                                         listOf(effectiveKey)
                                     } else {
-                                        currentKeySignatures
+                                        previousKeys
                                             .filterNot { it.staffNumber == effectiveKey.staffNumber } + effectiveKey
                                     }
                                     changedKeys += effectiveKey
+                                    if (parsedKey.staffNumber == null && parsedKey.fifths == 0 &&
+                                        parsedKey.alterations.isEmpty() && parsedKey.cancelFifths == null
+                                    ) {
+                                        // A global C signature can replace different traditional
+                                        // per-staff signatures; retain each staff's own cancellation.
+                                        changedKeys += previousKeys.filter {
+                                            it.staffNumber != null && it.alterations.isEmpty() && it.fifths != 0
+                                        }.map { previous ->
+                                            parsedKey.copy(
+                                                staffNumber = previous.staffNumber,
+                                                cancelFifths = previous.fifths
+                                            )
+                                        }
+                                    }
                                     keyChanged = true
                                 }
                             }
