@@ -26,6 +26,13 @@ class FluidSynthAudioEngine(
     )
     private var loadedPath: String? = null
 
+    private val synthPointer: Long = runCatching {
+        val contextField = player.javaClass.getDeclaredField("context").apply { isAccessible = true }
+        val context = contextField.get(player)
+        val synthField = context.javaClass.getDeclaredField("synthPtr").apply { isAccessible = true }
+        synthField.getLong(context)
+    }.getOrDefault(0L)
+
     @Volatile
     private var reverbEnabled = false
 
@@ -140,6 +147,19 @@ class FluidSynthAudioEngine(
         }
     }
 
+    override fun setPitchBend(channel: Int, cents: Int): Boolean {
+        if (cents !in 0..99 || synthPointer == 0L) return false
+        return runCatching {
+            FluidSynthPitchBendBridge.setPitchBend(
+                synthPointer,
+                channel.coerceIn(0, 15),
+                cents,
+            )
+        }.onFailure {
+            Log.w(TAG, "setPitchBend failed: ${it.message}", it)
+        }.getOrDefault(false)
+    }
+
     override fun allNotesOff() {
         // fluidsynth-kmp has no controlChange API; release active range on all channels.
         for (ch in 0..15) {
@@ -158,4 +178,17 @@ class FluidSynthAudioEngine(
     companion object {
         private const val TAG = "FluidSynthEngine"
     }
+}
+
+
+/**
+ * FluidSynth's pitch-wheel calls are not exposed by fluidsynth-kmp 1.1.1.
+ * This bridge reuses the synth instance owned by FluidSynthPlayer.
+ */
+private object FluidSynthPitchBendBridge {
+    init {
+        System.loadLibrary("scorika_pitchbend")
+    }
+
+    external fun setPitchBend(synthPointer: Long, channel: Int, cents: Int): Boolean
 }

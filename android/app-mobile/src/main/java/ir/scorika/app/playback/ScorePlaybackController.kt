@@ -33,7 +33,12 @@ class ScorePlaybackController(
     private val engineProvider: () -> AudioEngine,
     private val defaultTempoBpm: Int = DEFAULT_TEMPO_BPM,
 ) {
-    private data class ActiveNote(val trackId: String, val channel: Int, val key: Int)
+    private data class ActiveNote(
+        val trackId: String,
+        val channel: Int,
+        val key: Int,
+        val cents: Int,
+    )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mutableState = MutableStateFlow(ScorePlaybackState())
@@ -47,10 +52,6 @@ class ScorePlaybackController(
         } ?: 0.0,
         plan.playableBars.maxOfOrNull { it.startQuarter + it.durationQuarter } ?: 0.0,
     )
-    private val channelByTrack = plan.tracks.mapIndexed { index, track ->
-        track.track.id to index.coerceIn(0, 15)
-    }.toMap()
-
     private val activeNotes = linkedMapOf<String, ActiveNote>()
     private val trackMuted = plan.tracks.associate { it.track.id to it.settings.muted }.toMutableMap()
     private val trackSolo = plan.tracks.associate { it.track.id to it.settings.solo }.toMutableMap()
@@ -75,13 +76,6 @@ class ScorePlaybackController(
             positionQuarter >= durationQuarter
         ) {
             positionQuarter = 0.0
-        }
-
-        plan.tracks.forEachIndexed { index, planned ->
-            selectedEngine.setProgram(
-                channel = index.coerceIn(0, 15),
-                program = trackPrograms[planned.track.id] ?: planned.resolvedInstrument?.program ?: 0,
-            )
         }
 
         // Recreate notes that were held when Pause was pressed. Their original
@@ -189,10 +183,8 @@ class ScorePlaybackController(
     }
 
     fun setTrackInstrument(trackId: String, program: Int) {
-        val channel = channelByTrack[trackId] ?: return
-        val safeProgram = program.coerceIn(0, 127)
-        trackPrograms[trackId] = safeProgram
-        engine?.setProgram(channel, safeProgram)
+        if (trackId !in trackPrograms) return
+        trackPrograms[trackId] = program.coerceIn(0, 127)
     }
 
     private fun isTrackAudible(trackId: String): Boolean {
@@ -203,13 +195,18 @@ class ScorePlaybackController(
 
     private fun releaseTrackNotes(trackId: String) {
         val target = engine ?: return
+        val releasedChannels = linkedSetOf<Int>()
         val iterator = activeNotes.iterator()
         while (iterator.hasNext()) {
             val entry = iterator.next()
             if (entry.value.trackId == trackId) {
                 target.noteOff(entry.value.channel, entry.value.key)
+                releasedChannels += entry.value.channel
                 iterator.remove()
             }
+        }
+        releasedChannels.forEach { channel ->
+            if (activeNotes.values.none { it.channel == channel }) target.setPitchBend(channel, 0)
         }
         mutableState.value = mutableState.value.copy(activeNoteIds = activeNotes.keys.toSet())
     }
@@ -262,28 +259,57 @@ class ScorePlaybackController(
 
     private fun dispatch(target: AudioEngine, event: PlaybackEvent) {
         when (event) {
-            is PlaybackEvent.NoteOn -> {
-                if (!isTrackAudible(event.trackId)) return
-                val key = event.pitch?.midiKey() ?: return
-                val channel = channelByTrack[event.trackId] ?: return
-                val velocity = event.velocity16?.let { it / 65535f } ?: DEFAULT_VELOCITY
-                target.noteOn(channel, key, velocity.coerceIn(0f, 1f))
-                activeNotes[event.noteId] = ActiveNote(event.trackId, channel, key)
-            }
+            is PlaybackEvent.NoteOn -> startNote(
+                target, event.noteId, event.trackId, event.pitch, event.velocity16
+            )
             is PlaybackEvent.NoteOff -> {
                 val active = activeNotes.remove(event.noteId) ?: return
                 target.noteOff(active.channel, active.key)
+                if (activeNotes.values.none { it.channel == active.channel }) {
+                    target.setPitchBend(active.channel, 0)
+                }
             }
         }
     }
 
+    private fun channelForCents(cents: Int): Int? {
+        // Reuse a channel already carrying this bend before consuming an idle channel.
+        for (channel in 0..15) {
+            val bends = activeNotes.values.asSequence()
+                .filter { it.channel == channel }
+                .map { it.cents }
+                .distinct()
+                .toList()
+            if (bends.singleOrNull() == cents) return channel
+        }
+        for (channel in 0..15) {
+            if (activeNotes.values.none { it.channel == channel }) return channel
+        }
+        return null
+    }
+
     private fun startNote(target: AudioEngine, note: PlannedNote) {
-        if (!isTrackAudible(note.trackId)) return
-        val key = note.pitch?.midiKey() ?: return
-        val channel = channelByTrack[note.trackId] ?: return
-        val velocity = note.velocity16?.let { it / 65535f } ?: DEFAULT_VELOCITY
-        target.noteOn(channel, key, velocity.coerceIn(0f, 1f))
-        activeNotes[note.noteId] = ActiveNote(note.trackId, channel, key)
+        startNote(target, note.noteId, note.trackId, note.pitch, note.velocity16)
+    }
+
+    private fun startNote(
+        target: AudioEngine,
+        noteId: String,
+        trackId: String,
+        pitch: ir.scorika.core.music.model.Pitch?,
+        velocity16: Int?,
+    ) {
+        if (!isTrackAudible(trackId)) return
+        val midiPitch = pitch?.midiPitch() ?: return
+        val channel = channelForCents(midiPitch.cents) ?: return
+        if (midiPitch.cents != 0 && !target.setPitchBend(channel, midiPitch.cents)) return
+        if (midiPitch.cents == 0 && activeNotes.values.none { it.channel == channel }) {
+            target.setPitchBend(channel, 0)
+        }
+        target.setProgram(channel, trackPrograms[trackId] ?: 0)
+        val velocity = velocity16?.let { it / 65535f } ?: DEFAULT_VELOCITY
+        target.noteOn(channel, midiPitch.key, velocity.coerceIn(0f, 1f))
+        activeNotes[noteId] = ActiveNote(trackId, channel, midiPitch.key, midiPitch.cents)
     }
 
     private fun noteEnd(note: PlannedNote): Double =
@@ -292,7 +318,9 @@ class ScorePlaybackController(
     private fun releaseActiveNotes() {
         val target = engine
         if (target != null) {
+            val channels = activeNotes.values.map { it.channel }.toSet()
             activeNotes.values.forEach { target.noteOff(it.channel, it.key) }
+            channels.forEach { target.setPitchBend(it, 0) }
         }
         activeNotes.clear()
     }

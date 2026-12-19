@@ -1,6 +1,9 @@
 package ir.scorika.core.music
 
 import ir.scorika.core.music.model.Note
+import ir.scorika.core.music.model.MidiPitch
+import ir.scorika.core.music.model.NoteStep
+import ir.scorika.core.music.model.Pitch
 import ir.scorika.core.music.model.Rest
 import ir.scorika.core.music.model.Rational
 import ir.scorika.core.music.parser.MusicXmlParser
@@ -214,6 +217,20 @@ class MusicXmlParserTest {
             .single { it.staffNumber == 1 }.cancelFifths)
         assertEquals(-2, second.keySignatureChanges.single().changedSignatures
             .single { it.staffNumber == 2 }.cancelFifths)
+    }
+
+    @Test fun preservesFractionalAccidentalsAsMidiCents() {
+        val quarterSharp = Pitch(NoteStep.C, 4, Rational.fromDecimal("0.5"))
+        assertEquals(MidiPitch(60, 50), quarterSharp.midiPitch())
+        assertNull(quarterSharp.midiKey())
+
+        val quarterFlat = Pitch(NoteStep.D, 4, Rational.fromDecimal("-0.5"))
+        assertEquals(MidiPitch(61, 50), quarterFlat.midiPitch())
+        assertNull(quarterFlat.midiKey())
+
+        val ordinarySharp = Pitch(NoteStep.C, 4, Rational.ONE)
+        assertEquals(MidiPitch(61, 0), ordinarySharp.midiPitch())
+        assertEquals(61, ordinarySharp.midiKey())
     }
 
     @Test fun pianoPartUsesTwoIndependentDefaultTracks() {

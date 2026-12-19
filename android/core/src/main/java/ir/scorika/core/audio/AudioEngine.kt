@@ -23,6 +23,12 @@ interface AudioEngine {
     /** Stop a note on [channel]. */
     fun noteOff(channel: Int, midiNote: Int)
 
+    /**
+     * Apply a positive pitch offset in cents to a MIDI channel.
+     * Implementations that do not support pitch bend may return false.
+     */
+    fun setPitchBend(channel: Int, cents: Int): Boolean = cents == 0
+
     /** Stop every sounding note on all channels. */
     fun allNotesOff()
 
@@ -57,6 +63,7 @@ object NoOpAudioEngine : AudioEngine {
     override fun setProgram(channel: Int, program: Int) {}
     override fun noteOn(channel: Int, midiNote: Int, velocity: Float) {}
     override fun noteOff(channel: Int, midiNote: Int) {}
+    override fun setPitchBend(channel: Int, cents: Int): Boolean = cents == 0
     override fun allNotesOff() {}
     override fun release() {}
 }

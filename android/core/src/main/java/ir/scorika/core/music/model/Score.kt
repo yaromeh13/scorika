@@ -1,5 +1,7 @@
 package ir.scorika.core.music.model
 
+import java.math.BigInteger
+
 data class Score(
     val id: String,
     val title: String?,
@@ -74,20 +76,51 @@ data class Rest(
 ) : ScoreElement
 
 enum class NoteStep { C, D, E, F, G, A, B }
+data class MidiPitch(val key: Int, val cents: Int) {
+    init {
+        require(key in 0..127)
+        require(cents in 0..99)
+    }
+}
+
 data class Pitch(
     val step: NoteStep,
     val octave: Int,
     val alter: Rational = Rational.ZERO,
     val accidental: String? = null,
 ) {
-    fun midiKey(): Int? {
+    private fun semitoneValue(): Rational {
         val natural = when (step) {
             NoteStep.C -> 0; NoteStep.D -> 2; NoteStep.E -> 4; NoteStep.F -> 5
             NoteStep.G -> 7; NoteStep.A -> 9; NoteStep.B -> 11
         }
-        val value = Rational.of(12L * (octave + 1L) + natural) + alter
-        if (value.denominator != java.math.BigInteger.ONE) return null
+        return Rational.of(12L * (octave + 1L) + natural) + alter
+    }
+
+    /** Integer MIDI key, retained for callers that require an exact semitone. */
+    fun midiKey(): Int? {
+        val value = semitoneValue()
+        if (value.denominator != BigInteger.ONE) return null
         return value.numerator.toInt().takeIf { it in 0..127 }
+    }
+
+    /**
+     * MIDI key plus a positive cent offset, matching OSMD's floor(key)+cents
+     * normalization. One cent is the smallest pitch unit sent to FluidSynth.
+     */
+    fun midiPitch(): MidiPitch? {
+        val value = semitoneValue()
+        val quotientAndRemainder = value.numerator.divideAndRemainder(value.denominator)
+        val floorKey = if (value.numerator.signum() < 0 && quotientAndRemainder[1] != BigInteger.ZERO) {
+            quotientAndRemainder[0] - BigInteger.ONE
+        } else {
+            quotientAndRemainder[0]
+        }
+        val key = floorKey.toInt()
+        if (key !in 0..127) return null
+        val fraction = value - Rational.of(floorKey, BigInteger.ONE)
+        val cents = (fraction.toDouble() * 100.0).toInt().coerceIn(0, 99)
+        return MidiPitch(key, cents)
     }
 }
 data class NoteNotation(
