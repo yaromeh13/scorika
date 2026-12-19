@@ -412,10 +412,10 @@ class MusicXmlParser {
         val children = directElementChildren(node)
         val fifthsNode = directChild(node, "fifths")
         val fifths = fifthsNode?.textContent?.trim()?.toIntOrNull()
-        if (fifthsNode != null && fifths == null) return null
+        if (fifthsNode != null && (fifths == null || fifths !in -8..8)) return null
         val cancelNode = directChild(node, "cancel")
         val cancelFifths = cancelNode?.textContent?.trim()?.toIntOrNull()
-        if (cancelNode != null && cancelFifths == null) return null
+        if (cancelNode != null && (cancelFifths == null || cancelFifths !in -8..8)) return null
         val staffNumberText = node.attr("number")
         val staffNumber = if (staffNumberText.isBlank()) null
             else staffNumberText.toIntOrNull()?.takeIf { it > 0 } ?: return null
