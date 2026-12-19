@@ -88,7 +88,29 @@ Important distinction:
 - If the clef looks optically too high/low or too large/small, first inspect the font asset, glyph mapping, baseline, and Canvas density transform. Do not casually change staff spacing or the anchor formula to compensate for a font-metric issue.
 - Preserve the actual MusicXML clef line for clef changes. The default line is only a fallback when the source does not provide one.
 
-## 5. SMuFL font and glyph handling
+## 5. Time-signature engraving
+
+The Web App uses VexFlow's `TimeSignature` modifier. In the VexFlow 5.11 reference implementation:
+
+- Numeric time-signature glyphs use a nominal glyph point size of `40`.
+- The numerator and denominator are positioned using staff line indices `2` and `4` respectively.
+- VexFlow measures the actual glyph advances and centers the shorter digit run against the wider run.
+- The modifier has default horizontal padding of `15` logical pixels.
+
+Android draws the same Bravura SMuFL time-signature digit glyphs natively:
+
+- Use `timeSignatureGlyphSize = 20f` for Android Paint. This is the current optical-size match for VexFlow's 40-point outline scale; do not copy the VexFlow point value directly into Paint without comparing the rendered glyph bounds.
+- Measure each digit run with `EngravingEngine.centeredGlyphRun`; center numerator and denominator on one shared X axis, based on the wider run.
+- The current optical centers are `staff.top + 10f` and `staff.top + 30f`. These account for the difference between VexFlow's outline-origin placement and Android's font ink bounds. Do not treat them as baseline coordinates.
+- Keep the time-signature reservation in `NotationLayoutEngine` wide enough for the longest numerator/denominator and its horizontal clearance. The first note must not overlap the signature.
+- Render a time signature only at the beginning of a score or when the value changes, matching the Web App's attribute-change behavior.
+- The current model represents numeric meters as `beats/beatType`. Common time (`C`) and cut time (`C|`) are not represented by the current Android `TimeSignature` model and must not be silently inferred.
+
+The Web App system-width calculation must reserve the widest time-signature modifier across vertically aligned staves once, not add the same modifier width for every staff. Its presence must be checked using the time-signature attribute (`M.time`), not the clef attribute (`M.clef`).
+
+When adjusting this element, compare numerator and denominator ink bounds, shared horizontal centering, clearance after the key signature, and the gap before the first note. Check one-digit and multi-digit meters (for example `3/4`, `12/8`) and a meter change in a later measure.
+
+## 6. SMuFL font and glyph handling
 
 - The native renderer loads `scorika/fonts/Bravura.otf` and resolves glyph names through the bundled `scorika/music-fonts/bravura/glyphnames.json`.
 - Prefer named SMuFL glyphs over hand-drawn approximations when a supported glyph exists.
@@ -97,7 +119,7 @@ Important distinction:
 - Restore modified Paint properties after drawing so a glyph's size, alignment, or typeface cannot leak into subsequent elements.
 - A font fallback is a resilience path, not proof that the correct music glyph was rendered. Missing glyphs should remain detectable during development.
 
-## 6. Notes, ledger lines, stems, beams, and signatures
+## 7. Notes, ledger lines, stems, beams, and signatures
 
 - Derive note vertical placement from pitch plus the active clef sign and clef line. A clef change affects notes after its musical position; do not assume treble clef for every staff.
 - Use the 5-unit half-space interval for diatonic note steps while the 10-unit line spacing remains canonical.
@@ -109,7 +131,7 @@ Important distinction:
 
 The current implementation uses a 36-unit music-font em for SMuFL noteheads, which yields an approximately 9-unit notehead height for glyphs designed around one quarter of the em. Treat this as a current renderer choice, not a universal SMuFL rule; inspect actual glyph bounds before changing it.
 
-## 7. Visual reference versus exact equivalence
+## 8. Visual reference versus exact equivalence
 
 Use the repository's Web App VexFlow 5.11.0 implementation as a reference when checking notation conventions and nominal dimensions. The current comparison baseline includes:
 
@@ -129,7 +151,7 @@ When investigating a mismatch:
 5. Compare the glyph's actual bounds and baseline before changing its nominal size.
 6. Check the same score at more than one display density and with more than one clef.
 
-## 8. Change and validation checklist
+## 9. Change and validation checklist
 
 Before changing engraving scale or placement:
 
@@ -144,7 +166,7 @@ Before changing engraving scale or placement:
 - [ ] Ensure score selection and playback behavior are unchanged.
 - [ ] Add or update tests for geometry calculations where practical; visual inspection alone does not validate parser or playback behavior.
 
-## 9. Current implementation pointers
+## 10. Current implementation pointers
 
 - Native renderer: `android/app-mobile/src/main/java/ir/scorika/app/notation/ScoreCanvasView.kt`
 - Shared notation layout: `android/core/src/main/java/ir/scorika/core/music/layout/NotationLayout.kt`
