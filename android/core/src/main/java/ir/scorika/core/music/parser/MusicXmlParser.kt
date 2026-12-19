@@ -328,12 +328,18 @@ class MusicXmlParser {
                     }
                 }
 
-                val expected = currentTime?.measureLength()?.quarterNotes ?: Rational.ZERO
-                val length = if (measureNode.attr("implicit") == "yes") furthest else maxOf(furthest, expected)
+                // Keep the written duration as the real timeline length. The time
+                // signature is only the nominal length: an implicit/pickup bar can be
+                // shorter anywhere in the score and must not be padded for playback.
+                val nominalDuration = currentTime?.measureLength()
+                val isImplicit = measureNode.attr("implicit") == "yes" ||
+                    (nominalDuration != null && furthest < nominalDuration.quarterNotes)
+                val length = furthest
                 measures += Measure(
                     measureId, measureNumber, measureIndex, MusicalPosition(absoluteStart),
                     MusicalDuration(length), currentTime, measureStartKeySignatures.firstOrNull(),
-                    elements, barlines, measureStartKeySignatures, keySignatureChanges
+                    elements, barlines, measureStartKeySignatures, keySignatureChanges,
+                    nominalDuration, isImplicit
                 )
                 absoluteStart += length
             }
