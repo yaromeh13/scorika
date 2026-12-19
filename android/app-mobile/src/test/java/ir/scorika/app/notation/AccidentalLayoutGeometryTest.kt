@@ -8,8 +8,8 @@ class AccidentalLayoutGeometryTest {
     @Test fun verticallyCollidingAccidentalsUseSeparateColumns() {
         val placements = AccidentalLayoutGeometry.layout(
             listOf(
-                request("upper", 100f, 10f, 18f),
-                request("lower", 105f, 14f, 18f),
+                request("upper", 100f, 10f, "n", line = 4f),
+                request("lower", 105f, 14f, "n", line = 3f),
             )
         )
         assertEquals(2, placements.values.map { it.column }.distinct().size)
@@ -19,8 +19,8 @@ class AccidentalLayoutGeometryTest {
     @Test fun separatedAccidentalsShareOneColumn() {
         val placements = AccidentalLayoutGeometry.layout(
             listOf(
-                request("upper", 90f, 10f, 18f),
-                request("lower", 120f, 14f, 18f),
+                request("upper", 90f, 10f, "n", line = 6f),
+                request("lower", 120f, 14f, "n", line = 0f),
             )
         )
         assertEquals(1, placements.values.map { it.column }.distinct().size)
@@ -29,14 +29,38 @@ class AccidentalLayoutGeometryTest {
 
     @Test fun widerGlyphMovesTheColumnFartherLeft() {
         val single = AccidentalLayoutGeometry.layout(
-            listOf(request("single", 100f, 10f, 18f))
+            listOf(request("single", 100f, 10f, "n", line = 4f))
         ).getValue("single")
         val wide = AccidentalLayoutGeometry.layout(
-            listOf(request("wide", 100f, 20f, 18f))
+            listOf(request("wide", 100f, 20f, "n", line = 4f))
         ).getValue("wide")
         assertTrue(wide.centerX < single.centerX)
     }
 
-    private fun request(id: String, y: Float, width: Float, height: Float) =
-        AccidentalLayoutGeometry.Request(id, 100f, y, width, height, "staff-1-onset-1")
+    @Test fun flatAndDoubleSharpLinesUseVexFlowCollisionThresholds() {
+        val ordinary = AccidentalLayoutGeometry.layout(
+            listOf(
+                request("a", 100f, 10f, "n", line = 4f),
+                request("b", 110f, 10f, "n", line = 2f),
+            )
+        )
+        val flat = AccidentalLayoutGeometry.layout(
+            listOf(
+                request("a", 100f, 10f, "n", line = 4f),
+                request("b", 110f, 10f, "b", line = 2f),
+            )
+        )
+        assertTrue(ordinary.getValue("a").column != ordinary.getValue("b").column)
+        assertTrue(flat.getValue("a").column != flat.getValue("b").column)
+    }
+
+    private fun request(
+        id: String,
+        y: Float,
+        width: Float,
+        type: String,
+        line: Float,
+    ) = AccidentalLayoutGeometry.Request(
+        id, 100f, y, width, 18f, "staff-1-onset-1", line, type
+    )
 }
