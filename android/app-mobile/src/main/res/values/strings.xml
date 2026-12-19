@@ -261,4 +261,5 @@
     <string name="author_following">Following</string>
     <string name="favorite_books">Favorite books</string>
     <string name="favorite_authors">Followed authors</string>
+    <string name="songs_no_local_scores">No bundled MusicXML files found.</string>
 </resources>
