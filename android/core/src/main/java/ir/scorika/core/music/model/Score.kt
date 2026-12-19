@@ -9,6 +9,7 @@ data class Score(
     val source: ScoreSource,
     val diagnostics: List<ScoreDiagnostic> = emptyList(),
     val dynamics: List<DynamicMark> = emptyList(),
+    val dynamicWedges: List<DynamicWedgeMark> = emptyList(),
 )
 data class Part(
     val id: String,
@@ -111,6 +112,36 @@ data class DynamicMark(
     val position: MusicalPosition,
     val staffNumber: Int,
     val value: String,
+    val displayText: String = value,
+    val placement: String? = null,
+    val defaultX: Float? = null,
+    val defaultY: Float? = null,
+    val relativeX: Float? = null,
+    val relativeY: Float? = null,
+    val fontSize: Float? = null,
+    val fontFamily: String? = null,
+    val fontStyle: String? = null,
+    val fontWeight: String? = null,
+    val color: String? = null,
+    val printObject: Boolean = true,
+    val voice: String? = null,
+)
+
+data class DynamicWedgeMark(
+    val partId: String,
+    val position: MusicalPosition,
+    val staffNumber: Int,
+    val type: String,
+    val number: Int = 1,
+    val spread: Float? = null,
+    val niente: Boolean = false,
+    val lineType: String? = null,
+    val placement: String? = null,
+    val defaultX: Float? = null,
+    val defaultY: Float? = null,
+    val relativeX: Float? = null,
+    val relativeY: Float? = null,
+    val printObject: Boolean = true,
 )
 
 data class BarlineMark(
