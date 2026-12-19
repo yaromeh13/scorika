@@ -237,14 +237,14 @@ object NotationLayoutEngine {
                     val centerX = contentStart + centerOffset
                     val note = element as? Note
                     val rest = element as? Rest
-                    val clef = staff?.clefChanges
+                    val activeClef = staff?.clefChanges
                         ?.lastOrNull { it.position <= element.position }
-                        ?.sign ?: staff?.clefSign ?: "G"
-                    val centerY = if (note != null) {
-                        staffTop + noteVerticalOffset(note.pitch, clef, staff?.clefChanges
-                            ?.lastOrNull { it.position <= element.position }?.line)
-                    } else {
-                        staffTop + 20f
+                    val clef = activeClef?.sign ?: staff?.clefSign ?: "G"
+                    val clefLine = activeClef?.line
+                    val centerY = when {
+                        note != null -> staffTop + noteVerticalOffset(note.pitch, clef, clefLine)
+                        rest?.displayPitch != null -> staffTop + noteVerticalOffset(rest.displayPitch, clef, clefLine)
+                        else -> staffTop + 20f
                     }
                     val radiusX = if (note?.chordGroupId != null) 11f else 10f
                     elements += LayoutElement(
