@@ -7,6 +7,16 @@ class RestEngravingGeometryTest {
     private val staffTop = 100f
     private val spacing = 10f
 
+    @Test fun webDurationMappingMatchesTheVexFlowWrapperFallback() {
+        listOf("breve", "long", "32nd", "64th", "128th").forEach { type ->
+            assertEquals("quarter", RestEngravingGeometry.vexFlowDurationType(type))
+        }
+        assertEquals("whole", RestEngravingGeometry.vexFlowDurationType("whole"))
+        assertEquals("half", RestEngravingGeometry.vexFlowDurationType("half"))
+        assertEquals("eighth", RestEngravingGeometry.vexFlowDurationType("eighth"))
+        assertEquals("16th", RestEngravingGeometry.vexFlowDurationType("16th"))
+    }
+
     @Test fun wholeAndHalfRestsUseBottomStaffLine() {
         assertEquals(140f, RestEngravingGeometry.baselineY(staffTop, spacing, "whole"), 0.001f)
         assertEquals(140f, RestEngravingGeometry.baselineY(staffTop, spacing, "half"), 0.001f)
