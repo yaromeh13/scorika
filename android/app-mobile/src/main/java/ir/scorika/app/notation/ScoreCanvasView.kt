@@ -746,6 +746,7 @@ class ScoreCanvasView @JvmOverloads constructor(
             dynamic.fontWeight.equals("bold", true) && dynamic.fontStyle.equals("italic", true) -> Typeface.BOLD_ITALIC
             dynamic.fontWeight.equals("bold", true) -> Typeface.BOLD
             dynamic.fontStyle.equals("italic", true) -> Typeface.ITALIC
+            dynamic.fontWeight == null && dynamic.fontStyle == null -> Typeface.BOLD_ITALIC
             else -> Typeface.NORMAL
         }
         val family = when (dynamic.fontFamily?.lowercase()) {

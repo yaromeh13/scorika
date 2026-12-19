@@ -411,3 +411,12 @@ The current `webapp/index.php` initializes VexFlow but has no dedicated dynamic-
 Musical positions are assigned to half-open measure intervals: the measure start is inclusive and its end is exclusive. A direction or dynamic placed exactly at a barline therefore belongs to the following measure, never the preceding one. Dynamic event spacing follows the same boundary rule.
 
 Regression coverage places a dynamic at the opening position of the second measure and verifies that its x-position and reserved event spacing belong to that measure.
+
+
+## 21. OSMD-style dynamic collision placement
+
+Instantaneous dynamics use the OSMD engraving defaults as a reference: `ContinuousDynamicTextHeight = 2.3` staff-space units and bold-italic text styling for the text fallback. In the native layout, the default logical height is scaled from the configured staff-line spacing (`2.3 × staffLineSpacing)); explicit MusicXML font sizes continue to take precedence.
+
+Dynamic placement now evaluates only score elements whose horizontal bounds overlap the dynamic label. The native collision geometry accounts for notehead bounds, stem direction and extent, flags, rests, and articulations. The baseline is placed below the resulting local bottomline (or above the local skyline), with a label-height allowance and spacing margin. This replaces the earlier fixed-distance/center-point estimate that could let a dynamic collide with a notehead or stem.
+
+This is a focused native approximation of OSMD's `SkyBottomLineCalculator` behavior, not a port of its complete page-level skyline engine. Regression tests cover downward-stem clearance, the OSMD-derived default text height, and ignoring notes outside the label's horizontal collision span.
