@@ -273,16 +273,16 @@ class MusicXmlParser {
                                 directChildren(directionType, "dynamics").forEach { markGroup ->
                                     directElementChildren(markGroup).forEach { mark ->
                                         val visibleText = if (mark.tagName == "other-dynamics") mark.textContent.trim().ifBlank { "other" } else mark.tagName
-                                        val rawFontSize = mark.attr("font-size").ifBlank { markGroup.attr("font-size") }.toFloatOrNull()
+                                        val rawFontSize = parseMusicXmlFontSize(mark.attr("font-size").ifBlank { markGroup.attr("font-size") })
                                         dynamics += DynamicMark(
                                             partId = partId, position = directionPosition, staffNumber = directionStaff,
                                             value = mark.tagName, displayText = visibleText,
                                             placement = mark.attr("placement").ifBlank { markGroup.attr("placement").ifBlank { child.attr("placement") } }.takeIf(String::isNotBlank),
-                                            defaultX = mark.attr("default-x").toFloatOrNull() ?: markGroup.attr("default-x").toFloatOrNull(),
-                                            defaultY = mark.attr("default-y").toFloatOrNull() ?: markGroup.attr("default-y").toFloatOrNull(),
-                                            relativeX = mark.attr("relative-x").toFloatOrNull() ?: markGroup.attr("relative-x").toFloatOrNull(),
-                                            relativeY = mark.attr("relative-y").toFloatOrNull() ?: markGroup.attr("relative-y").toFloatOrNull(),
-                                            fontSize = rawFontSize?.let { it * 4f / 3f },
+                                            defaultX = mark.attr("default-x").toFloatOrNull() ?: markGroup.attr("default-x").toFloatOrNull() ?: child.attr("default-x").toFloatOrNull(),
+                                            defaultY = mark.attr("default-y").toFloatOrNull() ?: markGroup.attr("default-y").toFloatOrNull() ?: child.attr("default-y").toFloatOrNull(),
+                                            relativeX = mark.attr("relative-x").toFloatOrNull() ?: markGroup.attr("relative-x").toFloatOrNull() ?: child.attr("relative-x").toFloatOrNull(),
+                                            relativeY = mark.attr("relative-y").toFloatOrNull() ?: markGroup.attr("relative-y").toFloatOrNull() ?: child.attr("relative-y").toFloatOrNull(),
+                                            fontSize = rawFontSize,
                                             fontFamily = mark.attr("font-family").ifBlank { markGroup.attr("font-family") }.takeIf(String::isNotBlank),
                                             fontStyle = mark.attr("font-style").ifBlank { markGroup.attr("font-style") }.takeIf(String::isNotBlank),
                                             fontWeight = mark.attr("font-weight").ifBlank { markGroup.attr("font-weight") }.takeIf(String::isNotBlank),
@@ -299,8 +299,8 @@ class MusicXmlParser {
                                         spread = wedge.attr("spread").toFloatOrNull(), niente = wedge.attr("niente") == "yes",
                                         lineType = wedge.attr("line-type").takeIf(String::isNotBlank),
                                         placement = wedge.attr("placement").ifBlank { child.attr("placement") }.takeIf(String::isNotBlank),
-                                        defaultX = wedge.attr("default-x").toFloatOrNull(), defaultY = wedge.attr("default-y").toFloatOrNull(),
-                                        relativeX = wedge.attr("relative-x").toFloatOrNull(), relativeY = wedge.attr("relative-y").toFloatOrNull(),
+                                        defaultX = wedge.attr("default-x").toFloatOrNull() ?: child.attr("default-x").toFloatOrNull(), defaultY = wedge.attr("default-y").toFloatOrNull() ?: child.attr("default-y").toFloatOrNull(),
+                                        relativeX = wedge.attr("relative-x").toFloatOrNull() ?: child.attr("relative-x").toFloatOrNull(), relativeY = wedge.attr("relative-y").toFloatOrNull() ?: child.attr("relative-y").toFloatOrNull(),
                                         printObject = wedge.attr("print-object") != "no"
                                     )
                                 }
@@ -523,6 +523,28 @@ class MusicXmlParser {
         } ?: return null
         val octave = restNode.childText("display-octave")?.toIntOrNull() ?: return null
         return Pitch(step, octave)
+    }
+
+    private fun parseMusicXmlFontSize(raw: String): Float? {
+        val value = raw.trim().lowercase()
+        val keywordSize = when (value) {
+            "xx-small" -> 9f
+            "x-small" -> 10f
+            "small" -> 13f
+            "medium" -> 16f
+            "large" -> 19f
+            "x-large" -> 24f
+            "xx-large" -> 32f
+            else -> null
+        }
+        if (keywordSize != null) return keywordSize
+        val match = Regex("^([+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+))(pt|px)?$").matchEntire(value)
+            ?: return null
+        val amount = match.groupValues[1].toFloatOrNull() ?: return null
+        return when (match.groupValues[2]) {
+            "px" -> amount
+            else -> amount * 4f / 3f
+        }.takeIf { it > 0f }
     }
 
     private fun secureFactory() = DocumentBuilderFactory.newInstance().apply {
