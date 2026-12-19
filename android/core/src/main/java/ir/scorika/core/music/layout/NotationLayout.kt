@@ -347,7 +347,7 @@ object NotationLayoutEngine {
                 it.partId == mark.partId && it.staffNumber == mark.staffNumber &&
                     it.position == mark.position && it.printObject
             }
-            val siblingIndex = siblings.indexOf(mark).coerceAtLeast(0)
+            val siblingIndex = siblings.indexOfFirst { it === mark }.coerceAtLeast(0)
             val siblingWidths = siblings.map { sibling ->
                 val siblingSize = sibling.fontSize ?: 18.67f
                 if (dynamicGlyphName(sibling.value) != null) siblingSize * 1.05f
