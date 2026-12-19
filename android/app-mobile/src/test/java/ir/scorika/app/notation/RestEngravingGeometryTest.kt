@@ -17,11 +17,14 @@ class RestEngravingGeometryTest {
         assertEquals("16th", RestEngravingGeometry.vexFlowDurationType("16th"))
     }
 
-    @Test fun wholeAndHalfRestsUseBottomStaffLine() {
+    @Test fun wholeRestUsesBottomStaffLine() {
         assertEquals(140f, RestEngravingGeometry.baselineY(staffTop, spacing, "whole"), 0.001f)
-        assertEquals(140f, RestEngravingGeometry.baselineY(staffTop, spacing, "half"), 0.001f)
         assertEquals(4, RestEngravingGeometry.staffLine("whole"))
-        assertEquals(4, RestEngravingGeometry.staffLine("half"))
+    }
+
+    @Test fun halfRestUsesSecondLineFromBottom() {
+        assertEquals(130f, RestEngravingGeometry.baselineY(staffTop, spacing, "half"), 0.001f)
+        assertEquals(3, RestEngravingGeometry.staffLine("half"))
     }
 
     @Test fun shorterRestsUseSecondLineFromBottom() {
@@ -35,7 +38,7 @@ class RestEngravingGeometryTest {
     }
 
     @Test fun halfAndQuarterRestDotsAreBelowTheirBaselineByHalfStaffSpace() {
-        assertEquals(135f, RestEngravingGeometry.dotBaselineY(140f, spacing, "half"), 0.001f)
+        assertEquals(125f, RestEngravingGeometry.dotBaselineY(130f, spacing, "half"), 0.001f)
         assertEquals(125f, RestEngravingGeometry.dotBaselineY(130f, spacing, "quarter"), 0.001f)
     }
 
