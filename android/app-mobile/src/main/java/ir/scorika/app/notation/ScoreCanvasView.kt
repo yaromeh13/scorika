@@ -431,6 +431,7 @@ class ScoreCanvasView @JvmOverloads constructor(
                 it.number == index + 1 && !it.cancel
             }?.octave ?: defaultOctaves.getValue(alteration.step)
             val glyph = alteration.smuflGlyphName
+                ?.takeIf { smuflGlyphText(it) != null }
                 ?: keyAccidentalGlyph(alteration.accidental, alteration.alter)
                 ?: return@mapIndexedNotNull null
             KeyGlyphEntry(alteration.step, octave, glyph)
@@ -452,9 +453,6 @@ class ScoreCanvasView @JvmOverloads constructor(
             "three-quarters-flat" -> "accidentalThreeQuarterTonesFlatTartini"
             "sori" -> "accidentalSori"
             "koron" -> "accidentalKoron"
-            "slash-quarter-sharp" -> "accidentalSlashQuarterSharp"
-            "slash-sharp" -> "accidentalSlashSharp"
-            "slash-flat" -> "accidentalSlashFlat"
             else -> null
         }
         if (explicit != null) return explicit
@@ -1022,8 +1020,10 @@ class ScoreCanvasView @JvmOverloads constructor(
             }.mapValues { it.value.id }
             group.forEach { request ->
                 val key = request.line.toBits().toString() + ":" + request.glyphKey
-                val placement = calculated[ firstIdByKey.getValue(key) ] ?: return@forEach
-                result[request.id] = placement.copy(visible = request.id == firstIdByKey.getValue(key))
+                val firstId = firstIdByKey.getValue(key)
+                calculated[firstId]?.let { placement ->
+                    result[request.id] = placement.copy(visible = request.id == firstId)
+                }
             }
         }
         return result
@@ -1032,9 +1032,9 @@ class ScoreCanvasView @JvmOverloads constructor(
     private fun accidentalColumnType(glyphName: String, sourceValue: String): String {
         val normalized = glyphName.lowercase()
         return when {
-            normalized.contains("doubleflat") || sourceValue == "flat-flat" || sourceValue == "double-flat" -> "bb"
-            normalized.contains("flat") || sourceValue == "flat" -> "b"
-            normalized.contains("doublesharp") || sourceValue == "double-sharp" || sourceValue == "sharp-sharp" -> "##"
+            normalized == "accidentalDoubleFlat" || sourceValue == "flat-flat" || sourceValue == "double-flat" -> "bb"
+            normalized == "accidentalFlat" || sourceValue == "flat" -> "b"
+            normalized == "accidentalDoubleSharp" || sourceValue == "double-sharp" || sourceValue == "sharp-sharp" -> "##"
             else -> "n"
         }
     }
