@@ -53,6 +53,11 @@ class ScoreCanvasView @JvmOverloads constructor(
     private var layoutModel: NotationLayout? = null
     private val density get() = resources.displayMetrics.density
     private val staffLineSpacing = 10f
+    // Bravura's Android text em is visually about half VexFlow's 40-point glyph scale.
+    // These are optical centers for the VexFlow time-signature lines 2 and 4.
+    private val timeSignatureGlyphSize = 20f
+    private val timeSignatureTopCenterOffset = 10f
+    private val timeSignatureBottomCenterOffset = 30f
     private val musicTypeface: Typeface = runCatching {
         Typeface.createFromAsset(context.assets, "scorika/fonts/Bravura.otf")
     }.getOrDefault(Typeface.create(Typeface.SERIF, Typeface.NORMAL))
@@ -223,12 +228,12 @@ class ScoreCanvasView @JvmOverloads constructor(
         if (measure.showTimeSignature && timeSignature != null) {
             val beatsGlyphs = timeSignature.beats.toString().map { smuflGlyphText("timeSig$it") ?: it.toString() }
             val beatTypeGlyphs = timeSignature.beatType.toString().map { smuflGlyphText("timeSig$it") ?: it.toString() }
-            val beatsWidth = engravingEngine.centeredGlyphRun(beatsGlyphs, 0f, 20f).width
-            val beatTypeWidth = engravingEngine.centeredGlyphRun(beatTypeGlyphs, 0f, 20f).width
+            val beatsWidth = engravingEngine.centeredGlyphRun(beatsGlyphs, 0f, timeSignatureGlyphSize).width
+            val beatTypeWidth = engravingEngine.centeredGlyphRun(beatTypeGlyphs, 0f, timeSignatureGlyphSize).width
             val timeWidth = maxOf(beatsWidth, beatTypeWidth) + 8f
             val centerX = x + timeWidth / 2f
-            drawTimeSignatureNumber(canvas, timeSignature.beats, centerX, staff.top + 10f)
-            drawTimeSignatureNumber(canvas, timeSignature.beatType, centerX, staff.top + 30f)
+            drawTimeSignatureNumber(canvas, timeSignature.beats, centerX, staff.top + timeSignatureTopCenterOffset)
+            drawTimeSignatureNumber(canvas, timeSignature.beatType, centerX, staff.top + timeSignatureBottomCenterOffset)
         }
     }
 
@@ -790,9 +795,9 @@ class ScoreCanvasView @JvmOverloads constructor(
     private fun drawTimeSignatureNumber(canvas: Canvas, value: Int, x: Float, y: Float) {
         val glyphs = value.toString().map { "timeSig$it" }
         val measured = glyphs.map { smuflGlyphText(it) ?: it }
-        val run = engravingEngine.centeredGlyphRun(measured, x, 20f, gap = 1.5f)
+        val run = engravingEngine.centeredGlyphRun(measured, x, timeSignatureGlyphSize, gap = 1.5f)
         glyphs.forEachIndexed { index, glyph ->
-            drawMusicGlyphCentered(canvas, glyph, run.centers[index], y, 20f)
+            drawMusicGlyphCentered(canvas, glyph, run.centers[index], y, timeSignatureGlyphSize)
         }
     }
 
