@@ -86,13 +86,14 @@ class MusicXmlParser {
                                         "Ignored an incomplete or invalid key signature in $measureId."
                                     )
                                 } else {
-                                    currentKeySignatures = if (parsedKey.staffNumber == null) {
-                                        listOf(parsedKey)
+                                    val effectiveKey = withImplicitKeyCancellation(parsedKey, currentKeySignatures)
+                                    currentKeySignatures = if (effectiveKey.staffNumber == null) {
+                                        listOf(effectiveKey)
                                     } else {
                                         currentKeySignatures
-                                            .filterNot { it.staffNumber == parsedKey.staffNumber } + parsedKey
+                                            .filterNot { it.staffNumber == effectiveKey.staffNumber } + effectiveKey
                                     }
-                                    changedKeys += parsedKey
+                                    changedKeys += effectiveKey
                                     keyChanged = true
                                 }
                             }
@@ -371,6 +372,25 @@ class MusicXmlParser {
             addition /= Rational.of(2)
         }
         return perMinute * beatUnit * dotMultiplier
+    }
+
+    /**
+     * MusicXML specifies that a change to C major/A minor cancels the previous
+     * traditional signature even when the optional <cancel> element is omitted.
+     */
+    private fun withImplicitKeyCancellation(
+        key: KeySignature,
+        active: List<KeySignature>,
+    ): KeySignature {
+        if (key.fifths != 0 || key.alterations.isNotEmpty() || key.cancelFifths != null) return key
+        val previous = if (key.staffNumber == null) {
+            active.firstOrNull { it.staffNumber == null }
+        } else {
+            active.firstOrNull { it.staffNumber == key.staffNumber }
+                ?: active.firstOrNull { it.staffNumber == null }
+        } ?: return key
+        if (previous.alterations.isNotEmpty() || previous.fifths == 0) return key
+        return key.copy(cancelFifths = previous.fifths)
     }
 
     private fun parseKeySignature(node: Element): KeySignature? {
