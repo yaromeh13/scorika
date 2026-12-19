@@ -67,6 +67,33 @@ class NotationLayoutTest {
         assertTrue(adjacentEventGap(decorated = true) > adjacentEventGap(decorated = false))
     }
 
+    @Test fun denseAccidentalChordReservesMoreSpaceThanOneAccidental() {
+        fun nextEventGap(chordAccidentals: Int): Float {
+            val chord = buildString {
+                repeat(chordAccidentals) { index ->
+                    val step = listOf("C", "E", "G")[index]
+                    append("<note><pitch><step>$step</step><octave>4</octave></pitch>" +
+                        "<duration>1</duration><voice>1</voice>" +
+                        (if (index == 0) "" else "<chord/>") +
+                        "<accidental>sharp</accidental></note>")
+                }
+            }
+            val xml = """
+                <score-partwise>
+                  <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+                  <part id="P1"><measure number="1">
+                    <attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+                    $chord
+                    <note><pitch><step>A</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice></note>
+                  </measure></part>
+                </score-partwise>
+            """.trimIndent()
+            val elements = NotationLayoutEngine.layout(MusicXmlParser().parse(xml)).elements
+            return elements.last().centerX - elements.first().centerX
+        }
+        assertTrue(nextEventGap(3) > nextEventGap(1))
+    }
+
     @Test fun contentHeightUsesRenderedExtentsInsteadOfTrailingPartSpacing() {
         val xml = """
             <score-partwise>
