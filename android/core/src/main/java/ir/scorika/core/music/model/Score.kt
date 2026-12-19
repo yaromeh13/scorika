@@ -165,7 +165,10 @@ data class KeySignatureOctave(
 )
 data class KeySignatureChange(
     val position: MusicalPosition,
+    /** Complete active signature state after this change. */
     val signatures: List<KeySignature>,
+    /** Only the key elements changed by this attributes block. */
+    val changedSignatures: List<KeySignature> = signatures,
 )
 data class TempoChange(val position: MusicalPosition, val beatsPerMinute: Rational)
 data class RepeatInstruction(val measureId: String, val direction: String, val times: Int?)
