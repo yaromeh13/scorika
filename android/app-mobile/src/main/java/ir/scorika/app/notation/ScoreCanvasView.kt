@@ -234,6 +234,22 @@ class ScoreCanvasView @JvmOverloads constructor(
                 x = drawKeySignature(canvas, keySignature, x, staff, clefSign, clefLine)
             }
         }
+        measure.keySignatureChanges
+            .filter { it.position.quarterNotes > start }
+            .forEach { change ->
+                val key = change.signatures.firstOrNull { it.staffNumber == staff.staffNumber }
+                    ?: change.signatures.firstOrNull { it.staffNumber == null }
+                if (key != null && key.printObject) {
+                    val clefAtChange = staff.clefChanges.lastOrNull {
+                        it.position <= change.position
+                    }
+                    val changeClef = clefAtChange?.sign ?: clefSign
+                    val changeLine = clefAtChange?.line ?: clefLine
+                    val estimatedWidth = keySignatureVisualWidth(key)
+                    val keyX = xForPosition(measure, change.position.quarterNotes) - estimatedWidth - 8f
+                    drawKeySignature(canvas, key, keyX, staff, changeClef, changeLine)
+                }
+            }
         val timeSignature = measure.timeSignature
         if (measure.showTimeSignature && timeSignature != null) {
             val beatsText = timeSignatureText(timeSignature.beats)
@@ -295,6 +311,13 @@ class ScoreCanvasView @JvmOverloads constructor(
         val octave: Int,
         val glyphName: String,
     )
+
+    private fun keySignatureVisualWidth(key: KeySignature): Float {
+        val count = if (key.alterations.isNotEmpty()) key.alterations.size
+            else abs(key.fifths).coerceAtMost(8)
+        val cancel = abs(key.cancelFifths ?: 0).coerceAtMost(8)
+        return count * 22f + cancel * 18f + if (count + cancel == 0) 0f else 5f
+    }
 
     private fun drawKeySignature(
         canvas: Canvas,
