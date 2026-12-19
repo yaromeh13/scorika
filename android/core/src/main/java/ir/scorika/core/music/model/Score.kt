@@ -65,6 +65,8 @@ data class Rest(
     override val duration: MusicalDuration,
     val measureRest: Boolean,
     val dots: Int,
+    /** Optional MusicXML rest position from rest/display-step + display-octave. */
+    val displayPitch: Pitch? = null,
 ) : ScoreElement
 
 enum class NoteStep { C, D, E, F, G, A, B }
