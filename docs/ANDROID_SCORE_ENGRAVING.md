@@ -367,7 +367,8 @@ The renderer supports traditional fifths through eight accidentals (the eighth i
 - Custom entries retain MusicXML order. `key-octave number` overrides the default octave for the corresponding entry.
 - Each glyph is measured from the bundled Bravura typeface; horizontal spacing is based on the actual glyph advance, not a fixed width shared by every accidental.
 - Staff-specific signatures are selected independently for each staff. A global signature is used on staves without a staff-specific override.
-- Cancellation signs are drawn before the new signature by default. `location="right"` draws them after it; `before-barline` follows the MusicXML rule for a left-side cancellation when the key change is placed within a measure.
+- Cancellation signs are drawn before the new signature by default. `location="right"` draws them after it; `before-barline` is treated as left for mid-measure key changes, as specified by MusicXML.
+- When a traditional signature changes to C major / A minor (zero fifths), Android infers the required natural cancellation from the previous traditional signature even if the optional MusicXML `cancel` element is omitted. Explicit `cancel` data always takes precedence.
 
 ### Accidental collision algorithm
 
