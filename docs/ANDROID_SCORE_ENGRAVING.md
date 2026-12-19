@@ -344,3 +344,48 @@ Regression tests cover complete and incomplete XML display-position pairs, and c
 - `AccidentalLayoutGeometryTest` verifies that vertically colliding chord accidentals use separate columns, non-colliding symbols share a column, and measured glyph widths determine column spacing.
 - `NotationLayoutTest` verifies that a chord with multiple accidentals reserves more horizontal space than a single accidental.
 - Compare the same notes and chords in OSMD, Web VexFlow 5.11, and Android. OSMD's skyline/collision engine is more comprehensive; the native algorithm is a targeted chord-accidental collision pass, not a complete port of OSMD or VexFlow.
+
+
+## 18. Full MusicXML key signatures and accidental collision columns (updated)
+
+### MusicXML key-signature model
+
+The Android model now retains the complete key-signature structures needed by the MusicXML 4.0 `<key>` content model:
+
+- Traditional signatures: `fifths`, `mode`, optional `cancel`, and the cancellation `location`.
+- Non-traditional signatures: ordered `key-step` / `key-alter` pairs, optional `key-accidental`, and its optional `smufl` glyph-name override.
+- `key-octave` entries retain their one-based signature-element number, octave, and `cancel="yes"` state. The octave override is applied to the referenced symbol, including cancellation symbols.
+- The `number` attribute is retained as a staff number. An unnumbered signature applies to all staves; numbered signatures override only their target staff.
+- `print-object="no"` is retained and suppresses drawing without discarding the signature from the score model.
+- Key changes are retained at their actual MusicXML cursor position, including changes in the middle of a measure. The layout reserves horizontal room at those event positions and the Canvas draws the key change before the following note event.
+
+The renderer supports traditional fifths through eight accidentals (the eighth is rendered as a double accidental), cancellation naturals, custom altered steps, explicit accidental names, and Bravura SMuFL overrides. When a custom alteration has no explicit display accidental, the renderer derives a glyph for common semitone and quarter-tone values. Arbitrary fractional alterations without a representable Bravura glyph or a MusicXML `key-accidental` / `smufl` override remain preserved in the model but cannot be guaranteed an exact conventional glyph.
+
+### Key-signature placement
+
+- Standard fifths retain their conventional sharp/flat order and clef-relative default octaves.
+- Custom entries retain MusicXML order. `key-octave number` overrides the default octave for the corresponding entry.
+- Each glyph is measured from the bundled Bravura typeface; horizontal spacing is based on the actual glyph advance, not a fixed width shared by every accidental.
+- Staff-specific signatures are selected independently for each staff. A global signature is used on staves without a staff-specific override.
+- Cancellation signs are drawn before the new signature by default. `location="right"` draws them after it; `before-barline` follows the MusicXML rule for a left-side cancellation when the key change is placed within a measure.
+
+### Accidental collision algorithm
+
+The previous Android greedy glyph-height stack has been replaced with a native implementation of the accidental-column strategy found in the bundled VexFlow formatter used by the repository's OSMD/VexFlow reference bundle:
+
+- Accidentals are grouped by staff entry and sorted by diatonic staff position.
+- Accidentals on the same staff position share a line group; unison notes with the same accidental glyph share one displayed sign.
+- Collision thresholds account for the special vertical extents of flat and double-sharp signs instead of relying only on a generic glyph-height rectangle.
+- The VexFlow column patterns for groups of one through six staff positions are represented, including the spaced-out triad/tetrachord/pentachord/hexachord cases.
+- Larger clusters use the same increasing line-distance search to determine a safe repeating column interval.
+- Column widths are computed from measured glyph advances, including multiple accidentals on one staff position. The resulting columns are placed to the left of the noteheads with explicit inter-column spacing.
+- MusicXML accidental `smufl` overrides are honored for note accidentals as well as key-signature accidentals.
+
+This is a targeted native port of the accidental-column rules, not a claim that the Android linear Canvas renderer implements OSMD's entire page/system skyline engine. OSMD also performs broader collision work for lyrics, dynamics, slurs, ties, expressions, and system/page layout; those independent engraving systems are outside this key-signature/accidental change.
+
+### Regression coverage
+
+- Parser tests cover traditional and non-traditional signatures, paired `key-step` / `key-alter` data, optional `key-accidental smufl`, staff numbers, cancellation values and locations, octave overrides including cancellation octaves, and note-accidental SMuFL overrides.
+- Parser and layout tests cover mid-measure key changes and confirm that those positions receive independent horizontal spacing.
+- Android geometry tests cover collision-column assignment, flat-line thresholds, wide-glyph spacing, and unison-sign sharing behavior.
+- Device comparison is still required for custom microtonal signatures, all supported clefs and clef lines, cancellation order, dense chords, and multi-staff scores.
