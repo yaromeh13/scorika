@@ -523,6 +523,13 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         ) { enabled ->
             SynthAudioPreferences.setShowMeasureLines(requireContext(), enabled)
         }
+        addEffectSwitchRow(
+            body,
+            getString(R.string.instrument_show_track_bar_measure_numbers),
+            SynthAudioPreferences.getShowTrackBarMeasureNumbers(requireContext()),
+        ) { enabled ->
+            SynthAudioPreferences.setShowTrackBarMeasureNumbers(requireContext(), enabled)
+        }
     }
 
 
