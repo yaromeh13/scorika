@@ -31,6 +31,9 @@ data class Measure(
     val keySignature: KeySignature?,
     val elements: List<ScoreElement>,
     val barlines: List<BarlineMark> = emptyList(),
+    /** All active MusicXML key signatures; an unnumbered signature applies to every staff. */
+    val keySignatures: List<KeySignature> = emptyList(),
+    val keySignatureChanges: List<KeySignatureChange> = emptyList(),
 )
 
 sealed interface ScoreElement {
@@ -97,6 +100,8 @@ data class NoteNotation(
     val notehead: String? = null,
     val articulations: List<String> = emptyList(),
     val ornaments: List<String> = emptyList(),
+    /** Optional SMuFL override from the MusicXML accidental element. */
+    val accidentalSmufl: String? = null,
 )
 
 data class BeamMark(val number: Int, val value: String)
@@ -136,7 +141,35 @@ data class ClefChange(
 data class TimeSignature(val beats: Int, val beatType: Int) {
     fun measureLength() = MusicalDuration(Rational.of(beats.toLong() * 4L, beatType.toLong()))
 }
-data class KeySignature(val fifths: Int, val mode: String?)
+data class KeySignature(
+    /** Traditional circle-of-fifths value. Zero for non-traditional signatures. */
+    val fifths: Int,
+    val mode: String?,
+    val staffNumber: Int? = null,
+    val alterations: List<KeySignatureAlteration> = emptyList(),
+    val cancelFifths: Int? = null,
+    val cancelLocation: String? = null,
+    val keyOctaves: List<KeySignatureOctave> = emptyList(),
+    val printObject: Boolean = true,
+)
+data class KeySignatureAlteration(
+    val step: NoteStep,
+    val alter: Rational,
+    val accidental: String? = null,
+    val smuflGlyphName: String? = null,
+)
+data class KeySignatureOctave(
+    val number: Int,
+    val octave: Int,
+    val cancel: Boolean = false,
+)
+data class KeySignatureChange(
+    val position: MusicalPosition,
+    /** Complete active signature state after this change. */
+    val signatures: List<KeySignature>,
+    /** Only the key elements changed by this attributes block. */
+    val changedSignatures: List<KeySignature> = signatures,
+)
 data class TempoChange(val position: MusicalPosition, val beatsPerMinute: Rational)
 data class RepeatInstruction(val measureId: String, val direction: String, val times: Int?)
 data class ScoreSource(val format: String, val originalXml: String)

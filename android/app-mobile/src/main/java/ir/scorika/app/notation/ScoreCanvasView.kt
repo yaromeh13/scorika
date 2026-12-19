@@ -16,9 +16,12 @@ import ir.scorika.core.music.layout.MeasureLayout
 import ir.scorika.core.music.layout.NotationLayout
 import ir.scorika.core.music.layout.NotationLayoutEngine
 import ir.scorika.core.music.layout.StaffLayout
+import ir.scorika.core.music.model.KeySignature
+import ir.scorika.core.music.model.KeySignatureAlteration
 import ir.scorika.core.music.model.Note
 import ir.scorika.core.music.model.NoteStep
 import ir.scorika.core.music.model.Pitch
+import ir.scorika.core.music.model.Rational
 import ir.scorika.core.music.model.Score
 import kotlin.math.abs
 
@@ -223,15 +226,30 @@ class ScoreCanvasView @JvmOverloads constructor(
 
         var x = measure.left + if (hasClefAtStart) 58f else 8f
         if (measure.showKeySignature) {
-            x = drawKeySignature(
-                canvas,
-                measure.keySignature?.fifths ?: 0,
-                x,
-                staff,
-                clefSign,
-                clefLine
-            )
+            val keySignature = measure.keySignatures.firstOrNull {
+                it.staffNumber == staff.staffNumber
+            } ?: measure.keySignatures.firstOrNull { it.staffNumber == null }
+                ?: measure.keySignature?.takeIf { it.staffNumber == null }
+            if (keySignature != null && keySignature.printObject) {
+                x = drawKeySignature(canvas, keySignature, x, staff, clefSign, clefLine)
+            }
         }
+        measure.keySignatureChanges
+            .filter { it.position.quarterNotes > start }
+            .forEach { change ->
+                val key = change.changedSignatures.firstOrNull { it.staffNumber == staff.staffNumber }
+                    ?: change.changedSignatures.firstOrNull { it.staffNumber == null }
+                if (key != null && key.printObject) {
+                    val clefAtChange = staff.clefChanges.lastOrNull {
+                        it.position <= change.position
+                    }
+                    val changeClef = clefAtChange?.sign ?: clefSign
+                    val changeLine = clefAtChange?.line ?: clefLine
+                    val estimatedWidth = keySignatureVisualWidth(key)
+                    val keyX = xForPosition(measure, change.position.quarterNotes) - estimatedWidth - 8f
+                    drawKeySignature(canvas, key, keyX, staff, changeClef, changeLine)
+                }
+            }
         val timeSignature = measure.timeSignature
         if (measure.showTimeSignature && timeSignature != null) {
             val beatsText = timeSignatureText(timeSignature.beats)
@@ -282,65 +300,231 @@ class ScoreCanvasView @JvmOverloads constructor(
         val source = score?.parts?.firstOrNull { it.id == measure.partId }
             ?.measures?.getOrNull(measure.index) ?: return measure.left + measure.prefixWidth
         val duration = source.duration.quarterNotes.toDouble().coerceAtLeast(0.25)
-        val local = (position - source.start.quarterNotes).toDouble()
+        val localPosition = position - source.start.quarterNotes
         val contentStart = measure.left + measure.prefixWidth + 18f
+        measure.eventOffsets[localPosition]?.let { return contentStart + it }
+        val local = localPosition.toDouble()
         val contentEnd = measure.right - 18f
         return contentStart + (local / duration).toFloat().coerceIn(0f, 1f) * (contentEnd - contentStart)
     }
 
+    private data class KeyGlyphEntry(
+        val step: NoteStep,
+        val octave: Int,
+        val glyphName: String,
+    )
+
+    private fun keySignatureVisualWidth(key: KeySignature): Float {
+        val count = if (key.alterations.isNotEmpty()) key.alterations.size
+            else abs(key.fifths).coerceAtMost(8)
+        val cancel = abs(key.cancelFifths ?: 0).coerceAtMost(8)
+        return count * 22f + cancel * 18f + if (count + cancel == 0) 0f else 5f
+    }
+
     private fun drawKeySignature(
         canvas: Canvas,
-        fifths: Int,
+        key: KeySignature,
         startX: Float,
         staff: StaffLayout,
         clefSign: String,
         clefLine: Int?,
     ): Float {
-        if (fifths == 0) return startX
-        val positions = when (clefSign.uppercase()) {
-            "F" -> {
-                val sharps = listOf(
-                    NoteStep.F to 3, NoteStep.C to 3, NoteStep.G to 3, NoteStep.D to 3,
-                    NoteStep.A to 2, NoteStep.E to 3, NoteStep.B to 2
-                )
-                val flats = listOf(
-                    NoteStep.B to 2, NoteStep.E to 3, NoteStep.A to 2, NoteStep.D to 3,
-                    NoteStep.G to 2, NoteStep.C to 3, NoteStep.F to 2
-                )
-                if (fifths > 0) sharps else flats
-            }
-            "C" -> {
-                val sharps = listOf(
-                    NoteStep.F to 4, NoteStep.C to 4, NoteStep.G to 4, NoteStep.D to 4,
-                    NoteStep.A to 3, NoteStep.E to 4, NoteStep.B to 3
-                )
-                val flats = listOf(
-                    NoteStep.B to 3, NoteStep.E to 4, NoteStep.A to 3, NoteStep.D to 4,
-                    NoteStep.G to 3, NoteStep.C to 4, NoteStep.F to 3
-                )
-                if (fifths > 0) sharps else flats
-            }
-            else -> {
-                val sharps = listOf(
-                    NoteStep.F to 5, NoteStep.C to 5, NoteStep.G to 5, NoteStep.D to 5,
-                    NoteStep.A to 4, NoteStep.E to 5, NoteStep.B to 4
-                )
-                val flats = listOf(
-                    NoteStep.B to 4, NoteStep.E to 5, NoteStep.A to 4, NoteStep.D to 5,
-                    NoteStep.G to 4, NoteStep.C to 5, NoteStep.F to 4
-                )
-                if (fifths > 0) sharps else flats
-            }
+        val cancellation = key.cancelFifths?.let { cancelledFifths ->
+            standardKeyEntries(cancelledFifths, clefSign, clefLine, key.keyOctaves, cancel = true)
+                .map { it.copy(glyphName = "accidentalNatural") }
+        }.orEmpty()
+        val current = if (key.alterations.isNotEmpty()) {
+            customKeyEntries(key.alterations, clefSign, key.keyOctaves)
+        } else {
+            standardKeyEntries(key.fifths, clefSign, clefLine, key.keyOctaves, cancel = false)
         }
-        val entries = positions.take(abs(fifths).coerceAtMost(7))
-        val glyph = if (fifths > 0) "accidentalSharp" else "accidentalFlat"
-        val glyphText = smuflGlyphText(glyph) ?: return startX
-        val run = engravingEngine.keySignatureCenters(glyphText, entries.size, startX, 20f)
-        entries.forEachIndexed { index, (step, octave) ->
-            val offset = noteOffset(Pitch(step, octave), clefSign, clefLine)
-            drawMusicGlyphCentered(canvas, glyph, run.centers[index], staff.top + offset, 20f)
+        val cancelOnRight = key.cancelLocation.equals("right", ignoreCase = true)
+        var x = startX
+        if (!cancelOnRight) x = drawKeyGlyphEntries(canvas, cancellation, x, staff, clefSign, clefLine)
+        x = drawKeyGlyphEntries(canvas, current, x, staff, clefSign, clefLine)
+        if (cancelOnRight) x = drawKeyGlyphEntries(canvas, cancellation, x, staff, clefSign, clefLine)
+        return x
+    }
+
+    private fun drawKeyGlyphEntries(
+        canvas: Canvas,
+        entries: List<KeyGlyphEntry>,
+        startX: Float,
+        staff: StaffLayout,
+        clefSign: String,
+        clefLine: Int?,
+    ): Float {
+        var x = startX
+        entries.forEach { entry ->
+            val text = smuflGlyphText(entry.glyphName) ?: return@forEach
+            val width = engravingEngine.glyphAdvance(text, 20f).coerceAtLeast(5f)
+            val y = staff.top + noteOffset(Pitch(entry.step, entry.octave), clefSign, clefLine)
+            drawMusicGlyphCentered(canvas, entry.glyphName, x + width / 2f, y, 20f)
+            x += width + 2.5f
         }
-        return startX + run.width + if (entries.isEmpty()) 0f else 4f
+        return if (entries.isEmpty()) startX else x + 1.5f
+    }
+
+    private fun standardKeyEntries(
+        fifths: Int,
+        clefSign: String,
+        clefLine: Int?,
+        keyOctaves: List<ir.scorika.core.music.model.KeySignatureOctave>,
+        cancel: Boolean,
+    ): List<KeyGlyphEntry> {
+        if (fifths == 0) return emptyList()
+        val sharpOrder = listOf(NoteStep.F, NoteStep.C, NoteStep.G, NoteStep.D, NoteStep.A, NoteStep.E, NoteStep.B)
+        val flatOrder = listOf(NoteStep.B, NoteStep.E, NoteStep.A, NoteStep.D, NoteStep.G, NoteStep.C, NoteStep.F)
+        val base = if (fifths > 0) sharpOrder else flatOrder
+        val count = abs(fifths).coerceAtMost(8)
+        val steps = base.take(count.coerceAtMost(7)).toMutableList()
+        if (count == 8) steps += if (fifths > 0) NoteStep.F else NoteStep.B
+        val defaultOctaves = when (clefSign.uppercase()) {
+            "F" -> if (fifths > 0) mapOf(
+                NoteStep.F to 3, NoteStep.C to 3, NoteStep.G to 3, NoteStep.D to 3,
+                NoteStep.A to 2, NoteStep.E to 3, NoteStep.B to 2
+            ) else mapOf(
+                NoteStep.B to 2, NoteStep.E to 3, NoteStep.A to 2, NoteStep.D to 3,
+                NoteStep.G to 2, NoteStep.C to 3, NoteStep.F to 2
+            )
+            "C" -> if (fifths > 0) mapOf(
+                NoteStep.F to 4, NoteStep.C to 4, NoteStep.G to 4, NoteStep.D to 4,
+                NoteStep.A to 3, NoteStep.E to 4, NoteStep.B to 3
+            ) else mapOf(
+                NoteStep.B to 3, NoteStep.E to 4, NoteStep.A to 3, NoteStep.D to 4,
+                NoteStep.G to 3, NoteStep.C to 4, NoteStep.F to 3
+            )
+            else -> if (fifths > 0) mapOf(
+                NoteStep.F to 5, NoteStep.C to 5, NoteStep.G to 5, NoteStep.D to 5,
+                NoteStep.A to 4, NoteStep.E to 5, NoteStep.B to 4
+            ) else mapOf(
+                NoteStep.B to 4, NoteStep.E to 5, NoteStep.A to 4, NoteStep.D to 5,
+                NoteStep.G to 4, NoteStep.C to 5, NoteStep.F to 4
+            )
+        }
+        return steps.mapIndexed { index, step ->
+            val octave = keyOctaves.firstOrNull {
+                it.number == index + 1 && it.cancel == cancel
+            }?.octave ?: defaultOctaves.getValue(step)
+            val glyph = when {
+                index == 7 && fifths > 0 -> "accidentalDoubleSharp"
+                index == 7 -> "accidentalDoubleFlat"
+                fifths > 0 -> "accidentalSharp"
+                else -> "accidentalFlat"
+            }
+            KeyGlyphEntry(step, octave, glyph)
+        }
+    }
+
+    private fun customKeyEntries(
+        alterations: List<KeySignatureAlteration>,
+        clefSign: String,
+        keyOctaves: List<ir.scorika.core.music.model.KeySignatureOctave>,
+    ): List<KeyGlyphEntry> {
+        return alterations.mapIndexedNotNull { index, alteration ->
+            val octave = keyOctaves.firstOrNull {
+                it.number == index + 1 && !it.cancel
+            }?.octave ?: defaultKeySignatureOctave(
+                alteration.step, clefSign, alteration.alter < Rational.ZERO
+            )
+            val glyph = alteration.smuflGlyphName
+                ?.takeIf { smuflGlyphText(it) != null }
+                ?: keyAccidentalGlyph(alteration.accidental, alteration.alter)
+                ?: return@mapIndexedNotNull null
+            KeyGlyphEntry(alteration.step, octave, glyph)
+        }
+    }
+
+    private fun defaultKeySignatureOctave(
+        step: NoteStep,
+        clefSign: String,
+        flatStyle: Boolean,
+    ): Int {
+        val values = when (clefSign.uppercase()) {
+            "F" -> if (flatStyle) mapOf(
+                NoteStep.B to 2, NoteStep.E to 3, NoteStep.A to 2, NoteStep.D to 3,
+                NoteStep.G to 2, NoteStep.C to 3, NoteStep.F to 2
+            ) else mapOf(
+                NoteStep.F to 3, NoteStep.C to 3, NoteStep.G to 3, NoteStep.D to 3,
+                NoteStep.A to 2, NoteStep.E to 3, NoteStep.B to 2
+            )
+            "C" -> if (flatStyle) mapOf(
+                NoteStep.B to 3, NoteStep.E to 4, NoteStep.A to 3, NoteStep.D to 4,
+                NoteStep.G to 3, NoteStep.C to 4, NoteStep.F to 3
+            ) else mapOf(
+                NoteStep.F to 4, NoteStep.C to 4, NoteStep.G to 4, NoteStep.D to 4,
+                NoteStep.A to 3, NoteStep.E to 4, NoteStep.B to 3
+            )
+            else -> if (flatStyle) mapOf(
+                NoteStep.B to 4, NoteStep.E to 5, NoteStep.A to 4, NoteStep.D to 5,
+                NoteStep.G to 4, NoteStep.C to 5, NoteStep.F to 4
+            ) else mapOf(
+                NoteStep.F to 5, NoteStep.C to 5, NoteStep.G to 5, NoteStep.D to 5,
+                NoteStep.A to 4, NoteStep.E to 5, NoteStep.B to 4
+            )
+        }
+        return values.getValue(step)
+    }
+
+    private fun keyAccidentalGlyph(accidental: String?, alter: Rational): String? {
+        val explicit = when (accidental?.lowercase()) {
+            "natural" -> "accidentalNatural"
+            "sharp" -> "accidentalSharp"
+            "flat" -> "accidentalFlat"
+            "double-sharp" -> "accidentalDoubleSharp"
+            "sharp-sharp" -> "accidentalSharpSharp"
+            "double-flat", "flat-flat" -> "accidentalDoubleFlat"
+            "natural-sharp" -> "accidentalNaturalSharp"
+            "natural-flat" -> "accidentalNaturalFlat"
+            "triple-sharp" -> "accidentalTripleSharp"
+            "triple-flat" -> "accidentalTripleFlat"
+            "quarter-sharp" -> "accidentalQuarterToneSharpStein"
+            "quarter-flat" -> "accidentalQuarterToneFlatStein"
+            "three-quarters-sharp" -> "accidentalThreeQuarterTonesSharpStein"
+            "three-quarters-flat" -> "accidentalThreeQuarterTonesFlatTartini"
+            "sharp-down" -> "accidentalSharpOneArrowDown"
+            "sharp-up" -> "accidentalSharpOneArrowUp"
+            "natural-down" -> "accidentalNaturalOneArrowDown"
+            "natural-up" -> "accidentalNaturalOneArrowUp"
+            "flat-down" -> "accidentalFlatOneArrowDown"
+            "flat-up" -> "accidentalFlatOneArrowUp"
+            "double-sharp-down" -> "accidentalDoubleSharpOneArrowDown"
+            "double-sharp-up" -> "accidentalDoubleSharpOneArrowUp"
+            "flat-flat-down" -> "accidentalDoubleFlatOneArrowDown"
+            "flat-flat-up" -> "accidentalDoubleFlatOneArrowUp"
+            "arrow-down" -> "accidentalArrowDown"
+            "arrow-up" -> "accidentalArrowUp"
+            "sharp-1" -> "accidental1CommaSharp"
+            "sharp-2" -> "accidental2CommaSharp"
+            "sharp-3" -> "accidental3CommaSharp"
+            "sharp-5" -> "accidental5CommaSharp"
+            "flat-1" -> "accidental1CommaFlat"
+            "flat-2" -> "accidental2CommaFlat"
+            "flat-3" -> "accidental3CommaFlat"
+            "flat-4" -> "accidental4CommaFlat"
+            "slash-quarter-sharp" -> "accidentalKucukMucennebSharp"
+            "slash-sharp" -> "accidentalBuyukMucennebSharp"
+            "slash-flat" -> "accidentalBakiyeFlat"
+            "double-slash-flat" -> "accidentalBuyukMucennebFlat"
+            "sori" -> "accidentalSori"
+            "koron" -> "accidentalKoron"
+            else -> null
+        }
+        if (explicit != null) return explicit
+        return when (alter.toString()) {
+            "0" -> "accidentalNatural"
+            "1" -> "accidentalSharp"
+            "-1" -> "accidentalFlat"
+            "2" -> "accidentalDoubleSharp"
+            "-2" -> "accidentalDoubleFlat"
+            "3" -> "accidentalTripleSharp"
+            "-3" -> "accidentalTripleFlat"
+            "1/2" -> "accidentalQuarterToneSharpStein"
+            "-1/2" -> "accidentalQuarterToneFlatStein"
+            "3/2" -> "accidentalThreeQuarterTonesSharpStein"
+            "-3/2" -> "accidentalThreeQuarterTonesFlatTartini"
+            else -> null
+        }
     }
 
     private fun drawMeasureBarlines(canvas: Canvas, measure: MeasureLayout, staff: StaffLayout) {
@@ -447,16 +631,19 @@ class ScoreCanvasView @JvmOverloads constructor(
         drawLedgerLines(canvas, cx, cy, staff?.top ?: (cy - 20f))
         val accidental = note.notation.accidental
         if (!accidental.isNullOrBlank()) {
-            val glyphName = accidentalGlyphName(accidental)
+            val glyphName = note.notation.accidentalSmufl?.takeIf(String::isNotBlank)
+                ?: accidentalGlyphName(accidental)
             val placement = accidentalPlacement
                 ?: AccidentalLayoutGeometry.Placement(cx - 18f, cy, 0)
-            if (smuflGlyphText(glyphName) != null) {
-                drawMusicGlyphCentered(canvas, glyphName, placement.centerX, placement.centerY, 21f)
-            } else {
-                drawMusicGlyph(
-                    canvas, glyphName, placement.centerX, placement.centerY + 7f, 21f,
-                    fallbackText = accidental
-                )
+            if (placement.visible) {
+                if (smuflGlyphText(glyphName) != null) {
+                    drawMusicGlyphCentered(canvas, glyphName, placement.centerX, placement.centerY, 21f)
+                } else {
+                    drawMusicGlyph(
+                        canvas, glyphName, placement.centerX, placement.centerY + 7f, 21f,
+                        fallbackText = accidental
+                    )
+                }
             }
         }
 
@@ -859,9 +1046,13 @@ class ScoreCanvasView @JvmOverloads constructor(
             val note = element.note ?: return@mapNotNull null
             val accidental = note.notation.accidental?.takeIf(String::isNotBlank)
                 ?: return@mapNotNull null
-            val glyphName = accidentalGlyphName(accidental)
+            val glyphName = note.notation.accidentalSmufl?.takeIf(String::isNotBlank)
+                ?: accidentalGlyphName(accidental)
             val glyphText = smuflGlyphText(glyphName) ?: accidental
             val bounds = engravingEngine.glyphBounds(glyphText, 21f)
+            val staffTop = model.staffs.lastOrNull {
+                it.partId == element.partId && it.staffNumber == element.staffNumber
+            }?.top ?: (element.centerY - 20f)
             AccidentalLayoutGeometry.Request(
                 id = element.scoreElementId,
                 centerX = element.centerX,
@@ -869,18 +1060,46 @@ class ScoreCanvasView @JvmOverloads constructor(
                 glyphWidth = maxOf(bounds.width(), engravingEngine.glyphAdvance(glyphText, 21f)),
                 glyphHeight = maxOf(bounds.height(), 10f),
                 groupKey = "${element.partId}:${element.staffNumber}:${element.centerX.toBits()}",
+                line = (staffTop + 40f - element.centerY) / 5f,
+                accidentalType = accidentalColumnType(glyphName, accidental),
+                glyphKey = glyphName,
             )
         }
-        return requests.groupBy { it.groupKey }.values
-            .flatMap { AccidentalLayoutGeometry.layout(it).entries }
-            .associate { it.toPair() }
+        val result = linkedMapOf<String, AccidentalLayoutGeometry.Placement>()
+        requests.groupBy { it.groupKey }.values.forEach { group ->
+            // OSMD/VexFlow share one accidental for unison notes at the same staff position.
+            val unique = group.distinctBy { it.line.toBits().toString() + ":" + it.glyphKey }
+            val calculated = AccidentalLayoutGeometry.layout(unique)
+            val firstIdByKey = unique.associateBy {
+                it.line.toBits().toString() + ":" + it.glyphKey
+            }.mapValues { it.value.id }
+            group.forEach { request ->
+                val key = request.line.toBits().toString() + ":" + request.glyphKey
+                val firstId = firstIdByKey.getValue(key)
+                calculated[firstId]?.let { placement ->
+                    result[request.id] = placement.copy(visible = request.id == firstId)
+                }
+            }
+        }
+        return result
+    }
+
+    private fun accidentalColumnType(glyphName: String, sourceValue: String): String {
+        val normalized = glyphName.lowercase()
+        return when {
+            normalized == "accidentaldoubleflat" || sourceValue == "flat-flat" || sourceValue == "double-flat" -> "bb"
+            normalized == "accidentalflat" || sourceValue == "flat" -> "b"
+            normalized == "accidentaldoublesharp" || sourceValue == "double-sharp" -> "##"
+            else -> "n"
+        }
     }
 
     private fun accidentalGlyphName(value: String): String = when (value.lowercase()) {
         "sharp" -> "accidentalSharp"
         "flat" -> "accidentalFlat"
         "natural" -> "accidentalNatural"
-        "double-sharp", "sharp-sharp" -> "accidentalDoubleSharp"
+        "double-sharp" -> "accidentalDoubleSharp"
+        "sharp-sharp" -> "accidentalSharpSharp"
         "triple-sharp" -> "accidentalTripleSharp"
         "flat-flat", "double-flat" -> "accidentalDoubleFlat"
         "triple-flat" -> "accidentalTripleFlat"
@@ -890,6 +1109,30 @@ class ScoreCanvasView @JvmOverloads constructor(
         "quarter-flat" -> "accidentalQuarterToneFlatStein"
         "three-quarters-sharp" -> "accidentalThreeQuarterTonesSharpStein"
         "three-quarters-flat" -> "accidentalThreeQuarterTonesFlatTartini"
+        "sharp-down" -> "accidentalSharpOneArrowDown"
+        "sharp-up" -> "accidentalSharpOneArrowUp"
+        "natural-down" -> "accidentalNaturalOneArrowDown"
+        "natural-up" -> "accidentalNaturalOneArrowUp"
+        "flat-down" -> "accidentalFlatOneArrowDown"
+        "flat-up" -> "accidentalFlatOneArrowUp"
+        "double-sharp-down" -> "accidentalDoubleSharpOneArrowDown"
+        "double-sharp-up" -> "accidentalDoubleSharpOneArrowUp"
+        "flat-flat-down" -> "accidentalDoubleFlatOneArrowDown"
+        "flat-flat-up" -> "accidentalDoubleFlatOneArrowUp"
+        "arrow-down" -> "accidentalArrowDown"
+        "arrow-up" -> "accidentalArrowUp"
+        "sharp-1" -> "accidental1CommaSharp"
+        "sharp-2" -> "accidental2CommaSharp"
+        "sharp-3" -> "accidental3CommaSharp"
+        "sharp-5" -> "accidental5CommaSharp"
+        "flat-1" -> "accidental1CommaFlat"
+        "flat-2" -> "accidental2CommaFlat"
+        "flat-3" -> "accidental3CommaFlat"
+        "flat-4" -> "accidental4CommaFlat"
+        "slash-quarter-sharp" -> "accidentalKucukMucennebSharp"
+        "slash-sharp" -> "accidentalBuyukMucennebSharp"
+        "slash-flat" -> "accidentalBakiyeFlat"
+        "double-slash-flat" -> "accidentalBuyukMucennebFlat"
         "sori" -> "accidentalSori"
         "koron" -> "accidentalKoron"
         else -> value

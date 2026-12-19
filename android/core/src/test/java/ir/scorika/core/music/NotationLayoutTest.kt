@@ -94,6 +94,42 @@ class NotationLayoutTest {
         assertTrue(nextEventGap(3) > nextEventGap(1))
     }
 
+    @Test fun midMeasureKeyChangeReceivesItsOwnEventOffset() {
+        val xml = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+              <part id="P1"><measure number="1">
+                <attributes><divisions>1</divisions><key><fifths>0</fifths></key></attributes>
+                <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice></note>
+                <attributes><key><key-step>F</key-step><key-alter>1</key-alter></key></attributes>
+                <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice></note>
+              </measure></part>
+            </score-partwise>
+        """.trimIndent()
+        val measure = NotationLayoutEngine.layout(MusicXmlParser().parse(xml)).measures.single()
+        assertTrue(measure.eventOffsets.containsKey(ir.scorika.core.music.model.Rational.of(1)))
+        assertEquals(2, measure.keySignatureChanges.size)
+    }
+
+    @Test fun customAndStaffSpecificKeySignaturesReachTheRenderedLayout() {
+        val xml = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Grand Staff</part-name></score-part></part-list>
+              <part id="P1"><measure number="1">
+                <attributes><divisions>1</divisions><staves>2</staves>
+                  <key><key-step>B</key-step><key-alter>-0.5</key-alter></key>
+                  <key number="2"><fifths>3</fifths></key>
+                </attributes>
+                <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><staff>1</staff></note>
+              </measure></part>
+            </score-partwise>
+        """.trimIndent()
+        val measure = NotationLayoutEngine.layout(MusicXmlParser().parse(xml)).measures.single()
+        assertEquals(2, measure.keySignatures.size)
+        assertTrue(measure.showKeySignature)
+        assertTrue(measure.prefixWidth > 58f)
+    }
+
     @Test fun contentHeightUsesRenderedExtentsInsteadOfTrailingPartSpacing() {
         val xml = """
             <score-partwise>

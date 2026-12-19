@@ -2,6 +2,7 @@ package ir.scorika.core.music
 
 import ir.scorika.core.music.model.Note
 import ir.scorika.core.music.model.Rest
+import ir.scorika.core.music.model.Rational
 import ir.scorika.core.music.parser.MusicXmlParser
 import ir.scorika.core.music.playback.PlaybackRouter
 import org.junit.Assert.assertEquals
@@ -102,6 +103,117 @@ class MusicXmlParserTest {
         assertEquals(4, rests[0].displayPitch?.octave)
         // OSMD also treats an incomplete pair as no explicit rest pitch.
         assertNull(rests[1].displayPitch)
+    }
+
+    @Test fun parsesNonTraditionalStaffSpecificKeysCancellationAndOctaveOverrides() {
+        val source = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Grand Staff</part-name></score-part></part-list>
+              <part id="P1"><measure number="1">
+                <attributes><divisions>1</divisions><staves>2</staves>
+                  <key>
+                    <key-step>B</key-step><key-alter>-0.5</key-alter>
+                    <key-accidental smufl="accidentalQuarterToneFlatStein">quarter-flat</key-accidental>
+                    <key-step>F</key-step><key-alter>1.5</key-alter>
+                    <key-octave number="1">5</key-octave>
+                    <key-octave number="2">4</key-octave>
+                  </key>
+                  <key number="2"><cancel location="right">-2</cancel><fifths>3</fifths>
+                    <key-octave number="1">3</key-octave>
+                    <key-octave number="1" cancel="yes">4</key-octave>
+                  </key>
+                </attributes>
+                <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice>
+                  <accidental smufl="accidentalNatural">natural</accidental></note>
+              </measure></part>
+            </score-partwise>
+        """.trimIndent()
+        val measure = MusicXmlParser().parse(source).parts.single().measures.single()
+        assertEquals(2, measure.keySignatures.size)
+        assertEquals(1, measure.keySignatureChanges.size)
+        assertEquals(2, measure.keySignatureChanges.single().changedSignatures.size)
+        val custom = measure.keySignatures.single { it.staffNumber == null }
+        assertEquals(2, custom.alterations.size)
+        assertEquals(Rational.fromDecimal("-0.5"), custom.alterations[0].alter)
+        assertEquals("accidentalQuarterToneFlatStein", custom.alterations[0].smuflGlyphName)
+        assertEquals(5, custom.keyOctaves.single { it.number == 1 }.octave)
+        assertEquals(4, custom.keyOctaves.single { it.number == 2 }.octave)
+
+        val staffTwo = measure.keySignatures.single { it.staffNumber == 2 }
+        assertEquals(3, staffTwo.fifths)
+        assertEquals(-2, staffTwo.cancelFifths)
+        assertEquals("right", staffTwo.cancelLocation)
+        assertEquals(3, staffTwo.keyOctaves.single { !it.cancel }.octave)
+        assertEquals(4, staffTwo.keyOctaves.single { it.cancel }.octave)
+
+        val note = measure.elements.filterIsInstance<Note>().single()
+        assertEquals("accidentalNatural", note.notation.accidentalSmufl)
+    }
+
+    @Test fun retainsMidMeasureKeySignatureChangesAtTheirMusicalPosition() {
+        val source = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+              <part id="P1"><measure number="1">
+                <attributes><divisions>1</divisions><key><fifths>1</fifths></key></attributes>
+                <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice></note>
+                <attributes><key><key-step>F</key-step><key-alter>-0.5</key-alter></key></attributes>
+                <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice></note>
+              </measure></part>
+            </score-partwise>
+        """.trimIndent()
+        val measure = MusicXmlParser().parse(source).parts.single().measures.single()
+        assertEquals(1, measure.keySignatures.single().fifths)
+        assertEquals(2, measure.keySignatureChanges.size)
+        assertEquals(0.0, measure.keySignatureChanges.first().position.quarterNotes.toDouble(), 0.0001)
+        assertEquals(1.0, measure.keySignatureChanges.last().position.quarterNotes.toDouble(), 0.0001)
+        assertEquals(Rational.fromDecimal("-0.5"),
+            measure.keySignatureChanges.last().signatures.single().alterations.single().alter)
+    }
+
+    @Test fun infersRequiredCancellationWhenChangingToCWithoutCancelElement() {
+        val source = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+              <part id="P1"><measure number="1">
+                <attributes><divisions>1</divisions><key><fifths>1</fifths></key></attributes>
+                <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice></note>
+              </measure>
+              <measure number="2">
+                <attributes><key><fifths>0</fifths><mode>major</mode></key></attributes>
+                <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice></note>
+              </measure></part>
+            </score-partwise>
+        """.trimIndent()
+        val measures = MusicXmlParser().parse(source).parts.single().measures
+        assertEquals(0, measures[1].keySignatures.single().fifths)
+        assertEquals(1, measures[1].keySignatures.single().cancelFifths)
+    }
+
+    @Test fun globalCKeyChangeCancelsDifferentTraditionalStaffKeysIndependently() {
+        val source = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Grand Staff</part-name></score-part></part-list>
+              <part id="P1"><measure number="1">
+                <attributes><divisions>1</divisions><staves>2</staves>
+                  <key number="1"><fifths>1</fifths></key>
+                  <key number="2"><fifths>-2</fifths></key>
+                </attributes>
+                <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><staff>1</staff></note>
+              </measure>
+              <measure number="2">
+                <attributes><key><fifths>0</fifths></key></attributes>
+                <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><staff>1</staff></note>
+              </measure></part>
+            </score-partwise>
+        """.trimIndent()
+        val second = MusicXmlParser().parse(source).parts.single().measures[1]
+        assertEquals(1, second.keySignatures.size)
+        assertEquals(3, second.keySignatureChanges.single().changedSignatures.size)
+        assertEquals(1, second.keySignatureChanges.single().changedSignatures
+            .single { it.staffNumber == 1 }.cancelFifths)
+        assertEquals(-2, second.keySignatureChanges.single().changedSignatures
+            .single { it.staffNumber == 2 }.cancelFifths)
     }
 
     @Test fun pianoPartUsesTwoIndependentDefaultTracks() {
