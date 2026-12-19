@@ -61,6 +61,6 @@ class AccidentalLayoutGeometryTest {
         type: String,
         line: Float,
     ) = AccidentalLayoutGeometry.Request(
-        id, 100f, y, width, 18f, "staff-1-onset-1", line, type
+        id, 100f, y, width, 18f, "staff-1-onset-1", line, type, type
     )
 }
