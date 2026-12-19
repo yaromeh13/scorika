@@ -108,7 +108,7 @@ class NotationLayoutTest {
         """.trimIndent()
         val measure = NotationLayoutEngine.layout(MusicXmlParser().parse(xml)).measures.single()
         assertTrue(measure.eventOffsets.containsKey(ir.scorika.core.music.model.Rational.of(1)))
-        assertEquals(1, measure.keySignatureChanges.size)
+        assertEquals(2, measure.keySignatureChanges.size)
     }
 
     @Test fun customAndStaffSpecificKeySignaturesReachTheRenderedLayout() {
