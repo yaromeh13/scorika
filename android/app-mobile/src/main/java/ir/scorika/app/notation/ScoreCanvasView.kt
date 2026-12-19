@@ -121,9 +121,9 @@ class ScoreCanvasView @JvmOverloads constructor(
     }
     private val stemPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFF202020.toInt()
-        strokeWidth = 1.35f
+        strokeWidth = 1.5f
         style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.ROUND
+        strokeCap = Paint.Cap.BUTT
     }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFF202020.toInt()
@@ -466,8 +466,7 @@ class ScoreCanvasView @JvmOverloads constructor(
             )
             val stemX = stemGeometry.x
             val stemEndY = beamStemTip ?: stemGeometry.tipY
-            val stemStartY = if (stemUp) stemGeometry.headBounds.top else stemGeometry.headBounds.bottom
-            canvas.drawLine(stemX, stemStartY, stemX, stemEndY, noteInkPaint)
+            canvas.drawLine(stemX, stemGeometry.baseY, stemX, stemEndY, noteInkPaint)
             val flagCount = flagCount(type)
             if (flagCount > 0 && note.notation.beams.none { it.value in setOf("begin", "continue", "end") }) {
                 drawFlags(canvas, stemX, stemEndY, stemUp, flagCount, noteInkPaint)
