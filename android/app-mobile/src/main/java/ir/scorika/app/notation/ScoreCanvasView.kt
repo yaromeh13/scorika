@@ -553,7 +553,8 @@ class ScoreCanvasView @JvmOverloads constructor(
         drawLedgerLines(canvas, cx, cy, staff?.top ?: (cy - 20f))
         val accidental = note.notation.accidental
         if (!accidental.isNullOrBlank()) {
-            val glyphName = accidentalGlyphName(accidental)
+            val glyphName = note.notation.accidentalSmufl?.takeIf(String::isNotBlank)
+                ?: accidentalGlyphName(accidental)
             val placement = accidentalPlacement
                 ?: AccidentalLayoutGeometry.Placement(cx - 18f, cy, 0)
             if (smuflGlyphText(glyphName) != null) {
@@ -965,9 +966,13 @@ class ScoreCanvasView @JvmOverloads constructor(
             val note = element.note ?: return@mapNotNull null
             val accidental = note.notation.accidental?.takeIf(String::isNotBlank)
                 ?: return@mapNotNull null
-            val glyphName = accidentalGlyphName(accidental)
+            val glyphName = note.notation.accidentalSmufl?.takeIf(String::isNotBlank)
+                ?: accidentalGlyphName(accidental)
             val glyphText = smuflGlyphText(glyphName) ?: accidental
             val bounds = engravingEngine.glyphBounds(glyphText, 21f)
+            val staffTop = model.staffs.lastOrNull {
+                it.partId == element.partId && it.staffNumber == element.staffNumber
+            }?.top ?: (element.centerY - 20f)
             AccidentalLayoutGeometry.Request(
                 id = element.scoreElementId,
                 centerX = element.centerX,
@@ -975,11 +980,23 @@ class ScoreCanvasView @JvmOverloads constructor(
                 glyphWidth = maxOf(bounds.width(), engravingEngine.glyphAdvance(glyphText, 21f)),
                 glyphHeight = maxOf(bounds.height(), 10f),
                 groupKey = "${element.partId}:${element.staffNumber}:${element.centerX.toBits()}",
+                line = (staffTop + 40f - element.centerY) / 5f,
+                accidentalType = accidentalColumnType(glyphName, accidental),
             )
         }
         return requests.groupBy { it.groupKey }.values
             .flatMap { AccidentalLayoutGeometry.layout(it).entries }
             .associate { it.toPair() }
+    }
+
+    private fun accidentalColumnType(glyphName: String, sourceValue: String): String {
+        val normalized = glyphName.lowercase()
+        return when {
+            normalized.contains("doubleflat") || sourceValue == "flat-flat" || sourceValue == "double-flat" -> "bb"
+            normalized.contains("flat") || sourceValue == "flat" -> "b"
+            normalized.contains("doublesharp") || sourceValue == "double-sharp" || sourceValue == "sharp-sharp" -> "##"
+            else -> "n"
+        }
     }
 
     private fun accidentalGlyphName(value: String): String = when (value.lowercase()) {
