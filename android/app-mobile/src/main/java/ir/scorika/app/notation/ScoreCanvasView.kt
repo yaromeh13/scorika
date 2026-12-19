@@ -23,6 +23,7 @@ import ir.scorika.core.music.model.NoteStep
 import ir.scorika.core.music.model.Pitch
 import ir.scorika.core.music.model.Rational
 import ir.scorika.core.music.model.Score
+import ir.scorika.core.music.playback.PlaybackBar
 import kotlin.math.abs
 
 /**
@@ -53,6 +54,10 @@ class ScoreCanvasView @JvmOverloads constructor(
 
     /** Absolute quarter-note position supplied by the shared transport. */
     var playbackPositionQuarter: Double? = null
+        set(value) { field = value; invalidate() }
+
+    /** Expanded playback timeline mapped back to the source score measures. */
+    var playbackBars: List<PlaybackBar> = emptyList()
         set(value) { field = value; invalidate() }
 
     var onElementSelected: ((String) -> Unit)? = null
@@ -331,6 +336,31 @@ class ScoreCanvasView @JvmOverloads constructor(
         if (!quarter.isFinite() || quarter < 0.0) return null
         val currentScore = score ?: return null
         val part = currentScore.parts.firstOrNull() ?: return null
+
+        // Playback bars are expanded in execution order. A repeated source measure
+        // therefore has a new timeline range but must map back to its original
+        // engraving position in the score.
+        val occurrence = playbackBars.firstOrNull { bar ->
+            quarter >= bar.startQuarter &&
+                quarter < bar.startQuarter + bar.durationQuarter
+        } ?: playbackBars.lastOrNull()?.takeIf { bar ->
+            quarter == bar.startQuarter + bar.durationQuarter
+        }
+
+        if (occurrence != null) {
+            val sourceMeasure = part.measures.getOrNull(occurrence.sourceMeasureIndex)
+                ?: return null
+            val measureLayout = layoutModel?.measures?.firstOrNull {
+                it.partId == part.id && it.measureId == sourceMeasure.id
+            } ?: return null
+            val localQuarter = (quarter - occurrence.startQuarter)
+                .coerceIn(0.0, occurrence.durationQuarter)
+            val sourcePosition = sourceMeasure.start.quarterNotes +
+                Rational.fromDecimal(localQuarter.toString())
+            return xForPosition(measureLayout, sourcePosition)
+        }
+
+        // Retain the original linear mapping for callers without an expanded plan.
         val position = Rational.fromDecimal(quarter.toString())
         val sourceMeasure = part.measures.firstOrNull { measure ->
             position >= measure.start.quarterNotes &&

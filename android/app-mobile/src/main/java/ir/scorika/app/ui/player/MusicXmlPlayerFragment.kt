@@ -69,6 +69,7 @@ class MusicXmlPlayerFragment : Fragment() {
     private var followPlayback = true
     private var lastAutoScrollX: Float? = null
     private var lastTransportQuarter: Double? = null
+    private var lastTransportCursorX: Float? = null
     private var selectedTempo = ScorePlaybackController.DEFAULT_TEMPO_BPM
     private var autoPlayWhenScoreLoads = false
     private var repeatEnabled = false
@@ -208,6 +209,7 @@ class MusicXmlPlayerFragment : Fragment() {
                     // A deliberate touch/drag takes control from playback-follow.
                     followPlayback = false
                     lastAutoScrollX = null
+                    lastTransportCursorX = null
                 }
                 return super.onInterceptTouchEvent(event)
             }
@@ -301,6 +303,7 @@ class MusicXmlPlayerFragment : Fragment() {
                         } else {
                             followPlayback = true
                             lastAutoScrollX = null
+                            lastTransportCursorX = null
                             if (current.play()) {
                                 showToast(R.string.musicxml_play)
                             } else {
@@ -534,6 +537,7 @@ class MusicXmlPlayerFragment : Fragment() {
                 }
                 scoreView.score = score
                 playableBars = plan.playableBars
+                scoreView.playbackBars = playableBars
                 transportMeasureOverlay?.invalidate()
                 trackBarView.setContent(plan.tracks, playableBars)
                 trackBarToggle.visibility = View.VISIBLE
@@ -725,6 +729,11 @@ class MusicXmlPlayerFragment : Fragment() {
                 val scroll = scoreHorizontalScroll
                 val cursorX = scoreView.xForQuarter(state.positionQuarter)
                 if (cursorX != null && scroll.width > 0 && scroll.visibility == View.VISIBLE) {
+                    val previousCursorX = lastTransportCursorX
+                    val movedBackward = previousCursorX != null &&
+                        cursorX < previousCursorX - 1f
+                    lastTransportCursorX = cursorX
+
                     val density = resources.displayMetrics.density
                     val cursorPixels = cursorX * density
                     val viewportWidth = scroll.width.toFloat()
@@ -732,7 +741,7 @@ class MusicXmlPlayerFragment : Fragment() {
                     val outsideSafeArea = cursorPixels < visibleLeft + viewportWidth * 0.12f ||
                         cursorPixels > visibleLeft + viewportWidth * 0.72f
                     val previousAutoPixels = lastAutoScrollX?.times(density)
-                    val movedEnough = previousAutoPixels == null || isSeek ||
+                    val movedEnough = previousAutoPixels == null || isSeek || movedBackward ||
                         kotlin.math.abs(cursorPixels - previousAutoPixels) > viewportWidth * 0.45f
                     if (outsideSafeArea && movedEnough) {
                         val target = (cursorPixels - viewportWidth * 0.65f)
@@ -742,6 +751,8 @@ class MusicXmlPlayerFragment : Fragment() {
                         lastAutoScrollX = cursorX
                     }
                 }
+            } else if (!state.isPlaying && !isSeek) {
+                lastTransportCursorX = null
             }
         }
         if (::playButton.isInitialized) {
