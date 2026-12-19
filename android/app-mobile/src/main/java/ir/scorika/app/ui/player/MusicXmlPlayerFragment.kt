@@ -190,6 +190,14 @@ class MusicXmlPlayerFragment : Fragment() {
 
         scoreView = ScoreCanvasView(context).apply {
             setBackgroundColor(Color.WHITE)
+            onNoteSeek = { quarter ->
+                // The HorizontalScrollView also sees the initial touch. Re-enable
+                // follow mode here so a note tap can move the score to its target.
+                followPlayback = true
+                lastAutoScrollX = null
+                lastTransportQuarter = null
+                playback?.seekToQuarter(quarter)
+            }
         }
         followPlayback = true
         lastAutoScrollX = null

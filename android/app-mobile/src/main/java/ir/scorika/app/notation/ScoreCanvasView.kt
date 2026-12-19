@@ -57,6 +57,9 @@ class ScoreCanvasView @JvmOverloads constructor(
 
     var onElementSelected: ((String) -> Unit)? = null
 
+    /** Called only when the hit-tested element is a note, with its exact score time. */
+    var onNoteSeek: ((Double) -> Unit)? = null
+
     private var layoutModel: NotationLayout? = null
     private val density get() = resources.displayMetrics.density
     private val staffLineSpacing = 10f
@@ -1424,6 +1427,12 @@ class ScoreCanvasView @JvmOverloads constructor(
             if (selected != null) {
                 selectedElementId = selected
                 onElementSelected?.invoke(selected)
+                val selectedNote = model.elements.firstOrNull {
+                    it.scoreElementId == selected
+                }?.note
+                selectedNote?.let { note ->
+                    onNoteSeek?.invoke(note.position.quarterNotes.toDouble())
+                }
                 performClick()
                 return true
             }
