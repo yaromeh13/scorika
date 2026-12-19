@@ -314,3 +314,33 @@ Regression tests verify whole-rest hanging position, middle-line placement for h
 - The web renderer currently constructs rests at a fixed `B4` key and does not parse these MusicXML display fields. This change intentionally improves native Kotlin's MusicXML fidelity; it does not claim web/Kotlin parity for custom rest positions.
 
 Regression tests cover complete and incomplete XML display-position pairs, and custom positions on treble and bass staves. This implements the OSMD parsing contract, but it does not port OSMD's full multi-voice rest collision/vertical alignment algorithm. Visual comparison is still required for overlapping voices and densely populated measures.
+
+
+## 17. Accidental engraving and collision spacing (updated)
+
+### MusicXML and glyph coverage
+
+- The parser preserves the MusicXML `<accidental>` text on each note; it does not normalize unsupported accidental names to natural.
+- Android maps standard accidentals to Bravura SMuFL glyphs: natural, sharp, flat, double sharp/flat (including `sharp-sharp` and `flat-flat` aliases), triple sharp/flat, natural-sharp, natural-flat, quarter-tone sharp/flat, three-quarter-tone sharp/flat, sori, and koron.
+- Glyph names are checked against the bundled Bravura glyph-name map. Unknown values retain the text fallback rather than silently becoming a natural sign.
+- The bundled OSMD build recognizes a wider SMuFL accidental vocabulary than the current Android and Web wrapper mappings. This change improves common and selected microtonal Android symbols; it does not claim complete OSMD accidental coverage.
+
+### Accidental placement
+
+- Accidental symbols are measured using the active Bravura font at the renderer's 21-unit accidental size.
+- Notes sharing the same staff and horizontal onset are grouped. Their accidental glyph bounds are compared vertically; symbols that would overlap are assigned separate horizontal columns to the left of the noteheads.
+- Column widths use measured glyph advances, so wide symbols such as double/triple accidentals reserve more room than a single sharp or flat.
+- The layout engine reserves conservative horizontal space for every accidental in a simultaneous event, including dense chords. This keeps the following event from being positioned over the accidental run.
+- Notehead positions, pitch alterations, playback, and MusicXML source values are unchanged.
+
+### Key-signature prefix reservation
+
+- Key-signature drawing continues to use the established sharp/flat order and clef-relative staff positions.
+- Prefix width reservation is increased to account more safely for measured Bravura glyph advances and inter-symbol gaps. The drawing path still measures the actual glyph run before placing the time signature.
+- Custom MusicXML key signatures expressed through `key-step` / `key-alter` are not yet represented by the Android `KeySignature` model; this change covers conventional fifths-based signatures.
+
+### Regression coverage and remaining comparison
+
+- `AccidentalLayoutGeometryTest` verifies that vertically colliding chord accidentals use separate columns, non-colliding symbols share a column, and measured glyph widths determine column spacing.
+- `NotationLayoutTest` verifies that a chord with multiple accidentals reserves more horizontal space than a single accidental.
+- Compare the same notes and chords in OSMD, Web VexFlow 5.11, and Android. OSMD's skyline/collision engine is more comprehensive; the native algorithm is a targeted chord-accidental collision pass, not a complete port of OSMD or VexFlow.
