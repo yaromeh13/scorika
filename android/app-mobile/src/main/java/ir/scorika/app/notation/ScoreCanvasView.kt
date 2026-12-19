@@ -111,8 +111,12 @@ class ScoreCanvasView @JvmOverloads constructor(
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFF777777.toInt()
-        textSize = 10f
-        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+        // VexFlow 5.11 uses the Stave text font at 8pt (10.67 CSS px).
+        textSize = 10.67f
+        textAlign = Paint.Align.CENTER
+        // Academico is VexFlow's preferred text face; Android currently bundles
+        // Bravura only, so use the platform serif face as the closest text fallback.
+        typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
     }
     private val musicTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFF202020.toInt()
@@ -182,9 +186,10 @@ class ScoreCanvasView @JvmOverloads constructor(
 
     private fun drawMeasureLabel(canvas: Canvas, measure: MeasureLayout, staff: StaffLayout) {
         if (staff.staffNumber != 1) return
-        labelPaint.textAlign = Paint.Align.LEFT
-        val displayNumber = if (measure.number == "0") (measure.index + 1).toString() else measure.number
-        canvas.drawText(displayNumber, measure.left + 2f, staff.top - 8f, labelPaint)
+        val displayNumber = measure.displayNumber ?: return
+        // VexFlow centers the number on Stave.x and draws it at getYForTopText(0) + 3.
+        // With the current 10-unit spacing and default stave settings, the baseline is top - 7.
+        canvas.drawText(displayNumber, measure.left, staff.top - 7f, labelPaint)
     }
 
     private fun drawClefAndSignatures(canvas: Canvas, measure: MeasureLayout, staff: StaffLayout) {
