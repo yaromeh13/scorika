@@ -274,27 +274,25 @@ The note pitch mapping, notehead position, note spacing, and hit-testing are unc
 
 ## 15. Rest engraving (updated)
 
-The native rest renderer is aligned to the bundled Web App VexFlow 5.11.0 behavior.
+### OSMD comparison and default staff positions
 
-### VexFlow reference
+The visual reference for the current comparison is the bundled OSMD renderer. In the first two measures of the Clementi Sonatina fixture, the lower piano part contains a quarter rest followed by a half rest in each measure. Neither rest contains `display-step` or `display-octave`, so OSMD uses its normal default rest placement rather than a MusicXML override.
 
-- The Web App constructs rests as a B4 rest note using the duration code returned by NoteType, then attaches each augmentation dot as a VF.Dot modifier. Its NoteType wrapper explicitly supports whole, half, quarter, eighth, and 16th; any other duration name falls back to quarter. Android mirrors that wrapper rather than displaying extra rest values that the Web App does not render.
-- In VexFlow's StaveNote.calculateKeyProps(), a whole rest (w) uses staff line 4 (zero-based from the top); half (h), quarter, eighth, and sixteenth rests use line 3.
-- The StaveNote/NoteHead glyphs use the default music-font size of 30pt, approximately 40 CSS px at the standard 96-DPI scale.
-- VexFlow positions augmentation dots with Dot.positionGlyph() and StaveNote.getModifierStartXY(). For the durations currently emitted by the Web App wrapper, the rest-specific vertical offset is +0.5 staff space for whole rests and -0.5 for half/quarter/eighth/sixteenth rests.
-- Dot symbols are Bravura's augmentationDot glyphs, not generic circles. Their horizontal placement starts just beyond the rest glyph's right edge.
+For a five-line staff, the default vertical anchors are:
+- Whole rest: hangs from the fourth line (zero-based line 3 from the top).
+- Half rest: sits on the middle line (zero-based line 2).
+- Quarter and shorter rests: centered on the middle line.
 
-### Android implementation
+### Android defect and correction
 
-- Resolve the rest's actual staff using its part and staff number; do not assume the first staff in a multi-staff part.
-- Use the VexFlow staff-line mapping: whole rests on line 4 and half/quarter/eighth/sixteenth rests on line 3. With the current 10-unit line spacing, their baselines are staff.top + 40 and staff.top + 30, respectively.
-- Render rest glyphs at 40 logical units, matching VexFlow's 30pt music-font size after CSS point-to-pixel conversion. Do not use the former fixed 24-unit size.
-- Render augmentation dots with the Bravura augmentationDot glyph at the same music-font size. Measure the actual rest and dot glyph advances to place dots after the rest's right edge; retain a small fallback only if the glyph mapping is unavailable.
-- Apply VexFlow's duration-specific vertical dot offsets. Keep the rest glyph baseline and dot baseline separate. Durations outside the Web App wrapper's five supported names intentionally use the same quarter-rest fallback on Android.
-- Keep MusicXML duration, voice timing, score-element IDs, selection, and playback unchanged.
+- Android previously used line 4 for whole rests and line 3 for half and shorter rests. This placed the half/quarter rests one full staff space too low compared with the OSMD reference.
+- The corrected geometry uses line 3 for whole rests and line 2 for half and shorter rests. The correction is staff-relative, so it applies equally to treble, bass, and C-clef staves; it does not depend on the clef's pitch naming.
+- Explicit MusicXML rest display positions remain a separate override: when both `display-step` and `display-octave` are present, the layout shifts the glyph from its duration-specific default by the parsed staff-grid displacement.
+- Glyph size remains 40 logical units. Dot glyphs retain the duration-specific offsets and Bravura augmentation-dot rendering.
 
-Regression tests cover the line selected for whole/half versus shorter rests and the duration-specific augmentation-dot baseline offsets. Visual validation should compare whole, half, quarter, eighth, and dotted versions against the Web App at the same 10-unit staff spacing.
+The first two measures of the lower piano part are the regression case: their default quarter and half rests must be centered on the middle staff line in Android, matching OSMD. The change does not alter rest duration, timing, voice, staff, selection, hit-testing, or playback.
 
+Regression tests verify whole-rest hanging position, middle-line placement for half and shorter rests, duration fallback, glyph size, and dot offsets. Visual validation on the Android device is still required.
 
 ## 16. MusicXML rest display position (OSMD comparison)
 

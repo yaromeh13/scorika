@@ -1,10 +1,9 @@
 package ir.scorika.app.notation
 
 /**
- * Geometry for rest glyphs, ported from the bundled VexFlow 5.11.0 StaveNote/Dot rules.
- *
- * VexFlow uses zero-based staff lines from the top: whole rests sit on line 4;
- * half and shorter common rests sit on line 3.
+ * Geometry for rest glyphs. Default vertical placement follows conventional
+ * staff positions used by the bundled OSMD reference: whole rests hang from
+ * the fourth line; half and shorter rests are centered on the middle line.
  */
 internal object RestEngravingGeometry {
     const val VEXFLOW_MUSIC_GLYPH_SIZE = 40f
@@ -15,8 +14,9 @@ internal object RestEngravingGeometry {
         else -> "quarter"
     }
 
+    /** Zero-based staff line from the top (five-line staff). */
     fun staffLine(durationType: String): Int =
-        if (durationType == "whole") 4 else 3
+        if (durationType == "whole") 3 else 2
 
     fun baselineY(staffTop: Float, staffLineSpacing: Float, durationType: String): Float =
         staffTop + staffLine(durationType) * staffLineSpacing
