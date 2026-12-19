@@ -466,7 +466,8 @@ class ScoreCanvasView @JvmOverloads constructor(
             )
             val stemX = stemGeometry.x
             val stemEndY = beamStemTip ?: stemGeometry.tipY
-            canvas.drawLine(stemX, cy, stemX, stemEndY, noteInkPaint)
+            val stemStartY = if (stemUp) stemGeometry.headBounds.top else stemGeometry.headBounds.bottom
+            canvas.drawLine(stemX, stemStartY, stemX, stemEndY, noteInkPaint)
             val flagCount = flagCount(type)
             if (flagCount > 0 && note.notation.beams.none { it.value in setOf("begin", "continue", "end") }) {
                 drawFlags(canvas, stemX, stemEndY, stemUp, flagCount, noteInkPaint)
@@ -656,88 +657,77 @@ class ScoreCanvasView @JvmOverloads constructor(
     }
 
     private fun beamSegments(model: NotationLayout): List<List<BeamElement>> {
-        val groups = model.elements.mapNotNull { element ->
-            val note = element.note ?: return@mapNotNull null
-            val beams = note.notation.beams
-            if (beams.isEmpty()) return@mapNotNull null
-            BeamElement(element, note, beams)
-        }.groupBy { it.element.partId + "|" + it.element.measureId + "|" + it.element.staffNumber + "|" + it.note.voiceId }
-
+        // Keep rests in the ordered event stream so a rest or an unmarked note
+        // cannot accidentally bridge two independent MusicXML beam groups.
+        val groups = model.elements.groupBy { element ->
+            val voiceId = element.note?.voiceId ?: element.rest?.voiceId.orEmpty()
+            "${element.partId}|${element.measureId}|${element.staffNumber}|$voiceId"
+        }
         return groups.values.flatMap { group ->
-            val ordered = group.sortedBy { it.element.centerX }
+            val ordered = group.sortedBy { it.centerX }
             val segments = mutableListOf<List<BeamElement>>()
-            var start = -1
-            ordered.forEachIndexed { index, item ->
-                val value = item.beams.firstOrNull { it.number == 1 }?.value?.lowercase()
-                if (value == "begin") start = index
-                if (value == "end" && start >= 0) {
-                    val segment = ordered.subList(start, index + 1).toList()
-                    if (segment.size >= 2) segments += segment
-                    start = -1
+            val current = mutableListOf<BeamElement>()
+            fun finishGroup() {
+                if (current.size >= 2) segments += current.toList()
+                current.clear()
+            }
+            ordered.forEach { element ->
+                val note = element.note
+                if (note == null) { finishGroup(); return@forEach }
+                val mark = note.notation.beams.firstOrNull { it.number == 1 }?.value?.lowercase()
+                val item = BeamElement(element, note, note.notation.beams)
+                when (mark) {
+                    "begin" -> { finishGroup(); current += item }
+                    "continue" -> current += item
+                    "end" -> { current += item; finishGroup() }
+                    else -> finishGroup()
                 }
             }
+            finishGroup()
             segments
         }
+    }
+
+    private fun beamStemGeometry(item: BeamElement, model: NotationLayout, groupStemUp: Boolean): EngravingEngine.StemGeometry {
+        val staffTop = model.staffs.lastOrNull {
+            it.partId == item.element.partId && it.staffNumber == item.element.staffNumber
+        }?.top ?: (item.element.centerY - 20f)
+        val type = item.note.notation.noteType ?: durationType(item.note.duration.quarterNotes.toDouble())
+        val glyph = engravingEngine.noteheadGlyph(item.note.notation.notehead, type)
+        return engravingEngine.stemGeometry(item.element.centerX, item.element.centerY, groupStemUp,
+            glyph?.let(::smuflGlyphText), 36f, staffTop)
+    }
+
+    // Fit one group-wide line to every stem tip, then clamp to VexFlow's default slope range.
+    // This is more stable than allowing only the first and last note to determine the angle.
+    private fun beamLine(segment: List<BeamElement>, model: NotationLayout): BeamLine? {
+        if (segment.size < 2) return null
+        val groupStemUp = stemUp(segment.first().note, segment.first().element, model)
+        val points = segment.map { item ->
+            val stem = beamStemGeometry(item, model, groupStemUp)
+            stem.x to stem.tipY
+        }
+        val meanX = points.map { it.first }.average().toFloat()
+        val meanY = points.map { it.second }.average().toFloat()
+        val variance = points.sumOf { (x, _) -> ((x - meanX).toDouble() * (x - meanX)) }
+        val slope = if (variance <= 0.001) 0f else {
+            (points.sumOf { (x, y) -> ((x - meanX) * (y - meanY)).toDouble() } / variance)
+                .toFloat().coerceIn(-0.25f, 0.25f)
+        }
+        return BeamLine(meanX, meanY, slope)
     }
 
     private fun buildBeamStemTips(model: NotationLayout): Map<String, Float> {
         val tips = mutableMapOf<String, Float>()
         beamSegments(model).forEach { segment ->
-            val first = segment.first()
-            val last = segment.last()
-            val firstUp = stemUp(first.note, first.element, model)
-            val lastUp = stemUp(last.note, last.element, model)
-            val firstTop = model.staffs.lastOrNull {
-                it.partId == first.element.partId && it.staffNumber == first.element.staffNumber
-            }?.top ?: (first.element.centerY - 20f)
-            val lastTop = model.staffs.lastOrNull {
-                it.partId == last.element.partId && it.staffNumber == last.element.staffNumber
-            }?.top ?: (last.element.centerY - 20f)
-            val firstType = first.note.notation.noteType ?: durationType(first.note.duration.quarterNotes.toDouble())
-            val lastType = last.note.notation.noteType ?: durationType(last.note.duration.quarterNotes.toDouble())
-            val firstGlyph = engravingEngine.noteheadGlyph(first.note.notation.notehead, firstType)
-            val lastGlyph = engravingEngine.noteheadGlyph(last.note.notation.notehead, lastType)
-            val firstStem = engravingEngine.stemGeometry(
-                first.element.centerX, first.element.centerY, firstUp,
-                firstGlyph?.let(::smuflGlyphText), 36f, firstTop
-            )
-            val lastStem = engravingEngine.stemGeometry(
-                last.element.centerX, last.element.centerY, lastUp,
-                lastGlyph?.let(::smuflGlyphText), 36f, lastTop
-            )
-            val dx = (lastStem.x - firstStem.x).takeIf { abs(it) > 0.001f } ?: return@forEach
-            val (beamStartY, beamEndY) = beamLineEndpoints(
-                firstStem.x, firstStem.tipY, lastStem.x, lastStem.tipY
-            )
+            val line = beamLine(segment, model) ?: return@forEach
+            val groupStemUp = stemUp(segment.first().note, segment.first().element, model)
+            val innerEdgeOffset = if (groupStemUp) staffLineSpacing * 0.5f else 0f
             segment.forEach { item ->
-                val itemUp = stemUp(item.note, item.element, model)
-                val itemTop = model.staffs.lastOrNull {
-                    it.partId == item.element.partId && it.staffNumber == item.element.staffNumber
-                }?.top ?: (item.element.centerY - 20f)
-                val itemType = item.note.notation.noteType ?: durationType(item.note.duration.quarterNotes.toDouble())
-                val itemGlyph = engravingEngine.noteheadGlyph(item.note.notation.notehead, itemType)
-                val itemStem = engravingEngine.stemGeometry(
-                    item.element.centerX, item.element.centerY, itemUp,
-                    itemGlyph?.let(::smuflGlyphText), 36f, itemTop
-                )
-                val fraction = ((itemStem.x - firstStem.x) / dx).coerceIn(0f, 1f)
-                tips[item.element.scoreElementId] = beamStartY + (beamEndY - beamStartY) * fraction
+                tips[item.element.scoreElementId] = line.yAt(stemX(item, model, groupStemUp)) + innerEdgeOffset
             }
         }
         return tips
-    }
-
-    private fun beamLineEndpoints(
-        firstX: Float,
-        firstY: Float,
-        lastX: Float,
-        lastY: Float,
-    ): Pair<Float, Float> {
-        val dx = (lastX - firstX).coerceAtLeast(0.001f)
-        val slope = ((lastY - firstY) / dx).coerceIn(-0.25f, 0.25f)
-        val centerY = (firstY + lastY) / 2f
-        val halfRun = dx / 2f
-        return (centerY - slope * halfRun) to (centerY + slope * halfRun)
     }
 
     private fun drawBeamGroups(canvas: Canvas, model: NotationLayout) {
@@ -746,30 +736,8 @@ class ScoreCanvasView @JvmOverloads constructor(
 
     private fun drawBeamSegment(canvas: Canvas, segment: List<BeamElement>, model: NotationLayout) {
         if (segment.size < 2) return
-        val first = segment.first()
-        val last = segment.last()
-        val stemUp = stemUp(first.note, first.element, model)
-        val firstStaffTop = model.staffs.lastOrNull {
-            it.partId == first.element.partId && it.staffNumber == first.element.staffNumber
-        }?.top ?: (first.element.centerY - 20f)
-        val lastStaffTop = model.staffs.lastOrNull {
-            it.partId == last.element.partId && it.staffNumber == last.element.staffNumber
-        }?.top ?: (last.element.centerY - 20f)
-        val firstType = first.note.notation.noteType ?: durationType(first.note.duration.quarterNotes.toDouble())
-        val lastType = last.note.notation.noteType ?: durationType(last.note.duration.quarterNotes.toDouble())
-        val firstGlyph = engravingEngine.noteheadGlyph(first.note.notation.notehead, firstType)
-        val lastGlyph = engravingEngine.noteheadGlyph(last.note.notation.notehead, lastType)
-        val firstStem = engravingEngine.stemGeometry(
-            first.element.centerX, first.element.centerY, stemUp,
-            firstGlyph?.let(::smuflGlyphText), 36f, firstStaffTop
-        )
-        val lastStem = engravingEngine.stemGeometry(
-            last.element.centerX, last.element.centerY, stemUp,
-            lastGlyph?.let(::smuflGlyphText), 36f, lastStaffTop
-        )
-        val (firstY, lastY) = beamLineEndpoints(
-            firstStem.x, firstStem.tipY, lastStem.x, lastStem.tipY
-        )
+        val stemUp = stemUp(segment.first().note, segment.first().element, model)
+        val line = beamLine(segment, model) ?: return
         val beamPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = when {
                 segment.any { it.element.scoreElementId in activeNoteIds } -> activePaint.color
@@ -778,85 +746,58 @@ class ScoreCanvasView @JvmOverloads constructor(
             }
             style = Paint.Style.FILL
         }
-
-        val maxLevel = segment.maxOf { item ->
-            item.beams.maxOfOrNull { it.number } ?: 1
-        }.coerceIn(1, 5)
+        val maxLevel = segment.maxOf { item -> item.beams.maxOfOrNull { it.number } ?: 1 }.coerceIn(1, 8)
         val beamThickness = staffLineSpacing * 0.5f
         val beamLevelGap = staffLineSpacing * 0.75f
-
-        fun yAt(x: Float, level: Int): Float {
-            val fraction = ((x - firstStem.x) / (lastStem.x - firstStem.x))
-                .coerceIn(0f, 1f)
-            val base = firstY + (lastY - firstY) * fraction
-            val levelOffset = (level - 1) * beamLevelGap * if (stemUp) 1f else -1f
-            return base + levelOffset
-        }
-
+        fun yAt(x: Float, level: Int): Float =
+            line.yAt(x) + (level - 1) * beamLevelGap * if (stemUp) 1f else -1f
         fun drawFilledBeam(x1: Float, x2: Float, level: Int) {
             if (x2 - x1 < 0.5f) return
             val y1 = yAt(x1, level)
             val y2 = yAt(x2, level)
             val inner = if (stemUp) 1f else -1f
             val path = Path().apply {
-                moveTo(x1, y1)
-                lineTo(x2, y2)
+                moveTo(x1, y1); lineTo(x2, y2)
                 lineTo(x2, y2 + beamThickness * inner)
-                lineTo(x1, y1 + beamThickness * inner)
-                close()
+                lineTo(x1, y1 + beamThickness * inner); close()
             }
             canvas.drawPath(path, beamPaint)
         }
-
         for (level in 1..maxLevel) {
             val marked = segment.map { item ->
                 item to item.beams.firstOrNull { it.number == level }?.value?.lowercase()
             }
-            val connectedPairs = marked.zipWithNext().filter { (a, b) ->
-                a.second != null && b.second != null &&
-                    a.second !in setOf("forward hook", "backward hook") &&
-                    b.second !in setOf("forward hook", "backward hook")
+            marked.zipWithNext().forEach { (left, right) ->
+                val lv = left.second; val rv = right.second
+                val leftHook = lv == "forward hook" || lv == "backward hook"
+                val rightHook = rv == "forward hook" || rv == "backward hook"
+                if (lv != null && rv != null && !leftHook && !rightHook) {
+                    drawFilledBeam(stemX(left.first, model, stemUp), stemX(right.first, model, stemUp), level)
+                }
             }
-            connectedPairs.forEach { (a, b) ->
-                drawFilledBeam(
-                    stemX(a.first, model),
-                    stemX(b.first, model),
-                    level
-                )
-            }
-
-            // MusicXML's forward/backward hook marks describe a short secondary beam
-            // attached to one stem. Extend it toward the neighboring note.
+            // VexFlow's default partialBeamLength is 10 logical units.
             marked.forEachIndexed { index, (item, value) ->
                 if (level == 1 || value !in setOf("forward hook", "backward hook")) return@forEachIndexed
-                val x = stemX(item, model)
-                val neighbor = when (value) {
-                    "forward hook" -> segment.getOrNull(index + 1)
-                    else -> segment.getOrNull(index - 1)
-                } ?: return@forEachIndexed
-                val neighborX = stemX(neighbor, model)
-                val hookEnd = x + (neighborX - x) * 0.4f
+                val neighbor = if (value == "forward hook") segment.getOrNull(index + 1)
+                    else segment.getOrNull(index - 1)
+                if (neighbor == null) return@forEachIndexed
+                val x = stemX(item, model, stemUp); val nx = stemX(neighbor, model, stemUp)
+                val direction = if (nx >= x) 1f else -1f
+                val hookEnd = x + direction * minOf(10f, kotlin.math.abs(nx - x))
                 drawFilledBeam(minOf(x, hookEnd), maxOf(x, hookEnd), level)
             }
         }
     }
 
-    private fun stemX(item: BeamElement, model: NotationLayout): Float {
+    private fun stemX(item: BeamElement, model: NotationLayout, groupStemUp: Boolean? = null): Float {
         val staffTop = model.staffs.lastOrNull {
             it.partId == item.element.partId && it.staffNumber == item.element.staffNumber
         }?.top ?: (item.element.centerY - 20f)
         val type = item.note.notation.noteType ?: durationType(item.note.duration.quarterNotes.toDouble())
         val glyph = engravingEngine.noteheadGlyph(item.note.notation.notehead, type)
-        return engravingEngine.stemGeometry(
-            item.element.centerX,
-            item.element.centerY,
-            stemUp(item.note, item.element, model),
-            glyph?.let(::smuflGlyphText),
-            36f,
-            staffTop
-        ).x
+        return engravingEngine.stemGeometry(item.element.centerX, item.element.centerY,
+            groupStemUp ?: stemUp(item.note, item.element, model), glyph?.let(::smuflGlyphText), 36f, staffTop).x
     }
-
 
     private fun accidentalGlyphName(value: String): String = when (value.lowercase()) {
         "sharp" -> "accidentalSharp"
@@ -1036,4 +977,7 @@ class ScoreCanvasView @JvmOverloads constructor(
         val note: Note,
         val beams: List<ir.scorika.core.music.model.BeamMark>,
     )
+    private data class BeamLine(val originX: Float, val originY: Float, val slope: Float) {
+        fun yAt(x: Float): Float = originY + (x - originX) * slope
+    }
 }
