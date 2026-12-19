@@ -16,9 +16,15 @@ internal object AccidentalLayoutGeometry {
         val groupKey: String,
         val line: Float,
         val accidentalType: String,
+        val glyphKey: String,
     )
 
-    data class Placement(val centerX: Float, val centerY: Float, val column: Int)
+    data class Placement(
+        val centerX: Float,
+        val centerY: Float,
+        val column: Int,
+        val visible: Boolean = true,
+    )
 
     private data class LineGroup(
         val line: Float,
