@@ -24,7 +24,7 @@ class AccidentalLayoutGeometryTest {
             )
         )
         assertEquals(1, placements.values.map { it.column }.distinct().size)
-        assertEquals(2, placements.values.map { it.centerX }.distinct().size.let { 1 })
+        assertEquals(1, placements.values.map { it.centerX }.distinct().size)
     }
 
     @Test fun widerGlyphMovesTheColumnFartherLeft() {
