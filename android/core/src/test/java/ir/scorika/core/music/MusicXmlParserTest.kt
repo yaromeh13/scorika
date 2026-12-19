@@ -104,6 +104,48 @@ class MusicXmlParserTest {
         assertNull(rests[1].displayPitch)
     }
 
+    @Test fun parsesNonTraditionalStaffSpecificKeysCancellationAndOctaveOverrides() {
+        val source = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Grand Staff</part-name></score-part></part-list>
+              <part id="P1"><measure number="1">
+                <attributes><divisions>1</divisions><staves>2</staves>
+                  <key>
+                    <key-step>B</key-step><key-alter>-0.5</key-alter>
+                    <key-accidental smufl="accidentalQuarterToneFlatStein">quarter-flat</key-accidental>
+                    <key-step>F</key-step><key-alter>1.5</key-alter>
+                    <key-octave number="1">5</key-octave>
+                    <key-octave number="2">4</key-octave>
+                  </key>
+                  <key number="2"><cancel>-2</cancel><fifths>3</fifths>
+                    <key-octave number="1">3</key-octave>
+                    <key-octave number="1" cancel="yes">4</key-octave>
+                  </key>
+                </attributes>
+                <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice>
+                  <accidental smufl="accidentalNatural">natural</accidental></note>
+              </measure></part>
+            </score-partwise>
+        """.trimIndent()
+        val measure = MusicXmlParser().parse(source).parts.single().measures.single()
+        assertEquals(2, measure.keySignatures.size)
+        val custom = measure.keySignatures.single { it.staffNumber == null }
+        assertEquals(2, custom.alterations.size)
+        assertEquals(Rational.fromDecimal("-0.5"), custom.alterations[0].alter)
+        assertEquals("accidentalQuarterToneFlatStein", custom.alterations[0].smuflGlyphName)
+        assertEquals(5, custom.keyOctaves.single { it.number == 1 }.octave)
+        assertEquals(4, custom.keyOctaves.single { it.number == 2 }.octave)
+
+        val staffTwo = measure.keySignatures.single { it.staffNumber == 2 }
+        assertEquals(3, staffTwo.fifths)
+        assertEquals(-2, staffTwo.cancelFifths)
+        assertEquals(3, staffTwo.keyOctaves.single { !it.cancel }.octave)
+        assertEquals(4, staffTwo.keyOctaves.single { it.cancel }.octave)
+
+        val note = measure.elements.filterIsInstance<Note>().single()
+        assertEquals("accidentalNatural", note.notation.accidentalSmufl)
+    }
+
     @Test fun pianoPartUsesTwoIndependentDefaultTracks() {
         val tracks = PlaybackRouter.createDefaultTracks(MusicXmlParser().parse(xml))
         assertEquals(2, tracks.size)
