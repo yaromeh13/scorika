@@ -150,6 +150,7 @@ Policy:
 - The score/track-bar switch and track-bar measure blocks remain a separate presentation of the existing playback plan. Engraving/layout changes must not change playback routing, measure order, mute/solo, instrument selection, or transport policy.
 - OSMD files under `o/` may be consulted as a behavioral/reference implementation when a MusicXML or engraving detail is unclear. Do not make Android depend on its JavaScript bundle, WebView, or browser rendering pipeline.
 - Expand engraving incrementally with tests and explicit support boundaries. Chords, ties, dynamics, articulations, ornaments, lyrics, tuplets, and more complex beam/tie groups still require deliberate implementation and validation.
+- Follow `docs/ANDROID_SCORE_ENGRAVING.md` for the native Canvas coordinate system, staff spacing, VexFlow 5.11.0 comparison baseline, clef size/baseline anchoring, Bravura/SMuFL glyph handling, and the required engraving validation checklist. Treat that document as the detailed reference; keep this policy as the architectural and product-level rule set.
 - Per-note or per-element interaction must be attached to stable score/layout identities, not inferred from transient pixel positions alone.
 - Keep score editing command-based where the existing Core design provides commands, composite commands, undo/redo, and revision tracking. New edits must preserve undoability and deterministic state transitions.
 
