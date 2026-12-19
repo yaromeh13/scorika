@@ -421,7 +421,7 @@ class ScoreCanvasView @JvmOverloads constructor(
         if (note != null) {
             drawNote(canvas, element, note, paint, model, beamStemTip)
         } else {
-            drawRest(canvas, element, paint)
+            drawRest(canvas, element, paint, model)
         }
     }
 
@@ -629,10 +629,15 @@ class ScoreCanvasView @JvmOverloads constructor(
         }
     }
 
-    private fun drawRest(canvas: Canvas, element: LayoutElement, paint: Paint) {
-        val cx = element.centerX
-        val cy = element.centerY
-        val type = element.rest?.let { durationType(it.duration.quarterNotes.toDouble()) } ?: "quarter"
+    private fun drawRest(
+        canvas: Canvas,
+        element: LayoutElement,
+        paint: Paint,
+        model: NotationLayout,
+    ) {
+        val rest = element.rest
+        val parsedType = rest?.let { durationType(it.duration.quarterNotes.toDouble()) } ?: "quarter"
+        val type = RestEngravingGeometry.vexFlowDurationType(parsedType)
         val glyph = when (type) {
             "breve" -> "restDoubleWhole"
             "long" -> "restLonga"
@@ -645,9 +650,45 @@ class ScoreCanvasView @JvmOverloads constructor(
             "128th" -> "rest128th"
             else -> "restQuarter"
         }
-        drawMusicGlyph(canvas, glyph, cx, cy + 8f, 24f, paint)
-        repeat(element.rest?.dots?.coerceIn(0, 4) ?: 0) { index ->
-            canvas.drawCircle(cx + 10f + index * 5f, cy, 1.5f, dotPaint)
+        val staffTop = model.staffs.lastOrNull {
+            it.partId == element.partId && it.staffNumber == element.staffNumber
+        }?.top ?: (element.centerY - 20f)
+        val baselineY = RestEngravingGeometry.baselineY(staffTop, staffLineSpacing, type)
+        val glyphSize = RestEngravingGeometry.VEXFLOW_MUSIC_GLYPH_SIZE
+        drawMusicGlyph(canvas, glyph, element.centerX, baselineY, glyphSize, paint)
+
+        val dotCount = rest?.dots?.coerceIn(0, 4) ?: 0
+        if (dotCount == 0) return
+
+        // VexFlow attaches augmentation-dot glyphs to the right edge of the rest.
+        // Measure both SMuFL glyphs at the same 30pt (40px) music-font size.
+        val restText = smuflGlyphText(glyph)
+        val dotText = smuflGlyphText("augmentationDot")
+        if (restText != null && dotText != null) {
+            val metricsPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                typeface = musicTypeface
+                textSize = glyphSize
+            }
+            val restWidth = metricsPaint.measureText(restText)
+            val dotWidth = metricsPaint.measureText(dotText)
+            val firstDotCenterX = element.centerX + restWidth / 2f + 2f + dotWidth / 2f
+            val dotY = RestEngravingGeometry.dotBaselineY(baselineY, staffLineSpacing, type)
+            repeat(dotCount) { index ->
+                drawMusicGlyph(
+                    canvas, "augmentationDot",
+                    firstDotCenterX + index * (dotWidth + 1f),
+                    dotY, glyphSize, paint
+                )
+            }
+        } else {
+            // Keep rests readable if the SMuFL augmentation-dot mapping is unavailable.
+            repeat(dotCount) { index ->
+                canvas.drawCircle(
+                    element.centerX + 10f + index * 5f,
+                    RestEngravingGeometry.dotBaselineY(baselineY, staffLineSpacing, type),
+                    1.5f, paint
+                )
+            }
         }
     }
 

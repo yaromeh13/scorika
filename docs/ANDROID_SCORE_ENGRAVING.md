@@ -270,3 +270,27 @@ The replacement `LedgerLineGeometry.positions()` starts at `staffTop - staffLine
 - Notes farther outside receive the same sequence of ledger-line positions as VexFlow.
 
 The note pitch mapping, notehead position, note spacing, and hit-testing are unchanged. The existing fixed ledger-line horizontal span is also unchanged; this correction is specifically for vertical placement/count.
+
+
+## 15. Rest engraving (updated)
+
+The native rest renderer is aligned to the bundled Web App VexFlow 5.11.0 behavior.
+
+### VexFlow reference
+
+- The Web App constructs rests as a B4 rest note using the duration code returned by NoteType, then attaches each augmentation dot as a VF.Dot modifier. Its NoteType wrapper explicitly supports whole, half, quarter, eighth, and 16th; any other duration name falls back to quarter. Android mirrors that wrapper rather than displaying extra rest values that the Web App does not render.
+- In VexFlow's StaveNote.calculateKeyProps(), a whole rest (w) uses staff line 4 (zero-based from the top); half (h), quarter, eighth, and sixteenth rests use line 3.
+- The StaveNote/NoteHead glyphs use the default music-font size of 30pt, approximately 40 CSS px at the standard 96-DPI scale.
+- VexFlow positions augmentation dots with Dot.positionGlyph() and StaveNote.getModifierStartXY(). For the durations currently emitted by the Web App wrapper, the rest-specific vertical offset is +0.5 staff space for whole rests and -0.5 for half/quarter/eighth/sixteenth rests.
+- Dot symbols are Bravura's augmentationDot glyphs, not generic circles. Their horizontal placement starts just beyond the rest glyph's right edge.
+
+### Android implementation
+
+- Resolve the rest's actual staff using its part and staff number; do not assume the first staff in a multi-staff part.
+- Use the VexFlow staff-line mapping: whole rests on line 4 and half/quarter/eighth/sixteenth rests on line 3. With the current 10-unit line spacing, their baselines are staff.top + 40 and staff.top + 30, respectively.
+- Render rest glyphs at 40 logical units, matching VexFlow's 30pt music-font size after CSS point-to-pixel conversion. Do not use the former fixed 24-unit size.
+- Render augmentation dots with the Bravura augmentationDot glyph at the same music-font size. Measure the actual rest and dot glyph advances to place dots after the rest's right edge; retain a small fallback only if the glyph mapping is unavailable.
+- Apply VexFlow's duration-specific vertical dot offsets. Keep the rest glyph baseline and dot baseline separate. Durations outside the Web App wrapper's five supported names intentionally use the same quarter-rest fallback on Android.
+- Keep MusicXML duration, voice timing, score-element IDs, selection, and playback unchanged.
+
+Regression tests cover the line selected for whole/half versus shorter rests and the duration-specific augmentation-dot baseline offsets. Visual validation should compare whole, half, quarter, eighth, and dotted versions against the Web App at the same 10-unit staff spacing.
