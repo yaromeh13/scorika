@@ -131,6 +131,11 @@ When adjusting this element, compare the actual numerator and denominator ink bo
 - Use the 5-unit half-space interval for diatonic note steps while the 10-unit line spacing remains canonical.
 - Ledger lines must be aligned to the same staff-line grid and extend only as far as required by the note position.
 - Keep notehead glyph scale, stem geometry, beam geometry, and hit-test bounds coordinated. Do not tune one in isolation if it causes visual or interaction drift.
+- Beams are filled polygons drawn with Canvas `Path`, not thin stroked lines. Their thickness is `0.5 × staffLineSpacing` (5 logical units at the current 10-unit staff spacing).
+- Multiple beam levels are read from each MusicXML beam mark's `number`. Adjacent marked notes form continuous filled beam segments; `forward hook` and `backward hook` create short secondary beams toward the next or previous note.
+- The nominal gap between beam levels is `0.75 × staffLineSpacing` (7.5 logical units). Keep the beam's inner edge aligned with the stem tip so stems meet the filled beam cleanly.
+- Beam slope is derived from the outer stem tips and clamped to ±0.25. Preserve the same calculated beam line when positioning stem endpoints and drawing beam polygons.
+- Keep beam color synchronized with the participating notes' active/selected state. Do not alter score element IDs, beam grouping by part/measure/staff/voice, or playback data while changing beam appearance.
 - Key-signature accidental positions must be based on the active clef and its line. Preserve the established sharp/flat order and avoid placing symbols over the clef or time signature.
 - Time-signature glyphs and other centered symbols should use measured glyph-run widths for horizontal placement rather than assuming every digit has the same width.
 - Measure prefix reservations (clef, key signature, time signature) must agree with the drawing positions so the first note cannot overlap them.
