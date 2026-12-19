@@ -112,6 +112,35 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
         if (next != activeBarIndex) {
             activeBarIndex = next
             updateBarHighlights()
+            scrollToActiveBar(next)
+        }
+    }
+
+    /**
+     * Keep the playing measure visible in the independently scrolling track timeline.
+     * The fixed track-info column is deliberately excluded from this scroll operation.
+     */
+    private fun scrollToActiveBar(index: Int) {
+        if (index !in bars.indices) return
+
+        timelineScroll.post {
+            val viewportWidth = timelineScroll.width
+            val contentWidth = timelineRows.width
+            if (viewportWidth <= 0 || contentWidth <= viewportWidth) return@post
+
+            val barWidth = dp(33) // 32dp block + 1dp right margin
+            val barLeft = index * barWidth
+            val barRight = barLeft + dp(32)
+            val currentLeft = timelineScroll.scrollX.toFloat()
+            val safeLeft = currentLeft + viewportWidth * 0.12f
+            val safeRight = currentLeft + viewportWidth * 0.72f
+
+            if (barLeft < safeLeft || barRight > safeRight) {
+                val target = (barLeft - viewportWidth * 0.65f)
+                    .toInt()
+                    .coerceIn(0, (contentWidth - viewportWidth).coerceAtLeast(0))
+                timelineScroll.smoothScrollTo(target, 0)
+            }
         }
     }
 
