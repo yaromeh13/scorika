@@ -380,17 +380,26 @@ class ScoreCanvasView @JvmOverloads constructor(
         val steps = base.take(count.coerceAtMost(7)).toMutableList()
         if (count == 8) steps += if (fifths > 0) NoteStep.F else NoteStep.B
         val defaultOctaves = when (clefSign.uppercase()) {
-            "F" -> mapOf(
+            "F" -> if (fifths > 0) mapOf(
                 NoteStep.F to 3, NoteStep.C to 3, NoteStep.G to 3, NoteStep.D to 3,
                 NoteStep.A to 2, NoteStep.E to 3, NoteStep.B to 2
+            ) else mapOf(
+                NoteStep.B to 2, NoteStep.E to 3, NoteStep.A to 2, NoteStep.D to 3,
+                NoteStep.G to 2, NoteStep.C to 3, NoteStep.F to 2
             )
-            "C" -> mapOf(
+            "C" -> if (fifths > 0) mapOf(
                 NoteStep.F to 4, NoteStep.C to 4, NoteStep.G to 4, NoteStep.D to 4,
                 NoteStep.A to 3, NoteStep.E to 4, NoteStep.B to 3
+            ) else mapOf(
+                NoteStep.B to 3, NoteStep.E to 4, NoteStep.A to 3, NoteStep.D to 4,
+                NoteStep.G to 3, NoteStep.C to 4, NoteStep.F to 3
             )
-            else -> mapOf(
+            else -> if (fifths > 0) mapOf(
                 NoteStep.F to 5, NoteStep.C to 5, NoteStep.G to 5, NoteStep.D to 5,
                 NoteStep.A to 4, NoteStep.E to 5, NoteStep.B to 4
+            ) else mapOf(
+                NoteStep.B to 4, NoteStep.E to 5, NoteStep.A to 4, NoteStep.D to 5,
+                NoteStep.G to 4, NoteStep.C to 5, NoteStep.F to 4
             )
         }
         return steps.mapIndexed { index, step ->
