@@ -62,6 +62,27 @@ class AccidentalLayoutGeometryTest {
         assertEquals(doubleSharp.getValue("a").column, doubleSharp.getValue("b").column)
     }
 
+    @Test fun sevenOrMoreAccidentalLinesUseTheDynamicColumnInterval() {
+        val requests = (0..6).map { index ->
+            request("note-$index", 100f + index * 5f, 10f, "n", line = 6f - index)
+        }
+        val placements = AccidentalLayoutGeometry.layout(requests)
+        assertEquals(setOf(1, 2, 3, 4), placements.values.map { it.column }.toSet())
+        assertEquals(3, placements.getValue("note-6").column)
+    }
+
+    @Test fun multipleAccidentalsOnOneStaffLineShareAColumnButKeepSeparateGlyphSlots() {
+        val placements = AccidentalLayoutGeometry.layout(
+            listOf(
+                request("first", 100f, 10f, "b", line = 4f),
+                request("second", 100f, 12f, "b", line = 4f),
+            )
+        )
+        assertEquals(1, placements.getValue("first").column)
+        assertEquals(1, placements.getValue("second").column)
+        assertTrue(placements.getValue("second").centerX > placements.getValue("first").centerX)
+    }
+
     private fun request(
         id: String,
         y: Float,
