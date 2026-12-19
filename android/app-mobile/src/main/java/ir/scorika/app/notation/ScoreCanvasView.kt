@@ -110,7 +110,7 @@ class ScoreCanvasView @JvmOverloads constructor(
         style = Paint.Style.FILL
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFF777777.toInt()
+        color = 0xFF202020.toInt()
         // VexFlow 5.11 uses the Stave text font at 8pt (10.67 CSS px).
         textSize = 10.67f
         textAlign = Paint.Align.CENTER
