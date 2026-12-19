@@ -33,6 +33,7 @@ data class Measure(
     val barlines: List<BarlineMark> = emptyList(),
     /** All active MusicXML key signatures; an unnumbered signature applies to every staff. */
     val keySignatures: List<KeySignature> = emptyList(),
+    val keySignatureChanges: List<KeySignatureChange> = emptyList(),
 )
 
 sealed interface ScoreElement {
@@ -161,6 +162,10 @@ data class KeySignatureOctave(
     val number: Int,
     val octave: Int,
     val cancel: Boolean = false,
+)
+data class KeySignatureChange(
+    val position: MusicalPosition,
+    val signatures: List<KeySignature>,
 )
 data class TempoChange(val position: MusicalPosition, val beatsPerMinute: Rational)
 data class RepeatInstruction(val measureId: String, val direction: String, val times: Int?)
