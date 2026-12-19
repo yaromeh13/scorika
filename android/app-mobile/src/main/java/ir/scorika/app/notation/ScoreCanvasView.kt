@@ -300,8 +300,10 @@ class ScoreCanvasView @JvmOverloads constructor(
         val source = score?.parts?.firstOrNull { it.id == measure.partId }
             ?.measures?.getOrNull(measure.index) ?: return measure.left + measure.prefixWidth
         val duration = source.duration.quarterNotes.toDouble().coerceAtLeast(0.25)
-        val local = (position - source.start.quarterNotes).toDouble()
+        val localPosition = position - source.start.quarterNotes
         val contentStart = measure.left + measure.prefixWidth + 18f
+        measure.eventOffsets[localPosition]?.let { return contentStart + it }
+        val local = localPosition.toDouble()
         val contentEnd = measure.right - 18f
         return contentStart + (local / duration).toFloat().coerceIn(0f, 1f) * (contentEnd - contentStart)
     }
