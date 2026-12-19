@@ -231,4 +231,28 @@ class NotationLayoutTest {
         assertEquals("5", firstMeasure.displayNumber)
     }
 
+    @Test fun dynamicsAndHairpinsUseMusicXmlPlacementAndGeometry() {
+        val xml = """
+            <score-partwise><part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+            <part id="P1"><measure number="1"><attributes><divisions>1</divisions></attributes>
+              <direction><direction-type><dynamics placement="above" default-x="5" default-y="8"><pppp/></dynamics></direction-type></direction>
+              <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration></note>
+              <direction><direction-type><dynamics placement="below"><sfz/></dynamics></direction-type></direction>
+              <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration></note>
+              <direction><direction-type><wedge type="crescendo" number="1" spread="0"/></direction-type></direction>
+              <note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration></note>
+              <direction><direction-type><wedge type="stop" number="1" spread="14"/></direction-type></direction>
+            </measure></part></score-partwise>
+        """.trimIndent()
+        val layout = NotationLayoutEngine.layout(MusicXmlParser().parse(xml))
+        val staff = layout.staffs.single()
+        assertEquals(2, layout.dynamics.size)
+        assertTrue(layout.dynamics.first().y < staff.top)
+        assertTrue(layout.dynamics.last().y > staff.top + 40f)
+        assertTrue(layout.dynamics.first().width > 0f && layout.dynamics.last().width > 0f)
+        assertEquals(1, layout.dynamicWedges.size)
+        assertTrue(layout.dynamicWedges.single().endX > layout.dynamicWedges.single().startX)
+        assertEquals(14f, layout.dynamicWedges.single().endSpread)
+    }
+
 }

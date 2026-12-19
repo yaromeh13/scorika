@@ -55,6 +55,12 @@ data class DynamicLayout(
     val value: String,
 )
 
+data class DynamicWedgeLayout(
+    val partId: String, val staffNumber: Int, val startX: Float, val endX: Float,
+    val centerY: Float, val startSpread: Float, val endSpread: Float,
+    val crescendo: Boolean, val lineType: String?, val niente: Boolean,
+)
+
 data class LayoutElement(
     val scoreElementId: String,
     val partId: String,
@@ -75,6 +81,7 @@ data class NotationLayout(
     val measures: List<MeasureLayout>,
     val elements: List<LayoutElement>,
     val dynamics: List<DynamicLayout> = emptyList(),
+    val dynamicWedges: List<DynamicWedgeLayout> = emptyList(),
 ) {
     fun hitTest(x: Float, y: Float): String? =
         elements.lastOrNull { it.bounds.contains(x, y) }?.scoreElementId
@@ -158,9 +165,20 @@ object NotationLayoutEngine {
                                 } ?: 0f
                             } ?: 0f
                         }
-                    val eventExtras = (noteEventExtras.keys + keyChangeExtras.keys).associateWith { position ->
-                        (noteEventExtras[position] ?: 0f) + (keyChangeExtras[position] ?: 0f)
-                    }
+                    val dynamicEventExtras = score.dynamics.filter { mark ->
+                        mark.partId == part.id && mark.printObject &&
+                            mark.position.quarterNotes >= measure.start.quarterNotes &&
+                            mark.position.quarterNotes <= measure.start.quarterNotes + measure.duration.quarterNotes
+                    }.groupBy { it.position.quarterNotes - measure.start.quarterNotes }
+                        .mapValues { (_, marks) -> marks.sumOf { mark ->
+                            val size = mark.fontSize ?: 18.67f
+                            (maxOf(size * mark.displayText.length * 0.62f, size) + 4f).toDouble()
+                        }.toFloat() }
+                    val eventExtras = (noteEventExtras.keys + keyChangeExtras.keys + dynamicEventExtras.keys)
+                        .associateWith { position ->
+                            (noteEventExtras[position] ?: 0f) + (keyChangeExtras[position] ?: 0f) +
+                                (dynamicEventExtras[position] ?: 0f)
+                        }
                     MeasureCandidate(
                         prefix = clefWidth + keyWidth + timeWidth,
                         duration = duration,
@@ -301,30 +319,97 @@ object NotationLayoutEngine {
             y += config.partGap
         }
 
+        fun positionX(partId: String, position: Rational): Float? {
+            val part = score.parts.firstOrNull { it.id == partId } ?: return null
+            val measure = part.measures.firstOrNull {
+                position >= it.start.quarterNotes && position <= it.start.quarterNotes + it.duration.quarterNotes
+            } ?: return null
+            val layout = measureLayouts.firstOrNull { it.partId == partId && it.measureId == measure.id } ?: return null
+            val duration = measure.duration.quarterNotes.toDouble().coerceAtLeast(0.25)
+            val local = position - measure.start.quarterNotes
+            val contentStart = layout.left + layout.prefixWidth + config.noteInset
+            val contentEnd = layout.right - config.noteInset
+            val metric = measureMetrics.getOrNull(measure.index)
+            val offset = metric?.eventOffsets?.get(local) ?: (local.toDouble() / duration).toFloat().coerceIn(0f, 1f) *
+                (contentEnd - contentStart).coerceAtLeast(config.minimumEventSpacing)
+            return contentStart + offset
+        }
         val dynamicLayouts = score.dynamics.mapNotNull { mark ->
-            val part = score.parts.firstOrNull { it.id == mark.partId } ?: return@mapNotNull null
-            val sourceMeasure = part.measures.firstOrNull { measure ->
-                mark.position.quarterNotes >= measure.start.quarterNotes &&
-                    mark.position.quarterNotes < measure.start.quarterNotes + measure.duration.quarterNotes
-            } ?: part.measures.lastOrNull()?.takeIf {
-                mark.position.quarterNotes == it.start.quarterNotes + it.duration.quarterNotes
-            } ?: return@mapNotNull null
-            val measureLayout = measureLayouts.firstOrNull {
-                it.partId == mark.partId && it.measureId == sourceMeasure.id
-            } ?: return@mapNotNull null
-            val staff = staffs.lastOrNull {
-                it.partId == mark.partId && it.staffNumber == mark.staffNumber
-            } ?: staffs.lastOrNull { it.partId == mark.partId } ?: return@mapNotNull null
-            val duration = sourceMeasure.duration.quarterNotes.toDouble().coerceAtLeast(0.25)
-            val local = (mark.position.quarterNotes - sourceMeasure.start.quarterNotes).toDouble()
-            val contentStart = measureLayout.left + measureLayout.prefixWidth + config.noteInset
-            val contentEnd = measureLayout.right - config.noteInset
-            val metric = measureMetrics.getOrNull(sourceMeasure.index)
-            val markX = contentStart + (metric?.eventOffsets?.get(
-                mark.position.quarterNotes - sourceMeasure.start.quarterNotes
-            ) ?: (local / duration).toFloat().coerceIn(0f, 1f) *
-                (contentEnd - contentStart).coerceAtLeast(config.minimumEventSpacing))
-            DynamicLayout(mark.partId, mark.staffNumber, markX, staff.top + 57f, mark.value)
+            if (!mark.printObject) return@mapNotNull null
+            val staff = staffs.lastOrNull { it.partId == mark.partId && it.staffNumber == mark.staffNumber }
+                ?: staffs.lastOrNull { it.partId == mark.partId } ?: return@mapNotNull null
+            val x = positionX(mark.partId, mark.position.quarterNotes) ?: return@mapNotNull null
+            val size = mark.fontSize ?: 18.67f
+            val glyphName = dynamicGlyphName(mark.value)
+            val measuredWidth = if (glyphName != null) size * 1.05f
+                else maxOf(size * mark.displayText.length * 0.62f, size)
+            val siblings = score.dynamics.filter {
+                it.partId == mark.partId && it.staffNumber == mark.staffNumber &&
+                    it.position == mark.position && it.printObject
+            }
+            val siblingIndex = siblings.indexOfFirst { it === mark }.coerceAtLeast(0)
+            val siblingWidths = siblings.map { sibling ->
+                val siblingSize = sibling.fontSize ?: 18.67f
+                if (dynamicGlyphName(sibling.value) != null) siblingSize * 1.05f
+                else maxOf(siblingSize * sibling.displayText.length * 0.62f, siblingSize)
+            }
+            val totalRunWidth = siblingWidths.sum() + (siblings.size - 1).coerceAtLeast(0) * 4f
+            val precedingWidth = siblingWidths.take(siblingIndex).sum() + siblingIndex * 4f
+            val runOffset = -totalRunWidth / 2f + precedingWidth + measuredWidth / 2f
+            val nearby = elements.filter {
+                it.partId == mark.partId && it.staffNumber == mark.staffNumber &&
+                    kotlin.math.abs(it.centerX - x) <= 28f
+            }
+            val aboveInkBottom = nearby.minOfOrNull { element ->
+                val note = element.note
+                val stemUp = note?.notation?.stemDirection?.equals("up", true)
+                    ?: (element.centerY >= staff.top + 20f)
+                element.centerY - if (stemUp) 36f else 5f
+            } ?: staff.top
+            val belowInkBottom = nearby.maxOfOrNull { element ->
+                val note = element.note
+                val stemDown = note?.notation?.stemDirection?.equals("down", true)
+                    ?: (element.centerY < staff.top + 20f)
+                element.centerY + if (stemDown) 36f else 5f
+            } ?: (staff.top + 40f)
+            val isAbove = mark.placement.equals("above", true)
+            val baseline = if (isAbove) minOf(staff.top - 12f, aboveInkBottom - 8f)
+                else maxOf(staff.top + 58f, belowInkBottom + 8f)
+            DynamicLayout(
+                mark.partId, mark.staffNumber,
+                x + runOffset + (mark.defaultX ?: 0f) + (mark.relativeX ?: 0f),
+                baseline - (mark.defaultY ?: 0f) - (mark.relativeY ?: 0f),
+                mark.value, mark.displayText, glyphName, size, mark.placement ?: "below", mark.color,
+                mark.fontFamily, mark.fontStyle, mark.fontWeight, mark.printObject, measuredWidth
+            )
+        }
+        val openWedges = mutableMapOf<String, ir.scorika.core.music.model.DynamicWedgeMark>()
+        val wedgeLayouts = mutableListOf<DynamicWedgeLayout>()
+        score.dynamicWedges.filter { it.printObject }.sortedBy { it.position }.forEach { wedge ->
+            val key = "${wedge.partId}:${wedge.staffNumber}:${wedge.number}"
+            when (wedge.type.lowercase()) {
+                "crescendo", "diminuendo" -> openWedges[key] = wedge
+                "stop" -> {
+                    val begin = openWedges.remove(key) ?: return@forEach
+                    val staff = staffs.lastOrNull { it.partId == wedge.partId && it.staffNumber == wedge.staffNumber }
+                        ?: return@forEach
+                    val x1 = positionX(begin.partId, begin.position.quarterNotes) ?: return@forEach
+                    val x2 = positionX(wedge.partId, wedge.position.quarterNotes) ?: return@forEach
+                    val y = if ((begin.placement ?: wedge.placement).equals("above", true)) staff.top - 12f
+                        else maxOf(staff.top + 68f, dynamicLayouts.filter {
+                            it.partId == wedge.partId && it.staffNumber == wedge.staffNumber &&
+                                it.x >= minOf(x1, x2) - 8f && it.x <= maxOf(x1, x2) + 8f
+                        }.maxOfOrNull { it.y + it.fontSize * 0.4f + 8f } ?: (staff.top + 68f))
+                    wedgeLayouts += DynamicWedgeLayout(
+                        wedge.partId, wedge.staffNumber,
+                        x1 + (begin.defaultX ?: 0f) + (begin.relativeX ?: 0f),
+                        x2 + (wedge.defaultX ?: 0f) + (wedge.relativeX ?: 0f),
+                        y - (begin.defaultY ?: 0f) - (begin.relativeY ?: 0f),
+                        begin.spread ?: 0f, wedge.spread ?: 15f,
+                        begin.type.equals("crescendo", true), begin.lineType, begin.niente || wedge.niente
+                    )
+                }
+            }
         }
 
         // The y cursor includes trailing staff-row and part gaps. Those are useful
@@ -332,8 +417,9 @@ object NotationLayoutEngine {
         // final rendered staff. Include note/stem and dynamic extents instead.
         val lastStaffBottom = staffs.maxOfOrNull { it.top + config.staffLineSpacing * 4f } ?: config.topMargin
         val noteAndStemBottom = elements.maxOfOrNull { it.centerY + 36f } ?: lastStaffBottom
-        val dynamicBottom = dynamicLayouts.maxOfOrNull { it.y + 8f } ?: lastStaffBottom
-        val contentBottom = maxOf(lastStaffBottom, noteAndStemBottom, dynamicBottom)
+        val dynamicBottom = dynamicLayouts.maxOfOrNull { it.y + it.fontSize * 0.35f } ?: lastStaffBottom
+        val wedgeBottom = wedgeLayouts.maxOfOrNull { it.centerY + it.endSpread / 2f } ?: lastStaffBottom
+        val contentBottom = maxOf(lastStaffBottom, noteAndStemBottom, dynamicBottom, wedgeBottom)
 
         return NotationLayout(
             contentWidth = x + config.rightMargin,
@@ -341,8 +427,39 @@ object NotationLayoutEngine {
             staffs = staffs,
             measures = measureLayouts,
             elements = elements,
-            dynamics = dynamicLayouts
+            dynamics = dynamicLayouts,
+            dynamicWedges = wedgeLayouts
         )
+    }
+
+    private fun dynamicGlyphName(value: String): String? = when (value.lowercase()) {
+        "p" -> "dynamicPiano"
+        "pp" -> "dynamicPP"
+        "ppp" -> "dynamicPPP"
+        "pppp" -> "dynamicPPPP"
+        "ppppp" -> "dynamicPPPPP"
+        "pppppp" -> "dynamicPPPPPP"
+        "mp" -> "dynamicMP"
+        "mf" -> "dynamicMF"
+        "f" -> "dynamicForte"
+        "ff" -> "dynamicFF"
+        "fff" -> "dynamicFFF"
+        "ffff" -> "dynamicFFFF"
+        "fffff" -> "dynamicFFFFF"
+        "ffffff" -> "dynamicFFFFFF"
+        "fp" -> "dynamicFortePiano"
+        "pf" -> "dynamicPF"
+        "sf" -> "dynamicSforzando"
+        "sfp" -> "dynamicSforzandoPiano"
+        "sfpp" -> "dynamicSforzandoPianissimo"
+        "sfz" -> "dynamicSforzando"
+        "sffz" -> "dynamicSforzatoFF"
+        "fz" -> "dynamicForzando"
+        "rf", "rfz" -> "dynamicRinforzando"
+        "m" -> "dynamicMezzo"
+        "n" -> "dynamicNiente"
+        "z" -> "dynamicZ"
+        else -> null
     }
 
     private fun noteVerticalOffset(pitch: Pitch?, clef: String?, clefLine: Int?): Float {
