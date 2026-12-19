@@ -232,7 +232,7 @@ The measure-number target is the current Web App VexFlow 5.11.0 output, not a ge
 ### OSMD comparison
 
 - The bundled OSMD reference enables measure numbers by default, uses XML measure numbers by default, and suppresses the ordinary opening number 1. It can still show a non-default printed number on the first measure.
-- OSMD's default `MeasureNumberLabelOffset = 2` means its default interval is every two measures (2, 4, 6, ...); that does not match the current Web App's VexFlow output, which labels every measure after the first. Android follows the Web App's visible sequence.
+- OSMD's default `MeasureNumberLabelOffset = 2` is an interval setting (also exposed through the `measureNumberInterval` option). It is a separate numbering policy and is not copied into Android because the current Web App explicitly labels every measure after the first.
 - OSMD positions labels with left-bottom alignment and a skyline collision check. That is a more complete page/system engraving algorithm; Android currently keeps a simple linear staff and anchors the label to the measure start. Do not claim skyline-equivalent placement.
 
 ### Android implementation
