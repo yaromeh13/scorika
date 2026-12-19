@@ -118,7 +118,7 @@ class MusicXmlParserTest {
                     <key-octave number="1">5</key-octave>
                     <key-octave number="2">4</key-octave>
                   </key>
-                  <key number="2"><cancel>-2</cancel><fifths>3</fifths>
+                  <key number="2"><cancel location="right">-2</cancel><fifths>3</fifths>
                     <key-octave number="1">3</key-octave>
                     <key-octave number="1" cancel="yes">4</key-octave>
                   </key>
@@ -130,6 +130,8 @@ class MusicXmlParserTest {
         """.trimIndent()
         val measure = MusicXmlParser().parse(source).parts.single().measures.single()
         assertEquals(2, measure.keySignatures.size)
+        assertEquals(1, measure.keySignatureChanges.size)
+        assertEquals(2, measure.keySignatureChanges.single().changedSignatures.size)
         val custom = measure.keySignatures.single { it.staffNumber == null }
         assertEquals(2, custom.alterations.size)
         assertEquals(Rational.fromDecimal("-0.5"), custom.alterations[0].alter)
@@ -140,6 +142,7 @@ class MusicXmlParserTest {
         val staffTwo = measure.keySignatures.single { it.staffNumber == 2 }
         assertEquals(3, staffTwo.fifths)
         assertEquals(-2, staffTwo.cancelFifths)
+        assertEquals("right", staffTwo.cancelLocation)
         assertEquals(3, staffTwo.keyOctaves.single { !it.cancel }.octave)
         assertEquals(4, staffTwo.keyOctaves.single { it.cancel }.octave)
 
