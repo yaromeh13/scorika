@@ -9,6 +9,12 @@ package ir.scorika.app.notation
 internal object RestEngravingGeometry {
     const val VEXFLOW_MUSIC_GLYPH_SIZE = 40f
 
+    /** The Web App NoteType() wrapper supports these five values and defaults every other value to quarter. */
+    fun vexFlowDurationType(durationType: String): String = when (durationType) {
+        "whole", "half", "quarter", "eighth", "16th" -> durationType
+        else -> "quarter"
+    }
+
     fun staffLine(durationType: String): Int =
         if (durationType == "whole" || durationType == "half") 4 else 3
 
