@@ -186,7 +186,7 @@ class MusicXmlParserTest {
             </score-partwise>
         """.trimIndent()
         val measures = MusicXmlParser().parse(source).parts.single().measures
-        assertEquals(1, measures[1].keySignatures.single().fifths.let { 1 })
+        assertEquals(0, measures[1].keySignatures.single().fifths)
         assertEquals(1, measures[1].keySignatures.single().cancelFifths)
     }
 
