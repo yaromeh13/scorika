@@ -3,6 +3,7 @@ package ir.scorika.core.music
 import ir.scorika.core.music.layout.NotationLayoutEngine
 import ir.scorika.core.music.parser.MusicXmlParser
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -260,6 +261,49 @@ class NotationLayoutTest {
         assertTrue(secondMeasure.eventOffsets.containsKey(
             ir.scorika.core.music.model.Rational.ZERO
         ))
+    }
+
+
+    @Test fun dynamicsClearTheActualStemExtentAndUseOsmdDefaultTextHeight() {
+        fun dynamicBaseline(stem: String): Pair<Float, Float> {
+            val xml = """
+                <score-partwise>
+                  <part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+                  <part id="P1"><measure number="1">
+                    <attributes><divisions>1</divisions></attributes>
+                    <direction placement="below"><direction-type><dynamics><p/></dynamics></direction-type></direction>
+                    <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><stem>$stem</stem></note>
+                  </measure></part>
+                </score-partwise>
+            """.trimIndent()
+            val layout = NotationLayoutEngine.layout(MusicXmlParser().parse(xml))
+            return layout.dynamics.single().let { it.y to it.fontSize }
+        }
+
+        val (upBaseline, upSize) = dynamicBaseline("up")
+        val (downBaseline, downSize) = dynamicBaseline("down")
+
+        assertEquals(23f, upSize, 0.001f)
+        assertEquals(upSize, downSize, 0.001f)
+        assertTrue("A downward stem must push the dynamic below its tip", downBaseline > upBaseline + 20f)
+    }
+
+    @Test fun dynamicsIgnoreNotesOutsideTheirHorizontalCollisionSpan() {
+        val xml = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+              <part id="P1"><measure number="1">
+                <attributes><divisions>1</divisions></attributes>
+                <direction placement="below"><direction-type><dynamics><p/></dynamics></direction-type></direction>
+                <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><stem>up</stem></note>
+                <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><stem>down</stem></note>
+              </measure></part>
+            </score-partwise>
+        """.trimIndent()
+        val layout = NotationLayoutEngine.layout(MusicXmlParser().parse(xml))
+        val dynamic = layout.dynamics.single()
+        val staff = layout.staffs.single()
+        assertTrue(dynamic.y < staff.top + 40f + 36f + dynamic.fontSize)
     }
 
     @Test fun dynamicsAndHairpinsUseMusicXmlPlacementAndGeometry() {
