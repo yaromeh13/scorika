@@ -349,7 +349,7 @@ object NotationLayoutEngine {
             val staff = staffs.lastOrNull { it.partId == mark.partId && it.staffNumber == mark.staffNumber }
                 ?: staffs.lastOrNull { it.partId == mark.partId } ?: return@mapNotNull null
             val x = positionX(mark.partId, mark.position.quarterNotes) ?: return@mapNotNull null
-            val size = mark.fontSize ?: 18.67f
+            val size = mark.fontSize ?: (config.staffLineSpacing * 2.3f)
             val glyphName = dynamicGlyphName(mark.value)
             val measuredWidth = if (glyphName != null) size * 1.05f
                 else maxOf(size * mark.displayText.length * 0.62f, size)
