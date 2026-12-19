@@ -234,6 +234,7 @@
     <string name="instrument_reverb">ریورب (Reverb)</string>
     <string name="instrument_chorus">کورس (Chorus)</string>
     <string name="instrument_show_measure_lines">نمایش خط میزان</string>
+    <string name="instrument_show_track_bar_measure_numbers">شماره میزان در ترک‌بار</string>
 
     <string name="nav_explore">کاوش</string>
     <string name="nav_songs">آهنگ‌ها</string>
