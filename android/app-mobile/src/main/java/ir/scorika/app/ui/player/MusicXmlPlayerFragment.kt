@@ -63,8 +63,12 @@ class MusicXmlPlayerFragment : Fragment() {
     private lateinit var trackBarView: TrackBarView
     private lateinit var trackBarBody: ScrollView
     private lateinit var scoreScrollBody: ScrollView
+    private lateinit var scoreHorizontalScroll: HorizontalScrollView
     private lateinit var trackBarToggle: TextView
     private var trackBarExpanded = false
+    private var followPlayback = true
+    private var lastAutoScrollX: Float? = null
+    private var lastTransportQuarter: Double? = null
     private var selectedTempo = ScorePlaybackController.DEFAULT_TEMPO_BPM
     private var autoPlayWhenScoreLoads = false
     private var repeatEnabled = false
@@ -187,13 +191,25 @@ class MusicXmlPlayerFragment : Fragment() {
         scoreView = ScoreCanvasView(context).apply {
             setBackgroundColor(Color.WHITE)
         }
-        val horizontal = HorizontalScrollView(context).apply {
+        followPlayback = true
+        lastAutoScrollX = null
+        lastTransportQuarter = null
+        scoreHorizontalScroll = object : HorizontalScrollView(context) {
+            override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                    // A deliberate touch/drag takes control from playback-follow.
+                    followPlayback = false
+                    lastAutoScrollX = null
+                }
+                return super.onInterceptTouchEvent(event)
+            }
+        }.apply {
             isFillViewport = false
             addView(scoreView, android.view.ViewGroup.LayoutParams(-2, -2))
         }
         scoreScrollBody = ScrollView(context).apply {
             isFillViewport = true
-            addView(horizontal, android.view.ViewGroup.LayoutParams(-2, -2))
+            addView(scoreHorizontalScroll, android.view.ViewGroup.LayoutParams(-2, -2))
         }
         // Score and track-bar occupy the same layer, matching the web app's staff/track switch.
         val scoreLayer = android.widget.FrameLayout(context)
@@ -274,10 +290,14 @@ class MusicXmlPlayerFragment : Fragment() {
                         if (CoreTransport.current().isPlaying) {
                             current.pause()
                             showToast(R.string.musicxml_pause)
-                        } else if (current.play()) {
-                            showToast(R.string.musicxml_play)
                         } else {
-                            showToast(R.string.musicxml_load_failed)
+                            followPlayback = true
+                            lastAutoScrollX = null
+                            if (current.play()) {
+                                showToast(R.string.musicxml_play)
+                            } else {
+                                showToast(R.string.musicxml_load_failed)
+                            }
                         }
                     }
                 }
@@ -683,6 +703,38 @@ class MusicXmlPlayerFragment : Fragment() {
         transportTime.text = "${formatTime(position)} / ${formatTime(duration)}"
         if (::trackBarView.isInitialized) {
             trackBarView.setPlaybackPosition(state.positionQuarter)
+        }
+        if (::scoreView.isInitialized) {
+            scoreView.playbackPositionQuarter = state.positionQuarter
+            val previousQuarter = lastTransportQuarter
+            val isSeek = previousQuarter != null &&
+                kotlin.math.abs(state.positionQuarter - previousQuarter) > 0.5
+            lastTransportQuarter = state.positionQuarter
+
+            if (followPlayback && (state.isPlaying || isSeek) &&
+                ::scoreHorizontalScroll.isInitialized
+            ) {
+                val scroll = scoreHorizontalScroll
+                val cursorX = scoreView.xForQuarter(state.positionQuarter)
+                if (cursorX != null && scroll.width > 0 && scroll.visibility == View.VISIBLE) {
+                    val density = resources.displayMetrics.density
+                    val cursorPixels = cursorX * density
+                    val viewportWidth = scroll.width.toFloat()
+                    val visibleLeft = scroll.scrollX.toFloat()
+                    val outsideSafeArea = cursorPixels < visibleLeft + viewportWidth * 0.12f ||
+                        cursorPixels > visibleLeft + viewportWidth * 0.72f
+                    val previousAutoPixels = lastAutoScrollX?.times(density)
+                    val movedEnough = previousAutoPixels == null || isSeek ||
+                        kotlin.math.abs(cursorPixels - previousAutoPixels) > viewportWidth * 0.45f
+                    if (outsideSafeArea && movedEnough) {
+                        val target = (cursorPixels - viewportWidth * 0.65f)
+                            .toInt()
+                            .coerceIn(0, (scoreView.width - scroll.width).coerceAtLeast(0))
+                        scroll.smoothScrollTo(target, scroll.scrollY)
+                        lastAutoScrollX = cursorX
+                    }
+                }
+            }
         }
         if (::playButton.isInitialized) {
             playButton.setImageResource(

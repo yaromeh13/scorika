@@ -51,6 +51,10 @@ class ScoreCanvasView @JvmOverloads constructor(
     var activeNoteIds: Set<String> = emptySet()
         set(value) { field = value; invalidate() }
 
+    /** Absolute quarter-note position supplied by the shared transport. */
+    var playbackPositionQuarter: Double? = null
+        set(value) { field = value; invalidate() }
+
     var onElementSelected: ((String) -> Unit)? = null
 
     private var layoutModel: NotationLayout? = null
@@ -107,6 +111,11 @@ class ScoreCanvasView @JvmOverloads constructor(
     private val activePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFFE53935.toInt()
         style = Paint.Style.FILL
+    }
+    private val playbackCursorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF1976D2.toInt()
+        strokeWidth = 2f
+        style = Paint.Style.STROKE
     }
     private val restPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFF555555.toInt()
@@ -181,6 +190,19 @@ class ScoreCanvasView @JvmOverloads constructor(
         model.dynamics.forEach { drawDynamic(canvas, it) }
         model.dynamicWedges.forEach { drawDynamicWedge(canvas, it) }
         drawBeamGroups(canvas, model)
+        playbackPositionQuarter?.let { quarter ->
+            xForQuarter(quarter)?.let { cursorX ->
+                val firstStaff = model.staffs.minOfOrNull { it.top } ?: 0f
+                val lastStaff = model.staffs.maxOfOrNull { it.top + staffLineSpacing * 4f } ?: firstStaff
+                canvas.drawLine(
+                    cursorX,
+                    firstStaff - 12f,
+                    cursorX,
+                    lastStaff + 12f,
+                    playbackCursorPaint
+                )
+            }
+        }
         canvas.restoreToCount(save)
     }
 
@@ -297,16 +319,64 @@ class ScoreCanvasView @JvmOverloads constructor(
         drawMusicGlyph(canvas, glyph, x, anchorY, size)
     }
 
-    private fun xForPosition(measure: MeasureLayout, position: ir.scorika.core.music.model.Rational): Float {
+    /**
+     * Maps the transport's absolute quarter-note clock to the same horizontal
+     * engraving coordinates used by noteheads. Event offsets preserve the
+     * spacing chosen by the notation layout, including variable measure widths.
+     */
+    fun xForQuarter(quarter: Double): Float? {
+        if (!quarter.isFinite() || quarter < 0.0) return null
+        val currentScore = score ?: return null
+        val part = currentScore.parts.firstOrNull() ?: return null
+        val position = Rational.fromDecimal(quarter.toString())
+        val sourceMeasure = part.measures.firstOrNull { measure ->
+            position >= measure.start.quarterNotes &&
+                position < measure.start.quarterNotes + measure.duration.quarterNotes
+        } ?: part.measures.lastOrNull()?.takeIf { measure ->
+            position == measure.start.quarterNotes + measure.duration.quarterNotes
+        } ?: return null
+        val measureLayout = layoutModel?.measures?.firstOrNull {
+            it.partId == part.id && it.measureId == sourceMeasure.id
+        } ?: return null
+        return xForPosition(measureLayout, position)
+    }
+
+    private fun xForPosition(measure: MeasureLayout, position: Rational): Float {
         val source = score?.parts?.firstOrNull { it.id == measure.partId }
             ?.measures?.getOrNull(measure.index) ?: return measure.left + measure.prefixWidth
         val duration = source.duration.quarterNotes.toDouble().coerceAtLeast(0.25)
         val localPosition = position - source.start.quarterNotes
         val contentStart = measure.left + measure.prefixWidth + 18f
-        measure.eventOffsets[localPosition]?.let { return contentStart + it }
-        val local = localPosition.toDouble()
         val contentEnd = measure.right - 18f
-        return contentStart + (local / duration).toFloat().coerceIn(0f, 1f) * (contentEnd - contentStart)
+        val contentSpan = (contentEnd - contentStart).coerceAtLeast(28f)
+        val offsets = measure.eventOffsets.entries.sortedBy { it.key }
+        measure.eventOffsets[localPosition]?.let { return contentStart + it }
+
+        val before = offsets.lastOrNull { it.key < localPosition }
+        val after = offsets.firstOrNull { it.key > localPosition }
+        val offset = when {
+            before != null && after != null -> {
+                val span = (after.key - before.key).toDouble()
+                val fraction = if (span > 0.0) {
+                    ((localPosition - before.key).toDouble() / span).coerceIn(0.0, 1.0)
+                } else 0.0
+                before.value + (after.value - before.value) * fraction.toFloat()
+            }
+            before != null -> {
+                val durationRational = Rational.fromDecimal(duration.toString())
+                val span = (durationRational - before.key).toDouble()
+                val fraction = if (span > 0.0) {
+                    ((localPosition - before.key).toDouble() / span).coerceIn(0.0, 1.0)
+                } else 0.0
+                before.value + (contentSpan - before.value) * fraction.toFloat()
+            }
+            after != null -> {
+                val fraction = (localPosition.toDouble() / after.key.toDouble()).coerceIn(0.0, 1.0)
+                after.value * fraction.toFloat()
+            }
+            else -> (localPosition.toDouble() / duration).toFloat().coerceIn(0f, 1f) * contentSpan
+        }
+        return contentStart + offset
     }
 
     private data class KeyGlyphEntry(
