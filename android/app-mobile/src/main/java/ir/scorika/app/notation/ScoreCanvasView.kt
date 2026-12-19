@@ -724,6 +724,13 @@ class ScoreCanvasView @JvmOverloads constructor(
 
     private fun drawDynamic(canvas: Canvas, dynamic: DynamicLayout) {
         if (!dynamic.printObject || dynamic.displayText.isBlank()) return
+        dynamic.glyphName?.let { glyph ->
+            if (smuflGlyphText(glyph) != null) {
+                val centerY = dynamic.y - dynamic.fontSize * 0.32f
+                drawMusicGlyphCentered(canvas, glyph, dynamic.x, centerY, dynamic.fontSize)
+                return
+            }
+        }
         val oldSize = dynamicPaint.textSize
         val oldTypeface = dynamicPaint.typeface
         val oldAlign = dynamicPaint.textAlign
