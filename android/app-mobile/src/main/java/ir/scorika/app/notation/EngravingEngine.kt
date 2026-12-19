@@ -21,7 +21,9 @@ internal class EngravingEngine(typeface: Typeface) {
 
     data class StemGeometry(
         val x: Float,
+        val baseY: Float,
         val tipY: Float,
+        val length: Float,
         val headBounds: RectF,
     )
 
@@ -105,18 +107,29 @@ internal class EngravingEngine(typeface: Typeface) {
             centerX + measuredBounds.right,
             centerY + measuredBounds.bottom
         )
-        // SMuFL notehead stems attach at the outer edge, not at a fixed offset
-        // from the nominal note center.
-        val stemX = if (stemUp) headBounds.right - 0.8f else headBounds.left + 0.8f
+        // VexFlow's Stem.getSegment() anchors vertically at the notehead
+        // stem attachment (the midline for Bravura's standard noteheads),
+        // not at the top/bottom of the glyph's ink bounding box.
+        val stemWidth = 1.5f
+        val stemX = if (stemUp) {
+            headBounds.right - stemWidth / 2f
+        } else {
+            headBounds.left + stemWidth / 2f
+        }
+        val baseY = centerY
         val staffMiddle = staffTop + staffSpace * 2f
         val directionalDistance = if (stemUp) {
-            max(0f, centerY - staffMiddle)
+            max(0f, baseY - staffMiddle)
         } else {
-            max(0f, staffMiddle - centerY)
+            max(0f, staffMiddle - baseY)
         }
-        val length = max(staffSpace * 3.5f, directionalDistance + staffSpace * 1.5f)
-        val tipY = centerY + if (stemUp) -length else length
-        return StemGeometry(stemX, tipY, headBounds)
+
+        // VexFlow 5.11 uses a 35-unit default stem height at this 10-unit
+        // staff scale, then adds extension only beyond 3.5 staff spaces
+        // from the staff middle. For a single note this is max(35, distance).
+        val length = max(staffSpace * 3.5f, directionalDistance)
+        val tipY = baseY + if (stemUp) -length else length
+        return StemGeometry(stemX, baseY, tipY, length, headBounds)
     }
 
     fun noteheadGlyph(shape: String?, type: String): String? = when (shape?.lowercase() ?: "normal") {
