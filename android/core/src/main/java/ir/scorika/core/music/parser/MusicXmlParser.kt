@@ -395,7 +395,15 @@ class MusicXmlParser {
 
     private fun parseKeySignature(node: Element): KeySignature? {
         val children = directElementChildren(node)
-        val fifths = node.childText("fifths")?.toIntOrNull()
+        val fifthsNode = directChild(node, "fifths")
+        val fifths = fifthsNode?.textContent?.trim()?.toIntOrNull()
+        if (fifthsNode != null && fifths == null) return null
+        val cancelNode = directChild(node, "cancel")
+        val cancelFifths = cancelNode?.textContent?.trim()?.toIntOrNull()
+        if (cancelNode != null && cancelFifths == null) return null
+        val staffNumberText = node.attr("number")
+        val staffNumber = if (staffNumberText.isBlank()) null
+            else staffNumberText.toIntOrNull()?.takeIf { it > 0 } ?: return null
         val custom = mutableListOf<KeySignatureAlteration>()
         var index = 0
         while (index < children.size) {
@@ -423,7 +431,6 @@ class MusicXmlParser {
         }
         // MusicXML requires either the traditional fifths form or the ordered
         // non-traditional key-step/key-alter form, never both.
-        val cancelFifths = node.childText("cancel")?.toIntOrNull()
         val mode = node.childText("mode")
         if ((fifths == null && custom.isEmpty()) || (fifths != null && custom.isNotEmpty()) ||
             (custom.isNotEmpty() && (cancelFifths != null || mode != null))) return null
@@ -440,10 +447,10 @@ class MusicXmlParser {
         return KeySignature(
             fifths = fifths ?: 0,
             mode = mode,
-            staffNumber = node.attr("number").toIntOrNull()?.takeIf { it > 0 },
+            staffNumber = staffNumber,
             alterations = custom,
             cancelFifths = cancelFifths,
-            cancelLocation = directChild(node, "cancel")?.attr("location")?.takeIf(String::isNotBlank),
+            cancelLocation = cancelNode?.attr("location")?.takeIf(String::isNotBlank),
             keyOctaves = keyOctaves,
             printObject = !node.attr("print-object").equals("no", ignoreCase = true)
         )
