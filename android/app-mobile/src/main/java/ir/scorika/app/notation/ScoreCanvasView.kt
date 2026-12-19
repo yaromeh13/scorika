@@ -379,12 +379,6 @@ class ScoreCanvasView @JvmOverloads constructor(
         val count = abs(fifths).coerceAtMost(8)
         val steps = base.take(count.coerceAtMost(7)).toMutableList()
         if (count == 8) steps += if (fifths > 0) NoteStep.F else NoteStep.B
-        val glyph = when {
-            count == 8 && fifths > 0 -> "accidentalDoubleSharp"
-            count == 8 -> "accidentalDoubleFlat"
-            fifths > 0 -> "accidentalSharp"
-            else -> "accidentalFlat"
-        }
         val defaultOctaves = when (clefSign.uppercase()) {
             "F" -> mapOf(
                 NoteStep.F to 3, NoteStep.C to 3, NoteStep.G to 3, NoteStep.D to 3,
@@ -403,6 +397,12 @@ class ScoreCanvasView @JvmOverloads constructor(
             val octave = keyOctaves.firstOrNull {
                 it.number == index + 1 && it.cancel == cancel
             }?.octave ?: defaultOctaves.getValue(step)
+            val glyph = when {
+                index == 7 && fifths > 0 -> "accidentalDoubleSharp"
+                index == 7 -> "accidentalDoubleFlat"
+                fifths > 0 -> "accidentalSharp"
+                else -> "accidentalFlat"
+            }
             KeyGlyphEntry(step, octave, glyph)
         }
     }
