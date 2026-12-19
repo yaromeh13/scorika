@@ -724,7 +724,7 @@ class ScoreCanvasView @JvmOverloads constructor(
             val groupStemUp = stemUp(segment.first().note, segment.first().element, model)
             val innerEdgeOffset = if (groupStemUp) staffLineSpacing * 0.5f else 0f
             segment.forEach { item ->
-                tips[item.element.scoreElementId] = line.yAt(stemX(item, model)) + innerEdgeOffset
+                tips[item.element.scoreElementId] = line.yAt(stemX(item, model, groupStemUp)) + innerEdgeOffset
             }
         }
         return tips
@@ -772,7 +772,7 @@ class ScoreCanvasView @JvmOverloads constructor(
                 val leftHook = lv == "forward hook" || lv == "backward hook"
                 val rightHook = rv == "forward hook" || rv == "backward hook"
                 if (lv != null && rv != null && !leftHook && !rightHook) {
-                    drawFilledBeam(stemX(left.first, model), stemX(right.first, model), level)
+                    drawFilledBeam(stemX(left.first, model, stemUp), stemX(right.first, model, stemUp), level)
                 }
             }
             // VexFlow's default partialBeamLength is 10 logical units.
@@ -781,7 +781,7 @@ class ScoreCanvasView @JvmOverloads constructor(
                 val neighbor = if (value == "forward hook") segment.getOrNull(index + 1)
                     else segment.getOrNull(index - 1)
                 if (neighbor == null) return@forEachIndexed
-                val x = stemX(item, model); val nx = stemX(neighbor, model)
+                val x = stemX(item, model, stemUp); val nx = stemX(neighbor, model, stemUp)
                 val direction = if (nx >= x) 1f else -1f
                 val hookEnd = x + direction * minOf(10f, kotlin.math.abs(nx - x))
                 drawFilledBeam(minOf(x, hookEnd), maxOf(x, hookEnd), level)
@@ -789,14 +789,14 @@ class ScoreCanvasView @JvmOverloads constructor(
         }
     }
 
-    private fun stemX(item: BeamElement, model: NotationLayout): Float {
+    private fun stemX(item: BeamElement, model: NotationLayout, groupStemUp: Boolean? = null): Float {
         val staffTop = model.staffs.lastOrNull {
             it.partId == item.element.partId && it.staffNumber == item.element.staffNumber
         }?.top ?: (item.element.centerY - 20f)
         val type = item.note.notation.noteType ?: durationType(item.note.duration.quarterNotes.toDouble())
         val glyph = engravingEngine.noteheadGlyph(item.note.notation.notehead, type)
         return engravingEngine.stemGeometry(item.element.centerX, item.element.centerY,
-            stemUp(item.note, item.element, model), glyph?.let(::smuflGlyphText), 36f, staffTop).x
+            groupStemUp ?: stemUp(item.note, item.element, model), glyph?.let(::smuflGlyphText), 36f, staffTop).x
     }
 
     private fun accidentalGlyphName(value: String): String = when (value.lowercase()) {
