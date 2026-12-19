@@ -1,1 +1,1039 @@
-@/tmp/ScoreCanvasView_fixed.kt
+package ir.scorika.app.notation
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.util.AttributeSet
+import android.view.MotionEvent
+import android.view.View
+import org.json.JSONObject
+import ir.scorika.core.music.layout.DynamicLayout
+import ir.scorika.core.music.layout.LayoutElement
+import ir.scorika.core.music.layout.MeasureLayout
+import ir.scorika.core.music.layout.NotationLayout
+import ir.scorika.core.music.layout.NotationLayoutEngine
+import ir.scorika.core.music.layout.StaffLayout
+import ir.scorika.core.music.model.Note
+import ir.scorika.core.music.model.NoteStep
+import ir.scorika.core.music.model.Pitch
+import ir.scorika.core.music.model.Score
+import kotlin.math.abs
+
+/**
+ * Native, horizontally-linear score renderer.
+ *
+ * The renderer deliberately keeps one continuous staff per part/staff. It does not
+ * introduce page/system wrapping; the surrounding HorizontalScrollView owns navigation.
+ */
+class ScoreCanvasView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0,
+) : View(context, attrs, defStyleAttr) {
+
+    var score: Score? = null
+        set(value) {
+            field = value
+            layoutModel = value?.let { NotationLayoutEngine.layout(it) }
+            requestLayout()
+            invalidate()
+        }
+
+    var selectedElementId: String? = null
+        set(value) { field = value; invalidate() }
+
+    var activeNoteIds: Set<String> = emptySet()
+        set(value) { field = value; invalidate() }
+
+    var onElementSelected: ((String) -> Unit)? = null
+
+    private var layoutModel: NotationLayout? = null
+    private val density get() = resources.displayMetrics.density
+    private val staffLineSpacing = 10f
+    // VexFlow stores its default music font size as 30pt. Canvas renders points
+    // at 4/3 CSS px, so the equivalent Android logical size is 40 units.
+    private val timeSignatureGlyphSize = 40f
+    private val timeSignatureHorizontalPadding = 15f
+    private val musicTypeface: Typeface = runCatching {
+        Typeface.createFromAsset(context.assets, "scorika/fonts/Bravura.otf")
+    }.getOrDefault(Typeface.create(Typeface.SERIF, Typeface.NORMAL))
+    private val engravingEngine by lazy(LazyThreadSafetyMode.NONE) { EngravingEngine(musicTypeface) }
+    private val smuflGlyphCodepoints: Map<String, Int> by lazy(LazyThreadSafetyMode.NONE) {
+        runCatching {
+            val json = context.assets.open(
+                "scorika/music-fonts/bravura/glyphnames.json"
+            ).bufferedReader().use { JSONObject(it.readText()) }
+            buildMap {
+                val keys = json.keys()
+                while (keys.hasNext()) {
+                    val name = keys.next()
+                    val codepoint = json.getJSONObject(name).getString("codepoint")
+                        .removePrefix("U+").toInt(16)
+                    put(name, codepoint)
+                }
+            }
+        }.getOrDefault(emptyMap())
+    }
+
+    private val staffPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF777777.toInt()
+        strokeWidth = 0.9f
+        style = Paint.Style.STROKE
+    }
+    private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF777777.toInt()
+        strokeWidth = 1.1f
+        style = Paint.Style.STROKE
+    }
+    private val heavyBarPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF555555.toInt()
+        strokeWidth = 3.2f
+        style = Paint.Style.STROKE
+    }
+    private val notePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF202020.toInt()
+        style = Paint.Style.FILL
+    }
+    private val selectedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF1976D2.toInt()
+        style = Paint.Style.FILL
+    }
+    private val activePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFE53935.toInt()
+        style = Paint.Style.FILL
+    }
+    private val restPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF555555.toInt()
+        style = Paint.Style.FILL
+    }
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF777777.toInt()
+        textSize = 10f
+        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+    }
+    private val musicTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF202020.toInt()
+        textAlign = Paint.Align.CENTER
+        typeface = musicTypeface
+    }
+    private val stemPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF202020.toInt()
+        strokeWidth = 1.35f
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF202020.toInt()
+        style = Paint.Style.FILL
+    }
+    private val dynamicPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF333333.toInt()
+        textSize = 16f
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val model = layoutModel
+        val desiredWidth = ((model?.contentWidth ?: 0f) * density).toInt()
+            .coerceAtLeast(suggestedMinimumWidth)
+        val desiredHeight = ((model?.contentHeight ?: 0f) * density).toInt()
+            .coerceAtLeast(suggestedMinimumHeight)
+        setMeasuredDimension(
+            resolveSize(desiredWidth, widthMeasureSpec),
+            resolveSize(desiredHeight, heightMeasureSpec)
+        )
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val model = layoutModel ?: return
+        val save = canvas.save()
+        canvas.scale(density, density)
+        model.staffs.forEach { staff -> drawStaff(canvas, staff) }
+        model.measures.forEach { measure ->
+            val partStaffs = model.staffs.filter { it.partId == measure.partId }
+            partStaffs.forEach { staff ->
+                drawMeasureLabel(canvas, measure, staff)
+                drawClefAndSignatures(canvas, measure, staff)
+                drawMeasureBarlines(canvas, measure, staff)
+            }
+        }
+
+        val beamStemTips = buildBeamStemTips(model)
+        model.elements.forEach { element ->
+            drawElement(canvas, element, model, beamStemTips[element.scoreElementId])
+        }
+        model.dynamics.forEach { drawDynamic(canvas, it) }
+        drawBeamGroups(canvas, model)
+        canvas.restoreToCount(save)
+    }
+
+    private fun drawStaff(canvas: Canvas, staff: StaffLayout) {
+        // The Canvas is scaled to dp in onDraw, so all layout values remain density-independent.
+        for (line in 0..4) {
+            val y = staff.top + line * staffLineSpacing
+            canvas.drawLine(staff.left, y, staff.right, y, staffPaint)
+        }
+    }
+
+    private fun drawMeasureLabel(canvas: Canvas, measure: MeasureLayout, staff: StaffLayout) {
+        if (staff.staffNumber != 1) return
+        labelPaint.textAlign = Paint.Align.LEFT
+        val displayNumber = if (measure.number == "0") (measure.index + 1).toString() else measure.number
+        canvas.drawText(displayNumber, measure.left + 2f, staff.top - 8f, labelPaint)
+    }
+
+    private fun drawClefAndSignatures(canvas: Canvas, measure: MeasureLayout, staff: StaffLayout) {
+        val start = measureStart(measure)
+        val end = measureEnd(measure)
+        val changes = staff.clefChanges.filter {
+            it.position.quarterNotes >= start && it.position.quarterNotes < end
+        }
+        val clefAtStart = changes.firstOrNull { it.position.quarterNotes == start }
+        val hasClefAtStart = measure.index == 0 || clefAtStart != null
+        val activeClef = staff.clefChanges.lastOrNull { it.position.quarterNotes <= start }
+        val clefSign = activeClef?.sign ?: staff.clefSign ?: "G"
+        val clefLine = activeClef?.line
+
+        if (hasClefAtStart) {
+            drawClef(canvas, clefSign, measure.left + 25f, staff, clefLine)
+        }
+        changes.filter { it.position.quarterNotes > start }.forEach { change ->
+            drawClef(
+                canvas,
+                change.sign,
+                xForPosition(measure, change.position.quarterNotes),
+                staff,
+                change.line
+            )
+        }
+
+        var x = measure.left + if (hasClefAtStart) 58f else 8f
+        if (measure.showKeySignature) {
+            x = drawKeySignature(
+                canvas,
+                measure.keySignature?.fifths ?: 0,
+                x,
+                staff,
+                clefSign,
+                clefLine
+            )
+        }
+        val timeSignature = measure.timeSignature
+        if (measure.showTimeSignature && timeSignature != null) {
+            val beatsText = timeSignatureText(timeSignature.beats)
+            val beatTypeText = timeSignatureText(timeSignature.beatType)
+            val beatsWidth = timeSignatureTextWidth(beatsText)
+            val beatTypeWidth = timeSignatureTextWidth(beatTypeText)
+            val widestRun = maxOf(beatsWidth, beatTypeWidth)
+            val lineShift = timeSignatureLineShift(beatsText, beatTypeText)
+            val textStartX = x + timeSignatureHorizontalPadding
+            drawTimeSignatureText(
+                canvas,
+                beatsText,
+                textStartX + (widestRun - beatsWidth) / 2f,
+                staff.top + staffLineSpacing * (1f - lineShift)
+            )
+            drawTimeSignatureText(
+                canvas,
+                beatTypeText,
+                textStartX + (widestRun - beatTypeWidth) / 2f,
+                staff.top + staffLineSpacing * (3f + lineShift)
+            )
+        }
+    }
+
+    private fun drawClef(
+        canvas: Canvas,
+        rawSign: String,
+        x: Float,
+        staff: StaffLayout,
+        clefLine: Int?,
+    ) {
+        // VexFlow 5.11 stores the default clef size as 30pt (40 CSS px).
+        // Android Canvas uses pixel-sized Paint text in this density-scaled coordinate space.
+        val size = 40f
+        val (glyph, defaultLine) = when (rawSign.uppercase()) {
+            "F" -> "fClef" to 4
+            "C" -> "cClef" to 3
+            "PERCUSSION" -> "unpitchedPercussionClef1" to 3
+            else -> "gClef" to 2
+        }
+        val anchorLine = (clefLine ?: defaultLine).coerceIn(1, 5)
+        // VexFlow places the clef glyph's font baseline on its reference staff line.
+        val anchorY = staff.top + (5 - anchorLine) * staffLineSpacing
+        drawMusicGlyph(canvas, glyph, x, anchorY, size)
+    }
+
+    private fun xForPosition(measure: MeasureLayout, position: ir.scorika.core.music.model.Rational): Float {
+        val source = score?.parts?.firstOrNull { it.id == measure.partId }
+            ?.measures?.getOrNull(measure.index) ?: return measure.left + measure.prefixWidth
+        val duration = source.duration.quarterNotes.toDouble().coerceAtLeast(0.25)
+        val local = (position - source.start.quarterNotes).toDouble()
+        val contentStart = measure.left + measure.prefixWidth + 18f
+        val contentEnd = measure.right - 18f
+        return contentStart + (local / duration).toFloat().coerceIn(0f, 1f) * (contentEnd - contentStart)
+    }
+
+    private fun drawKeySignature(
+        canvas: Canvas,
+        fifths: Int,
+        startX: Float,
+        staff: StaffLayout,
+        clefSign: String,
+        clefLine: Int?,
+    ): Float {
+        if (fifths == 0) return startX
+        val positions = when (clefSign.uppercase()) {
+            "F" -> {
+                val sharps = listOf(
+                    NoteStep.F to 3, NoteStep.C to 3, NoteStep.G to 3, NoteStep.D to 3,
+                    NoteStep.A to 2, NoteStep.E to 3, NoteStep.B to 2
+                )
+                val flats = listOf(
+                    NoteStep.B to 2, NoteStep.E to 3, NoteStep.A to 2, NoteStep.D to 3,
+                    NoteStep.G to 2, NoteStep.C to 3, NoteStep.F to 2
+                )
+                if (fifths > 0) sharps else flats
+            }
+            "C" -> {
+                val sharps = listOf(
+                    NoteStep.F to 4, NoteStep.C to 4, NoteStep.G to 4, NoteStep.D to 4,
+                    NoteStep.A to 3, NoteStep.E to 4, NoteStep.B to 3
+                )
+                val flats = listOf(
+                    NoteStep.B to 3, NoteStep.E to 4, NoteStep.A to 3, NoteStep.D to 4,
+                    NoteStep.G to 3, NoteStep.C to 4, NoteStep.F to 3
+                )
+                if (fifths > 0) sharps else flats
+            }
+            else -> {
+                val sharps = listOf(
+                    NoteStep.F to 5, NoteStep.C to 5, NoteStep.G to 5, NoteStep.D to 5,
+                    NoteStep.A to 4, NoteStep.E to 5, NoteStep.B to 4
+                )
+                val flats = listOf(
+                    NoteStep.B to 4, NoteStep.E to 5, NoteStep.A to 4, NoteStep.D to 5,
+                    NoteStep.G to 4, NoteStep.C to 5, NoteStep.F to 4
+                )
+                if (fifths > 0) sharps else flats
+            }
+        }
+        val entries = positions.take(abs(fifths).coerceAtMost(7))
+        val glyph = if (fifths > 0) "accidentalSharp" else "accidentalFlat"
+        val glyphText = smuflGlyphText(glyph) ?: return startX
+        val run = engravingEngine.keySignatureCenters(glyphText, entries.size, startX, 20f)
+        entries.forEachIndexed { index, (step, octave) ->
+            val offset = noteOffset(Pitch(step, octave), clefSign, clefLine)
+            drawMusicGlyphCentered(canvas, glyph, run.centers[index], staff.top + offset, 20f)
+        }
+        return startX + run.width + if (entries.isEmpty()) 0f else 4f
+    }
+
+    private fun drawMeasureBarlines(canvas: Canvas, measure: MeasureLayout, staff: StaffLayout) {
+        val leftMarks = measure.barlines.filter { it.location.equals("left", true) }
+        val rightMarks = measure.barlines.filter { it.location.equals("right", true) }
+        val middleMarks = measure.barlines.filter { it.location.equals("middle", true) }
+
+        leftMarks.forEach { drawBarline(canvas, measure.left, staff, it.style, it.repeatDirection) }
+        middleMarks.forEach { drawBarline(canvas, (measure.left + measure.right) / 2f, staff, it.style, it.repeatDirection) }
+        if (rightMarks.isNotEmpty()) {
+            rightMarks.forEach { drawBarline(canvas, measure.right, staff, it.style, it.repeatDirection) }
+        } else {
+            drawBarline(canvas, measure.right, staff, "regular", null)
+        }
+    }
+
+    private fun drawBarline(
+        canvas: Canvas,
+        x: Float,
+        staff: StaffLayout,
+        rawStyle: String?,
+        repeatDirection: String?,
+    ) {
+        val style = rawStyle?.lowercase() ?: "regular"
+        val top = staff.top
+        val bottom = staff.top + 40f
+        when (style) {
+            "none" -> Unit
+            "heavy" -> canvas.drawLine(x, top, x, bottom, heavyBarPaint)
+            "tick" -> canvas.drawLine(x, top + 16f, x, top + 24f, barPaint)
+            "short" -> canvas.drawLine(x, top + 10f, x, bottom - 10f, barPaint)
+            "dashed", "dotted" -> {
+                val old = barPaint.pathEffect
+                barPaint.pathEffect = android.graphics.DashPathEffect(
+                    if (style == "dotted") floatArrayOf(1.5f, 3f) else floatArrayOf(5f, 3f), 0f
+                )
+                canvas.drawLine(x, top, x, bottom, barPaint)
+                barPaint.pathEffect = old
+            }
+            "light-light" -> {
+                canvas.drawLine(x - 2.5f, top, x - 2.5f, bottom, barPaint)
+                canvas.drawLine(x + 2.5f, top, x + 2.5f, bottom, barPaint)
+            }
+            "light-heavy" -> {
+                canvas.drawLine(x - 3f, top, x - 3f, bottom, barPaint)
+                canvas.drawLine(x + 1.5f, top, x + 1.5f, bottom, heavyBarPaint)
+            }
+            "heavy-light" -> {
+                canvas.drawLine(x - 2f, top, x - 2f, bottom, heavyBarPaint)
+                canvas.drawLine(x + 3f, top, x + 3f, bottom, barPaint)
+            }
+            "heavy-heavy" -> {
+                canvas.drawLine(x - 3f, top, x - 3f, bottom, heavyBarPaint)
+                canvas.drawLine(x + 2f, top, x + 2f, bottom, heavyBarPaint)
+            }
+            else -> canvas.drawLine(x, top, x, bottom, barPaint)
+        }
+        when (repeatDirection?.lowercase()) {
+            "forward" -> drawRepeatDots(canvas, x + 6f, staff)
+            "backward" -> drawRepeatDots(canvas, x - 6f, staff)
+        }
+    }
+
+    private fun drawRepeatDots(canvas: Canvas, x: Float, staff: StaffLayout) {
+        canvas.drawCircle(x, staff.top + 15f, 1.7f, dotPaint)
+        canvas.drawCircle(x, staff.top + 25f, 1.7f, dotPaint)
+    }
+
+    private fun drawElement(
+        canvas: Canvas,
+        element: LayoutElement,
+        model: NotationLayout,
+        beamStemTip: Float?,
+    ) {
+        val paint = when {
+            element.scoreElementId in activeNoteIds -> activePaint
+            element.scoreElementId == selectedElementId -> selectedPaint
+            element.isRest -> restPaint
+            else -> notePaint
+        }
+        val note = element.note
+        if (note != null) {
+            drawNote(canvas, element, note, paint, model, beamStemTip)
+        } else {
+            drawRest(canvas, element, paint)
+        }
+    }
+
+    private fun drawNote(
+        canvas: Canvas,
+        element: LayoutElement,
+        note: Note,
+        paint: Paint,
+        model: NotationLayout,
+        beamStemTip: Float?,
+    ) {
+        val cx = element.centerX
+        val cy = element.centerY
+        val staff = model.staffs.lastOrNull {
+            it.partId == element.partId && it.staffNumber == element.staffNumber
+        }
+        drawLedgerLines(canvas, cx, cy, staff?.top ?: (cy - 20f))
+        val accidental = note.notation.accidental
+        if (!accidental.isNullOrBlank()) {
+            drawMusicGlyph(
+                canvas, accidentalGlyphName(accidental), cx - 15f, cy + 7f, 21f,
+                fallbackText = accidental
+            )
+        }
+
+        val type = note.notation.noteType ?: durationType(note.duration.quarterNotes.toDouble())
+        val hollow = type == "whole" || type == "half" || type == "breve" || type == "long"
+        drawNotehead(
+            canvas, cx, cy, paint, hollow, note.notation.notehead, type
+        )
+
+        val stemDirection = note.notation.stemDirection?.lowercase()
+        val stemUp = stemUp(note, element, model)
+        val noteInkPaint = Paint(stemPaint).apply { color = paint.color }
+        val noteDotPaint = Paint(dotPaint).apply { color = paint.color }
+        val hasStem = type != "whole" && type != "breve" && type != "long" &&
+            stemDirection != "none"
+        if (hasStem) {
+            val noteheadGlyph = engravingEngine.noteheadGlyph(note.notation.notehead, type)
+            val stemGeometry = engravingEngine.stemGeometry(
+                centerX = cx,
+                centerY = cy,
+                stemUp = stemUp,
+                noteheadGlyph = noteheadGlyph?.let(::smuflGlyphText),
+                noteheadSize = 36f,
+                staffTop = staff?.top ?: (cy - 20f),
+            )
+            val stemX = stemGeometry.x
+            val stemEndY = beamStemTip ?: stemGeometry.tipY
+            canvas.drawLine(stemX, cy, stemX, stemEndY, noteInkPaint)
+            val flagCount = flagCount(type)
+            if (flagCount > 0 && note.notation.beams.none { it.value in setOf("begin", "continue", "end") }) {
+                drawFlags(canvas, stemX, stemEndY, stemUp, flagCount, noteInkPaint)
+            }
+        }
+        repeat(note.notation.dots.coerceIn(0, 4)) { index ->
+            canvas.drawCircle(cx + 11f + index * 5f, cy - 1f, 1.5f, noteDotPaint)
+        }
+        drawArticulations(canvas, note, cx, cy, stemUp, noteInkPaint)
+    }
+
+    private fun drawArticulations(
+        canvas: Canvas,
+        note: Note,
+        x: Float,
+        y: Float,
+        stemUp: Boolean,
+        paint: Paint,
+    ) {
+        val markY = y + if (stemUp) 13f else -13f
+        note.notation.articulations.forEachIndexed { index, articulation ->
+            val offsetY = markY + if (stemUp) index * 5f else -index * 5f
+            val side = if (stemUp) "Below" else "Above"
+            val glyphs = when (articulation.lowercase()) {
+                "staccato" -> listOf("articStaccato$side")
+                "tenuto" -> listOf("articTenuto$side")
+                "detached-legato" -> listOf("articStaccato$side", "articTenuto$side")
+                "accent" -> listOf("articAccent$side")
+                "strong-accent", "marcato" -> listOf("articMarcato$side")
+                "staccatissimo" -> listOf("articStaccatissimo$side")
+                else -> emptyList()
+            }
+            glyphs.forEachIndexed { glyphIndex, glyph ->
+                val glyphOffset = offsetY + glyphIndex * if (stemUp) 5f else -5f
+                drawMusicGlyph(canvas, glyph, x, glyphOffset, 12f, paint)
+            }
+        }
+        note.notation.ornaments.forEachIndexed { index, ornament ->
+            val glyph = when (ornament.lowercase()) {
+                "trill-mark" -> "ornamentTrill"
+                "mordent", "inverted-mordent" -> "ornamentMordent"
+                "turn" -> "ornamentTurn"
+                "inverted-turn" -> "ornamentTurnInverted"
+                else -> null
+            }
+            glyph?.let { drawMusicGlyph(canvas, it, x, y - 12f - index * 9f, 15f) }
+        }
+    }
+
+    private fun drawDynamic(canvas: Canvas, dynamic: DynamicLayout) {
+        dynamicPaint.textSize = if (dynamic.value.length > 2) 14f else 16f
+        canvas.drawText(dynamic.value, dynamic.x, dynamic.y, dynamicPaint)
+    }
+
+    private fun drawNotehead(
+        canvas: Canvas,
+        cx: Float,
+        cy: Float,
+        paint: Paint,
+        hollow: Boolean,
+        rawShape: String?,
+        type: String,
+    ) {
+        val shape = rawShape?.lowercase() ?: "normal"
+        val glyph = engravingEngine.noteheadGlyph(shape, type)
+        if (glyph != null && smuflGlyphCodepoints.containsKey(glyph)) {
+            // SMuFL notehead glyphs are one staff-space high (one quarter of the font em).
+            // A 36px em therefore gives a ~9px head, close to the previous native oval.
+            drawMusicGlyphCentered(canvas, glyph, cx, cy, 36f, paint)
+            return
+        }
+        val oldStyle = paint.style
+        val oldWidth = paint.strokeWidth
+        if (hollow) {
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 1.5f
+        }
+        when (shape) {
+            "x" -> {
+                canvas.drawLine(cx - 5f, cy - 5f, cx + 5f, cy + 5f, stemPaint)
+                canvas.drawLine(cx - 5f, cy + 5f, cx + 5f, cy - 5f, stemPaint)
+            }
+            "diamond" -> {
+                val path = Path().apply {
+                    moveTo(cx, cy - 6f); lineTo(cx + 5f, cy)
+                    lineTo(cx, cy + 6f); lineTo(cx - 5f, cy); close()
+                }
+                canvas.drawPath(path, paint)
+            }
+            "triangle" -> {
+                val path = Path().apply {
+                    moveTo(cx, cy - 6f); lineTo(cx + 6f, cy + 5f)
+                    lineTo(cx - 6f, cy + 5f); close()
+                }
+                canvas.drawPath(path, paint)
+            }
+            "square" -> canvas.drawRect(cx - 5f, cy - 5f, cx + 5f, cy + 5f, paint)
+            "slash" -> canvas.drawLine(cx - 6f, cy + 6f, cx + 6f, cy - 6f, stemPaint)
+            "circle-x" -> {
+                canvas.drawCircle(cx, cy, 5f, paint)
+                canvas.drawLine(cx - 4f, cy - 4f, cx + 4f, cy + 4f, stemPaint)
+                canvas.drawLine(cx - 4f, cy + 4f, cx + 4f, cy - 4f, stemPaint)
+            }
+            else -> {
+                canvas.save()
+                canvas.rotate(-18f, cx, cy)
+                canvas.drawOval(RectF(cx - 6.2f, cy - 4.1f, cx + 6.2f, cy + 4.1f), paint)
+                canvas.restore()
+            }
+        }
+        paint.style = oldStyle
+        paint.strokeWidth = oldWidth
+    }
+
+    private fun stemUp(note: Note, element: LayoutElement, model: NotationLayout?): Boolean {
+        when (note.notation.stemDirection?.lowercase()) {
+            "up" -> return true
+            "down" -> return false
+            "none" -> return true
+        }
+        val staffTop = model?.staffs?.lastOrNull {
+            it.partId == element.partId && it.staffNumber == element.staffNumber
+        }?.top ?: (element.centerY - 20f)
+        return element.centerY >= staffTop + 20f
+    }
+
+    private fun drawLedgerLines(canvas: Canvas, x: Float, y: Float, staffTop: Float) {
+        val bottom = staffTop + 40f
+        if (y < staffTop - 1f) {
+            var lineY = staffTop
+            while (lineY >= y - 1f) {
+                canvas.drawLine(x - 10f, lineY, x + 10f, lineY, staffPaint)
+                lineY -= 10f
+            }
+        } else if (y > bottom + 1f) {
+            var lineY = bottom
+            while (lineY <= y + 1f) {
+                canvas.drawLine(x - 10f, lineY, x + 10f, lineY, staffPaint)
+                lineY += 10f
+            }
+        }
+    }
+
+    private fun drawFlags(
+        canvas: Canvas,
+        x: Float,
+        endY: Float,
+        stemUp: Boolean,
+        count: Int,
+        paint: Paint,
+    ) {
+        repeat(count.coerceIn(1, 5)) { index ->
+            val offset = index * 5f
+            val path = Path().apply {
+                if (stemUp) {
+                    moveTo(x, endY + offset)
+                    cubicTo(x + 12f, endY + 4f + offset, x + 13f, endY + 12f + offset, x + 5f, endY + 17f + offset)
+                } else {
+                    moveTo(x, endY - offset)
+                    cubicTo(x - 12f, endY - 4f - offset, x - 13f, endY - 12f - offset, x - 5f, endY - 17f - offset)
+                }
+            }
+            canvas.drawPath(path, paint)
+        }
+    }
+
+    private fun drawRest(canvas: Canvas, element: LayoutElement, paint: Paint) {
+        val cx = element.centerX
+        val cy = element.centerY
+        val type = element.rest?.let { durationType(it.duration.quarterNotes.toDouble()) } ?: "quarter"
+        val glyph = when (type) {
+            "breve" -> "restDoubleWhole"
+            "long" -> "restLonga"
+            "whole" -> "restWhole"
+            "half" -> "restHalf"
+            "eighth" -> "rest8th"
+            "16th" -> "rest16th"
+            "32nd" -> "rest32nd"
+            "64th" -> "rest64th"
+            "128th" -> "rest128th"
+            else -> "restQuarter"
+        }
+        drawMusicGlyph(canvas, glyph, cx, cy + 8f, 24f, paint)
+        repeat(element.rest?.dots?.coerceIn(0, 4) ?: 0) { index ->
+            canvas.drawCircle(cx + 10f + index * 5f, cy, 1.5f, dotPaint)
+        }
+    }
+
+    private fun beamSegments(model: NotationLayout): List<List<BeamElement>> {
+        val groups = model.elements.mapNotNull { element ->
+            val note = element.note ?: return@mapNotNull null
+            val beams = note.notation.beams
+            if (beams.isEmpty()) return@mapNotNull null
+            BeamElement(element, note, beams)
+        }.groupBy { it.element.partId + "|" + it.element.measureId + "|" + it.element.staffNumber + "|" + it.note.voiceId }
+
+        return groups.values.flatMap { group ->
+            val ordered = group.sortedBy { it.element.centerX }
+            val segments = mutableListOf<List<BeamElement>>()
+            var start = -1
+            ordered.forEachIndexed { index, item ->
+                val value = item.beams.firstOrNull { it.number == 1 }?.value?.lowercase()
+                if (value == "begin") start = index
+                if (value == "end" && start >= 0) {
+                    val segment = ordered.subList(start, index + 1).toList()
+                    if (segment.size >= 2) segments += segment
+                    start = -1
+                }
+            }
+            segments
+        }
+    }
+
+    private fun buildBeamStemTips(model: NotationLayout): Map<String, Float> {
+        val tips = mutableMapOf<String, Float>()
+        beamSegments(model).forEach { segment ->
+            val first = segment.first()
+            val last = segment.last()
+            val firstUp = stemUp(first.note, first.element, model)
+            val lastUp = stemUp(last.note, last.element, model)
+            val firstTop = model.staffs.lastOrNull {
+                it.partId == first.element.partId && it.staffNumber == first.element.staffNumber
+            }?.top ?: (first.element.centerY - 20f)
+            val lastTop = model.staffs.lastOrNull {
+                it.partId == last.element.partId && it.staffNumber == last.element.staffNumber
+            }?.top ?: (last.element.centerY - 20f)
+            val firstType = first.note.notation.noteType ?: durationType(first.note.duration.quarterNotes.toDouble())
+            val lastType = last.note.notation.noteType ?: durationType(last.note.duration.quarterNotes.toDouble())
+            val firstGlyph = engravingEngine.noteheadGlyph(first.note.notation.notehead, firstType)
+            val lastGlyph = engravingEngine.noteheadGlyph(last.note.notation.notehead, lastType)
+            val firstStem = engravingEngine.stemGeometry(
+                first.element.centerX, first.element.centerY, firstUp,
+                firstGlyph?.let(::smuflGlyphText), 36f, firstTop
+            )
+            val lastStem = engravingEngine.stemGeometry(
+                last.element.centerX, last.element.centerY, lastUp,
+                lastGlyph?.let(::smuflGlyphText), 36f, lastTop
+            )
+            val dx = (lastStem.x - firstStem.x).takeIf { abs(it) > 0.001f } ?: return@forEach
+            val (beamStartY, beamEndY) = beamLineEndpoints(
+                firstStem.x, firstStem.tipY, lastStem.x, lastStem.tipY
+            )
+            segment.forEach { item ->
+                val itemUp = stemUp(item.note, item.element, model)
+                val itemTop = model.staffs.lastOrNull {
+                    it.partId == item.element.partId && it.staffNumber == item.element.staffNumber
+                }?.top ?: (item.element.centerY - 20f)
+                val itemType = item.note.notation.noteType ?: durationType(item.note.duration.quarterNotes.toDouble())
+                val itemGlyph = engravingEngine.noteheadGlyph(item.note.notation.notehead, itemType)
+                val itemStem = engravingEngine.stemGeometry(
+                    item.element.centerX, item.element.centerY, itemUp,
+                    itemGlyph?.let(::smuflGlyphText), 36f, itemTop
+                )
+                val fraction = ((itemStem.x - firstStem.x) / dx).coerceIn(0f, 1f)
+                tips[item.element.scoreElementId] = beamStartY + (beamEndY - beamStartY) * fraction
+            }
+        }
+        return tips
+    }
+
+    private fun beamLineEndpoints(
+        firstX: Float,
+        firstY: Float,
+        lastX: Float,
+        lastY: Float,
+    ): Pair<Float, Float> {
+        val dx = (lastX - firstX).coerceAtLeast(0.001f)
+        val slope = ((lastY - firstY) / dx).coerceIn(-0.25f, 0.25f)
+        val centerY = (firstY + lastY) / 2f
+        val halfRun = dx / 2f
+        return (centerY - slope * halfRun) to (centerY + slope * halfRun)
+    }
+
+    private fun drawBeamGroups(canvas: Canvas, model: NotationLayout) {
+        beamSegments(model).forEach { drawBeamSegment(canvas, it, model) }
+    }
+
+    private fun drawBeamSegment(canvas: Canvas, segment: List<BeamElement>, model: NotationLayout) {
+        if (segment.size < 2) return
+        val first = segment.first()
+        val last = segment.last()
+        val stemUp = stemUp(first.note, first.element, model)
+        val firstStaffTop = model.staffs.lastOrNull {
+            it.partId == first.element.partId && it.staffNumber == first.element.staffNumber
+        }?.top ?: (first.element.centerY - 20f)
+        val lastStaffTop = model.staffs.lastOrNull {
+            it.partId == last.element.partId && it.staffNumber == last.element.staffNumber
+        }?.top ?: (last.element.centerY - 20f)
+        val firstType = first.note.notation.noteType ?: durationType(first.note.duration.quarterNotes.toDouble())
+        val lastType = last.note.notation.noteType ?: durationType(last.note.duration.quarterNotes.toDouble())
+        val firstGlyph = engravingEngine.noteheadGlyph(first.note.notation.notehead, firstType)
+        val lastGlyph = engravingEngine.noteheadGlyph(last.note.notation.notehead, lastType)
+        val firstStem = engravingEngine.stemGeometry(
+            first.element.centerX, first.element.centerY, stemUp,
+            firstGlyph?.let(::smuflGlyphText), 36f, firstStaffTop
+        )
+        val lastStem = engravingEngine.stemGeometry(
+            last.element.centerX, last.element.centerY, stemUp,
+            lastGlyph?.let(::smuflGlyphText), 36f, lastStaffTop
+        )
+        val (firstY, lastY) = beamLineEndpoints(
+            firstStem.x, firstStem.tipY, lastStem.x, lastStem.tipY
+        )
+        val beamPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = when {
+                segment.any { it.element.scoreElementId in activeNoteIds } -> activePaint.color
+                segment.any { it.element.scoreElementId == selectedElementId } -> selectedPaint.color
+                else -> notePaint.color
+            }
+            style = Paint.Style.FILL
+        }
+
+        val maxLevel = segment.maxOf { item ->
+            item.beams.maxOfOrNull { it.number } ?: 1
+        }.coerceIn(1, 5)
+        val beamThickness = staffLineSpacing * 0.5f
+        val beamLevelGap = staffLineSpacing * 0.75f
+
+        fun yAt(x: Float, level: Int): Float {
+            val fraction = ((x - firstStem.x) / (lastStem.x - firstStem.x))
+                .coerceIn(0f, 1f)
+            val base = firstY + (lastY - firstY) * fraction
+            val levelOffset = (level - 1) * beamLevelGap * if (stemUp) 1f else -1f
+            return base + levelOffset
+        }
+
+        fun drawFilledBeam(x1: Float, x2: Float, level: Int) {
+            if (x2 - x1 < 0.5f) return
+            val y1 = yAt(x1, level)
+            val y2 = yAt(x2, level)
+            val inner = if (stemUp) 1f else -1f
+            val path = Path().apply {
+                moveTo(x1, y1)
+                lineTo(x2, y2)
+                lineTo(x2, y2 + beamThickness * inner)
+                lineTo(x1, y1 + beamThickness * inner)
+                close()
+            }
+            canvas.drawPath(path, beamPaint)
+        }
+
+        for (level in 1..maxLevel) {
+            val marked = segment.map { item ->
+                item to item.beams.firstOrNull { it.number == level }?.value?.lowercase()
+            }
+            val connectedPairs = marked.zipWithNext().filter { (a, b) ->
+                a.second != null && b.second != null &&
+                    a.second !in setOf("forward hook", "backward hook") &&
+                    b.second !in setOf("forward hook", "backward hook")
+            }
+            connectedPairs.forEach { (a, b) ->
+                drawFilledBeam(
+                    a.first.element.centerX.let { if (level == 1) firstStem.x else stemX(a.first, model) },
+                    if (level == 1) lastStem.x else stemX(b.first, model),
+                    level
+                )
+            }
+
+            // MusicXML's forward/backward hook marks describe a short secondary beam
+            // attached to one stem. Extend it toward the neighboring note.
+            marked.forEachIndexed { index, (item, value) ->
+                if (level == 1 || value !in setOf("forward hook", "backward hook")) return@forEachIndexed
+                val x = stemX(item, model)
+                val neighbor = when (value) {
+                    "forward hook" -> segment.getOrNull(index + 1)
+                    else -> segment.getOrNull(index - 1)
+                } ?: return@forEachIndexed
+                val neighborX = stemX(neighbor, model)
+                val hookEnd = x + (neighborX - x) * 0.4f
+                drawFilledBeam(minOf(x, hookEnd), maxOf(x, hookEnd), level)
+            }
+        }
+    }
+
+    private fun stemX(item: BeamElement, model: NotationLayout): Float {
+        val staffTop = model.staffs.lastOrNull {
+            it.partId == item.element.partId && it.staffNumber == item.element.staffNumber
+        }?.top ?: (item.element.centerY - 20f)
+        val type = item.note.notation.noteType ?: durationType(item.note.duration.quarterNotes.toDouble())
+        val glyph = engravingEngine.noteheadGlyph(item.note.notation.notehead, type)
+        return engravingEngine.stemGeometry(
+            item.element.centerX,
+            item.element.centerY,
+            stemUp(item.note, item.element, model),
+            glyph?.let(::smuflGlyphText),
+            36f,
+            staffTop
+        ).x
+    }
+
+
+    private fun accidentalGlyphName(value: String): String = when (value.lowercase()) {
+        "sharp" -> "accidentalSharp"
+        "flat" -> "accidentalFlat"
+        "natural" -> "accidentalNatural"
+        "double-sharp" -> "accidentalDoubleSharp"
+        "flat-flat", "double-flat" -> "accidentalDoubleFlat"
+        "quarter-sharp" -> "accidentalQuarterToneSharpStein"
+        "quarter-flat" -> "accidentalQuarterToneFlatStein"
+        else -> value
+    }
+
+    private fun timeSignatureText(value: Int): String =
+        value.toString().map { smuflGlyphText("timeSig$it") ?: it.toString() }.joinToString("")
+
+    private fun timeSignatureTextWidth(text: String): Float {
+        val paint = musicTextPaint
+        val oldSize = paint.textSize
+        val oldTypeface = paint.typeface
+        paint.textSize = timeSignatureGlyphSize
+        paint.typeface = musicTypeface
+        val width = paint.measureText(text)
+        paint.textSize = oldSize
+        paint.typeface = oldTypeface
+        return width
+    }
+
+    private fun timeSignatureLineShift(topText: String, bottomText: String): Float {
+        val paint = musicTextPaint
+        val oldSize = paint.textSize
+        val oldTypeface = paint.typeface
+        paint.textSize = timeSignatureGlyphSize
+        paint.typeface = musicTypeface
+        val bounds = android.graphics.Rect()
+        paint.getTextBounds(topText, 0, topText.length, bounds)
+        val topHeight = bounds.height()
+        paint.getTextBounds(bottomText, 0, bottomText.length, bounds)
+        val glyphHeight = maxOf(topHeight, bounds.height())
+        paint.textSize = oldSize
+        paint.typeface = oldTypeface
+
+        // VexFlow shifts numeric signature baselines by half a staff space
+        // when the taller text run's measured ink height exceeds 30px.
+        return if (glyphHeight > 30) 0.5f else 0f
+    }
+
+    private fun drawTimeSignatureText(canvas: Canvas, text: String, leftX: Float, baselineY: Float) {
+        val paint = musicTextPaint
+        val oldSize = paint.textSize
+        val oldAlign = paint.textAlign
+        val oldTypeface = paint.typeface
+        paint.textSize = timeSignatureGlyphSize
+        paint.textAlign = Paint.Align.LEFT
+        paint.typeface = musicTypeface
+        canvas.drawText(text, leftX, baselineY, paint)
+        paint.textSize = oldSize
+        paint.textAlign = oldAlign
+        paint.typeface = oldTypeface
+    }
+
+    private fun smuflGlyphText(glyphName: String): String? =
+        smuflGlyphCodepoints[glyphName]?.let { String(Character.toChars(it)) }
+
+    private fun drawMusicGlyphCentered(
+        canvas: Canvas,
+        glyphName: String,
+        centerX: Float,
+        centerY: Float,
+        size: Float,
+        paint: Paint = musicTextPaint,
+    ) {
+        val codepoint = smuflGlyphCodepoints[glyphName] ?: return
+        val text = String(Character.toChars(codepoint))
+        val oldSize = paint.textSize
+        val oldAlign = paint.textAlign
+        val oldTypeface = paint.typeface
+        paint.textSize = size
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = musicTypeface
+        val bounds = android.graphics.Rect()
+        paint.getTextBounds(text, 0, text.length, bounds)
+        val baselineY = centerY - (bounds.top + bounds.bottom) / 2f
+        canvas.drawText(text, centerX, baselineY, paint)
+        paint.textSize = oldSize
+        paint.textAlign = oldAlign
+        paint.typeface = oldTypeface
+    }
+
+    private fun drawMusicGlyph(
+        canvas: Canvas,
+        glyphName: String,
+        x: Float,
+        baselineY: Float,
+        size: Float,
+        paint: Paint = musicTextPaint,
+        fallbackText: String? = null,
+    ) {
+        val codepoint = smuflGlyphCodepoints[glyphName]
+        val text = codepoint?.let { it.toChar().toString() } ?: fallbackText ?: return
+        val oldSize = paint.textSize
+        val oldAlign = paint.textAlign
+        val oldTypeface = paint.typeface
+        paint.textSize = size
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = musicTypeface
+        canvas.drawText(text, x, baselineY, paint)
+        paint.textSize = oldSize
+        paint.textAlign = oldAlign
+        paint.typeface = oldTypeface
+    }
+
+    private fun durationType(quarters: Double): String = when {
+        quarters >= 8.0 -> "breve"
+        quarters >= 4.0 -> "whole"
+        quarters >= 2.0 -> "half"
+        quarters >= 1.0 -> "quarter"
+        quarters >= 0.5 -> "eighth"
+        quarters >= 0.25 -> "16th"
+        quarters >= 0.125 -> "32nd"
+        quarters >= 0.0625 -> "64th"
+        else -> "128th"
+    }
+
+    private fun flagCount(type: String): Int = when (type) {
+        "eighth" -> 1
+        "16th" -> 2
+        "32nd" -> 3
+        "64th" -> 4
+        "128th" -> 5
+        else -> 0
+    }
+
+    private fun noteOffset(pitch: Pitch, clef: String?, clefLine: Int?): Float {
+        val step = when (pitch.step) {
+            NoteStep.C -> 0; NoteStep.D -> 1; NoteStep.E -> 2; NoteStep.F -> 3
+            NoteStep.G -> 4; NoteStep.A -> 5; NoteStep.B -> 6
+        }
+        val absolute = pitch.octave * 7 + step
+        val (reference, line) = when (clef?.uppercase()) {
+            "F" -> (3 * 7 + 3) to (clefLine ?: 4)
+            "C" -> (4 * 7) to (clefLine ?: 3)
+            else -> (4 * 7 + 4) to (clefLine ?: 2)
+        }
+        return 40f - ((line - 1) * 2 + absolute - reference) * 5f
+    }
+
+    private fun measureStart(measure: MeasureLayout) =
+        score?.parts?.firstOrNull { it.id == measure.partId }?.measures
+            ?.getOrNull(measure.index)?.start?.quarterNotes ?: ir.scorika.core.music.model.Rational.ZERO
+
+    private fun measureEnd(measure: MeasureLayout) =
+        score?.parts?.firstOrNull { it.id == measure.partId }?.measures
+            ?.getOrNull(measure.index)?.let { it.start.quarterNotes + it.duration.quarterNotes }
+            ?: measureStart(measure)
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_UP) {
+            val model = layoutModel ?: return false
+            val selected = model.hitTest(event.x / density, event.y / density)
+            if (selected != null) {
+                selectedElementId = selected
+                onElementSelected?.invoke(selected)
+                performClick()
+                return true
+            }
+        }
+        return event.actionMasked == MotionEvent.ACTION_DOWN
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
+    }
+
+    private data class BeamElement(
+        val element: LayoutElement,
+        val note: Note,
+        val beams: List<ir.scorika.core.music.model.BeamMark>,
+    )
+}
