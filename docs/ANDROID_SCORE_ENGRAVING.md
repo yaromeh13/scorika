@@ -57,35 +57,36 @@ This baseline follows the current VexFlow 5.11.0 reference setup used during com
 
 The current clef rendering baseline is:
 
-- Nominal clef font size: `39f`.
-- Reference: VexFlow 5.11.0's default clef notation-font size of 39.
-- Clef glyphs are drawn from the Bravura SMuFL font bundled with Android.
-- The clef's font baseline is anchored to the staff line specified by the clef's `line` value, not to the vertical center of the glyph or the center of the staff.
+- VexFlow 5.11.0 stores its default clef size as `30pt` (`fontSize = 30` in the bundled defaults).
+- The browser Canvas font string uses point units; `30pt` corresponds to approximately `40 CSS px` at the standard 96-DPI CSS scale.
+- Android therefore uses `40f` in its density-scaled logical Canvas coordinate space.
+- Clef glyphs are drawn from the bundled Bravura SMuFL font.
+- The glyph baseline is anchored to the clef's reference staff line, not to the vertical center of the glyph.
 
-The current reference-line defaults are:
+The clef reference-line mapping is equivalent across the two renderers, but the numbering direction differs:
 
-| Clef | Default line |
-|---|---:|
-| G (treble) | 2 |
-| F (bass) | 4 |
-| C (alto/tenor family) | 3 |
-| Percussion | 3 |
+| Clef | VexFlow line (zero-based from top) | Android/MusicXML line (one-based from bottom) |
+|---|---:|---:|
+| G (treble) | 3 | 2 |
+| F (bass) | 1 | 4 |
+| C (alto/tenor family) | 2 | 3 |
+| Percussion | 2 | 3 |
 
-The current baseline calculation is:
+The current Android baseline calculation is:
 
 ```kotlin
 val anchorLine = (clefLine ?: defaultLine).coerceIn(1, 5)
 val anchorY = staff.top + (5 - anchorLine) * staffLineSpacing
-drawMusicGlyph(canvas, glyph, x, anchorY, 39f)
+drawMusicGlyph(canvas, glyph, x, anchorY, 40f)
 ```
 
-Here, line 1 is the bottom staff line and line 5 is the top staff line in the MusicXML clef-line convention used by the renderer. The formula maps that line number to the Canvas Y coordinate.
+Here, Android/MusicXML line 1 is the bottom staff line and line 5 is the top staff line. The calculation maps the source line to the same physical staff line that VexFlow selects with its top-down zero-based index.
 
 Important distinction:
 
-- Matching VexFlow's nominal 39 size and reference-line baseline is the scale/placement contract.
-- It does **not** guarantee pixel-identical glyph outlines. Android uses the bundled Bravura font and Android Paint font metrics; VexFlow's glyph metrics and rendering pipeline may differ.
-- If the clef looks optically too high/low or too large/small, first inspect the font asset, glyph mapping, baseline, and Canvas density transform. Do not casually change staff spacing or the anchor formula to compensate for a font-metric issue.
+- Match VexFlow's 30pt font size as approximately 40 CSS px in Android; do not mistake the stored point value for a pixel value.
+- Matching nominal size and reference-line anchoring does **not** guarantee pixel-identical outlines. Font-file versions, glyph metrics, and Canvas/browser rendering can still differ.
+- If the clef looks optically high/low or too large/small, inspect the actual Bravura asset, glyph mapping, measured ink bounds, baseline, and density transform before changing staff geometry.
 - Preserve the actual MusicXML clef line for clef changes. The default line is only a fallback when the source does not provide one.
 
 ## 5. Time-signature engraving
@@ -94,19 +95,22 @@ The reference is the exact VexFlow runtime bundled at `webapp/js/vexflow.js` (th
 
 The bundled implementation establishes these rules for numeric time signatures:
 
-- The global default notation/text font size is `30px`, and the default music-font family begins with Bravura.
+- The global default music font size is stored as `30pt`, not `30px`. VexFlow's Canvas font string retains point units; at the standard 96-DPI CSS scale this is approximately `40 CSS px`.
+- The default music-font family begins with Bravura.
 - `TimeSignature` sets `topLine = 1` and `bottomLine = 3`. These are zero-based stave line indices: the second and fourth staff lines.
 - The numerator and denominator are rendered as complete Bravura text runs. VexFlow measures each run, uses the wider run as the shared width, and centers the shorter run horizontally.
 - The modifier's default horizontal padding is `15px` on each side.
-- The text is drawn at the calculated text baselines returned by the stave line geometry. It is not vertically centered by its ink bounds.
+- VexFlow applies a half-line baseline shift when the taller measured text run has an ink height greater than `30px`. This is a glyph-metric condition, not an unconditional shift.
+- The text is drawn at the calculated text baselines; it is not vertically centered by its ink bounds.
 
-Android follows those same rules:
+Android follows those rules in its density-scaled logical coordinate space:
 
-- Use `timeSignatureGlyphSize = 30f`, matching the bundled VexFlow default text size in the shared logical coordinate system.
+- Use `timeSignatureGlyphSize = 40f`, matching VexFlow's `30pt` as approximately `40 CSS px`; do not copy the numeric point value directly into Android Paint.
 - Measure each complete Bravura digit string with `Paint.measureText`. Do not add artificial inter-digit gaps; let the font's own advances/kerning determine the run width.
 - Center numerator and denominator within the wider measured run, with `15f` horizontal padding on each side.
-- Draw the numerator at `staff.top + staffLineSpacing` and denominator at `staff.top + staffLineSpacing * 3`. These are baselines corresponding to VexFlow stave lines 1 and 3, not optical center coordinates.
-- Core cannot measure the Android font directly, so its prefix reservation uses a conservative estimate of `18f` per digit plus `30f` total horizontal padding. Android drawing still uses the actual Bravura run widths.
+- Measure each run's ink bounds. Apply a `0.5` staff-line shift only when the taller run's measured height exceeds `30` logical units, matching VexFlow's conditional `lineShift`.
+- Draw the numerator at `staff.top + staffLineSpacing * (1 - lineShift)` and denominator at `staff.top + staffLineSpacing * (3 + lineShift)`. These baselines correspond to VexFlow stave lines 1 and 3, including its conditional shift.
+- Core cannot measure the Android font directly, so its prefix reservation uses a conservative estimate of `24f` per digit plus `30f` total horizontal padding. Android drawing still uses the actual Bravura run widths.
 - Render a time signature only at the beginning of a score or when the value changes, matching the Web App's attribute-change behavior.
 - The current model represents numeric meters as `beats/beatType`. Common time (`C`) and cut time (`C|`) are not represented by the current Android `TimeSignature` model and must not be silently inferred.
 
@@ -139,7 +143,7 @@ Use the repository's Web App VexFlow 5.11.0 implementation as a reference when c
 
 - 10px staff-line spacing;
 - 40px five-line staff span;
-- 39px default clef notation-font size;
+- 30pt default clef and music-font size (approximately 40 CSS px);
 - clef placement on the configured reference staff line.
 
 Do not claim that the Android renderer is feature-equivalent to VexFlow. It is an incremental native engraving engine. Font metrics, glyph outlines, spacing algorithms, and supported notation may differ.
