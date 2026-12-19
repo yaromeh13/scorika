@@ -726,8 +726,13 @@ class ScoreCanvasView @JvmOverloads constructor(
         if (!dynamic.printObject || dynamic.displayText.isBlank()) return
         dynamic.glyphName?.let { glyph ->
             if (smuflGlyphText(glyph) != null) {
+                val oldColor = dynamicPaint.color
+                dynamicPaint.color = dynamic.color?.let {
+                    runCatching { android.graphics.Color.parseColor(it) }.getOrNull()
+                } ?: 0xFF333333.toInt()
                 val centerY = dynamic.y - dynamic.fontSize * 0.32f
-                drawMusicGlyphCentered(canvas, glyph, dynamic.x, centerY, dynamic.fontSize)
+                drawMusicGlyphCentered(canvas, glyph, dynamic.x, centerY, dynamic.fontSize, dynamicPaint)
+                dynamicPaint.color = oldColor
                 return
             }
         }
