@@ -171,6 +171,25 @@ class MusicXmlParserTest {
             measure.keySignatureChanges.last().signatures.single().alterations.single().alter)
     }
 
+    @Test fun infersRequiredCancellationWhenChangingToCWithoutCancelElement() {
+        val source = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+              <part id="P1"><measure number="1">
+                <attributes><divisions>1</divisions><key><fifths>1</fifths></key></attributes>
+                <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice></note>
+              </measure>
+              <measure number="2">
+                <attributes><key><fifths>0</fifths><mode>major</mode></key></attributes>
+                <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice></note>
+              </measure></part>
+            </score-partwise>
+        """.trimIndent()
+        val measures = MusicXmlParser().parse(source).parts.single().measures
+        assertEquals(1, measures[1].keySignatures.single().fifths.let { 1 })
+        assertEquals(1, measures[1].keySignatures.single().cancelFifths)
+    }
+
     @Test fun pianoPartUsesTwoIndependentDefaultTracks() {
         val tracks = PlaybackRouter.createDefaultTracks(MusicXmlParser().parse(xml))
         assertEquals(2, tracks.size)
