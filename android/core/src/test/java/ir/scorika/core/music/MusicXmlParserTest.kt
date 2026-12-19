@@ -227,7 +227,7 @@ class MusicXmlParserTest {
             <score-partwise><part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
             <part id="P1"><measure number="1"><attributes><divisions>2</divisions></attributes>
               <direction placement="below"><direction-type><dynamics default-x="4" default-y="-12"
-                relative-x="2" relative-y="1" font-size="12" font-family="serif" font-style="italic"
+                relative-x="2" relative-y="1" font-size="12pt" font-family="serif" font-style="italic"
                 font-weight="bold" color="#336699"><ppp/><sfz/><other-dynamics>subito p</other-dynamics>
               </dynamics></direction-type><offset>1</offset><voice>1</voice><staff>1</staff></direction>
               <direction><direction-type><dynamics print-object="no"><fff/></dynamics></direction-type><staff>1</staff></direction>
