@@ -81,6 +81,7 @@ class MusicXmlPlayerFragment : Fragment() {
     }
     private val synthPreferencesListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == "show_measure_lines") updateMeasureLineVisibility()
+        if (key == "show_track_bar_measure_numbers") updateTrackBarMeasureNumberVisibility()
     }
     private var transportSubscription: AutoCloseable? = null
     private var playback: ScorePlaybackController? = null
@@ -247,7 +248,9 @@ class MusicXmlPlayerFragment : Fragment() {
         }
         root.addView(trackBarToggle, LinearLayout.LayoutParams(-1, dp(32)))
 
-        trackBarView = TrackBarView(context)
+        trackBarView = TrackBarView(context).apply {
+            setShowMeasureNumbers(SynthAudioPreferences.getShowTrackBarMeasureNumbers(context))
+        }
         trackBarView.onSeekBar = { bar ->
             playback?.seekToQuarter(bar.startQuarter)
         }
@@ -540,6 +543,7 @@ class MusicXmlPlayerFragment : Fragment() {
                 scoreView.playbackBars = playableBars
                 transportMeasureOverlay?.invalidate()
                 trackBarView.setContent(plan.tracks, playableBars)
+                updateTrackBarMeasureNumberVisibility()
                 trackBarToggle.visibility = View.VISIBLE
                 trackBarBody.visibility = if (trackBarExpanded) View.VISIBLE else View.GONE
                 scoreScrollBody.visibility = if (trackBarExpanded) View.GONE else View.VISIBLE
@@ -703,6 +707,14 @@ class MusicXmlPlayerFragment : Fragment() {
     private fun updateMeasureLineVisibility() {
         showMeasureLines = SynthAudioPreferences.getShowMeasureLines(requireContext())
         transportMeasureOverlay?.invalidate()
+    }
+
+    private fun updateTrackBarMeasureNumberVisibility() {
+        if (::trackBarView.isInitialized) {
+            trackBarView.setShowMeasureNumbers(
+                SynthAudioPreferences.getShowTrackBarMeasureNumbers(requireContext())
+            )
+        }
     }
 
     private fun renderTransport(state: TransportSnapshot) {
