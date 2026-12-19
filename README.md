@@ -118,7 +118,7 @@ When redistributing or updating the bundled library, retain the upstream license
 
 - [Web App Policy](docs/WEB_APP_POLICY.md) — Current behavioral notes, policies, and considerations for the Web App.
 - [Android Mobile Policy](docs/ANDROID_GLOBAL_POLICY.md) — Canonical Android mobile behavior, native architecture, API integration, and development rules.
-- [Android Music Core](docs/ANDROID_MUSIC_CORE.md) — Initial Android score model, MusicXML/MXL import, playback planning, MIDI 2.0 UMP foundations, native notation rendering, and editing architecture.
+- [Android Music Core](docs/ANDROID_MUSIC_CORE.md) — Current Android MusicXML/MXL pipeline, incomplete-measure timing, repeat-aware playback planning, track routing, native notation layout/Canvas engraving, transport integration, editing foundations, and known support boundaries.
 
 ## Vision
 
