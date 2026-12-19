@@ -6,14 +6,16 @@ import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
 import ir.scorika.app.MainActivity
 import ir.scorika.app.R
+import java.util.Locale
 
-/** Local score list. The bundled MusicXML file is the first sample in this library. */
+/** Lists bundled MusicXML scores from the shared APK assets/source directory. */
 class SongsFragment : Fragment() {
 
     override fun onCreateView(
@@ -31,12 +33,12 @@ class SongsFragment : Fragment() {
             com.google.android.material.R.attr.colorOnSurface
         )
 
-        val root = LinearLayout(context).apply {
+        val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(18), dp(18), dp(12))
             setBackgroundColor(surface)
         }
-        root.addView(TextView(context).apply {
+        content.addView(TextView(context).apply {
             text = getString(R.string.nav_songs)
             textSize = 23f
             setTypeface(typeface, Typeface.BOLD)
@@ -45,6 +47,52 @@ class SongsFragment : Fragment() {
             bottomMargin = dp(18)
         })
 
+        val scoreFiles = context.assets.list(ASSET_DIRECTORY)
+            .orEmpty()
+            .filter { filename ->
+                val extension = filename.substringAfterLast('.', "").lowercase(Locale.ROOT)
+                extension == "musicxml" || extension == "xml"
+            }
+            .sortedBy { it.lowercase(Locale.ROOT) }
+
+        if (scoreFiles.isEmpty()) {
+            content.addView(TextView(context).apply {
+                text = getString(R.string.songs_no_local_scores)
+                textSize = 13f
+                setTextColor(onSurface)
+                alpha = 0.72f
+            }, LinearLayout.LayoutParams(-1, -2))
+        } else {
+            scoreFiles.forEach { filename ->
+                val assetPath = "$ASSET_DIRECTORY/$filename"
+                content.addView(
+                    createScoreCard(
+                        filename = filename,
+                        assetPath = assetPath,
+                        surface = surface,
+                        onSurface = onSurface
+                    ),
+                    LinearLayout.LayoutParams(-1, -2).apply {
+                        bottomMargin = dp(10)
+                    }
+                )
+            }
+        }
+
+        return ScrollView(context).apply {
+            isFillViewport = true
+            setBackgroundColor(surface)
+            addView(content)
+        }
+    }
+
+    private fun createScoreCard(
+        filename: String,
+        assetPath: String,
+        surface: Int,
+        onSurface: Int
+    ): View {
+        val context = requireContext()
         val card = MaterialCardView(context).apply {
             radius = dp(14).toFloat()
             cardElevation = dp(1).toFloat()
@@ -64,9 +112,12 @@ class SongsFragment : Fragment() {
             imageTintList = android.content.res.ColorStateList.valueOf(onSurface)
             contentDescription = getString(R.string.nav_songs)
         }, LinearLayout.LayoutParams(dp(46), dp(46)))
-        val labels = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+
+        val labels = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+        }
         labels.addView(TextView(context).apply {
-            text = SAMPLE_FILE
+            text = filename
             textSize = 15f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(onSurface)
@@ -84,21 +135,19 @@ class SongsFragment : Fragment() {
             marginStart = dp(12)
         })
         card.addView(row)
+
+        // Keep the exact asset-relative path: the player reads this same file
+        // through AssetManager and follows its normal MusicXML import/render path.
         card.setOnClickListener {
-            (activity as? MainActivity)?.openMusicXmlPlayer(
-                "",
-                SAMPLE_FILE
-            )
+            (activity as? MainActivity)?.openMusicXmlPlayer(assetPath, filename)
         }
-        root.addView(card, LinearLayout.LayoutParams(-1, -2))
-        return root
+        return card
     }
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
     private companion object {
-        const val SAMPLE_FILE = "piano for kids - old macdonald.musicxml"
-        const val SAMPLE_ASSET = "source/piano for kids - old macdonald.musicxml"
+        const val ASSET_DIRECTORY = "source"
     }
 }

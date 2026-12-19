@@ -265,4 +265,5 @@
     <string name="author_following">دنبال‌شده</string>
     <string name="favorite_books">کتاب‌های نشان‌شده</string>
     <string name="favorite_authors">نویسندگان دنبال‌شده</string>
+    <string name="songs_no_local_scores">هیچ فایل MusicXML در پوشهٔ محلی پیدا نشد.</string>
 </resources>
