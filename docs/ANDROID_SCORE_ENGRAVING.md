@@ -200,3 +200,19 @@ The Android beam renderer now shares one fitted beam line between stem endpoints
 Core contentHeight is now based on the lowest rendered extent (staff bottom, note/stem allowance, and dynamic text) plus a 24-unit bottom margin. It no longer adds accumulated trailing staff-row and part gaps after the final part. Inter-staff and inter-part gaps remain unchanged.
 
 A regression test was added for final content height. Run Core tests and the consuming Android app build before treating the geometry as device-verified.
+
+
+## 12. Stem length and notehead attachment (updated)
+
+The native stem geometry follows the relevant single-note rules from the bundled VexFlow 5.11.0 implementation:
+
+- The default stem height is 35 logical units at the current 10-unit staff-line spacing (3.5 staff spaces).
+- For a single note, stem extension is added only when the note lies farther than 3.5 staff spaces from the staff middle in the stem direction. The resulting length is equivalent to max(35, directionalDistance) at the current scale; do not add an extra 1.5 staff spaces to the distance.
+- For Bravura's standard noteheads, the vertical stem anchor is the notehead midline. Do not start an up-stem at the glyph's top ink bound or a down-stem at its bottom ink bound; those points create a visibly incorrect edge attachment.
+- The horizontal stem centerline is placed half the 1.5-unit stem width inside the outer notehead edge. The visible stroke edge therefore meets the notehead edge.
+- Stem stroke width is 1.5 logical units and uses a butt cap, matching VexFlow's default stem stroke more closely than a rounded cap.
+- Beam geometry reuses the same StemGeometry.x and the beam-calculated tip. The beam line, not the standalone length calculation, controls the tip of a beamed stem.
+- The current renderer uses Bravura's standard midline anchor for the notehead shapes it supports. It does not yet consume arbitrary SMuFL stemUpSE / stemDownNW anchor metadata for every alternate font or custom glyph. Non-Bravura fonts and unusual notehead designs need separate anchor data before claiming exact VexFlow parity.
+- Flag glyphs are still drawn by the native custom path implementation. Their optical shape/extension is not a full port of VexFlow's flag-glyph metrics.
+
+Validation: compare up/down stems on staff lines, spaces, and ledger lines, plus flagged notes and beamed notes. Check both notehead attachment and total visible length; a correct numerical stem length can still look different if the selected glyph's actual ink bounds differ.
