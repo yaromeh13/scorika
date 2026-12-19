@@ -76,6 +76,7 @@ class MusicXmlParser {
                                     diagnostics += ScoreDiagnostic("invalid-time-signature", "Invalid time signature in " + measureId)
                                 }
                             }
+                            var keyChanged = false
                             directChildren(child, "key").forEach { keyNode ->
                                 val parsedKey = parseKeySignature(keyNode)
                                 if (parsedKey == null) {
@@ -90,13 +91,16 @@ class MusicXmlParser {
                                         currentKeySignatures
                                             .filterNot { it.staffNumber == parsedKey.staffNumber } + parsedKey
                                     }
-                                    keySignatureChanges += KeySignatureChange(
-                                        MusicalPosition(absoluteStart + cursor),
-                                        currentKeySignatures
-                                    )
-                                    if (cursor == Rational.ZERO) {
-                                        measureStartKeySignatures = currentKeySignatures
-                                    }
+                                    keyChanged = true
+                                }
+                            }
+                            if (keyChanged) {
+                                keySignatureChanges += KeySignatureChange(
+                                    MusicalPosition(absoluteStart + cursor),
+                                    currentKeySignatures
+                                )
+                                if (cursor == Rational.ZERO) {
+                                    measureStartKeySignatures = currentKeySignatures
                                 }
                             }
                             directChildren(child, "clef").forEach { clef ->
