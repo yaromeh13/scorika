@@ -6,11 +6,11 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
-import android.view.View
-import android.view.ViewGroup
 import android.view.MotionEvent
 import android.view.VelocityTracker
+import android.view.View
 import android.view.ViewConfiguration
+import android.view.ViewGroup
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.widget.ImageButton
@@ -31,35 +31,35 @@ import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.bumptech.glide.Glide
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.bumptech.glide.Glide
 import com.google.android.material.color.MaterialColors
 import com.google.common.util.concurrent.ListenableFuture
 import ir.scorika.app.adaptive.WindowInfoProvider
 import ir.scorika.app.adaptive.WindowWidthSizeClass
 import ir.scorika.app.databinding.ActivityMainBinding
 import ir.scorika.app.playback.MobilePlaybackService
+import ir.scorika.app.ui.LoginFragment
+import ir.scorika.app.ui.MoreSheetDialogFragment
 import ir.scorika.app.ui.PlaceholderFragments
 import ir.scorika.app.ui.SettingsFragment
-import ir.scorika.app.ui.MoreSheetDialogFragment
-import ir.scorika.app.ui.LoginFragment
-import ir.scorika.app.ui.songs.SongsFragment
-import ir.scorika.app.ui.player.MusicXmlPlayerFragment
-import ir.scorika.app.ui.library.LibraryFragment
+import ir.scorika.app.ui.collection.CollectionDetailFragment
 import ir.scorika.app.ui.home.HomeFragment
 import ir.scorika.app.ui.home.SeeAllFragment
-import ir.scorika.app.ui.collection.CollectionDetailFragment
-import ir.scorika.app.ui.instruments.InstrumentsFragment
 import ir.scorika.app.ui.instruments.CPianoFragment
+import ir.scorika.app.ui.instruments.InstrumentsFragment
+import ir.scorika.app.ui.library.LibraryFragment
 import ir.scorika.app.ui.player.ArtworkAtmosphere
-import ir.scorika.app.ui.player.NowPlayingFragment
 import ir.scorika.app.ui.player.LyricsDetailFragment
-import ir.scorika.tv.playback.PlaybackManager
+import ir.scorika.app.ui.player.MusicXmlPlayerFragment
+import ir.scorika.app.ui.player.NowPlayingFragment
+import ir.scorika.app.ui.songs.SongsFragment
 import ir.scorika.core.player.PlaybackInfoState
 import ir.scorika.core.player.PlaybackState
 import ir.scorika.core.player.PlayerManager
 import ir.scorika.core.player.PlayerState
+import ir.scorika.tv.playback.PlaybackManager
 import ir.scorika.tv.utils.AppState
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executor
@@ -393,7 +393,7 @@ class MainActivity : AppCompatActivity() {
             MoreSheetDialogFragment.showNavigationMenu(supportFragmentManager)
         }
         binding.landExplore.setOnClickListener { openNavigationTab(R.id.nav_browse) }
-        binding.landSongs.setOnClickListener { openNavigationTab(R.id.nav_songs) }
+        binding.landAssets.setOnClickListener { openNavigationTab(R.id.nav_songs) }
         binding.landSynthSettings.setOnClickListener {
             val current = supportFragmentManager.fragments.firstOrNull {
                 it.isAdded && !it.isHidden && it.id == R.id.fragmentContainer

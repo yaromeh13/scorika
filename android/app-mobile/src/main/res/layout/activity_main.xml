@@ -32,11 +32,11 @@
         <ImageButton
             android:id="@+id/landExplore"
             style="@style/LandNavButton"
-            android:contentDescription="@string/nav_explore"
-            android:src="@drawable/ic_explore" />
+            android:contentDescription="@string/Browse"
+            android:src="@drawable/ic_library" />
 
         <ImageButton
-            android:id="@+id/landSongs"
+            android:id="@+id/landAssets"
             style="@style/LandNavButton"
             android:contentDescription="@string/nav_songs"
             android:src="@drawable/ic_folder" />
