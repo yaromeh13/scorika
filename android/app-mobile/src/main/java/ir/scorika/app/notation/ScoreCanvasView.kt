@@ -421,30 +421,49 @@ class ScoreCanvasView @JvmOverloads constructor(
         clefSign: String,
         keyOctaves: List<ir.scorika.core.music.model.KeySignatureOctave>,
     ): List<KeyGlyphEntry> {
-        val defaultOctaves = when (clefSign.uppercase()) {
-            "F" -> mapOf(
-                NoteStep.C to 3, NoteStep.D to 3, NoteStep.E to 3, NoteStep.F to 3,
-                NoteStep.G to 3, NoteStep.A to 2, NoteStep.B to 2
-            )
-            "C" -> mapOf(
-                NoteStep.C to 4, NoteStep.D to 4, NoteStep.E to 4, NoteStep.F to 4,
-                NoteStep.G to 4, NoteStep.A to 3, NoteStep.B to 3
-            )
-            else -> mapOf(
-                NoteStep.C to 5, NoteStep.D to 5, NoteStep.E to 5, NoteStep.F to 5,
-                NoteStep.G to 5, NoteStep.A to 4, NoteStep.B to 4
-            )
-        }
         return alterations.mapIndexedNotNull { index, alteration ->
             val octave = keyOctaves.firstOrNull {
                 it.number == index + 1 && !it.cancel
-            }?.octave ?: defaultOctaves.getValue(alteration.step)
+            }?.octave ?: defaultKeySignatureOctave(
+                alteration.step, clefSign, alteration.alter < Rational.ZERO
+            )
             val glyph = alteration.smuflGlyphName
                 ?.takeIf { smuflGlyphText(it) != null }
                 ?: keyAccidentalGlyph(alteration.accidental, alteration.alter)
                 ?: return@mapIndexedNotNull null
             KeyGlyphEntry(alteration.step, octave, glyph)
         }
+    }
+
+    private fun defaultKeySignatureOctave(
+        step: NoteStep,
+        clefSign: String,
+        flatStyle: Boolean,
+    ): Int {
+        val values = when (clefSign.uppercase()) {
+            "F" -> if (flatStyle) mapOf(
+                NoteStep.B to 2, NoteStep.E to 3, NoteStep.A to 2, NoteStep.D to 3,
+                NoteStep.G to 2, NoteStep.C to 3, NoteStep.F to 2
+            ) else mapOf(
+                NoteStep.F to 3, NoteStep.C to 3, NoteStep.G to 3, NoteStep.D to 3,
+                NoteStep.A to 2, NoteStep.E to 3, NoteStep.B to 2
+            )
+            "C" -> if (flatStyle) mapOf(
+                NoteStep.B to 3, NoteStep.E to 4, NoteStep.A to 3, NoteStep.D to 4,
+                NoteStep.G to 3, NoteStep.C to 4, NoteStep.F to 3
+            ) else mapOf(
+                NoteStep.F to 4, NoteStep.C to 4, NoteStep.G to 4, NoteStep.D to 4,
+                NoteStep.A to 3, NoteStep.E to 4, NoteStep.B to 3
+            )
+            else -> if (flatStyle) mapOf(
+                NoteStep.B to 4, NoteStep.E to 5, NoteStep.A to 4, NoteStep.D to 5,
+                NoteStep.G to 4, NoteStep.C to 5, NoteStep.F to 4
+            ) else mapOf(
+                NoteStep.F to 5, NoteStep.C to 5, NoteStep.G to 5, NoteStep.D to 5,
+                NoteStep.A to 4, NoteStep.E to 5, NoteStep.B to 4
+            )
+        }
+        return values.getValue(step)
     }
 
     private fun keyAccidentalGlyph(accidental: String?, alter: Rational): String? {
