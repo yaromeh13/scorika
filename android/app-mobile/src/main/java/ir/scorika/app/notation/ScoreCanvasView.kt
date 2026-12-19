@@ -237,8 +237,8 @@ class ScoreCanvasView @JvmOverloads constructor(
         measure.keySignatureChanges
             .filter { it.position.quarterNotes > start }
             .forEach { change ->
-                val key = change.signatures.firstOrNull { it.staffNumber == staff.staffNumber }
-                    ?: change.signatures.firstOrNull { it.staffNumber == null }
+                val key = change.changedSignatures.firstOrNull { it.staffNumber == staff.staffNumber }
+                    ?: change.changedSignatures.firstOrNull { it.staffNumber == null }
                 if (key != null && key.printObject) {
                     val clefAtChange = staff.clefChanges.lastOrNull {
                         it.position <= change.position
