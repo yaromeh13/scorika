@@ -147,6 +147,27 @@ class MusicXmlParserTest {
         assertEquals("accidentalNatural", note.notation.accidentalSmufl)
     }
 
+    @Test fun retainsMidMeasureKeySignatureChangesAtTheirMusicalPosition() {
+        val source = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+              <part id="P1"><measure number="1">
+                <attributes><divisions>1</divisions><key><fifths>1</fifths></key></attributes>
+                <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice></note>
+                <attributes><key><key-step>F</key-step><key-alter>-0.5</key-alter></key></attributes>
+                <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice></note>
+              </measure></part>
+            </score-partwise>
+        """.trimIndent()
+        val measure = MusicXmlParser().parse(source).parts.single().measures.single()
+        assertEquals(1, measure.keySignatures.single().fifths)
+        assertEquals(2, measure.keySignatureChanges.size)
+        assertEquals(0.0, measure.keySignatureChanges.first().position.quarterNotes.toDouble(), 0.0001)
+        assertEquals(1.0, measure.keySignatureChanges.last().position.quarterNotes.toDouble(), 0.0001)
+        assertEquals(Rational.fromDecimal("-0.5"),
+            measure.keySignatureChanges.last().signatures.single().alterations.single().alter)
+    }
+
     @Test fun pianoPartUsesTwoIndependentDefaultTracks() {
         val tracks = PlaybackRouter.createDefaultTracks(MusicXmlParser().parse(xml))
         assertEquals(2, tracks.size)
