@@ -2,6 +2,7 @@ package ir.scorika.core.music
 
 import ir.scorika.core.music.model.Note
 import ir.scorika.core.music.model.Rest
+import ir.scorika.core.music.model.Rational
 import ir.scorika.core.music.parser.MusicXmlParser
 import ir.scorika.core.music.playback.PlaybackRouter
 import org.junit.Assert.assertEquals
