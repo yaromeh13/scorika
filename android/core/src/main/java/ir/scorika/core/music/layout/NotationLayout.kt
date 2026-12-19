@@ -170,10 +170,10 @@ object NotationLayoutEngine {
                             mark.position.quarterNotes >= measure.start.quarterNotes &&
                             mark.position.quarterNotes <= measure.start.quarterNotes + measure.duration.quarterNotes
                     }.groupBy { it.position.quarterNotes - measure.start.quarterNotes }
-                        .mapValues { (_, marks) -> marks.maxOfOrNull { mark ->
+                        .mapValues { (_, marks) -> marks.sumOf { mark ->
                             val size = mark.fontSize ?: 18.67f
-                            maxOf(size * mark.displayText.length * 0.62f, size) + 8f
-                        } ?: 0f }
+                            (maxOf(size * mark.displayText.length * 0.62f, size) + 4f).toDouble()
+                        }.toFloat() }
                     val eventExtras = (noteEventExtras.keys + keyChangeExtras.keys + dynamicEventExtras.keys)
                         .associateWith { position ->
                             (noteEventExtras[position] ?: 0f) + (keyChangeExtras[position] ?: 0f) +
@@ -340,16 +340,46 @@ object NotationLayoutEngine {
                 ?: staffs.lastOrNull { it.partId == mark.partId } ?: return@mapNotNull null
             val x = positionX(mark.partId, mark.position.quarterNotes) ?: return@mapNotNull null
             val size = mark.fontSize ?: 18.67f
-            val baseline = when (mark.placement?.lowercase()) {
-                "above" -> staff.top - 12f
-                else -> staff.top + 58f
-            } - (mark.defaultY ?: 0f) - (mark.relativeY ?: 0f)
             val glyphName = dynamicGlyphName(mark.value)
             val measuredWidth = if (glyphName != null) size * 1.05f
                 else maxOf(size * mark.displayText.length * 0.62f, size)
+            val siblings = score.dynamics.filter {
+                it.partId == mark.partId && it.staffNumber == mark.staffNumber &&
+                    it.position == mark.position && it.printObject
+            }
+            val siblingIndex = siblings.indexOf(mark).coerceAtLeast(0)
+            val siblingWidths = siblings.map { sibling ->
+                val siblingSize = sibling.fontSize ?: 18.67f
+                if (dynamicGlyphName(sibling.value) != null) siblingSize * 1.05f
+                else maxOf(siblingSize * sibling.displayText.length * 0.62f, siblingSize)
+            }
+            val totalRunWidth = siblingWidths.sum() + (siblings.size - 1).coerceAtLeast(0) * 4f
+            val precedingWidth = siblingWidths.take(siblingIndex).sum() + siblingIndex * 4f
+            val runOffset = -totalRunWidth / 2f + precedingWidth + measuredWidth / 2f
+            val nearby = elements.filter {
+                it.partId == mark.partId && it.staffNumber == mark.staffNumber &&
+                    kotlin.math.abs(it.centerX - x) <= 28f
+            }
+            val aboveInkBottom = nearby.minOfOrNull { element ->
+                val note = element.note
+                val stemUp = note?.notation?.stemDirection?.equals("up", true)
+                    ?: (element.centerY >= staff.top + 20f)
+                element.centerY - if (stemUp) 36f else 5f
+            } ?: staff.top
+            val belowInkBottom = nearby.maxOfOrNull { element ->
+                val note = element.note
+                val stemDown = note?.notation?.stemDirection?.equals("down", true)
+                    ?: (element.centerY < staff.top + 20f)
+                element.centerY + if (stemDown) 36f else 5f
+            } ?: (staff.top + 40f)
+            val isAbove = mark.placement.equals("above", true)
+            val baseline = if (isAbove) minOf(staff.top - 12f, aboveInkBottom - 8f)
+                else maxOf(staff.top + 58f, belowInkBottom + 8f)
             DynamicLayout(
-                mark.partId, mark.staffNumber, x + (mark.defaultX ?: 0f) + (mark.relativeX ?: 0f),
-                baseline, mark.value, mark.displayText, glyphName, size, mark.placement ?: "below", mark.color,
+                mark.partId, mark.staffNumber,
+                x + runOffset + (mark.defaultX ?: 0f) + (mark.relativeX ?: 0f),
+                baseline - (mark.defaultY ?: 0f) - (mark.relativeY ?: 0f),
+                mark.value, mark.displayText, glyphName, size, mark.placement ?: "below", mark.color,
                 mark.fontFamily, mark.fontStyle, mark.fontWeight, mark.printObject, measuredWidth
             )
         }
@@ -365,7 +395,11 @@ object NotationLayoutEngine {
                         ?: return@forEach
                     val x1 = positionX(begin.partId, begin.position.quarterNotes) ?: return@forEach
                     val x2 = positionX(wedge.partId, wedge.position.quarterNotes) ?: return@forEach
-                    val y = if ((begin.placement ?: wedge.placement).equals("above", true)) staff.top - 12f else staff.top + 58f
+                    val y = if ((begin.placement ?: wedge.placement).equals("above", true)) staff.top - 12f
+                        else maxOf(staff.top + 68f, dynamicLayouts.filter {
+                            it.partId == wedge.partId && it.staffNumber == wedge.staffNumber &&
+                                it.x >= minOf(x1, x2) - 8f && it.x <= maxOf(x1, x2) + 8f
+                        }.maxOfOrNull { it.y + it.fontSize * 0.4f + 8f } ?: (staff.top + 68f))
                     wedgeLayouts += DynamicWedgeLayout(
                         wedge.partId, wedge.staffNumber,
                         x1 + (begin.defaultX ?: 0f) + (begin.relativeX ?: 0f),
@@ -384,7 +418,8 @@ object NotationLayoutEngine {
         val lastStaffBottom = staffs.maxOfOrNull { it.top + config.staffLineSpacing * 4f } ?: config.topMargin
         val noteAndStemBottom = elements.maxOfOrNull { it.centerY + 36f } ?: lastStaffBottom
         val dynamicBottom = dynamicLayouts.maxOfOrNull { it.y + it.fontSize * 0.35f } ?: lastStaffBottom
-        val contentBottom = maxOf(lastStaffBottom, noteAndStemBottom, dynamicBottom)
+        val wedgeBottom = wedgeLayouts.maxOfOrNull { it.centerY + it.endSpread / 2f } ?: lastStaffBottom
+        val contentBottom = maxOf(lastStaffBottom, noteAndStemBottom, dynamicBottom, wedgeBottom)
 
         return NotationLayout(
             contentWidth = x + config.rightMargin,
