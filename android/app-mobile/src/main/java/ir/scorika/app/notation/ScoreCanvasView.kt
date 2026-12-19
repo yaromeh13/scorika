@@ -238,10 +238,9 @@ class ScoreCanvasView @JvmOverloads constructor(
         staff: StaffLayout,
         clefLine: Int?,
     ) {
-        // VexFlow's default clef font size is 30 for a 10-unit staff-line gap.
-        // Keep the glyph scale tied to the native staff geometry.
-        val staffLineSpacing = 10f
-        val size = staffLineSpacing * 3f
+        // VexFlow 5.11 uses its default 39px notation font size for clefs.
+        // Paint textSize is also expressed in pixels, so use the same size here.
+        val size = 39f
         val (glyph, defaultLine) = when (rawSign.uppercase()) {
             "F" -> "fClef" to 4
             "C" -> "cClef" to 3
