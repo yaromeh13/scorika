@@ -582,13 +582,15 @@ class ScoreCanvasView @JvmOverloads constructor(
                 ?: accidentalGlyphName(accidental)
             val placement = accidentalPlacement
                 ?: AccidentalLayoutGeometry.Placement(cx - 18f, cy, 0)
-            if (smuflGlyphText(glyphName) != null) {
-                drawMusicGlyphCentered(canvas, glyphName, placement.centerX, placement.centerY, 21f)
-            } else {
-                drawMusicGlyph(
-                    canvas, glyphName, placement.centerX, placement.centerY + 7f, 21f,
-                    fallbackText = accidental
-                )
+            if (placement.visible) {
+                if (smuflGlyphText(glyphName) != null) {
+                    drawMusicGlyphCentered(canvas, glyphName, placement.centerX, placement.centerY, 21f)
+                } else {
+                    drawMusicGlyph(
+                        canvas, glyphName, placement.centerX, placement.centerY + 7f, 21f,
+                        fallbackText = accidental
+                    )
+                }
             }
         }
 
@@ -1007,11 +1009,24 @@ class ScoreCanvasView @JvmOverloads constructor(
                 groupKey = "${element.partId}:${element.staffNumber}:${element.centerX.toBits()}",
                 line = (staffTop + 40f - element.centerY) / 5f,
                 accidentalType = accidentalColumnType(glyphName, accidental),
+                glyphKey = glyphName,
             )
         }
-        return requests.groupBy { it.groupKey }.values
-            .flatMap { AccidentalLayoutGeometry.layout(it).entries }
-            .associate { it.toPair() }
+        val result = linkedMapOf<String, AccidentalLayoutGeometry.Placement>()
+        requests.groupBy { it.groupKey }.values.forEach { group ->
+            // OSMD/VexFlow share one accidental for unison notes at the same staff position.
+            val unique = group.distinctBy { it.line.toBits().toString() + ":" + it.glyphKey }
+            val calculated = AccidentalLayoutGeometry.layout(unique)
+            val firstIdByKey = unique.associateBy {
+                it.line.toBits().toString() + ":" + it.glyphKey
+            }.mapValues { it.value.id }
+            group.forEach { request ->
+                val key = request.line.toBits().toString() + ":" + request.glyphKey
+                val placement = calculated[ firstIdByKey.getValue(key) ] ?: return@forEach
+                result[request.id] = placement.copy(visible = request.id == firstIdByKey.getValue(key))
+            }
+        }
+        return result
     }
 
     private fun accidentalColumnType(glyphName: String, sourceValue: String): String {
