@@ -382,7 +382,7 @@ object NotationLayoutEngine {
                 DynamicCollisionGeometry.bottomExtent(it, staff.top)
             } ?: (staff.top + config.staffLineSpacing * 4f)
             val isAbove = mark.placement.equals("above", true)
-            val baseline = if (isAbove) {
+            var baseline = if (isAbove) {
                 aboveInkTop - size * 0.85f - config.staffLineSpacing * 0.5f
             } else {
                 maxOf(
@@ -390,6 +390,42 @@ object NotationLayoutEngine {
                         config.staffLineSpacing * 0.5f,
                     belowInkBottom + size * 0.85f + config.staffLineSpacing * 0.5f
                 )
+            }
+
+            // In a grand staff, a dynamic below the upper staff must not be
+            // allowed to occupy the lower staff's five-line area. If the full
+            // glyph box plus clearance does not fit in the inter-staff gap,
+            // move it below the next staff instead of drawing over its lines.
+            if (!isAbove) {
+                val nextStaff = staffs
+                    .filter { it.partId == mark.partId && it.top > staff.top }
+                    .minByOrNull { it.top }
+                if (nextStaff != null) {
+                    val currentStaffBottom = staff.top + config.staffLineSpacing * 4f
+                    val nextStaffTop = nextStaff.top
+                    val dynamicTop = baseline - size * 0.85f
+                    val dynamicBottom = baseline + size * 0.25f
+                    val clearance = config.staffLineSpacing * 0.5f
+                    val fitsBetweenStaves =
+                        dynamicTop >= currentStaffBottom + clearance &&
+                            dynamicBottom <= nextStaffTop - clearance
+                    if (!fitsBetweenStaves) {
+                        val nextStaffBottom = nextStaffTop + config.staffLineSpacing * 4f
+                        val nextStaffInkBottom = elements.asSequence()
+                            .filter {
+                                it.partId == mark.partId &&
+                                    it.staffNumber == nextStaff.staffNumber &&
+                                    it.bounds.left <= collisionRight &&
+                                    it.bounds.right >= collisionLeft
+                            }
+                            .map { DynamicCollisionGeometry.bottomExtent(it, nextStaffTop) }
+                            .maxOrNull() ?: nextStaffBottom
+                        baseline = maxOf(
+                            nextStaffBottom + size * 0.85f + clearance,
+                            nextStaffInkBottom + size * 0.85f + clearance
+                        )
+                    }
+                }
             }
             DynamicLayout(
                 mark.partId, mark.staffNumber,

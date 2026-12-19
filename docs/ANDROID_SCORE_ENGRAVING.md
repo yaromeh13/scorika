@@ -420,3 +420,10 @@ Instantaneous dynamics use the OSMD engraving defaults as a reference: `Continuo
 Dynamic placement now evaluates only score elements whose horizontal bounds overlap the dynamic label. The native collision geometry accounts for notehead bounds, stem direction and extent, flags, rests, and articulations. The baseline is placed below the resulting local bottomline (or above the local skyline), with a label-height allowance and spacing margin. This replaces the earlier fixed-distance/center-point estimate that could let a dynamic collide with a notehead or stem.
 
 This is a focused native approximation of OSMD's `SkyBottomLineCalculator` behavior, not a port of its complete page-level skyline engine. Regression tests cover downward-stem clearance, the OSMD-derived default text height, and ignoring notes outside the label's horizontal collision span.
+
+
+## 22. Dynamics between grand-staff systems
+
+A below-staff dynamic attached to an upper staff must not overlap the five staff lines of the next staff in the same part. The layout first checks whether the complete dynamic glyph/text box and its clearance fit inside the inter-staff gap. If not, it moves the mark below the next staff and includes horizontally overlapping note/stem extents on that staff in the clearance calculation. This avoids placing a piano dynamic such as `p` across the lower staff lines when the inter-staff gap is too small.
+
+Regression coverage uses a two-staff piano score with a below-staff `p` attached to staff 1 and a simultaneous note on staff 2; the dynamic must be placed fully below staff 2.

@@ -288,6 +288,40 @@ class NotationLayoutTest {
         assertTrue("A downward stem must push the dynamic below its tip", downBaseline > upBaseline + 20f)
     }
 
+    @Test fun dynamicsBelowUpperGrandStaffNeverOverlapLowerStaffLines() {
+        val xml = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+              <part id="P1"><measure number="1">
+                <attributes><divisions>1</divisions><staves>2</staves>
+                  <clef number="1"><sign>G</sign><line>2</line></clef>
+                  <clef number="2"><sign>F</sign><line>4</line></clef>
+                </attributes>
+                <direction placement="below">
+                  <direction-type><dynamics><p/></dynamics></direction-type>
+                  <staff>1</staff>
+                </direction>
+                <note><pitch><step>E</step><octave>4</octave></pitch>
+                  <duration>1</duration><staff>1</staff></note>
+                <backup><duration>1</duration></backup>
+                <note><pitch><step>F</step><octave>3</octave></pitch>
+                  <duration>1</duration><staff>2</staff></note>
+              </measure></part>
+            </score-partwise>
+        """.trimIndent()
+
+        val layout = NotationLayoutEngine.layout(MusicXmlParser().parse(xml))
+        val dynamic = layout.dynamics.single()
+        val lowerStaff = layout.staffs.first { it.staffNumber == 2 }
+        val lowerStaffBottom = lowerStaff.top + 40f
+
+        assertEquals(1, dynamic.staffNumber)
+        // The label is moved completely below the lower staff, with the
+        // normal label-height allowance, when the inter-staff gap is too small.
+        assertTrue(dynamic.y - dynamic.fontSize * 0.85f >= lowerStaffBottom + 5f)
+        assertTrue(dynamic.y > lowerStaffBottom)
+    }
+
     @Test fun dynamicsIgnoreNotesOutsideTheirHorizontalCollisionSpan() {
         val xml = """
             <score-partwise>
