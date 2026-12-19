@@ -186,6 +186,10 @@ The Android mobile module currently declares the FluidSynth KMP dependency in `a
 - Per-track instrument override is separate from the source instrument metadata. A user override takes precedence for its own playback track only; it must not rewrite the imported MusicXML source.
 - Mute and Solo must affect only the intended playback tracks. Reset transient track state when a different score is loaded unless the product explicitly defines persistence.
 - Selecting a measure is navigation/playback intent; do not alter the underlying score merely because the user changes the playback start position.
+- The MusicXML player's Track Bar is a separate presentation of the expanded playback timeline. Its measure blocks seek to the matching playable-bar start, and track mute/solo/instrument controls remain attached to their playback tracks.
+- Number the Track Bar blocks sequentially at five-block intervals: leave block 1 unnumbered, then show 5, 10, 15, 20, and so on. The sequence follows the ordered playable-bar timeline, including repeated occurrences.
+- The **Measure numbers in track bar** option appears immediately after **Show measure lines** in the instrument/options sheet. It is persisted in `SynthAudioPreferences`, defaults to enabled, and hides only the numeric labels when disabled. Do not disable block highlighting, seeking, or scrolling with this option.
+- The Track Bar's horizontal timeline follows the active playback measure when it changes, scrolling only when needed to keep the active block visible. Its fixed track-information column does not scroll. This is measure-based following, not exact pixel synchronization with the score Canvas.
 - Preserve the current playback state when unrelated UI refreshes or screen transitions occur.
 
 ### 5.3 Portrait Home brand mark
@@ -861,6 +865,7 @@ Validation must match the change:
 - API changes: compare actual PHP JSON with Android DTOs/mappers and the Web caller; include authentication and pagination cases where relevant.
 - Persistence changes: migration tests and preservation of existing user data.
 - UI changes: portrait/landscape, different screen sizes, touch interaction, lifecycle recreation, and preservation of score/playback state.
+- MusicXML player/Track Bar changes: verify the first block has no number and the 5th/10th/15th blocks show the expected sequence; toggle **Measure numbers in track bar** both ways and confirm only labels change; verify active-measure highlighting, block seeking, and horizontal timeline following still work, including during repeat playback.
 
 Do not report a build, test, emulator run, or device validation as successful unless it was actually executed and its result inspected. If local toolchain/dependencies prevent a test, state that limitation explicitly.
 
