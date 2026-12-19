@@ -53,6 +53,16 @@ data class DynamicLayout(
     val x: Float,
     val y: Float,
     val value: String,
+    val displayText: String = value,
+    val glyphName: String? = null,
+    val fontSize: Float = 18.67f,
+    val placement: String = "below",
+    val color: String? = null,
+    val fontFamily: String? = null,
+    val fontStyle: String? = null,
+    val fontWeight: String? = null,
+    val printObject: Boolean = true,
+    val width: Float = fontSize,
 )
 
 data class DynamicWedgeLayout(
