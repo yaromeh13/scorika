@@ -97,11 +97,26 @@ class MusicXmlParser {
                                 }
                             }
                             if (keyChanged) {
-                                keySignatureChanges += KeySignatureChange(
-                                    position = MusicalPosition(absoluteStart + cursor),
-                                    signatures = currentKeySignatures,
-                                    changedSignatures = changedKeys
-                                )
+                                val changePosition = MusicalPosition(absoluteStart + cursor)
+                                val previousChange = keySignatureChanges.lastOrNull()
+                                if (previousChange?.position == changePosition) {
+                                    val combinedChanges = previousChange.changedSignatures.toMutableList()
+                                    changedKeys.forEach { changed ->
+                                        if (changed.staffNumber == null) {
+                                            combinedChanges.clear()
+                                        } else {
+                                            combinedChanges.removeAll { it.staffNumber == changed.staffNumber }
+                                        }
+                                        combinedChanges += changed
+                                    }
+                                    keySignatureChanges[keySignatureChanges.lastIndex] = KeySignatureChange(
+                                        changePosition, currentKeySignatures, combinedChanges
+                                    )
+                                } else {
+                                    keySignatureChanges += KeySignatureChange(
+                                        changePosition, currentKeySignatures, changedKeys
+                                    )
+                                }
                                 if (cursor == Rational.ZERO) {
                                     measureStartKeySignatures = currentKeySignatures
                                 }
