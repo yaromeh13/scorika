@@ -292,7 +292,9 @@ For a five-line staff, the default vertical anchors are:
 
 The first two measures of the lower piano part are the regression case: their default quarter and half rests must be centered on the middle staff line in Android, matching OSMD. The change does not alter rest duration, timing, voice, staff, selection, hit-testing, or playback.
 
-Regression tests verify whole-rest hanging position, middle-line placement for half and shorter rests, duration fallback, glyph size, and dot offsets. Visual validation on the Android device is still required.
+Regression tests verify whole-rest hanging position, middle-line placement for half and shorter rests, duration fallback, glyph size, and dot offsets.
+
+**Device validation (2026-12-19):** The project owner confirmed that the Android test was successful. The default quarter- and half-rest positions in the first two measures of the lower piano part were visually checked and confirmed against the OSMD reference.
 
 ## 16. MusicXML rest display position (OSMD comparison)
 
