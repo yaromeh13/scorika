@@ -7146,7 +7146,19 @@ if (typeof HMAPI.MusicXml === 'undefined') HMAPI.MusicXml = {};
                 // 3️⃣ محاسبه عرض داینامیک سیستم
                 
                 var minW = Math.max(Math.max.apply(null, voicesForWidth));
-                var sysWidth = width + (minW*xW);
+                // Time signatures are stave modifiers. Reserve the widest one once
+                // for the shared system width (staves are vertically aligned).
+                var timeSigWidth = 0;
+                for (var ti = 0; ti < staveModels.length; ti++) {
+                    var time = staveModels[ti].measure.time;
+                    if (time && time.time) {
+                        timeSigWidth = Math.max(
+                            timeSigWidth,
+                            new VF.TimeSignature(time.time).getWidth()
+                        );
+                    }
+                }
+                var sysWidth = width + (minW*xW) + timeSigWidth;
                 var system = null ;
                 
                 function CrtSys() {
@@ -7171,11 +7183,6 @@ if (typeof HMAPI.MusicXml === 'undefined') HMAPI.MusicXml = {};
 
                     var SM = staveModels[i];
                     var M  = SM.measure;
-                    if (M.clef){
-                        var ts = new VF.TimeSignature(M.time.time)
-                        sysWidth += ts.getWidth();
-                    }
-                     
                     if(i===0){CrtSys();} 
 
                     var stave = system.addStave({
