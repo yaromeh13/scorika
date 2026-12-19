@@ -151,7 +151,7 @@ object NotationLayoutEngine {
                         .groupBy { it.position.quarterNotes - measure.start.quarterNotes }
                         .mapValues { (_, changes) ->
                             changes.maxOfOrNull { change ->
-                                change.signatures.filter { it.printObject }.maxOfOrNull { key ->
+                                change.changedSignatures.filter { it.printObject }.maxOfOrNull { key ->
                                     val count = if (key.alterations.isNotEmpty()) key.alterations.size
                                         else kotlin.math.abs(key.fifths).coerceAtMost(8)
                                     count * 22f + kotlin.math.abs(key.cancelFifths ?: 0).coerceAtMost(8) * 18f + 5f
