@@ -38,7 +38,7 @@ class MusicXmlParser {
             var divisions = 1L
             var staffCount = 1
             var currentTime: TimeSignature? = null
-            var currentKey: KeySignature? = null
+            var currentKeySignatures = emptyList<KeySignature>()
             val clefs = mutableMapOf<Int, MutableList<ClefChange>>()
             val voices = linkedSetOf<Voice>()
             val measures = mutableListOf<Measure>()
@@ -74,9 +74,18 @@ class MusicXmlParser {
                                     diagnostics += ScoreDiagnostic("invalid-time-signature", "Invalid time signature in " + measureId)
                                 }
                             }
-                            directChild(child, "key")?.let { key ->
-                                key.childText("fifths")?.toIntOrNull()?.let { fifths ->
-                                    currentKey = KeySignature(fifths, key.childText("mode"))
+                            directChildren(child, "key").forEach { keyNode ->
+                                val parsedKey = parseKeySignature(keyNode)
+                                if (parsedKey == null) {
+                                    diagnostics += ScoreDiagnostic(
+                                        "invalid-key-signature",
+                                        "Ignored an incomplete or invalid key signature in $measureId."
+                                    )
+                                } else if (parsedKey.staffNumber == null) {
+                                    currentKeySignatures = listOf(parsedKey)
+                                } else {
+                                    currentKeySignatures = currentKeySignatures
+                                        .filterNot { it.staffNumber == parsedKey.staffNumber } + parsedKey
                                 }
                             }
                             directChildren(child, "clef").forEach { clef ->
@@ -168,7 +177,9 @@ class MusicXmlParser {
                                         },
                                         notehead = directChild(child, "notehead")?.textContent?.trim(),
                                         articulations = articulations,
-                                        ornaments = ornaments
+                                        ornaments = ornaments,
+                                        accidentalSmufl = directChild(child, "accidental")
+                                            ?.attr("smufl")?.takeIf(String::isNotBlank)
                                     )
                                 )
                                 if (grace) {
@@ -240,7 +251,8 @@ class MusicXmlParser {
                 val length = if (measureNode.attr("implicit") == "yes") furthest else maxOf(furthest, expected)
                 measures += Measure(
                     measureId, measureNumber, measureIndex, MusicalPosition(absoluteStart),
-                    MusicalDuration(length), currentTime, currentKey, elements, barlines
+                    MusicalDuration(length), currentTime, currentKeySignatures.firstOrNull(),
+                    elements, barlines, currentKeySignatures
                 )
                 absoluteStart += length
             }
@@ -326,6 +338,51 @@ class MusicXmlParser {
             addition /= Rational.of(2)
         }
         return perMinute * beatUnit * dotMultiplier
+    }
+
+    private fun parseKeySignature(node: Element): KeySignature? {
+        val fifthsText = node.childText("fifths")
+        val fifths = fifthsText?.toIntOrNull()
+        val steps = directChildren(node, "key-step")
+        val alters = directChildren(node, "key-alter")
+        val custom = if (steps.isNotEmpty() || alters.isNotEmpty()) {
+            if (steps.isEmpty() || steps.size != alters.size) return null
+            steps.zip(alters).mapIndexed { index, (stepNode, alterNode) ->
+                val step = runCatching {
+                    NoteStep.valueOf(stepNode.textContent.trim().uppercase())
+                }.getOrNull() ?: return null
+                val alter = runCatching {
+                    Rational.fromDecimal(alterNode.textContent.trim())
+                }.getOrNull() ?: return null
+                val accidentalNode = directChildren(node, "key-accidental").getOrNull(index)
+                KeySignatureAlteration(
+                    step = step,
+                    alter = alter,
+                    accidental = accidentalNode?.textContent?.trim()?.takeIf(String::isNotBlank),
+                    smuflGlyphName = accidentalNode?.attr("smufl")?.takeIf(String::isNotBlank)
+                )
+            }
+        } else emptyList()
+        if (fifths == null && custom.isEmpty()) return null
+        val keyOctaves = directChildren(node, "key-octave").mapNotNull { octaveNode ->
+            val number = octaveNode.attr("number").toIntOrNull()?.takeIf { it > 0 } ?: return@mapNotNull null
+            val octave = octaveNode.textContent.trim().toIntOrNull() ?: return@mapNotNull null
+            KeySignatureOctave(
+                number = number,
+                octave = octave,
+                cancel = octaveNode.attr("cancel").equals("yes", ignoreCase = true)
+            )
+        }
+        return KeySignature(
+            fifths = fifths ?: 0,
+            mode = node.childText("mode"),
+            staffNumber = node.attr("number").toIntOrNull()?.takeIf { it > 0 },
+            alterations = custom,
+            cancelFifths = node.childText("cancel")?.toIntOrNull(),
+            cancelLocation = directChild(node, "cancel")?.attr("location")?.takeIf(String::isNotBlank),
+            keyOctaves = keyOctaves,
+            printObject = !node.attr("print-object").equals("no", ignoreCase = true)
+        )
     }
 
     private fun parsePitch(node: Element, accidental: String?): Pitch? {
