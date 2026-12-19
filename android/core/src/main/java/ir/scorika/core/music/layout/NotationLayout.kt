@@ -344,11 +344,13 @@ object NotationLayoutEngine {
                 "above" -> staff.top - 12f
                 else -> staff.top + 58f
             } - (mark.defaultY ?: 0f) - (mark.relativeY ?: 0f)
+            val glyphName = dynamicGlyphName(mark.value)
+            val measuredWidth = if (glyphName != null) size * 1.05f
+                else maxOf(size * mark.displayText.length * 0.62f, size)
             DynamicLayout(
                 mark.partId, mark.staffNumber, x + (mark.defaultX ?: 0f) + (mark.relativeX ?: 0f),
-                baseline, mark.value, mark.displayText, size, mark.placement ?: "below", mark.color,
-                mark.fontFamily, mark.fontStyle, mark.fontWeight, mark.printObject,
-                maxOf(size * mark.displayText.length * 0.62f, size)
+                baseline, mark.value, mark.displayText, glyphName, size, mark.placement ?: "below", mark.color,
+                mark.fontFamily, mark.fontStyle, mark.fontWeight, mark.printObject, measuredWidth
             )
         }
         val openWedges = mutableMapOf<String, ir.scorika.core.music.model.DynamicWedgeMark>()
@@ -393,6 +395,36 @@ object NotationLayoutEngine {
             dynamics = dynamicLayouts,
             dynamicWedges = wedgeLayouts
         )
+    }
+
+    private fun dynamicGlyphName(value: String): String? = when (value.lowercase()) {
+        "p" -> "dynamicPiano"
+        "pp" -> "dynamicPP"
+        "ppp" -> "dynamicPPP"
+        "pppp" -> "dynamicPPPP"
+        "ppppp" -> "dynamicPPPPP"
+        "pppppp" -> "dynamicPPPPPP"
+        "mp" -> "dynamicMP"
+        "mf" -> "dynamicMF"
+        "f" -> "dynamicForte"
+        "ff" -> "dynamicFF"
+        "fff" -> "dynamicFFF"
+        "ffff" -> "dynamicFFFF"
+        "fffff" -> "dynamicFFFFF"
+        "ffffff" -> "dynamicFFFFFF"
+        "fp" -> "dynamicFortePiano"
+        "pf" -> "dynamicPF"
+        "sf" -> "dynamicSforzando"
+        "sfp" -> "dynamicSforzandoPiano"
+        "sfpp" -> "dynamicSforzandoPianissimo"
+        "sfz" -> "dynamicSforzando"
+        "sffz" -> "dynamicSforzatoFF"
+        "fz" -> "dynamicForzando"
+        "rf", "rfz" -> "dynamicRinforzando"
+        "m" -> "dynamicMezzo"
+        "n" -> "dynamicNiente"
+        "z" -> "dynamicZ"
+        else -> null
     }
 
     private fun noteVerticalOffset(pitch: Pitch?, clef: String?, clefLine: Int?): Float {
