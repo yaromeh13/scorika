@@ -22,7 +22,7 @@ This policy governs Android mobile behavior and development. It does not redefin
 ## 2. Policy selection and precedence
 
 - For Android mobile work in `android/app-mobile/`, use this document: `docs/ANDROID_GLOBAL_POLICY.md`.
-- For shared score, parser, notation, playback-planning, or repository-contract work in `android/core/`, read this policy and `docs/ANDROID_MUSIC_CORE.md`. This policy governs how the mobile app consumes Core; the Music Core document records the initial implementation slice and its known limitations.
+- For shared score, parser, notation, playback-planning, or repository-contract work in `android/core/`, read this policy and `docs/ANDROID_MUSIC_CORE.md`. This policy governs how the mobile app consumes Core; the Music Core document records the current implementation, integration behavior, validation status, and known limitations.
 - The Web App has its own policy: `docs/WEB_APP_POLICY.md`. A shared API change must be reconciled with that policy and with the current PHP implementation.
 - Catalog and media artwork has one cross-platform source of truth: `docs/IMAGE_POLICY.md`. Android and Web App must use the same metadata-source priorities defined there; only platform-specific loading/rendering mechanics may differ.
 - These documents are complementary. The Android policy does not override Web App behavior, and the Web App policy does not prescribe Android UI or rendering.
