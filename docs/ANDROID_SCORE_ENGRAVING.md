@@ -90,25 +90,27 @@ Important distinction:
 
 ## 5. Time-signature engraving
 
-The Web App uses VexFlow's `TimeSignature` modifier. In the VexFlow 5.11 reference implementation:
+The reference is the exact VexFlow runtime bundled at `webapp/js/vexflow.js` (the project's 5.11.0 build), not a generic SMuFL size assumption.
 
-- Numeric time-signature glyphs use a nominal glyph point size of `40`.
-- The numerator and denominator are positioned using staff line indices `2` and `4` respectively.
-- VexFlow measures the actual glyph advances and centers the shorter digit run against the wider run.
-- The modifier has default horizontal padding of `15` logical pixels.
+The bundled implementation establishes these rules for numeric time signatures:
 
-Android draws the same Bravura SMuFL time-signature digit glyphs natively:
+- The global default notation/text font size is `30px`, and the default music-font family begins with Bravura.
+- `TimeSignature` sets `topLine = 1` and `bottomLine = 3`. These are zero-based stave line indices: the second and fourth staff lines.
+- The numerator and denominator are rendered as complete Bravura text runs. VexFlow measures each run, uses the wider run as the shared width, and centers the shorter run horizontally.
+- The modifier's default horizontal padding is `15px` on each side.
+- The text is drawn at the calculated text baselines returned by the stave line geometry. It is not vertically centered by its ink bounds.
 
-- Use `timeSignatureGlyphSize = 20f` for Android Paint. This is the current optical-size match for VexFlow's 40-point outline scale; do not copy the VexFlow point value directly into Paint without comparing the rendered glyph bounds.
-- Measure each digit run with `EngravingEngine.centeredGlyphRun`; center numerator and denominator on one shared X axis, based on the wider run.
-- The current optical centers are `staff.top + 10f` and `staff.top + 30f`. These account for the difference between VexFlow's outline-origin placement and Android's font ink bounds. Do not treat them as baseline coordinates.
-- Keep the time-signature reservation in `NotationLayoutEngine` wide enough for the longest numerator/denominator and its horizontal clearance. The first note must not overlap the signature.
+Android follows those same rules:
+
+- Use `timeSignatureGlyphSize = 30f`, matching the bundled VexFlow default text size in the shared logical coordinate system.
+- Measure each complete Bravura digit string with `Paint.measureText`. Do not add artificial inter-digit gaps; let the font's own advances/kerning determine the run width.
+- Center numerator and denominator within the wider measured run, with `15f` horizontal padding on each side.
+- Draw the numerator at `staff.top + staffLineSpacing` and denominator at `staff.top + staffLineSpacing * 3`. These are baselines corresponding to VexFlow stave lines 1 and 3, not optical center coordinates.
+- Core cannot measure the Android font directly, so its prefix reservation uses a conservative estimate of `18f` per digit plus `30f` total horizontal padding. Android drawing still uses the actual Bravura run widths.
 - Render a time signature only at the beginning of a score or when the value changes, matching the Web App's attribute-change behavior.
 - The current model represents numeric meters as `beats/beatType`. Common time (`C`) and cut time (`C|`) are not represented by the current Android `TimeSignature` model and must not be silently inferred.
 
-The Web App system-width calculation must reserve the widest time-signature modifier across vertically aligned staves once, not add the same modifier width for every staff. Its presence must be checked using the time-signature attribute (`M.time`), not the clef attribute (`M.clef`).
-
-When adjusting this element, compare numerator and denominator ink bounds, shared horizontal centering, clearance after the key signature, and the gap before the first note. Check one-digit and multi-digit meters (for example `3/4`, `12/8`) and a meter change in a later measure.
+When adjusting this element, compare the actual numerator and denominator ink bounds, shared horizontal centering, 15-unit side clearances, the gap after the key signature, and the gap before the first note. Check one-digit and multi-digit meters (for example `3/4`, `12/8`) and a meter change in a later measure.
 
 ## 6. SMuFL font and glyph handling
 
