@@ -231,6 +231,7 @@
     <string name="instrument_chorus">Chorus</string>
     <string name="instrument_show_measure_lines">Show measure lines</string>
 
+    <string name="nav_explore">Explore</string>
     <string name="nav_songs">Songs</string>
     <string name="songs_test_score_subtitle">MusicXML · Player route</string>
     <string name="musicxml_loading">Loading and parsing MusicXML…</string>
