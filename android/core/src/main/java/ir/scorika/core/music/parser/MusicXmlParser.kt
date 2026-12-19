@@ -52,6 +52,8 @@ class MusicXmlParser {
                 var elementIndex = 0
                 val elements = mutableListOf<ScoreElement>()
                 val barlines = mutableListOf<BarlineMark>()
+                var measureStartKeySignatures = currentKeySignatures
+                val keySignatureChanges = mutableListOf<KeySignatureChange>()
                 val lastOnsetByVoice = mutableMapOf<String, Rational>()
                 val chordGroupByVoice = mutableMapOf<String, String>()
 
@@ -81,11 +83,20 @@ class MusicXmlParser {
                                         "invalid-key-signature",
                                         "Ignored an incomplete or invalid key signature in $measureId."
                                     )
-                                } else if (parsedKey.staffNumber == null) {
-                                    currentKeySignatures = listOf(parsedKey)
                                 } else {
-                                    currentKeySignatures = currentKeySignatures
-                                        .filterNot { it.staffNumber == parsedKey.staffNumber } + parsedKey
+                                    currentKeySignatures = if (parsedKey.staffNumber == null) {
+                                        listOf(parsedKey)
+                                    } else {
+                                        currentKeySignatures
+                                            .filterNot { it.staffNumber == parsedKey.staffNumber } + parsedKey
+                                    }
+                                    keySignatureChanges += KeySignatureChange(
+                                        MusicalPosition(absoluteStart + cursor),
+                                        currentKeySignatures
+                                    )
+                                    if (cursor == Rational.ZERO) {
+                                        measureStartKeySignatures = currentKeySignatures
+                                    }
                                 }
                             }
                             directChildren(child, "clef").forEach { clef ->
@@ -251,8 +262,8 @@ class MusicXmlParser {
                 val length = if (measureNode.attr("implicit") == "yes") furthest else maxOf(furthest, expected)
                 measures += Measure(
                     measureId, measureNumber, measureIndex, MusicalPosition(absoluteStart),
-                    MusicalDuration(length), currentTime, currentKeySignatures.firstOrNull(),
-                    elements, barlines, currentKeySignatures
+                    MusicalDuration(length), currentTime, measureStartKeySignatures.firstOrNull(),
+                    elements, barlines, measureStartKeySignatures, keySignatureChanges
                 )
                 absoluteStart += length
             }
