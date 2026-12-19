@@ -7,6 +7,7 @@ import ir.scorika.core.music.model.Pitch
 import ir.scorika.core.music.model.Rest
 import ir.scorika.core.music.model.Rational
 import ir.scorika.core.music.parser.MusicXmlParser
+import ir.scorika.core.music.layout.NotationLayoutEngine
 import ir.scorika.core.music.playback.PlaybackRouter
 import ir.scorika.core.music.playback.PlaybackPlanBuilder
 import org.junit.Assert.assertEquals
@@ -312,6 +313,11 @@ class MusicXmlParserTest {
         val plan = PlaybackPlanBuilder.build(score)
         assertEquals(listOf(1.0, 4.0, 2.0), plan.playableBars.map { it.durationQuarter })
         assertEquals(listOf(0.0, 1.0, 5.0), plan.notes.map { it.position.quarterNotes.toDouble() })
+
+        val layout = NotationLayoutEngine.layout(score)
+        val widths = layout.measures.sortedBy { it.index }.map { it.right - it.left }
+        assertTrue(widths[0] < widths[1])
+        assertTrue(widths[2] < widths[1])
     }
 
 }
