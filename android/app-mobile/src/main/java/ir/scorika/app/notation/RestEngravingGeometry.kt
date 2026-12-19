@@ -15,8 +15,9 @@ internal object RestEngravingGeometry {
         else -> "quarter"
     }
 
+    /** Zero-based staff line from the top (five-line staff). */
     fun staffLine(durationType: String): Int =
-        if (durationType == "whole") 4 else 3
+        if (durationType == "whole") 3 else 2
 
     fun baselineY(staffTop: Float, staffLineSpacing: Float, durationType: String): Float =
         staffTop + staffLine(durationType) * staffLineSpacing
