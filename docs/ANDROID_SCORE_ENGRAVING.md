@@ -404,3 +404,10 @@ Android now models MusicXML dynamics as engraved direction objects instead of pl
 - MusicXML `wedge` start/stop pairs are matched by part, staff, and number. Crescendo and diminuendo hairpins are drawn with MusicXML spread, line type, placement, and niente state.
 
 The current `webapp/index.php` initializes VexFlow but has no dedicated dynamic-mark rendering pass; the web wrapper is therefore not a parity baseline for this feature. OSMD/VexFlow engraving conventions are used as references, while the Android implementation remains native Canvas. Regression tests cover compound/custom marks, MusicXML positioning/font metadata, print suppression, wedge pairing, and hairpin geometry.
+
+
+## 20. Directions at measure boundaries
+
+Musical positions are assigned to half-open measure intervals: the measure start is inclusive and its end is exclusive. A direction or dynamic placed exactly at a barline therefore belongs to the following measure, never the preceding one. Dynamic event spacing follows the same boundary rule.
+
+Regression coverage places a dynamic at the opening position of the second measure and verifies that its x-position and reserved event spacing belong to that measure.

@@ -231,6 +231,37 @@ class NotationLayoutTest {
         assertEquals("5", firstMeasure.displayNumber)
     }
 
+
+    @Test fun dynamicsAtMeasureStartBelongToTheFollowingMeasure() {
+        val xml = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+              <part id="P1">
+                <measure number="1">
+                  <attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+                  <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration></note>
+                </measure>
+                <measure number="2">
+                  <direction placement="below"><direction-type><dynamics><p/></dynamics></direction-type></direction>
+                  <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration></note>
+                </measure>
+              </part>
+            </score-partwise>
+        """.trimIndent()
+
+        val layout = NotationLayoutEngine.layout(MusicXmlParser().parse(xml))
+        val dynamic = layout.dynamics.single()
+        val secondMeasure = layout.measures.last()
+
+        assertTrue(dynamic.x >= secondMeasure.left + secondMeasure.prefixWidth)
+        assertFalse(layout.measures.first().eventOffsets.containsKey(
+            ir.scorika.core.music.model.Rational.of(4)
+        ))
+        assertTrue(secondMeasure.eventOffsets.containsKey(
+            ir.scorika.core.music.model.Rational.ZERO
+        ))
+    }
+
     @Test fun dynamicsAndHairpinsUseMusicXmlPlacementAndGeometry() {
         val xml = """
             <score-partwise><part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
