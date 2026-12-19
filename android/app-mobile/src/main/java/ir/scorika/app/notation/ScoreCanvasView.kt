@@ -168,8 +168,12 @@ class ScoreCanvasView @JvmOverloads constructor(
         }
 
         val beamStemTips = buildBeamStemTips(model)
+        val accidentalPlacements = buildAccidentalPlacements(model)
         model.elements.forEach { element ->
-            drawElement(canvas, element, model, beamStemTips[element.scoreElementId])
+            drawElement(
+                canvas, element, model, beamStemTips[element.scoreElementId],
+                accidentalPlacements[element.scoreElementId]
+            )
         }
         model.dynamics.forEach { drawDynamic(canvas, it) }
         drawBeamGroups(canvas, model)
@@ -410,6 +414,7 @@ class ScoreCanvasView @JvmOverloads constructor(
         element: LayoutElement,
         model: NotationLayout,
         beamStemTip: Float?,
+        accidentalPlacement: AccidentalLayoutGeometry.Placement?,
     ) {
         val paint = when {
             element.scoreElementId in activeNoteIds -> activePaint
@@ -419,7 +424,7 @@ class ScoreCanvasView @JvmOverloads constructor(
         }
         val note = element.note
         if (note != null) {
-            drawNote(canvas, element, note, paint, model, beamStemTip)
+            drawNote(canvas, element, note, paint, model, beamStemTip, accidentalPlacement)
         } else {
             drawRest(canvas, element, paint, model)
         }
@@ -432,6 +437,7 @@ class ScoreCanvasView @JvmOverloads constructor(
         paint: Paint,
         model: NotationLayout,
         beamStemTip: Float?,
+        accidentalPlacement: AccidentalLayoutGeometry.Placement?,
     ) {
         val cx = element.centerX
         val cy = element.centerY
@@ -441,10 +447,17 @@ class ScoreCanvasView @JvmOverloads constructor(
         drawLedgerLines(canvas, cx, cy, staff?.top ?: (cy - 20f))
         val accidental = note.notation.accidental
         if (!accidental.isNullOrBlank()) {
-            drawMusicGlyph(
-                canvas, accidentalGlyphName(accidental), cx - 15f, cy + 7f, 21f,
-                fallbackText = accidental
-            )
+            val glyphName = accidentalGlyphName(accidental)
+            val placement = accidentalPlacement
+                ?: AccidentalLayoutGeometry.Placement(cx - 18f, cy, 0)
+            if (smuflGlyphText(glyphName) != null) {
+                drawMusicGlyphCentered(canvas, glyphName, placement.centerX, placement.centerY, 21f)
+            } else {
+                drawMusicGlyph(
+                    canvas, glyphName, placement.centerX, placement.centerY + 7f, 21f,
+                    fallbackText = accidental
+                )
+            }
         }
 
         val type = note.notation.noteType ?: durationType(note.duration.quarterNotes.toDouble())
@@ -839,14 +852,46 @@ class ScoreCanvasView @JvmOverloads constructor(
             groupStemUp ?: stemUp(item.note, item.element, model), glyph?.let(::smuflGlyphText), 36f, staffTop).x
     }
 
+    private fun buildAccidentalPlacements(
+        model: NotationLayout,
+    ): Map<String, AccidentalLayoutGeometry.Placement> {
+        val requests = model.elements.mapNotNull { element ->
+            val note = element.note ?: return@mapNotNull null
+            val accidental = note.notation.accidental?.takeIf(String::isNotBlank)
+                ?: return@mapNotNull null
+            val glyphName = accidentalGlyphName(accidental)
+            val glyphText = smuflGlyphText(glyphName) ?: accidental
+            val bounds = engravingEngine.glyphBounds(glyphText, 21f)
+            AccidentalLayoutGeometry.Request(
+                id = element.scoreElementId,
+                centerX = element.centerX,
+                centerY = element.centerY,
+                glyphWidth = maxOf(bounds.width(), engravingEngine.glyphAdvance(glyphText, 21f)),
+                glyphHeight = maxOf(bounds.height(), 10f),
+                groupKey = "${element.partId}:${element.staffNumber}:${element.centerX.toBits()}",
+            )
+        }
+        return requests.groupBy { it.groupKey }.values
+            .flatMap { AccidentalLayoutGeometry.layout(it).entries }
+            .associate { it.toPair() }
+    }
+
     private fun accidentalGlyphName(value: String): String = when (value.lowercase()) {
         "sharp" -> "accidentalSharp"
         "flat" -> "accidentalFlat"
         "natural" -> "accidentalNatural"
-        "double-sharp" -> "accidentalDoubleSharp"
+        "double-sharp", "sharp-sharp" -> "accidentalDoubleSharp"
+        "triple-sharp" -> "accidentalTripleSharp"
         "flat-flat", "double-flat" -> "accidentalDoubleFlat"
+        "triple-flat" -> "accidentalTripleFlat"
+        "natural-sharp" -> "accidentalNaturalSharp"
+        "natural-flat" -> "accidentalNaturalFlat"
         "quarter-sharp" -> "accidentalQuarterToneSharpStein"
         "quarter-flat" -> "accidentalQuarterToneFlatStein"
+        "three-quarters-sharp" -> "accidentalThreeQuarterTonesSharpStein"
+        "three-quarters-flat" -> "accidentalThreeQuarterTonesFlatTartini"
+        "sori" -> "accidentalSori"
+        "koron" -> "accidentalKoron"
         else -> value
     }
 

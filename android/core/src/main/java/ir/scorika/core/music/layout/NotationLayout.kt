@@ -106,7 +106,7 @@ object NotationLayoutEngine {
                     }
                     val clefWidth = if (index == 0 || clefAtStart) 58f else 8f
                     val keyWidth = if (showKey && measure.keySignature != null) {
-                        kotlin.math.abs(measure.keySignature.fifths.coerceIn(-7, 7)) * 13f +
+                        kotlin.math.abs(measure.keySignature.fifths.coerceIn(-7, 7)) * 17f +
                             if (measure.keySignature.fifths == 0) 0f else 5f
                     } else 0f
                     val timeWidth = if (showTime && measure.timeSignature != null) {
@@ -121,7 +121,10 @@ object NotationLayoutEngine {
                         .groupBy { it.position.quarterNotes - measure.start.quarterNotes }
                         .mapValues { (_, events) ->
                             val notes = events.filterIsInstance<Note>()
-                            val accidentalWidth = if (notes.any { !it.notation.accidental.isNullOrBlank() }) 13f else 0f
+                            // Reserve a conservative glyph column for each simultaneous accidental.
+                            val accidentalWidth = notes.count {
+                                !it.notation.accidental.isNullOrBlank()
+                            } * 18f
                             val restDots = events.filterIsInstance<Rest>().maxOfOrNull { it.dots.coerceIn(0, 4) } ?: 0
                             val dotCount = maxOf(
                                 notes.maxOfOrNull { it.notation.dots.coerceIn(0, 4) } ?: 0,
