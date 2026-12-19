@@ -220,17 +220,28 @@ class MusicXmlParserTest {
     }
 
     @Test fun preservesFractionalAccidentalsAsMidiCents() {
-        val quarterSharp = Pitch(NoteStep.C, 4, Rational.fromDecimal("0.5"))
-        assertEquals(MidiPitch(60, 50), quarterSharp.midiPitch())
-        assertNull(quarterSharp.midiKey())
+        val source = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+              <part id="P1"><measure number="1"><attributes><divisions>1</divisions></attributes>
+                <note><pitch><step>C</step><alter>0.5</alter><octave>4</octave></pitch>
+                  <duration>1</duration><voice>1</voice></note>
+                <note><pitch><step>D</step><alter>-0.5</alter><octave>4</octave></pitch>
+                  <duration>1</duration><voice>1</voice></note>
+                <note><pitch><step>C</step><alter>1</alter><octave>4</octave></pitch>
+                  <duration>1</duration><voice>1</voice></note>
+              </measure></part>
+            </score-partwise>
+        """.trimIndent()
+        val pitches = MusicXmlParser().parse(source).parts.single().measures.single()
+            .elements.filterIsInstance<Note>().mapNotNull { it.pitch }
 
-        val quarterFlat = Pitch(NoteStep.D, 4, Rational.fromDecimal("-0.5"))
-        assertEquals(MidiPitch(61, 50), quarterFlat.midiPitch())
-        assertNull(quarterFlat.midiKey())
-
-        val ordinarySharp = Pitch(NoteStep.C, 4, Rational.ONE)
-        assertEquals(MidiPitch(61, 0), ordinarySharp.midiPitch())
-        assertEquals(61, ordinarySharp.midiKey())
+        assertEquals(MidiPitch(60, 50), pitches[0].midiPitch())
+        assertNull(pitches[0].midiKey())
+        assertEquals(MidiPitch(61, 50), pitches[1].midiPitch())
+        assertNull(pitches[1].midiKey())
+        assertEquals(MidiPitch(61, 0), pitches[2].midiPitch())
+        assertEquals(61, pitches[2].midiKey())
     }
 
     @Test fun pianoPartUsesTwoIndependentDefaultTracks() {
