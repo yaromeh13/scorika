@@ -238,15 +238,20 @@ class ScoreCanvasView @JvmOverloads constructor(
         staff: StaffLayout,
         clefLine: Int?,
     ) {
-        val (glyph, size, defaultLine) = when (rawSign.uppercase()) {
-            "F" -> Triple("fClef", 38f, 4)
-            "C" -> Triple("cClef", 38f, 3)
-            "PERCUSSION" -> Triple("unpitchedPercussionClef1", 38f, 3)
-            else -> Triple("gClef", 52f, 2)
+        // VexFlow's default clef font size is 30 for a 10-unit staff-line gap.
+        // Keep the glyph scale tied to the native staff geometry.
+        val staffLineSpacing = 10f
+        val size = staffLineSpacing * 3f
+        val (glyph, defaultLine) = when (rawSign.uppercase()) {
+            "F" -> "fClef" to 4
+            "C" -> "cClef" to 3
+            "PERCUSSION" -> "unpitchedPercussionClef1" to 3
+            else -> "gClef" to 2
         }
         val anchorLine = (clefLine ?: defaultLine).coerceIn(1, 5)
-        val anchorY = staff.top + (5 - anchorLine) * 10f
-        drawMusicGlyphCentered(canvas, glyph, x, anchorY, size)
+        // VexFlow places the clef glyph's font baseline on its reference staff line.
+        val anchorY = staff.top + (5 - anchorLine) * staffLineSpacing
+        drawMusicGlyph(canvas, glyph, x, anchorY, size)
     }
 
     private fun xForPosition(measure: MeasureLayout, position: ir.scorika.core.music.model.Rational): Float {
