@@ -8,6 +8,7 @@ import ir.scorika.core.music.model.Rest
 import ir.scorika.core.music.model.Rational
 import ir.scorika.core.music.parser.MusicXmlParser
 import ir.scorika.core.music.playback.PlaybackRouter
+import ir.scorika.core.music.playback.PlaybackPlanBuilder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
@@ -275,6 +276,42 @@ class MusicXmlParserTest {
         assertTrue(score.dynamics.last().printObject.not())
         assertEquals(listOf("crescendo", "stop"), score.dynamicWedges.map { it.type })
         assertTrue(score.dynamicWedges.first().niente)
+    }
+
+    @Test fun keepsPickupAndMidScoreIncompleteMeasuresAtTheirActualDuration() {
+        val source = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+              <part id="P1">
+                <measure number="1" implicit="yes">
+                  <attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+                  <note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice></note>
+                </measure>
+                <measure number="2">
+                  <note><pitch><step>A</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice></note>
+                </measure>
+                <measure number="3">
+                  <note><pitch><step>B</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice></note>
+                </measure>
+              </part>
+            </score-partwise>
+        """.trimIndent()
+
+        val score = MusicXmlParser().parse(source)
+        val measures = score.parts.single().measures
+
+        assertEquals(1.0, measures[0].duration.quarterNotes.toDouble(), 0.0001)
+        assertEquals(4.0, measures[0].nominalDuration?.quarterNotes?.toDouble(), 0.0001)
+        assertTrue(measures[0].isImplicit)
+        assertEquals(4.0, measures[1].duration.quarterNotes.toDouble(), 0.0001)
+        assertEquals(2.0, measures[2].duration.quarterNotes.toDouble(), 0.0001)
+        assertTrue(measures[2].isImplicit)
+        assertEquals(1.0, measures[1].start.quarterNotes.toDouble(), 0.0001)
+        assertEquals(5.0, measures[2].start.quarterNotes.toDouble(), 0.0001)
+
+        val plan = PlaybackPlanBuilder.build(score)
+        assertEquals(listOf(1.0, 4.0, 2.0), plan.playableBars.map { it.durationQuarter })
+        assertEquals(listOf(0.0, 1.0, 5.0), plan.notes.map { it.position.quarterNotes.toDouble() })
     }
 
 }
