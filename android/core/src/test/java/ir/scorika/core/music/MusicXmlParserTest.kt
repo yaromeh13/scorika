@@ -222,4 +222,31 @@ class MusicXmlParserTest {
         assertEquals(setOf(1), tracks[0].sources.single().staffNumbers)
         assertEquals(setOf(2), tracks[1].sources.single().staffNumbers)
     }
+    @Test fun parsesDynamicMarksAndWedgeMetadata() {
+        val source = """
+            <score-partwise><part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+            <part id="P1"><measure number="1"><attributes><divisions>2</divisions></attributes>
+              <direction placement="below"><direction-type><dynamics default-x="4" default-y="-12"
+                relative-x="2" relative-y="1" font-size="12" font-family="serif" font-style="italic"
+                font-weight="bold" color="#336699"><ppp/><sfz/><other-dynamics>subito p</other-dynamics>
+              </dynamics></direction-type><offset>1</offset><voice>1</voice><staff>1</staff></direction>
+              <direction><direction-type><dynamics print-object="no"><fff/></dynamics></direction-type><staff>1</staff></direction>
+              <direction><direction-type><wedge type="crescendo" number="2" spread="0" niente="yes"/></direction-type><staff>1</staff></direction>
+              <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice></note>
+              <direction><direction-type><wedge type="stop" number="2" spread="15"/></direction-type><staff>1</staff></direction>
+            </measure></part></score-partwise>
+        """.trimIndent()
+        val score = MusicXmlParser().parse(source)
+        assertEquals(listOf("ppp", "sfz", "other-dynamics", "fff"), score.dynamics.map { it.value })
+        assertEquals(listOf("ppp", "sfz", "subito p", "fff"), score.dynamics.map { it.displayText })
+        assertEquals(0.5, score.dynamics.first().position.quarterNotes.toDouble(), 0.0001)
+        assertEquals("below", score.dynamics.first().placement)
+        assertEquals(4f, score.dynamics.first().defaultX)
+        assertEquals(16f, score.dynamics.first().fontSize)
+        assertEquals("#336699", score.dynamics.first().color)
+        assertTrue(score.dynamics.last().printObject.not())
+        assertEquals(listOf("crescendo", "stop"), score.dynamicWedges.map { it.type })
+        assertTrue(score.dynamicWedges.first().niente)
+    }
+
 }
