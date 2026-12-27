@@ -192,7 +192,19 @@ The Android mobile module currently declares the FluidSynth KMP dependency in `a
 - The Track Bar's horizontal timeline follows the active playback measure when it changes, scrolling only when needed to keep the active block visible. Its fixed track-information column does not scroll. This is measure-based following, not exact pixel synchronization with the score Canvas.
 - Preserve the current playback state when unrelated UI refreshes or screen transitions occur.
 
-### 5.3 Portrait Home brand mark
+### 5.3 MusicXML player Sustain control
+
+- The Sustain shortcut belongs to the currently open `MusicXmlPlayerFragment` score session. It is not a global synthesizer preference and must not persist when a different score is opened.
+- In landscape, place the Sustain button in the vertical navigation rail immediately before the FluidSynth settings button. Keep it hidden in portrait; do not move it to the top app bar.
+- The button is a toggle. Its default/reset state is OFF and visually dimmed (45% alpha); ON is shown at full opacity. Keep the existing `ic_sustain` artwork.
+- Enabling/disabling Sustain sends the standard MIDI Control Change message CC64 (value 127 when enabled, 0 when disabled) through the FluidSynth adapter. It is independent of Reverb and Chorus.
+- The setting applies to the FluidSynth channels used by the currently playing score. It must not be stored as an app-wide audio preference or carried into another score.
+- Reset the toggle and release the pedal when a new score session is created or the player is destroyed. Do not leave sustained notes sounding after leaving the score.
+- Pause and Seek must silence currently held/sustained notes while preserving the user's selected Sustain ON/OFF state for continued playback.
+- If the backend cannot apply the CC64 command, do not change the UI state to ON; retain the previous state.
+- Validate the toggle's visual state, audible sustain/release behavior, score replacement reset, player exit cleanup, and Pause/Seek behavior on a device or emulator. Record test success only when it has actually been run.
+
+### 5.4 Portrait Home brand mark
 
 - On the portrait Home screen, render the existing Core drawable `hamrah_music` centered above the native `CPianoView` as the first item in the Home vertical list.
 - Keep the mark decorative and non-clickable. It scrolls with the existing Home content; do not make it a fixed overlay.
