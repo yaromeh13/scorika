@@ -8,6 +8,7 @@
 
 typedef int (*fluid_pitch_wheel_sens_fn)(void *, int, int);
 typedef int (*fluid_pitch_bend_fn)(void *, int, int);
+typedef int (*fluid_control_change_fn)(void *, int, int, int);
 
 static void *fluidsynth_handle;
 static fluid_pitch_wheel_sens_fn set_wheel_sensitivity;
@@ -53,4 +54,40 @@ Java_ir_scorika_app_audio_FluidSynthPitchBendBridge_setPitchBend(
 
     const int wheel = 8192 + (cents * 8191 + 50) / 100;
     return set_pitch_bend(synth, channel, wheel) == 0 ? JNI_TRUE : JNI_FALSE;
+}
+
+static fluid_control_change_fn send_control_change;
+
+static int ensure_control_change_api(void) {
+    if (send_control_change) return 1;
+
+    if (!fluidsynth_handle) {
+        fluidsynth_handle = dlopen("libfluidsynth.so", RTLD_NOW | RTLD_LOCAL);
+    }
+    if (!fluidsynth_handle) {
+        LOGE("Unable to load libfluidsynth.so: %s", dlerror());
+        return 0;
+    }
+
+    send_control_change = (fluid_control_change_fn)dlsym(
+        fluidsynth_handle, "fluid_synth_cc");
+    if (!send_control_change) {
+        LOGE("FluidSynth control-change symbol is unavailable: %s", dlerror());
+        return 0;
+    }
+    return 1;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_ir_scorika_app_audio_FluidSynthPitchBendBridge_setSustainEnabled(
+    JNIEnv *env, jobject thiz, jlong synth_pointer, jint channel, jboolean enabled) {
+    (void)env;
+    (void)thiz;
+
+    if (!synth_pointer || channel < 0 || channel > 15) return JNI_FALSE;
+    if (!ensure_control_change_api()) return JNI_FALSE;
+
+    void *synth = (void *)(intptr_t)synth_pointer;
+    const int value = enabled == JNI_TRUE ? 127 : 0;
+    return send_control_change(synth, channel, 64, value) == 0 ? JNI_TRUE : JNI_FALSE;
 }
