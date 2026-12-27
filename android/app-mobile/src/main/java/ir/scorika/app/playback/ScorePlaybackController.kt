@@ -256,8 +256,15 @@ class ScorePlaybackController(
         val target = engine ?: engineProvider()
         if (target === NoOpAudioEngine) return false
         engine = target
+        var applied = true
         for (channel in 0..15) {
-            target.setSustainEnabled(channel, enabled)
+            val channelApplied = target.setSustainEnabled(channel, enabled)
+            applied = channelApplied && applied
+        }
+        if (!applied) {
+            for (channel in 0..15) target.setSustainEnabled(channel, false)
+            sustainEnabled = false
+            return false
         }
         sustainEnabled = enabled
         return true
