@@ -211,14 +211,14 @@ The Android mobile module currently declares the FluidSynth KMP dependency in `a
 - This brand mark is portrait-only. Preserve the current landscape Home arrangement with the piano and Library shortcuts side by side.
 - Do not modify the drawable artwork or replace the native piano widget.
 
-### 5.4 Portrait Home piano sizing
+### 5.5 Portrait Home piano sizing
 - On portrait Home, size the native `CPianoView` from the measured Home `RecyclerView` viewport rather than a fixed dp height.
 - The piano view is centered horizontally and uses 96% of the available content width, leaving equal side margins.
 - Its item occupies the remaining visible viewport height after accounting for the Home brand mark and the 72dp quick instrument strip. Home shortcuts and content sections remain after the piano in the same scrollable list.
 - Recalculate the dimensions when the Home viewport changes, including configuration and window-size changes. Do not use device-screen metrics as a substitute for the measured Home container.
 - Keep the dedicated CPiano screen and the separate landscape Home piano/shortcuts arrangement unchanged.
 
-### 5.5 Existing piano widget
+### 5.6 Existing piano widget
 
 The existing circular `CPiano` widget is part of the Android app shell.
 
@@ -227,46 +227,7 @@ The existing circular `CPiano` widget is part of the Android app shell.
 - Shared note naming or pitch conversion must live in an appropriate music/domain layer, not in duplicated UI-specific conversion tables.
 
 
-### 5.7 Shared quick instrument access
-
-The five-item quick instrument strip is a reusable Core View, hosted by Home and the dedicated CPiano screen.
-
-#### Ownership and placement
-
-- Shared implementation: `android/core/src/main/java/ir/scorika/core/instruments/InstrumentQuickAccessView.kt`.
-- The same Core component is hosted by `HomeFragment` and `CPianoFragment`; do not create separate Home/CPiano implementations or move the shared component into the app module.
-- In portrait Home, the vertical list order is: brand mark, CPiano, quick instrument strip, octave slider, Library shortcuts, then Home sections.
-- In landscape Home, the quick instrument strip is hosted in `landscapeInstrumentQuickAccessContainer` above the octave slider in the right-side Library panel.
-- On the dedicated CPiano screen, the order is toolbar, flexible piano, quick instrument strip, then octave slider.
-- All five entries currently use the shared `ic_piano` icon. Keep this until distinct instrument artwork is explicitly requested.
-- Labels and confirmation Toast messages are localized in Core resources (`values/strings.xml` and `values-fa/strings.xml`).
-
-#### Instruments and selection behavior
-
-The left-to-right order is fixed (the component uses LTR item ordering even in RTL locales):
-
-| Instrument | GM program (zero-based) |
-|---|---:|
-| Violin | 40 |
-| Flute | 73 |
-| Grand Piano | 0 |
-| Marimba | 12 |
-| Vibraphone | 11 |
-
-- Selecting an item sets that General MIDI program on FluidSynth channel 0 through `InstrumentProgramState.select(program)`, shows the matching localized “loaded” Toast, and notifies the hosting screen.
-- `InstrumentProgramState.channelZeroProgram` is the shared in-memory selected-program value used to initialize/synchronize Home and CPiano. CPiano also saves/restores its own selected program across Fragment recreation.
-- These shortcuts select a preset/program from the currently loaded SoundFont. They do **not** load a separate SF2 file per instrument and do not change the selected SoundFont bank.
-- The strip currently targets channel 0. Do not silently apply its selection to every score track or to other FluidSynth channels. Score-part instrument overrides remain track-specific.
-- When the user changes the SoundFont through the SoundFont picker, that operation is separate from selecting a quick GM program. Preserve this distinction in UI, state, and documentation.
-
-#### Change-safety and validation
-
-- Keep the reusable component in Core and keep screen hosting/callback state in the app module.
-- Preserve the exact order, GM program numbers, localized labels/Toasts, 72dp component height, and shared channel-zero selection behavior unless explicitly changed.
-- Validate selection and audible preset changes on Home and CPiano, state synchronization between those screens, portrait and landscape placement, and interaction with the More Sheet instrument picker.
-- A Toast confirms the selection action was issued; do not treat it alone as proof that an SF2 bank was newly loaded or that every preset has been acoustically validated.
-
-### 5.6 CPiano behavior, controls, and screen placement
+### 5.7 CPiano behavior, controls, and screen placement
 
 `CPiano` is the native circular 12-note keyboard used by the Android app. Its reusable rendering and touch handling live in Core; its octave control, preference storage, screen host, and Home placement live in the mobile app.
 
@@ -336,6 +297,46 @@ Before changing CPiano, inspect the current Core View, the shared octave control
 - Do not change the 12-note ordering, MIDI octave calculation, multi-touch release behavior, or octave range as an incidental UI refactor.
 - Do not confuse the CPiano octave with score transposition, score-part instrument selection, or a global synthesizer setting.
 - Validate portrait and landscape Home, the dedicated instrument screen, octave persistence across navigation/recreation, simultaneous touch/release behavior, and note audio routing. Run the mobile assemble task for Android UI changes; do not claim device validation unless it was actually performed.
+
+
+### 5.8 Shared quick instrument access
+
+The five-item quick instrument strip is a reusable Core View, hosted by Home and the dedicated CPiano screen.
+
+#### Ownership and placement
+
+- Shared implementation: `android/core/src/main/java/ir/scorika/core/instruments/InstrumentQuickAccessView.kt`.
+- The same Core component is hosted by `HomeFragment` and `CPianoFragment`; do not create separate Home/CPiano implementations or move the shared component into the app module.
+- In portrait Home, the vertical list order is: brand mark, CPiano, quick instrument strip, octave slider, Library shortcuts, then Home sections.
+- In landscape Home, the quick instrument strip is hosted in `landscapeInstrumentQuickAccessContainer` above the octave slider in the right-side Library panel.
+- On the dedicated CPiano screen, the order is toolbar, flexible piano, quick instrument strip, then octave slider.
+- All five entries currently use the shared `ic_piano` icon. Keep this until distinct instrument artwork is explicitly requested.
+- Labels and confirmation Toast messages are localized in Core resources (`values/strings.xml` and `values-fa/strings.xml`).
+
+#### Instruments and selection behavior
+
+The left-to-right order is fixed (the component uses LTR item ordering even in RTL locales):
+
+| Instrument | GM program (zero-based) |
+|---|---:|
+| Violin | 40 |
+| Flute | 73 |
+| Grand Piano | 0 |
+| Marimba | 12 |
+| Vibraphone | 11 |
+
+- Selecting an item sets that General MIDI program on FluidSynth channel 0 through `InstrumentProgramState.select(program)`, shows the matching localized “loaded” Toast, and notifies the hosting screen.
+- `InstrumentProgramState.channelZeroProgram` is the shared in-memory selected-program value used to initialize/synchronize Home and CPiano. CPiano also saves/restores its own selected program across Fragment recreation.
+- These shortcuts select a preset/program from the currently loaded SoundFont. They do **not** load a separate SF2 file per instrument and do not change the selected SoundFont bank.
+- The strip currently targets channel 0. Do not silently apply its selection to every score track or to other FluidSynth channels. Score-part instrument overrides remain track-specific.
+- When the user changes the SoundFont through the SoundFont picker, that operation is separate from selecting a quick GM program. Preserve this distinction in UI, state, and documentation.
+
+#### Change-safety and validation
+
+- Keep the reusable component in Core and keep screen hosting/callback state in the app module.
+- Preserve the exact order, GM program numbers, localized labels/Toasts, 72dp component height, and shared channel-zero selection behavior unless explicitly changed.
+- Validate selection and audible preset changes on Home and CPiano, state synchronization between those screens, portrait and landscape placement, and interaction with the More Sheet instrument picker.
+- A Toast confirms the selection action was issued; do not treat it alone as proof that an SF2 bank was newly loaded or that every preset has been acoustically validated.
 
 ## 6. Backend and API contract
 
