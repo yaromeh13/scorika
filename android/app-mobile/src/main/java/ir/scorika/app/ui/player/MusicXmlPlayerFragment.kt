@@ -558,8 +558,13 @@ class MusicXmlPlayerFragment : Fragment() {
                     score = score,
                     plan = plan,
                     engineProvider = { AudioEngineHolder.engine },
-                    defaultTempoBpm = selectedTempo,
-                ).also { it.setRepeatEnabled(repeatEnabled) }
+                    defaultTempoBpm = ScorePlaybackController.DEFAULT_TEMPO_BPM,
+                ).also { controller ->
+                    // Each score starts at its own MusicXML tempo (or the app default).
+                    selectedTempo = controller.tempoBpmAt(0.0)
+                    tempoText.text = "$selectedTempo BPM"
+                    controller.setRepeatEnabled(repeatEnabled)
+                }
                 stateJob = viewLifecycleOwner.lifecycleScope.launch {
                     var previousStatus = ScorePlaybackStatus.READY
                     playback?.state?.collect { state ->
