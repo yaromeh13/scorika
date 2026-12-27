@@ -346,6 +346,7 @@ class MoreSheetDialogFragment : BottomSheetDialogFragment() {
         body.gravity = android.view.Gravity.CENTER
         val options = listOf(
             Triple(R.drawable.ic_nav_home, R.string.nav_home, R.id.nav_home),
+            Triple(R.drawable.ic_library, R.string.Browse, R.id.nav_browse),
             Triple(ir.scorika.core.R.drawable.ic_instrument, R.string.nav_live, R.id.nav_live),
             Triple(ir.scorika.core.R.drawable.ic_search, R.string.nav_search, R.id.nav_search),
             Triple(ir.scorika.core.R.drawable.ic_setting, R.string.nav_settings, R.id.nav_settings)
