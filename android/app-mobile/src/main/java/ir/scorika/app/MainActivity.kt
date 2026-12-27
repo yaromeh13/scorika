@@ -410,6 +410,7 @@ class MainActivity : AppCompatActivity() {
     fun setSynthSettingsShortcutVisible(visible: Boolean) {
         synthSettingsShortcutRequested = visible
         binding.landSynthSettings.visibility = if (usesNavigationRail() && visible) View.VISIBLE else View.GONE
+        binding.landSustain.visibility = if (isLandscape() && visible) View.VISIBLE else View.GONE
     }
 
     private fun refreshSynthSettingsShortcut() {
@@ -547,6 +548,8 @@ class MainActivity : AppCompatActivity() {
         tintButton(binding.landMenu, R.drawable.ic_nav_menu, false)
         binding.landSynthSettings.visibility =
             if (synthSettingsShortcutRequested) View.VISIBLE else View.GONE
+        binding.landSustain.visibility =
+            if (isLandscape() && synthSettingsShortcutRequested) View.VISIBLE else View.GONE
 
         binding.landBack.visibility =
             if (currentTab == R.id.nav_home && supportFragmentManager.backStackEntryCount == 0) {
