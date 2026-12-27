@@ -393,7 +393,6 @@ class MainActivity : AppCompatActivity() {
             MoreSheetDialogFragment.showNavigationMenu(supportFragmentManager)
         }
         binding.landExplore.setOnClickListener { openNavigationTab(R.id.nav_browse) }
-        binding.landAssets.setOnClickListener { openNavigationTab(R.id.nav_songs) }
         binding.landSynthSettings.setOnClickListener {
             val current = supportFragmentManager.fragments.firstOrNull {
                 it.isAdded && !it.isHidden && it.id == R.id.fragmentContainer
