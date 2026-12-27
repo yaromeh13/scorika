@@ -78,6 +78,7 @@ class MainActivity : AppCompatActivity() {
     private var instrumentsReturnTab = R.id.nav_home
     private lateinit var appBackCallback: OnBackPressedCallback
     private var synthSettingsShortcutRequested = false
+    private var sustainShortcutEnabled = false
     private var miniPlayerWantsVisible = false
     private var playerUiOpen = false
     private var suppressNavCallback = false
@@ -405,12 +406,24 @@ class MainActivity : AppCompatActivity() {
                 MoreSheetDialogFragment.showInstrumentOptions(supportFragmentManager)
             }
         }
+        binding.landSustain.setOnClickListener {
+            val current = supportFragmentManager.fragments.firstOrNull {
+                it.isAdded && !it.isHidden && it.id == R.id.fragmentContainer
+            }
+            (current as? MusicXmlPlayerFragment)?.toggleSustain()
+        }
     }
 
     fun setSynthSettingsShortcutVisible(visible: Boolean) {
         synthSettingsShortcutRequested = visible
         binding.landSynthSettings.visibility = if (usesNavigationRail() && visible) View.VISIBLE else View.GONE
         binding.landSustain.visibility = if (isLandscape() && visible) View.VISIBLE else View.GONE
+    }
+
+    fun setSustainShortcutEnabled(enabled: Boolean) {
+        sustainShortcutEnabled = enabled
+        binding.landSustain.isSelected = enabled
+        binding.landSustain.alpha = if (enabled) 1f else 0.45f
     }
 
     private fun refreshSynthSettingsShortcut() {
@@ -550,6 +563,9 @@ class MainActivity : AppCompatActivity() {
             if (synthSettingsShortcutRequested) View.VISIBLE else View.GONE
         binding.landSustain.visibility =
             if (isLandscape() && synthSettingsShortcutRequested) View.VISIBLE else View.GONE
+
+        binding.landSustain.isSelected = sustainShortcutEnabled
+        binding.landSustain.alpha = if (sustainShortcutEnabled) 1f else 0.45f
 
         binding.landBack.visibility =
             if (currentTab == R.id.nav_home && supportFragmentManager.backStackEntryCount == 0) {
