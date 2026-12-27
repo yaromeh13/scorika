@@ -102,6 +102,17 @@ The Android player currently exposes or integrates the following transport capab
 
 Transport timing is based on musical position and the playback controller's clock. UI refresh intervals are for publishing/displaying state, not the authoritative source of musical time.
 
+### Score-scoped Sustain pedal
+
+- The MusicXML player exposes a Sustain toggle for the active score session. It sends MIDI Control Change 64 (CC64) through the Android FluidSynth adapter; it is not Reverb or Chorus.
+- The default state is OFF for each newly opened score. The state is transient and is not persisted as a global audio preference.
+- The UI toggle is shown in the landscape navigation rail immediately before FluidSynth settings, and is hidden in portrait. OFF is visually dimmed; ON is shown at full opacity.
+- The controller applies CC64 to the FluidSynth MIDI channels used by score playback. Turning it off sends CC64 value 0; turning it on sends value 127.
+- On player teardown, the pedal is released and the next score starts with Sustain OFF.
+- Pause and Seek temporarily release the pedal to silence held notes, then restore the selected state for continued playback. This must not visually toggle the user's setting.
+- A failed backend command must not be reflected as a successful UI state change.
+- The project owner has reported successful testing of the Sustain toggle, including the current implementation. This is owner-reported validation; no independent build/device test was run as part of this documentation update.
+
 ### Seek by tapping a note
 
 - The native Canvas view hit-tests score elements.
@@ -185,6 +196,8 @@ The renderer is incremental, not a complete MusicXML engraving engine. Do not de
 - Android audio integration uses the app's native audio/backend path; Core playback plans remain backend-neutral.
 - The Core MIDI 2.0 UMP representation is not automatically a FluidSynth adapter.
 - Backend-specific instrument loading, sample availability, scheduling, and lifecycle behavior must be validated in the app module.
+- The app-level FluidSynth adapter exposes Sustain through native `fluid_synth_cc` using MIDI CC64. The Core audio-engine contract remains backend-neutral; implementations that do not support Sustain report failure.
+- Sustain is a score-session control, not a persisted global audio effect. The app controller applies it to the score playback channels and releases it during player teardown and transport note cleanup.
 - Missing MusicXML velocity remains null in the plan; the backend must apply a documented default policy.
 - Do not claim every MIDI instrument or every SoundFont is available merely because a program number or instrument metadata is parsed.
 
