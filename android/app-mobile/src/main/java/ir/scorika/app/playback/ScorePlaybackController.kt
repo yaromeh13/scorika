@@ -142,7 +142,7 @@ class ScorePlaybackController(
             .coerceIn(0.0, durationQuarter)
         playbackJob?.cancel()
         playbackJob = null
-        releaseActiveNotes()
+        releaseActiveNotesForTransportChange()
         mutableState.value = ScorePlaybackState(ScorePlaybackStatus.PAUSED)
         publishTransport(isReady = true, playing = false, paused = true)
     }
@@ -160,7 +160,7 @@ class ScorePlaybackController(
         val wasPlaying = mutableState.value.status == ScorePlaybackStatus.PLAYING
         playbackJob?.cancel()
         playbackJob = null
-        releaseActiveNotes()
+        releaseActiveNotesForTransportChange()
         positionQuarter = quarter.coerceIn(0.0, durationQuarter)
         mutableState.value = ScorePlaybackState(
             if (wasPlaying) ScorePlaybackStatus.READY else ScorePlaybackStatus.PAUSED
@@ -342,6 +342,18 @@ class ScorePlaybackController(
             channels.forEach { target.setPitchBend(it, 0) }
         }
         activeNotes.clear()
+    }
+
+    /** Pause/seek must silence current notes without changing the user's pedal setting. */
+    private fun releaseActiveNotesForTransportChange() {
+        val target = engine
+        if (target == null || !sustainEnabled) {
+            releaseActiveNotes()
+            return
+        }
+        for (channel in 0..15) target.setSustainEnabled(channel, false)
+        releaseActiveNotes()
+        for (channel in 0..15) target.setSustainEnabled(channel, true)
     }
 
     private class TempoTimeline(
