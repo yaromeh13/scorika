@@ -60,6 +60,7 @@ class ScorePlaybackController(
     }.toMutableMap()
     private var playbackJob: Job? = null
     private var engine: AudioEngine? = null
+    private var sustainEnabled = false
     private var positionQuarter = 0.0
     private var startedAtElapsed = 0L
     private var startedAtTimelineMs = 0.0
@@ -251,8 +252,20 @@ class ScorePlaybackController(
         )
     }
 
+    fun setSustainEnabled(enabled: Boolean): Boolean {
+        val target = engine ?: engineProvider()
+        if (target === NoOpAudioEngine) return false
+        engine = target
+        for (channel in 0..15) {
+            target.setSustainEnabled(channel, enabled)
+        }
+        sustainEnabled = enabled
+        return true
+    }
+
     fun close() {
         stop()
+        if (sustainEnabled) setSustainEnabled(false)
         scope.cancel()
         engine = null
     }
