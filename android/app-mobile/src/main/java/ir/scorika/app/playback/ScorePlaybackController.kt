@@ -262,8 +262,7 @@ class ScorePlaybackController(
             applied = channelApplied && applied
         }
         if (!applied) {
-            for (channel in 0..15) target.setSustainEnabled(channel, false)
-            sustainEnabled = false
+            for (channel in 0..15) target.setSustainEnabled(channel, sustainEnabled)
             return false
         }
         sustainEnabled = enabled
