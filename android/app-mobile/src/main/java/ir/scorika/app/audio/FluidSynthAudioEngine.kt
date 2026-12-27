@@ -147,9 +147,9 @@ class FluidSynthAudioEngine(
         }
     }
 
-    override fun setSustainEnabled(channel: Int, enabled: Boolean) {
-        if (synthPointer == 0L) return
-        runCatching {
+    override fun setSustainEnabled(channel: Int, enabled: Boolean): Boolean {
+        if (synthPointer == 0L) return false
+        return runCatching {
             FluidSynthPitchBendBridge.setSustainEnabled(
                 synthPointer,
                 channel.coerceIn(0, 15),
@@ -157,7 +157,7 @@ class FluidSynthAudioEngine(
             )
         }.onFailure {
             Log.w(TAG, "setSustainEnabled failed: ${it.message}", it)
-        }
+        }.getOrDefault(false)
     }
 
     override fun setPitchBend(channel: Int, cents: Int): Boolean {
