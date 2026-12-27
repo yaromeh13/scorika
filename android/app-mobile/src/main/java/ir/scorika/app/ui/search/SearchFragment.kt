@@ -32,6 +32,7 @@ open class SearchFragment : Fragment(R.layout.fragment_search) {
 
     private companion object {
         const val SOUNDFONTS_COMMAND = ".:soundfonts"
+        const val SONGS_COMMAND = ".:song"
     }
 
     private var searchInput: EditText? = null
@@ -121,6 +122,12 @@ open class SearchFragment : Fragment(R.layout.fragment_search) {
 
         if (query == SOUNDFONTS_COMMAND) {
             MoreSheetDialogFragment.showSoundFonts(parentFragmentManager)
+            input.text?.clear()
+            return
+        }
+
+        if (query == SONGS_COMMAND) {
+            (activity as? MainActivity)?.openNavigationTab(R.id.nav_songs)
             input.text?.clear()
             return
         }
