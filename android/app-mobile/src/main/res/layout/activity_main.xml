@@ -36,6 +36,13 @@
             android:src="@drawable/ic_library" />
 
         <ImageButton
+            android:id="@+id/landSustain"
+            style="@style/LandNavButton"
+            android:contentDescription="@string/sustain"
+            android:src="@drawable/ic_sustain"
+            android:visibility="gone" />
+
+        <ImageButton
             android:id="@+id/landSynthSettings"
             style="@style/LandNavButton"
             android:contentDescription="@string/instrument_synth_settings_title"
