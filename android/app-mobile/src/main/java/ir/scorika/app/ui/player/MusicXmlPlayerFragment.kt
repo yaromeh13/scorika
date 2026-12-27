@@ -73,6 +73,7 @@ class MusicXmlPlayerFragment : Fragment() {
     private var selectedTempo = ScorePlaybackController.DEFAULT_TEMPO_BPM
     private var autoPlayWhenScoreLoads = false
     private var repeatEnabled = false
+    private var sustainEnabled = false
     private var playableBars: List<PlaybackBar> = emptyList()
     private var transportMeasureOverlay: View? = null
     private var showMeasureLines = false
@@ -458,6 +459,8 @@ class MusicXmlPlayerFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        sustainEnabled = false
+        (activity as? MainActivity)?.setSustainShortcutEnabled(false)
         autoPlayWhenScoreLoads = requireArguments().getBoolean(ARG_AUTO_PLAY, false)
         CoreTransport.update(
             TransportSnapshot(title = requireArguments().getString(ARG_TITLE).orEmpty())
@@ -473,6 +476,8 @@ class MusicXmlPlayerFragment : Fragment() {
         transportSubscription = null
         playback?.close()
         playback = null
+        sustainEnabled = false
+        (activity as? MainActivity)?.setSustainShortcutEnabled(false)
         CoreTransport.update(TransportSnapshot())
         super.onDestroyView()
     }
@@ -833,6 +838,14 @@ class MusicXmlPlayerFragment : Fragment() {
             getString(R.string.musicxml_tempo_settings),
             content
         )
+    }
+
+    fun toggleSustain() {
+        val controller = playback ?: return
+        val enabled = !sustainEnabled
+        if (!controller.setSustainEnabled(enabled)) return
+        sustainEnabled = enabled
+        (activity as? MainActivity)?.setSustainShortcutEnabled(enabled)
     }
 
     fun showInstrumentOptions() {
