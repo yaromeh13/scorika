@@ -24,7 +24,7 @@ interface AudioEngine {
     fun noteOff(channel: Int, midiNote: Int)
 
     /** Enable or disable the MIDI sustain pedal (CC 64) on [channel]. */
-    fun setSustainEnabled(channel: Int, enabled: Boolean) {}
+    fun setSustainEnabled(channel: Int, enabled: Boolean): Boolean = false
 
     /**
      * Apply a positive pitch offset in cents to a MIDI channel.
