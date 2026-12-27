@@ -377,21 +377,25 @@ class ScorePlaybackController(
     ) {
         private val changes = changes.sortedBy { it.position.quarterNotes }
         private var speedMultiplier = 1.0
+        private var timeOffsetMs = 0.0
 
         fun bpmAt(position: Double): Double = baseBpmAt(position) * speedMultiplier
 
         fun setBpmAt(position: Double, bpm: Double) {
             val baseBpm = baseBpmAt(position)
             if (baseBpm > 0.0 && bpm > 0.0) {
+                val currentTimelineMs = millisAt(position)
                 speedMultiplier = bpm / baseBpm
+                // Keep the displayed playhead time continuous when speed changes.
+                timeOffsetMs = currentTimelineMs - baseMillisAt(position) / speedMultiplier
             }
         }
 
         fun millisAt(position: Double): Double =
-            baseMillisAt(position) / speedMultiplier
+            baseMillisAt(position) / speedMultiplier + timeOffsetMs
 
         fun quarterAt(milliseconds: Double): Double =
-            baseQuarterAt(milliseconds * speedMultiplier)
+            baseQuarterAt((milliseconds - timeOffsetMs) * speedMultiplier)
 
         private fun baseBpmAt(position: Double): Double {
             val target = position.coerceAtLeast(0.0)
