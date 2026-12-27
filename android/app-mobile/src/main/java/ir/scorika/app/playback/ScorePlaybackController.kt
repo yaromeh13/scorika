@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.isActive
+import kotlin.math.roundToInt
 
 enum class ScorePlaybackStatus { READY, PLAYING, PAUSED, COMPLETED }
 
@@ -217,19 +218,33 @@ class ScorePlaybackController(
         publishTransport(isReady = plan.events.isNotEmpty(), playing = mutableState.value.status == ScorePlaybackStatus.PLAYING, paused = mutableState.value.status == ScorePlaybackStatus.PAUSED)
     }
 
+    fun tempoBpmAt(quarter: Double = positionQuarter): Int =
+        tempo.bpmAt(quarter).roundToInt()
+
     fun setTempoBpm(bpm: Int) {
         val safeBpm = bpm.coerceIn(40, 240)
-        if (mutableState.value.status == ScorePlaybackStatus.PLAYING) {
+        val isPlaying = mutableState.value.status == ScorePlaybackStatus.PLAYING
+        val currentQuarter = if (isPlaying) {
             val elapsed = (SystemClock.elapsedRealtime() - startedAtElapsed).toDouble()
-            positionQuarter = tempo.quarterAt(startedAtTimelineMs + elapsed)
+            tempo.quarterAt(startedAtTimelineMs + elapsed)
                 .coerceIn(0.0, durationQuarter)
-            tempo.defaultBpm = safeBpm.toDouble()
-            startedAtTimelineMs = tempo.millisAt(positionQuarter)
-            startedAtElapsed = SystemClock.elapsedRealtime()
         } else {
-            tempo.defaultBpm = safeBpm.toDouble()
+            positionQuarter
         }
-        publishTransport(isReady = plan.events.isNotEmpty(), playing = mutableState.value.status == ScorePlaybackStatus.PLAYING, paused = mutableState.value.status == ScorePlaybackStatus.PAUSED)
+
+        // Change the global playback-rate multiplier, not the score's tempo map.
+        // This keeps all MusicXML tempo changes and their relative proportions.
+        tempo.setBpmAt(currentQuarter, safeBpm.toDouble())
+        if (isPlaying) {
+            positionQuarter = currentQuarter
+            startedAtTimelineMs = tempo.millisAt(currentQuarter)
+            startedAtElapsed = SystemClock.elapsedRealtime()
+        }
+        publishTransport(
+            isReady = plan.events.isNotEmpty(),
+            playing = isPlaying,
+            paused = mutableState.value.status == ScorePlaybackStatus.PAUSED,
+        )
     }
 
     private fun publishTransport(isReady: Boolean, playing: Boolean, paused: Boolean = false) {
@@ -246,7 +261,7 @@ class ScorePlaybackController(
                 positionMillis = tempo.millisAt(quarter).toLong().coerceAtLeast(0L),
                 positionQuarter = quarter,
                 durationMillis = tempo.millisAt(durationQuarter).toLong().coerceAtLeast(0L),
-                tempoBpm = tempo.defaultBpm.toInt(),
+                tempoBpm = tempo.bpmAt(quarter).roundToInt(),
                 repeatEnabled = repeatEnabled,
             )
         )
@@ -358,11 +373,37 @@ class ScorePlaybackController(
 
     private class TempoTimeline(
         changes: List<ir.scorika.core.music.model.TempoChange>,
-        var defaultBpm: Double,
+        private val defaultBpm: Double,
     ) {
         private val changes = changes.sortedBy { it.position.quarterNotes }
+        private var speedMultiplier = 1.0
 
-        fun millisAt(position: Double): Double {
+        fun bpmAt(position: Double): Double = baseBpmAt(position) * speedMultiplier
+
+        fun setBpmAt(position: Double, bpm: Double) {
+            val baseBpm = baseBpmAt(position)
+            if (baseBpm > 0.0 && bpm > 0.0) {
+                speedMultiplier = bpm / baseBpm
+            }
+        }
+
+        fun millisAt(position: Double): Double =
+            baseMillisAt(position) / speedMultiplier
+
+        fun quarterAt(milliseconds: Double): Double =
+            baseQuarterAt(milliseconds * speedMultiplier)
+
+        private fun baseBpmAt(position: Double): Double {
+            val target = position.coerceAtLeast(0.0)
+            var bpm = defaultBpm
+            for (change in changes) {
+                if (change.position.quarterNotes.toDouble() > target) break
+                bpm = change.beatsPerMinute.toDouble().takeIf { it > 0.0 } ?: bpm
+            }
+            return bpm
+        }
+
+        private fun baseMillisAt(position: Double): Double {
             val target = position.coerceAtLeast(0.0)
             var cursorQuarter = 0.0
             var elapsedMs = 0.0
@@ -384,7 +425,7 @@ class ScorePlaybackController(
             return elapsedMs + (target - cursorQuarter) * 60_000.0 / bpm
         }
 
-        fun quarterAt(milliseconds: Double): Double {
+        private fun baseQuarterAt(milliseconds: Double): Double {
             val target = milliseconds.coerceAtLeast(0.0)
             var cursorQuarter = 0.0
             var elapsedMs = 0.0
