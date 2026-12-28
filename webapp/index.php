@@ -6013,7 +6013,6 @@ var VF = (typeof VexFlow !== 'undefined')? VexFlow:'';
 
 })(HMAPI);
 </script>
-
 <script>
 // =============================
 // MusicXML Loader Fixed (Multi-Track, Independent Staffs, ES5)
@@ -8142,13 +8141,10 @@ HMAPI.Editor.bindWhenReady = function(Sid,SxW){
 
 */
 </script>
-
-
-
-<!-- ===============================
- Scheduler (Transport-aware)
-================================ -->
 <script>
+// ===============================
+// Scheduler (Transport-aware)
+// ===============================
 (function(root){
 
     var S = root.Scheduler = {
@@ -9229,14 +9225,10 @@ function startControlsMonitor() {
 // ========================
 (function(){ var unlocked=false; function unlock(){ if(unlocked) return; unlocked=true; HMAPI.resumeAudio(); document.removeEventListener('click',unlock); document.removeEventListener('touchstart',unlock); document.removeEventListener('keydown',unlock); } document.addEventListener('click',unlock); document.addEventListener('touchstart',unlock); document.addEventListener('keydown',unlock); })();
 </script>
-
-
-
 <script>
 // ===============================
 // Track Bar Renderer (DEBUG VIEW)
 // ===============================
-
 function renderTrackBar(){
 
     // =============================
@@ -9620,7 +9612,5 @@ function renderTrackBar(){
     
     
 </script>
-
-
 </body>
 </html>
