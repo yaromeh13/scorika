@@ -8350,7 +8350,7 @@ window.addEventListener('load', startApp, { once: true });
     // Compare MIDI pitch numbers so both piano layouts highlight the same key.
     const pianoManualHighlightCounts = new Map();
     const pianoPlaybackHighlightCounts = new Map();
-    let pianoTimelineActiveMidis = new Set();
+    var pianoTimelineActiveMidis = new Set();
 
     function updatePianoPlaybackHighlight(note, isOn) {
         const midi = pianoNoteToMidi(note);
