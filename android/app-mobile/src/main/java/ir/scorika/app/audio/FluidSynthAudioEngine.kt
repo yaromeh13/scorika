@@ -123,6 +123,19 @@ class FluidSynthAudioEngine(
         }
     }
 
+    override fun setChannelVolume(channel: Int, volume: Int) {
+        if (synthPointer == 0L) return
+        runCatching {
+            FluidSynthPitchBendBridge.setChannelVolume(
+                synthPointer,
+                channel.coerceIn(0, 15),
+                volume.coerceIn(0, 127),
+            )
+        }.onFailure {
+            Log.w(TAG, "setChannelVolume failed: ${it.message}", it)
+        }
+    }
+
     override fun noteOn(channel: Int, midiNote: Int, velocity: Float) {
         val vel = (velocity.coerceIn(0f, 1f) * 127f).toInt().coerceIn(1, 127)
         runCatching {
@@ -206,4 +219,5 @@ private object FluidSynthPitchBendBridge {
 
     external fun setPitchBend(synthPointer: Long, channel: Int, cents: Int): Boolean
     external fun setSustainEnabled(synthPointer: Long, channel: Int, enabled: Boolean): Boolean
+    external fun setChannelVolume(synthPointer: Long, channel: Int, volume: Int): Boolean
 }
