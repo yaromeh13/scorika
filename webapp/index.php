@@ -8421,9 +8421,8 @@ function renderTrackBar(){
         tline.className = "track-timeline-column";
         container.appendChild(tline); 
 
-        var tracks = song.tracks;
-        var bars   = Math.ceil(song.duration || 0);
-        var beatsPerBar = song.barMap;
+        var tracks = song.tracks || [];
+        var barMap = song.flatBarMap || [];
 
         // =============================
         // Loop Tracks
