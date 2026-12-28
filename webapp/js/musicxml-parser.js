@@ -681,7 +681,7 @@
             id: partId,
             name: scorePart ? scorePart.name || null : null,
             abbreviation: scorePart ? scorePart.abbreviation || null : null,
-            instrument: readInstrument(scorePart),
+            instrument: scorePart ? cloneObject(scorePart.instrument || {}) : {},
             stavesCount: maxStaff,
             measures: measures,
             durationQuarter: absoluteQuarter
@@ -809,7 +809,8 @@
                     : []
             },
             defaults: {
-                tempoBpm: uniqueTempoMap.length ? uniqueTempoMap[0].bpm : 120,
+                tempoBpm: uniqueTempoMap.length && Math.abs(uniqueTempoMap[0].quarter) < 0.000001
+                    ? uniqueTempoMap[0].bpm : 120,
                 time: cloneObject(firstTime)
             },
             parts: parts,
@@ -994,6 +995,7 @@
                 });
             }
 
+            mxlJson.part.push(legacyPart);
             song.parts.push(legacyPart);
             song.instruments.push(instrument);
 
