@@ -187,16 +187,32 @@
     function applyAttributes(attributesNode, state, measure, onset) {
         if (!attributesNode) return;
 
+        var changed = {
+            divisions: false,
+            staves: false,
+            time: false,
+            key: false,
+            clefStaffs: [],
+            transpose: false
+        };
+
         var divisions = textDirect(attributesNode, "divisions", null);
         if (divisions !== null) {
             var parsedDivisions = number(divisions, state.divisions);
-            if (parsedDivisions > 0) state.divisions = parsedDivisions;
+            if (parsedDivisions > 0) {
+                state.divisions = parsedDivisions;
+                changed.divisions = true;
+            }
         }
 
         var staves = textDirect(attributesNode, "staves", null);
-        if (staves !== null) state.staves = Math.max(1, number(staves, state.staves));
+        if (staves !== null) {
+            state.staves = Math.max(1, number(staves, state.staves));
+            changed.staves = true;
+        }
 
         var timeNodes = directChildren(attributesNode, "time");
+        if (timeNodes.length) changed.time = true;
         for (var t = 0; t < timeNodes.length; t++) {
             var timeNode = timeNodes[t];
             state.time = {
@@ -208,6 +224,7 @@
         }
 
         var keyNodes = directChildren(attributesNode, "key");
+        if (keyNodes.length) changed.key = true;
         for (var k = 0; k < keyNodes.length; k++) {
             var keyNode = keyNodes[k];
             state.key = {
@@ -229,10 +246,14 @@
                 octaveChange: number(textDirect(clefNode, "clef-octave-change", "0"), 0),
                 name: clefName(sign, line)
             };
+            if (changed.clefStaffs.indexOf(staffNumber) === -1) {
+                changed.clefStaffs.push(staffNumber);
+            }
         }
 
         var transpose = firstDirect(attributesNode, "transpose");
         if (transpose) {
+            changed.transpose = true;
             state.transpose = {
                 diatonic: number(textDirect(transpose, "diatonic", "0"), 0),
                 chromatic: number(textDirect(transpose, "chromatic", "0"), 0),
@@ -242,6 +263,7 @@
 
         measure.attributeChanges.push({
             onsetQuarter: onset,
+            changed: changed,
             divisions: state.divisions,
             staves: state.staves,
             time: cloneObject(state.time),
@@ -904,6 +926,19 @@
         }
 
         var attributes = measure.attributes || {};
+        var changed = {
+            time: false,
+            key: false,
+            clef: false
+        };
+        for (var ac = 0; ac < measure.attributeChanges.length; ac++) {
+            var change = measure.attributeChanges[ac].changed || {};
+            if (change.time) changed.time = true;
+            if (change.key) changed.key = true;
+            if (change.clefStaffs && change.clefStaffs.indexOf(Number(staffNumber)) !== -1) {
+                changed.clef = true;
+            }
+        }
         var clef = attributes.clefs ? attributes.clefs[staffNumber] : null;
         var barlines = measure.barlines.map(function (barline) {
             return {
@@ -921,21 +956,21 @@
             barline: barlines
         };
 
-        if (attributes.time) {
+        if (changed.time && attributes.time) {
             result.time = {
                 beats: attributes.time.beats,
                 type: String(attributes.time.beatType),
                 time: String(attributes.time.beats) + "/" + String(attributes.time.beatType)
             };
         }
-        if (attributes.key) {
+        if (changed.key && attributes.key) {
             result.key = {
                 key: attributes.key.name,
                 fifths: String(attributes.key.fifths),
                 mode: attributes.key.mode
             };
         }
-        if (clef) {
+        if (changed.clef && clef) {
             result.clef = {
                 sign: clef.sign,
                 line: clef.line,
