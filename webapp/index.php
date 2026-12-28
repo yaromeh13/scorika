@@ -884,12 +884,17 @@ h1, h2, h3, h4, h5, h6,
         position: absolute;
         top: 0;
         right: 0;
+        z-index: 4;
         padding-right: 10px;
         align-items: center;
         height: 100%;
         align-content: center;
         place-content: center;
+<<<<<<< HEAD
 		z-index:3;
+=======
+        pointer-events: none;
+>>>>>>> 25cfbd1dc2d4db9760ca35d8576d28d5fed48698
     }
 
     #PrsloopBtn{
@@ -7884,6 +7889,27 @@ async function startApp() {
             break;
         }
     };
+
+    // Space toggles playback globally, except while typing or using another control.
+    document.addEventListener("keydown", function(event) {
+        var key = event.key || "";
+        if (key !== " " && key !== "Spacebar" && event.keyCode !== 32) return;
+        if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+
+        var target = event.target;
+        var tagName = target && target.tagName ? target.tagName.toLowerCase() : "";
+        if (tagName === "input" || tagName === "textarea" || tagName === "select" ||
+            tagName === "button" || tagName === "a" ||
+            (target && (target.isContentEditable ||
+                (target.closest && target.closest('[contenteditable="true"],button,a,[role="button"]'))))) {
+            return;
+        }
+
+        if (!HMAPI.currentSong || !HMAPI.Transport || !playBtn) return;
+
+        event.preventDefault();
+        playBtn.click();
+    });
 
     // ============================
     // Loop Button & Logic
