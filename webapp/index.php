@@ -1714,6 +1714,11 @@ window.HA_SVG = (function () {
                     <input type="checkbox" id="pianoNoteColorsToggle" role="switch" aria-label="Color piano keys" aria-checked="false">
                     <span class="piano-color-switch" aria-hidden="true"></span>
                 </label>
+                <label class="setting-item piano-color-setting" for="pianoActiveColorsToggle">
+                    <span>Color active keys</span>
+                    <input type="checkbox" id="pianoActiveColorsToggle" role="switch" aria-label="Color active keys" aria-checked="false">
+                    <span class="piano-color-switch" aria-hidden="true"></span>
+                </label>
                 <button class="instrument-btn icon-btn" data-target="toastInstrument"><div class="icon-btn-image">🎷</div><span class="icon-btn-label">Instruments</span></button>
                 <button class="instrument-btn icon-btn loopBtn" ><div class="icon-btn-image"><span>🔁</span></div><span class="icon-btn-label">Loop</span></button>
                 <button class="instrument-btn icon-btn barToggleBtn" ><div class="icon-btn-image"><span>📊</span></div><span class="icon-btn-label">Bar Marker</span></button>
@@ -3987,30 +3992,37 @@ function UHOM(Q) {
         }
     }
     
-    // ===== LARGE PIANO NOTE COLORS =====
+    // ===== LARGE PIANO NOTE COLOR SETTINGS =====
     function initPianoNoteColors() {
-        var toggle = document.getElementById("pianoNoteColorsToggle");
-        if (!toggle) return;
+        var keyColorsToggle = document.getElementById("pianoNoteColorsToggle");
+        var activeColorsToggle = document.getElementById("pianoActiveColorsToggle");
 
-        var enabled = false;
-        try {
-            enabled = window.localStorage.getItem("scorika_piano_note_colors") === "on";
-        } catch (error) {}
+        function bindColorToggle(toggle, storageKey, bodyAttribute) {
+            if (!toggle) return;
 
-        function applyPianoNoteColors(value) {
-            enabled = !!value;
-            document.body.setAttribute("data-piano-note-colors", enabled ? "on" : "off");
-            toggle.checked = enabled;
-            toggle.setAttribute("aria-checked", enabled ? "true" : "false");
+            var enabled = false;
             try {
-                window.localStorage.setItem("scorika_piano_note_colors", enabled ? "on" : "off");
+                enabled = window.localStorage.getItem(storageKey) === "on";
             } catch (error) {}
+
+            function apply(value) {
+                enabled = !!value;
+                document.body.setAttribute(bodyAttribute, enabled ? "on" : "off");
+                toggle.checked = enabled;
+                toggle.setAttribute("aria-checked", enabled ? "true" : "false");
+                try {
+                    window.localStorage.setItem(storageKey, enabled ? "on" : "off");
+                } catch (error) {}
+            }
+
+            toggle.addEventListener("change", function() {
+                apply(toggle.checked);
+            });
+            apply(enabled);
         }
 
-        toggle.addEventListener("change", function() {
-            applyPianoNoteColors(toggle.checked);
-        });
-        applyPianoNoteColors(enabled);
+        bindColorToggle(keyColorsToggle, "scorika_piano_note_colors", "data-piano-note-colors");
+        bindColorToggle(activeColorsToggle, "scorika_piano_active_colors", "data-piano-active-colors");
     }
 
     // ===== TOGGLE UI (STAFF / PIANO / TRACKS) =====
