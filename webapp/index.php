@@ -8349,7 +8349,25 @@ window.addEventListener('load', startApp, { once: true });
     // MusicXML may spell the same key with sharps or flats (C#4 / Db4).
     // Compare MIDI pitch numbers so both piano layouts highlight the same key.
     const pianoManualHighlightCounts = new Map();
+    const pianoPlaybackHighlightCounts = new Map();
     let pianoTimelineActiveMidis = new Set();
+
+    function updatePianoPlaybackHighlight(note, isOn) {
+        const midi = pianoNoteToMidi(note);
+        if (midi === null) return;
+
+        const count = pianoPlaybackHighlightCounts.get(midi) || 0;
+        const nextCount = Math.max(0, count + (isOn ? 1 : -1));
+        if (nextCount) pianoPlaybackHighlightCounts.set(midi, nextCount);
+        else pianoPlaybackHighlightCounts.delete(midi);
+        renderPianoPlaybackKeys();
+    }
+
+    function clearPianoPlaybackHighlights() {
+        pianoPlaybackHighlightCounts.clear();
+        pianoTimelineActiveMidis.clear();
+        renderPianoPlaybackKeys();
+    }
 
     function pianoNoteToMidi(noteName) {
         const match = String(noteName || "").trim().match(/^([A-Ga-g])([#b♯♭]{0,2})(-?\d+)$/);
@@ -8387,7 +8405,8 @@ window.addEventListener('load', startApp, { once: true });
                 const manualActive = midi !== null &&
                     (pianoManualHighlightCounts.get(midi) || 0) > 0;
                 const playbackActive = midi !== null &&
-                    pianoTimelineActiveMidis.has(midi);
+                    ((pianoPlaybackHighlightCounts.get(midi) || 0) > 0 ||
+                        pianoTimelineActiveMidis.has(midi));
                 setPianoKeyPlaybackState(key, manualActive || playbackActive);
             }
         }
@@ -8473,10 +8492,15 @@ window.addEventListener('load', startApp, { once: true });
     HMAPI.on("manualNoteOn", note => updatePianoManualHighlight(note, true));
     HMAPI.on("manualNoteOff", note => updatePianoManualHighlight(note, false));
 
+    // These are emitted by the actual 20ms Scheduler tick. Listen to them
+    // directly instead of relying on updateProgress() polling the timeline.
+    HMAPI.on("playbackNoteOn", note => updatePianoPlaybackHighlight(note, true));
+    HMAPI.on("playbackNoteOff", note => updatePianoPlaybackHighlight(note, false));
+
+    HMAPI.on("seek", clearPianoPlaybackHighlights);
     HMAPI.on("ended", () => {
         pianoManualHighlightCounts.clear();
-        pianoTimelineActiveMidis.clear();
-        renderPianoPlaybackKeys();
+        clearPianoPlaybackHighlights();
     });
 
     // --------------------------- Loop Event ---------------------------
