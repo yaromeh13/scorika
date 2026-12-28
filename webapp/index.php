@@ -7639,18 +7639,11 @@ async function sendToSAP(deviceInfo) {
                         e.preventDefault();
                         try { key.setPointerCapture(e.pointerId); } catch(error) {}
                         HMAPI.noteOn(note, null);
-                        var inner = key.childNodes[1] && key.childNodes[1].childNodes[1];
-                        var circle = key.getElementsByTagName("circle")[0];
-                        if(inner && circle) inner.setAttribute("fill", circle.getAttribute("fill"));
                     }
 
                     function noteOff(e){
                         if(e && e.cancelable) e.preventDefault();
                         HMAPI.noteOff(note, null);
-                        var tspan = key.getElementsByTagName("tspan")[0];
-                        var petal = key.getElementsByClassName("petal")[0];
-                        var t = tspan ? tspan.innerHTML : "";
-                        if(t && petal) petal.setAttribute("fill", GetKeyT(t));
                     }
 
                     key.addEventListener('pointerdown', noteOn);
@@ -8285,56 +8278,70 @@ window.addEventListener('load', startApp, { once: true });
         renderInstrumentCatalog(items);
     });
 
-    // --------------------------- Piano Note Visuals ---------------------------
-    HMAPI.on('noteOn', function(note){
-        var Piano = document.getElementById("Piano");
-        var el = Piano.querySelector('[data-note="'+note+'"]'); 
-        if(el) el.classList.add('active');
-        //document.getElementById("show_note").innerHTML = note;
-    });
-    HMAPI.on('noteOff', function(note){
-        var Piano = document.getElementById("Piano");
-        var el = Piano.querySelector('[data-note="'+note+'"]'); 
-        if(el) el.classList.remove('active');
-        //document.getElementById("show_note").innerHTML = '';
-    });
-    
-    
-    // --------------------------- CPiano Note Visuals ---------------------------
-    
-		function playSound(k,i){
-	    PlaySamlpe(audioBuffers[i],0);
-		k.childNodes[1].childNodes[1].setAttribute("fill",k.getElementsByTagName("circle")[0].getAttribute("fill"));
+    // --------------------------- Piano Playback Highlights ---------------------------
+    // MusicXML may spell the same key with sharps or flats (C#4 / Db4).
+    // Compare MIDI pitch numbers so both piano layouts highlight the same key.
+    const pianoHighlightCounts = new Map();
 
-	}
-	function StopSound(k,i){
-		let t = k.getElementsByTagName("tspan")[0].innerHTML;
-		k.getElementsByClassName("petal")[0].setAttribute("fill",GetKeyT(t));	
-	}
-	
-	function GetKeyT(t){
-		switch (t) {
-        case "A":case "B":case "C":case "D":case "E":case "F":case "G":
-			return "#FFF";
-            break;
-		default:
-			return "#333";
-		}
-	}
-		
-    HMAPI.on('noteOn', function(note){
-        var CPiano = document.getElementById("CPiano");
-        var el = CPiano.querySelector('[data-note="'+note+'"]'); 
-        if(el) var t = el.getElementsByTagName("tspan")[0].innerHTML;
-        if(t) el.getElementsByClassName("petal")[0].setAttribute("fill",GetKeyT(t));
-        //document.getElementById("show_note").innerHTML = note;
-    });
-    
-    HMAPI.on('noteOff', function(note){
-        var CPiano = document.getElementById("CPiano");
-        var el = CPiano.querySelector('[data-note="'+note+'"]'); 
-        if(el) el.classList.remove('active');
-        //document.getElementById("show_note").innerHTML = '';
+    function pianoNoteToMidi(noteName) {
+        const match = String(noteName || "").trim().match(/^([A-Ga-g])([#b♯♭]{0,2})(-?\\d+)$/);
+        if (!match) return null;
+
+        const semitones = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+        const accidental = match[2].replace(/♯/g, "#").replace(/♭/g, "b");
+        const offset = accidental.split("").reduce((sum, symbol) =>
+            sum + (symbol === "#" ? 1 : -1), 0);
+        const octave = Number(match[3]);
+        return (octave + 1) * 12 + semitones[match[1].toUpperCase()] + offset;
+    }
+
+    function setPianoKeyPlaybackState(key, active) {
+        if (!key) return;
+        key.classList.toggle("active", active);
+
+        const petal = key.querySelector(".petal");
+        if (petal) {
+            if (!petal.dataset.baseFill) {
+                petal.dataset.baseFill = petal.getAttribute("fill") || "#fff";
+            }
+            petal.setAttribute("fill", active ? "#ffb000" : petal.dataset.baseFill);
+            petal.setAttribute("opacity", active ? "1" : "1");
+        }
+    }
+
+    function updatePianoPlaybackHighlight(note, isOn) {
+        const midi = pianoNoteToMidi(note);
+        if (midi === null) return;
+
+        const count = pianoHighlightCounts.get(midi) || 0;
+        const nextCount = Math.max(0, count + (isOn ? 1 : -1));
+        if (nextCount) pianoHighlightCounts.set(midi, nextCount);
+        else pianoHighlightCounts.delete(midi);
+
+        const active = nextCount > 0;
+        for (const pianoId of ["Piano", "CPiano"]) {
+            const piano = document.getElementById(pianoId);
+            if (!piano) continue;
+
+            for (const key of piano.querySelectorAll("[data-note]")) {
+                if (pianoNoteToMidi(key.dataset.note) === midi) {
+                    setPianoKeyPlaybackState(key, active);
+                }
+            }
+        }
+    }
+
+    HMAPI.on("noteOn", note => updatePianoPlaybackHighlight(note, true));
+    HMAPI.on("noteOff", note => updatePianoPlaybackHighlight(note, false));
+
+    // Clear stale highlights if the score UI is replaced or playback is stopped.
+    HMAPI.on("ended", () => {
+        pianoHighlightCounts.clear();
+        for (const pianoId of ["Piano", "CPiano"]) {
+            document.getElementById(pianoId)
+                ?.querySelectorAll("[data-note].active")
+                .forEach(key => setPianoKeyPlaybackState(key, false));
+        }
     });
     
     // --------------------------- Loop Event ---------------------------
