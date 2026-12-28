@@ -7531,8 +7531,17 @@ HMAPI.Editor.bindWhenReady = function(Sid,SxW){
 
             var trackId = e.trackId || e._trackId;
 
-            if(e.type === "on")  root.noteOn(e.note,trackId);
-            if(e.type === "off") root.noteOff(e.note,trackId);
+            if(e.type === "on") {
+                // Playback visualization must not depend on SoundFont/audio routing.
+                // The note may be rendered by another playback path, or audio may
+                // be unavailable for this pitch; the score timeline is authoritative.
+                root.emit("playbackNoteOn", e.note);
+                root.noteOn(e.note,trackId);
+            }
+            if(e.type === "off") {
+                root.emit("playbackNoteOff", e.note);
+                root.noteOff(e.note,trackId);
+            }
 
             e.played = true;
         }
@@ -8383,8 +8392,12 @@ window.addEventListener('load', startApp, { once: true });
         }
     }
 
+    // Manual key presses are driven by audio note events. Score playback uses
+    // dedicated timeline events so highlighting remains independent of audio routing.
     HMAPI.on("noteOn", note => updatePianoPlaybackHighlight(note, true));
     HMAPI.on("noteOff", note => updatePianoPlaybackHighlight(note, false));
+    HMAPI.on("playbackNoteOn", note => updatePianoPlaybackHighlight(note, true));
+    HMAPI.on("playbackNoteOff", note => updatePianoPlaybackHighlight(note, false));
 
     // Clear stale highlights if the score UI is replaced or playback is stopped.
     HMAPI.on("ended", () => {
