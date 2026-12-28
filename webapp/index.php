@@ -5549,6 +5549,17 @@ function getInstrumentByProgram(midiProgram) {
         }
     };
 
+    // Playback scheduler events fan out here to the audio engine. The piano
+    // visualizer listens to these exact same events independently.
+    HMAPI.on("playbackNoteOn", function(event) {
+        if (!event || event.source !== "scheduler") return;
+        HMAPI.noteOn(event.note, event.trackId);
+    });
+    HMAPI.on("playbackNoteOff", function(event) {
+        if (!event || event.source !== "scheduler") return;
+        HMAPI.noteOff(event.note, event.trackId);
+    });
+
     // Release every currently sounding note, including notes held by sustain.
     HMAPI.stopAllNotes = function(){
         Object.keys(HMAPI._activeNotes || {}).forEach(function(key){
@@ -7539,15 +7550,19 @@ HMAPI.Editor.bindWhenReady = function(Sid,SxW){
             var trackId = e.trackId || e._trackId;
 
             if(e.type === "on") {
-                // Playback visualization must not depend on SoundFont/audio routing.
-                // The note may be rendered by another playback path, or audio may
-                // be unavailable for this pitch; the score timeline is authoritative.
-                root.emit("playbackNoteOn", e.note);
-                root.noteOn(e.note,trackId);
+                // One playback event drives both audio and piano-key visualization.
+                root.emit("playbackNoteOn", {
+                    note: e.note,
+                    trackId: trackId,
+                    source: "scheduler"
+                });
             }
             if(e.type === "off") {
-                root.emit("playbackNoteOff", e.note);
-                root.noteOff(e.note,trackId);
+                root.emit("playbackNoteOff", {
+                    note: e.note,
+                    trackId: trackId,
+                    source: "scheduler"
+                });
             }
 
             e.played = true;
@@ -8416,11 +8431,15 @@ window.addEventListener('load', startApp, { once: true });
         clearPianoPlaybackHighlights();
     }
 
-    // Scheduler events are the single source of truth for score playback.
-    HMAPI.on("playbackNoteOn", note =>
-        updatePianoHighlight(pianoPlaybackHighlightCounts, note, true));
-    HMAPI.on("playbackNoteOff", note =>
-        updatePianoHighlight(pianoPlaybackHighlightCounts, note, false));
+    // The same scheduler event is consumed by audio and visual output.
+    HMAPI.on("playbackNoteOn", event => {
+        if (!event || event.source !== "scheduler") return;
+        updatePianoHighlight(pianoPlaybackHighlightCounts, event.note, true);
+    });
+    HMAPI.on("playbackNoteOff", event => {
+        if (!event || event.source !== "scheduler") return;
+        updatePianoHighlight(pianoPlaybackHighlightCounts, event.note, false);
+    });
 
     // Keep direct keyboard/touch input independent from score playback.
     HMAPI.on("manualNoteOn", note =>
