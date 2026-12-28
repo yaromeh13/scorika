@@ -1687,10 +1687,6 @@ div.player div.logo {
     --note-color-Bb: hsla(270,100%,40%,1);
     --note-color-B: hsla(300,100%,40%,1);
 }
-body[data-piano-note-colors="on"] #Piano .piano-key__white[data-color],
-body[data-piano-note-colors="on"] #Piano .piano-key__black[data-color] {
-    background-color: var(--note-color-C);
-}
 body[data-piano-note-colors="on"] #Piano [data-color="C"] { background-color: var(--note-color-C); }
 body[data-piano-note-colors="on"] #Piano [data-color="Db"] { background-color: var(--note-color-Db); }
 body[data-piano-note-colors="on"] #Piano [data-color="D"] { background-color: var(--note-color-D); }
