@@ -5254,7 +5254,7 @@ function getInstrumentByProgram(midiProgram) {
     var loading = {};
 
     function noteNameToMidi(noteName) {
-        const match = String(noteName || "").trim().match(/^([A-Ga-g])([#b♯♭]{0,2})(-?\\d+)$/);
+        const match = String(noteName || "").trim().match(/^([A-Ga-g])([#b♯♭]{0,2})(-?\d+)$/);
         if (!match) return null;
 
         const semitones = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -7804,11 +7804,6 @@ async function startApp() {
                     // A newer score may have started while this SoundFont loaded.
                     if (!isLoadCurrent()) return null;
 
-                    if (i === 1) {
-                        HMAPI.onInstrumentSelect(instName);
-                        HMAPI.midiProgram = program;
-                    }
-
                     console.log("🎷 " + (inst ? inst.name : instName) + " loaded!");
                     HMAPI.info("🎷 " + (inst ? inst.name : instName) + " loaded!");
                 }
@@ -7837,7 +7832,15 @@ async function startApp() {
             // The piano is routed to Track 1 by default after every score load.
             // Track selection can then redirect manual piano input to another track.
             if (song.tracks.length) {
-                HMAPI.setActiveTrack(song.tracks[0].id || 1);
+                const firstSourceTrack = song.tracks[0];
+                const firstAudioTrack = HMAPI.Tracks[firstSourceTrack.id || 1];
+
+                if (firstAudioTrack) {
+                    HMAPI.setActiveTrack(firstAudioTrack.id);
+                    HMAPI.midiProgram = firstAudioTrack.program;
+                    HMAPI.selectedInstrumentId = firstAudioTrack.instrumentId ?? null;
+                    HMAPI.selectedInstrumentSlug = firstAudioTrack.instrumentSlug || firstAudioTrack.sound;
+                }
             }
 
             // Keep Transport and Track Bar on the same expanded playback timeline.
