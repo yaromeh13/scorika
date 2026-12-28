@@ -1674,18 +1674,18 @@ div.player div.logo {
 /* Scorika large piano note colors and color-switch styling. */
 /* Large piano note colors — disabled by default; active highlighting remains independent. */
 :root {
-    --note-color-C: #ef9a9a;
-    --note-color-Db: #ffcc80;
-    --note-color-D: #fff59d;
-    --note-color-Eb: #c5e1a5;
-    --note-color-E: #80cbc4;
-    --note-color-F: #90caf9;
-    --note-color-Gb: #9fa8da;
-    --note-color-G: #ce93d8;
-    --note-color-Ab: #f48fb1;
-    --note-color-A: #bcaaa4;
-    --note-color-Bb: #b0bec5;
-    --note-color-B: #d7ccc8;
+    --note-color-C: hsla(0,100%,45%,1);
+    --note-color-Db: hsla(20,100%,40%,1);
+    --note-color-D: hsla(20,100%,50%,1);
+    --note-color-Eb: hsla(50,100%,40%,1);
+    --note-color-E: hsla(50,100%,50%,1);
+    --note-color-F: hsla(90,100%,40%,1);
+    --note-color-Gb: hsla(145,100%,30%,1);
+    --note-color-G: hsla(180,100%,40%,1);
+    --note-color-Ab: hsla(210,100%,40%,1);
+    --note-color-A: hsla(240,100%,40%,1);
+    --note-color-Bb: hsla(270,100%,40%,1);
+    --note-color-B: hsla(300,100%,40%,1);
 }
 body[data-piano-note-colors="on"] #Piano .piano-key__white[data-color],
 body[data-piano-note-colors="on"] #Piano .piano-key__black[data-color] {
@@ -1708,74 +1708,50 @@ body[data-piano-note-colors="on"] #Piano [data-color="B"] { background-color: va
 body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="C"],
 body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="C"] {
     background-color: var(--note-color-C) !important;
-    filter: brightness(1.16) saturate(1.12);
-    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
 }
 body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="Db"],
 body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="Db"] {
     background-color: var(--note-color-Db) !important;
-    filter: brightness(1.16) saturate(1.12);
-    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
 }
 body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="D"],
 body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="D"] {
     background-color: var(--note-color-D) !important;
-    filter: brightness(1.16) saturate(1.12);
-    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
 }
 body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="Eb"],
 body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="Eb"] {
     background-color: var(--note-color-Eb) !important;
-    filter: brightness(1.16) saturate(1.12);
-    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
 }
 body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="E"],
 body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="E"] {
     background-color: var(--note-color-E) !important;
-    filter: brightness(1.16) saturate(1.12);
-    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
 }
 body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="F"],
 body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="F"] {
     background-color: var(--note-color-F) !important;
-    filter: brightness(1.16) saturate(1.12);
-    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
 }
 body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="Gb"],
 body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="Gb"] {
     background-color: var(--note-color-Gb) !important;
-    filter: brightness(1.16) saturate(1.12);
-    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
 }
 body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="G"],
 body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="G"] {
     background-color: var(--note-color-G) !important;
-    filter: brightness(1.16) saturate(1.12);
-    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
 }
 body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="Ab"],
 body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="Ab"] {
     background-color: var(--note-color-Ab) !important;
-    filter: brightness(1.16) saturate(1.12);
-    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
 }
 body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="A"],
 body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="A"] {
     background-color: var(--note-color-A) !important;
-    filter: brightness(1.16) saturate(1.12);
-    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
 }
 body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="Bb"],
 body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="Bb"] {
     background-color: var(--note-color-Bb) !important;
-    filter: brightness(1.16) saturate(1.12);
-    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
 }
 body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="B"],
 body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="B"] {
     background-color: var(--note-color-B) !important;
-    filter: brightness(1.16) saturate(1.12);
-    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
 }
 .piano-color-setting { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .piano-color-setting input { position:absolute; opacity:0; width:1px; height:1px; }
