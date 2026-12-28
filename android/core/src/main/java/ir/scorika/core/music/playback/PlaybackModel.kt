@@ -1,6 +1,8 @@
 package ir.scorika.core.music.playback
 
 import ir.scorika.core.music.model.SourceInstrument
+import ir.scorika.core.music.model.Rational
+import kotlin.math.roundToInt
 
 data class TrackSource(val partId: String, val staffNumbers: Set<Int>)
 data class PlaybackTrack(
@@ -48,5 +50,26 @@ object InstrumentResolver {
         source ?: return null
         val program = source.midiProgram?.minus(1)?.takeIf { it in 0..127 } ?: return null
         return ResolvedInstrument(null, 0, program, source.name, false)
+    }
+}
+
+
+/**
+ * Converts MusicXML's instrument volume percentage to MIDI channel volume (CC7).
+ * FluidSynth's standard channel default is 100/127, so omitted MusicXML volume
+ * preserves that default instead of assuming full-scale 127.
+ */
+object MidiChannelVolume {
+    const val DEFAULT_CC7 = 100
+
+    fun fromMusicXml(volumePercent: Rational?, trackMultiplier: Float = 1f): Int {
+        val sourceCc7 = volumePercent
+            ?.toDouble()
+            ?.coerceIn(0.0, 100.0)
+            ?.times(127.0 / 100.0)
+            ?: DEFAULT_CC7.toDouble()
+        return (sourceCc7 * trackMultiplier.coerceIn(0f, 1f))
+            .roundToInt()
+            .coerceIn(0, 127)
     }
 }
