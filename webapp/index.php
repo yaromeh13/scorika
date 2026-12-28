@@ -890,11 +890,7 @@ h1, h2, h3, h4, h5, h6,
         height: 100%;
         align-content: center;
         place-content: center;
-<<<<<<< HEAD
-		z-index:3;
-=======
         pointer-events: none;
->>>>>>> 25cfbd1dc2d4db9760ca35d8576d28d5fed48698
     }
 
     #PrsloopBtn{
