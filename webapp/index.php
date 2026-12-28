@@ -1073,12 +1073,30 @@ h1, h2, h3, h4, h5, h6,
     }
 
     .bar {
+        position:relative;
         box-sizing:border-box;
         flex:0 0 28px;
         width:26px;
         height:26px;
         margin:1px;
         cursor:pointer;
+    }
+
+    .bar-measure-number {
+        position:absolute;
+        top:50%;
+        left:50%;
+        min-width:18px;
+        padding:0 2px;
+        border-radius:3px;
+        background:rgba(0,0,0,.72);
+        color:#fff;
+        font-size:10px;
+        font-weight:bold;
+        line-height:16px;
+        text-align:center;
+        transform:translate(-50%,-50%);
+        pointer-events:none;
     }
 
     .btn.solo-on {
@@ -8614,6 +8632,17 @@ function renderTrackBar(){
                     (barInfo.occurrenceIndex > 0 ? " · Playback " + (barInfo.occurrenceIndex + 1) : "");
                 Bar.setAttribute("aria-label", Bar.title);
 
+                // Show source measure numbers (not playback occurrence numbers).
+                var measureNumber = parseInt(barInfo.bar, 10);
+                if(isFinite(measureNumber) && measureNumber > 1 && measureNumber % 5 === 0){
+                    var measureLabel = document.createElement("span");
+                    measureLabel.className = "bar-measure-number";
+                    measureLabel.textContent = String(measureNumber);
+                    measureLabel.style.display =
+                        window.__scorikaTrackBarMeasureNumbersEnabled === false ? "none" : "block";
+                    Bar.appendChild(measureLabel);
+                }
+
                 (function(bar, barIndex){
                     bar.addEventListener("click", function(e){
                         e.preventDefault();
@@ -8638,7 +8667,25 @@ function renderTrackBar(){
         }
         TrackBarBTN(); // وصل کردن دکمه‌های Solo / Mute / Track Select
     };
- 
+
+    // Measure labels are enabled by default and can be controlled from the console.
+    if(typeof window.__scorikaTrackBarMeasureNumbersEnabled === "undefined"){
+        window.__scorikaTrackBarMeasureNumbersEnabled = true;
+    }
+
+    HMAPI.setTrackBarMeasureNumbersEnabled = function(enabled){
+        var show = enabled !== false;
+        window.__scorikaTrackBarMeasureNumbersEnabled = show;
+        var labels = document.getElementsByClassName("bar-measure-number");
+        for(var i=0; i<labels.length; i++){
+            labels[i].style.display = show ? "block" : "none";
+        }
+        return show;
+    };
+
+    HMAPI.getTrackBarMeasureNumbersEnabled = function(){
+        return window.__scorikaTrackBarMeasureNumbersEnabled !== false;
+    };
 
     var TrackUIState = {
         solo: {},   // {0:true, 2:true}
