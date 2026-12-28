@@ -75,6 +75,7 @@
 
     function timeDurationQuarter(time) {
         if (!time) return 4;
+        if (time.senzaMisura) return 0;
         var beats = parseBeatCount(time.beats);
         var beatType = number(time.beatType, 4);
         return beatType > 0 ? beats * 4 / beatType : 4;
@@ -850,7 +851,7 @@
             order.push(i);
             if (measures[i].repeat.forward) lastForward = i;
             if (measures[i].repeat.backward) {
-                var times = Math.max(2, number(measures[i].repeat.times, 2));
+                var times = Math.max(1, number(measures[i].repeat.times, 2));
                 for (var t = 1; t < times; t++) {
                     for (var j = lastForward; j <= i; j++) order.push(j);
                 }
@@ -868,7 +869,6 @@
         switch (barline.style) {
             case "light-light": return 2;
             case "light-heavy": return 3;
-            case "heavy-light": return 4;
             case "none": return 7;
             default: return "1";
         }
@@ -1094,8 +1094,10 @@
             for (var tr = 0; tr < staffCount; tr++) {
                 var track = song.tracks[trackStart + tr];
                 track.events.sort(function (a, b) {
-                    return a.startTime - b.startTime ||
-                        (a.type === "off" ? -1 : 1);
+                    var timeDifference = a.startTime - b.startTime;
+                    if (timeDifference) return timeDifference;
+                    if (a.type === b.type) return 0;
+                    return a.type === "off" ? -1 : 1;
                 });
                 track.duration = partBeat;
             }
