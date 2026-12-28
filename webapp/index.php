@@ -6942,6 +6942,40 @@ if (typeof HMAPI.MusicXml === 'undefined') HMAPI.MusicXml = {};
 
 (function(HMAPI){
     
+    // Initialize the independent playback cursor from the VexFlow rendering scope.
+    // Keeping this API beside HMAPI.VexFlow guarantees it exists when the async
+    // MusicXML load callback invokes the renderer.
+    HMAPI.initScorePlaybackCursor = function(Sid, measureLayouts, scale) {
+        var staff = document.getElementById("staff-" + Sid);
+        if (!staff) return;
+
+        var previous = staff.querySelector(".scorika-playback-cursor");
+        if (previous && previous.parentNode) previous.parentNode.removeChild(previous);
+
+        staff.style.position = "relative";
+        var cursor = document.createElement("div");
+        cursor.className = "scorika-playback-cursor";
+        cursor.style.position = "absolute";
+        cursor.style.top = "0";
+        cursor.style.bottom = "0";
+        cursor.style.width = "2px";
+        cursor.style.marginLeft = "-1px";
+        cursor.style.background = "#2196F3";
+        cursor.style.boxShadow = "0 0 3px rgba(33,150,243,.65)";
+        cursor.style.pointerEvents = "none";
+        cursor.style.zIndex = "30";
+        cursor.style.display = "none";
+        staff.appendChild(cursor);
+
+        window.__scorikaScorePlaybackLayout = {
+            staffId: Sid,
+            scale: Number(scale) || 1,
+            measures: measureLayouts || []
+        };
+        window.__scorikaScorePlaybackCursor = cursor;
+        window.__scorikaScorePlaybackLastMeasure = null;
+        window.__scorikaScorePlaybackLastAutoX = null;
+    };
 
     HMAPI.VexFlow = function(Sid, callback){
 
