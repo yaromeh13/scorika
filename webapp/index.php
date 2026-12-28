@@ -4021,7 +4021,7 @@ function UHOM(Q) {
             apply(enabled);
         }
 
-        bindColorToggle(keyColorsToggle, "scorika_piano_note_colors", "data-piano-note-colors");
+        bindColorToggle(keyColorsToggle, "scorika_piano_note_colors", "data-piano-key-colors");
         bindColorToggle(activeColorsToggle, "scorika_piano_active_colors", "data-piano-active-colors");
     }
 
