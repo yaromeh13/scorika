@@ -8356,7 +8356,7 @@ window.addEventListener('load', startApp, { once: true });
     const pianoPlaybackHighlightCounts = new Map();
 
     function pianoNoteToMidi(noteName) {
-        const match = String(noteName || "").trim().match(/^([A-Ga-g])([#b♯♭]{0,2})(-?\\d+)$/);
+        const match = String(noteName || "").trim().match(/^([A-Ga-g])([#b♯♭]{0,2})(-?\d+)$/);
         if (!match) return null;
 
         const semitones = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
