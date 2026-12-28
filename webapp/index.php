@@ -875,8 +875,9 @@ h1, h2, h3, h4, h5, h6,
     /* ======== استایل پایه ======== */
 
     #progressContainer { width:100%; height:30px; background:#eee; position:relative; cursor:pointer; overflow:hidden; }
-    #progressPlayed { width:0%; height:100%; background:#76c7c0; }
-    #barMarkers { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; }
+    #progressPlayed { position:absolute; top:0; left:0; z-index:1; width:0%; height:100%; background:#76c7c0; }
+    #progressLoop { z-index:2; }
+    #barMarkers { position:absolute; top:0; left:0; z-index:3; width:100%; height:100%; pointer-events:none; }
     #progressTimer{
         display: inline-block;
         color: #000;
@@ -8250,47 +8251,61 @@ window.addEventListener('load', startApp, { once: true });
 // ========================
 var showBars = false;
 function updateProgress(){
-    if(!HMAPI.currentSong) return;
-    var beat = HMAPI.Transport.getBeat();
-    var duration = HMAPI.Transport.songDuration || 1;
-    var pct = Math.min(100, (beat/duration)*100);
-    var bar = document.getElementById("progressPlayed"); if(bar) bar.style.width=pct+"%";
-    var sec = beat * 60 / HMAPI.Transport.tempo;
-    var curElem = document.getElementById("cur"); if(curElem) curElem.innerHTML=fmt(sec);
+    if(!HMAPI.currentSong || !HMAPI.Transport) return;
 
-    // Update Bar:Beat
-    var map = HMAPI.Transport.barMap;
-    if(!map||!map.length){
-        var bpb = HMAPI.Transport.beatsPerBar||4;
-        var b=Math.floor(beat/bpb)+1, bt=Math.floor(beat%bpb)+1;
-        setBarBeatUI(b,bt);
+    var transport = HMAPI.Transport;
+    var beat = Number(transport.getBeat());
+    if(!isFinite(beat)) return;
+
+    var duration = Number(transport.songDuration) || 1;
+    var pct = Math.max(0, Math.min(100, (beat / duration) * 100));
+    var progressFill = document.getElementById("progressPlayed");
+    if(progressFill) progressFill.style.width = pct + "%";
+
+    var tempo = Number(transport.tempo) || 120;
+    var sec = beat * 60 / tempo;
+    var curElem = document.getElementById("cur");
+    if(curElem) curElem.innerHTML = fmt(sec);
+
+    // Use the expanded playback map: repeated measures have distinct occurrences.
+    var map = transport.barMap;
+    if(!map || !map.length){
+        var bpb = Number(transport.beatsPerBar) || 4;
+        var b = Math.floor(beat / bpb) + 1;
+        var bt = Math.floor(beat % bpb) + 1;
+        setBarBeatUI(b, bt, b - 1);
         return;
     }
-    for(var i=map.length-1;i>=0;i--){
-        var barInfo=map[i];
-        if(beat>=barInfo.startBeat){
-            var beatInBar=Math.floor(beat-barInfo.startBeat)+1;
-            setBarBeatUI(barInfo.bar,beatInBar);
+
+    for(var i = map.length - 1; i >= 0; i--){
+        var barInfo = map[i];
+        if(beat >= barInfo.startBeat){
+            var beatInBar = Math.floor(beat - barInfo.startBeat) + 1;
+            setBarBeatUI(barInfo.bar, beatInBar, i);
             return;
         }
     }
+
+    // Before the first mapped measure (e.g. immediately after loading).
+    if(map.length) setBarBeatUI(map[0].bar, 1, 0);
 }
 
-function setBarBeatUI(bar,beat){
-    var bb=document.getElementById("barBeatUI");
-    if(bb) bb.innerHTML=bar+" : "+beat; 
-    
-    // ------ track bar --------
-    var ba=document.getElementsByClassName("barActive");
-    for(var j = ba.length - 1; j >= 0; j--){
-    ba[j].classList.remove("barActive");
-}
-/*    for(var j=0; j<ba.length; j++){
-        ba[j].classList.remove("barActive");
-    }*/
-    var tb=document.getElementsByClassName("bar_"+bar);
-    for(var k=0; k<tb.length; k++){
-        tb[k].classList.add("barActive");
+function setBarBeatUI(bar, beat, occurrenceIndex){
+    var bb = document.getElementById("barBeatUI");
+    if(bb) bb.innerHTML = bar + " : " + beat;
+
+    // Timeline blocks are indexed by playback occurrence, not printed measure number.
+    var activeIndex = Number(occurrenceIndex);
+    if(!isFinite(activeIndex)) activeIndex = Math.max(0, Number(bar) - 1);
+
+    var activeBars = document.getElementsByClassName("barActive");
+    for(var j = activeBars.length - 1; j >= 0; j--){
+        activeBars[j].classList.remove("barActive");
+    }
+
+    var activeBlocks = document.getElementsByClassName("bar_" + (activeIndex + 1));
+    for(var k = 0; k < activeBlocks.length; k++){
+        activeBlocks[k].classList.add("barActive");
     }
 }
 
