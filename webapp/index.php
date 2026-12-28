@@ -154,6 +154,80 @@ body[data-piano-note-colors="on"] #Piano [data-color="Ab"] { background-color: v
 body[data-piano-note-colors="on"] #Piano [data-color="A"] { background-color: var(--note-color-A); }
 body[data-piano-note-colors="on"] #Piano [data-color="Bb"] { background-color: var(--note-color-Bb); }
 body[data-piano-note-colors="on"] #Piano [data-color="B"] { background-color: var(--note-color-B); }
+
+/* Active keys keep their note color and gain a brighter pressed/playback state. */
+body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="C"],
+body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="C"] {
+    background-color: var(--note-color-C) !important;
+    filter: brightness(1.16) saturate(1.12);
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
+}
+body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="Db"],
+body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="Db"] {
+    background-color: var(--note-color-Db) !important;
+    filter: brightness(1.16) saturate(1.12);
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
+}
+body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="D"],
+body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="D"] {
+    background-color: var(--note-color-D) !important;
+    filter: brightness(1.16) saturate(1.12);
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
+}
+body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="Eb"],
+body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="Eb"] {
+    background-color: var(--note-color-Eb) !important;
+    filter: brightness(1.16) saturate(1.12);
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
+}
+body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="E"],
+body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="E"] {
+    background-color: var(--note-color-E) !important;
+    filter: brightness(1.16) saturate(1.12);
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
+}
+body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="F"],
+body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="F"] {
+    background-color: var(--note-color-F) !important;
+    filter: brightness(1.16) saturate(1.12);
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
+}
+body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="Gb"],
+body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="Gb"] {
+    background-color: var(--note-color-Gb) !important;
+    filter: brightness(1.16) saturate(1.12);
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
+}
+body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="G"],
+body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="G"] {
+    background-color: var(--note-color-G) !important;
+    filter: brightness(1.16) saturate(1.12);
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
+}
+body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="Ab"],
+body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="Ab"] {
+    background-color: var(--note-color-Ab) !important;
+    filter: brightness(1.16) saturate(1.12);
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
+}
+body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="A"],
+body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="A"] {
+    background-color: var(--note-color-A) !important;
+    filter: brightness(1.16) saturate(1.12);
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
+}
+body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="Bb"],
+body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="Bb"] {
+    background-color: var(--note-color-Bb) !important;
+    filter: brightness(1.16) saturate(1.12);
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
+}
+body[data-piano-note-colors="on"] #Piano .piano-key__white.active[data-color="B"],
+body[data-piano-note-colors="on"] #Piano .piano-key__black.active[data-color="B"] {
+    background-color: var(--note-color-B) !important;
+    filter: brightness(1.16) saturate(1.12);
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .58);
+}
 .piano-color-setting { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .piano-color-setting input { position:absolute; opacity:0; width:1px; height:1px; }
 .piano-color-switch { position:relative; flex:0 0 48px; width:48px; height:26px; border-radius:14px; background:#555; transition:background .2s ease; }
