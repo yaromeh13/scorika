@@ -7559,6 +7559,10 @@ HMAPI.Editor.bindWhenReady = function(Sid,SxW){
 })(HMAPI);
 </script>
 <script>
+// Piano playback state is initialized before the controls monitor can start.
+var pianoTimelineActiveMidis = new Set();
+var __scorikaPianoHighlightsReady = false;
+
 // ========================
 // Helper
 // ========================
@@ -8350,7 +8354,6 @@ window.addEventListener('load', startApp, { once: true });
     // Compare MIDI pitch numbers so both piano layouts highlight the same key.
     const pianoManualHighlightCounts = new Map();
     const pianoPlaybackHighlightCounts = new Map();
-    var pianoTimelineActiveMidis = new Set();
 
     function updatePianoPlaybackHighlight(note, isOn) {
         const midi = pianoNoteToMidi(note);
@@ -8502,6 +8505,8 @@ window.addEventListener('load', startApp, { once: true });
         pianoManualHighlightCounts.clear();
         clearPianoPlaybackHighlights();
     });
+
+    window.__scorikaPianoHighlightsReady = true;
 
     // --------------------------- Loop Event ---------------------------
     HMAPI.on("loop", function(e){
@@ -8666,7 +8671,10 @@ function updateProgress(){
     var beat = Number(transport.getBeat());
     if(!isFinite(beat)) return;
 
-    updatePianoPlaybackFromTimeline(beat);
+    if (window.__scorikaPianoHighlightsReady &&
+        typeof updatePianoPlaybackFromTimeline === "function") {
+        updatePianoPlaybackFromTimeline(beat);
+    }
     updateScorePlaybackCursor(beat);
 
     // Calculate against the full playback timeline, including repeated measures.
@@ -8855,7 +8863,14 @@ function startControlsMonitor() {
             if (typeof updateLoopProgress === "function") updateLoopProgress();
             if (typeof updateScoreLoopOverlay === "function") updateScoreLoopOverlay();
         } catch (monitorError) {
-            console.error("Scorika controls monitor:", monitorError);
+            // Avoid flooding the console when one persistent monitor error repeats.
+            var monitorErrorKey = monitorError && (monitorError.stack || monitorError.message)
+                ? String(monitorError.stack || monitorError.message)
+                : String(monitorError);
+            if (window.__scorikaControlsMonitorLastError !== monitorErrorKey) {
+                window.__scorikaControlsMonitorLastError = monitorErrorKey;
+                console.error("Scorika controls monitor:", monitorError);
+            }
         }
     }, 50);
 }
