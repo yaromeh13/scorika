@@ -1284,6 +1284,27 @@ h1, h2, h3, h4, h5, h6,
 
     /* ===== PIANO ===== */
 
+    /* Visible playback feedback for the full-size keyboard. */
+    #Piano .piano-key__white.active {
+        background: #ffb000 !important;
+        box-shadow: inset 0 -5px 0 rgba(150, 75, 0, 0.35), 0 0 12px rgba(255, 176, 0, 0.75);
+        transform: translateY(2px);
+        filter: brightness(1.08);
+    }
+
+    #Piano .piano-key__black.active {
+        background: #ffb000 !important;
+        box-shadow: inset 0 -4px 0 rgba(150, 75, 0, 0.45), 0 0 12px rgba(255, 176, 0, 0.85);
+        transform: translateY(2px);
+        filter: brightness(1.2);
+    }
+
+    #CPiano .keys.active .petal {
+        fill: #ffb000 !important;
+        opacity: 1;
+        filter: drop-shadow(0 0 9px rgba(255, 176, 0, 0.9));
+    }
+
     .hide-piano #PianoLayer {
         display: none;
     }
@@ -8400,8 +8421,13 @@ window.addEventListener('load', startApp, { once: true });
         );
 
         pianoKeys.forEach(function(key) {
-            const midi = Number(key.getAttribute("data-key"));
+            // Derive the MIDI number from the displayed pitch label instead of
+            // trusting legacy data-key values (several full-size keys were wrong).
+            const midi = pianoNoteToMidi(key.getAttribute("data-note"));
             if (!Number.isFinite(midi)) return;
+            if (Number(key.getAttribute("data-key")) !== midi) {
+                key.setAttribute("data-key", String(midi));
+            }
 
             const manualActive = (pianoManualHighlightCounts.get(midi) || 0) > 0;
             const playbackActive = (pianoPlaybackHighlightCounts.get(midi) || 0) > 0;
