@@ -1041,26 +1041,41 @@ h1, h2, h3, h4, h5, h6,
     /* ===== Timeline ===== */
     .track-timeline{
         background:#151515;
-        display: inline-block;
+        display:block;
+        width:max-content;
     }
 
-    .beats{    display:flex;    height:100%;}
+    .beats{
+        display:flex;
+        flex-wrap:nowrap;
+        height:28px;
+        min-width:max-content;
+    }
 
-    /* ستون timeline سمت راست */
+    /* Every staff gets an aligned row over the same playback bar map. */
     .track-timeline-column {
-        width: 100%;
-        white-space: nowrap;
-        overflow-x: auto;
+        flex:1;
+        min-width:0;
+        white-space:nowrap;
+        overflow-x:auto;
+        overflow-y:hidden;
     }
 
     .track-timeline-row {
-    text-align: left;
+        display:block;
+        height:28px;
+        min-width:max-content;
+        text-align:left;
+        border-bottom:1px solid #333;
     }
 
     .bar {
-    width:26px;
-    height:26px;
-    margin: 1px;
+        box-sizing:border-box;
+        flex:0 0 28px;
+        width:26px;
+        height:26px;
+        margin:1px;
+        cursor:pointer;
     }
 
     .btn.solo-on {
@@ -8431,7 +8446,7 @@ function renderTrackBar(){
 
             var name = document.createElement("div");
             name.className = "track-name";
-            name.innerHTML = track.name || ("Track " + (i+1));
+            name.textContent = track.name || ("Track " + (i+1));
             
             // =============================
             // Track Active Styling
@@ -8461,7 +8476,7 @@ function renderTrackBar(){
 
             var inst = document.createElement("div");
             inst.className = "track-inst";
-            var Ginst = getInstrumentByProgram(track.instrument.midiProgram);
+            var Ginst = getInstrumentByProgram(track.instrument && track.instrument.midiProgram);
             var activeInst = getInstrumentByProgram(HMAPI.midiProgram);
             inst.textContent = (Ginst && Ginst.name) || (activeInst && activeInst.name) || "Unknown Instrument";
             inst.addEventListener("click", function () {
@@ -8490,21 +8505,23 @@ function renderTrackBar(){
             var beatsWrap = document.createElement("div");
             beatsWrap.className = "beats";
 
-            for(var b=0; b<song.flatBarMap.length; b++){
+            for(var b=0; b<barMap.length; b++){
+                var barInfo = barMap[b];
                 var Bar = document.createElement("div");
-                Bar.className = "bar "+"bar_row_"+(1+i)+" bar_"+(b+1);
-                beatsWrap.appendChild(Bar);
-                
-                // =============================
-                // Attach click directly
-                // =============================
+                Bar.className = "bar bar_row_"+(1+i)+" bar_"+(b+1);
+                Bar.setAttribute("data-bar-index", b);
+                Bar.setAttribute("data-measure-index", barInfo.measureIndex);
+                Bar.title = "Measure " + barInfo.bar +
+                    (barInfo.occurrenceIndex > 0 ? " · Playback " + (barInfo.occurrenceIndex + 1) : "");
+                Bar.setAttribute("aria-label", Bar.title);
+
                 (function(bar, barIndex){
                     bar.addEventListener("click", function(e){
                         e.preventDefault();
                         if(HMAPI.playFromBar) HMAPI.playFromBar(barIndex);
                     });
                 })(Bar, b);
-    
+
                 beatsWrap.appendChild(Bar);
             }
 
