@@ -719,6 +719,15 @@ class MusicXmlPlayerFragment : Fragment() {
         transportMeasureOverlay?.invalidate()
     }
 
+    /**
+     * Runtime switch for Track Bar measure labels.
+     * Can be called from Android Studio's debugger and later wired to a UI control.
+     */
+    fun setTrackBarMeasureNumbersEnabled(enabled: Boolean) {
+        SynthAudioPreferences.setShowTrackBarMeasureNumbers(requireContext(), enabled)
+        updateTrackBarMeasureNumberVisibility()
+    }
+
     private fun updateTrackBarMeasureNumberVisibility() {
         if (::trackBarView.isInitialized) {
             trackBarView.setShowMeasureNumbers(
