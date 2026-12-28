@@ -6147,7 +6147,14 @@ if (typeof HMAPI.MusicXml === 'undefined') HMAPI.MusicXml = {};
             var xS = xMargin;
             var SBF = 9;
             var Sc = Sc || 1;
-            var lastClef = []; 
+            var lastClef = [];
+            var playbackMeasureLayouts = [];
+            var playbackSourceBeat = 0;
+            var canonicalMeasures = (
+                tmp[Sid].scoreModel &&
+                tmp[Sid].scoreModel.parts &&
+                tmp[Sid].scoreModel.parts.length
+            ) ? tmp[Sid].scoreModel.parts[0].measures : []; 
 
             // 1️⃣ پیدا کردن تعداد حداکثر Measures بین پارت‌ها
             var maxMeasures = 0;
@@ -6363,7 +6370,30 @@ if (typeof HMAPI.MusicXml === 'undefined') HMAPI.MusicXml = {};
               //  vf.getContext().scale(0,0,24,24);
                  vf.draw();
            console.log(vf)
-      
+
+                // Preserve original-measure geometry for playback cursor mapping.
+                var cursorStave = system.partStaves[0];
+                var measureData = canonicalMeasures[Mi] || null;
+                var measureDuration = measureData ? Number(measureData.durationQuarter) : 0;
+                var measureStartX = (cursorStave && typeof cursorStave.getNoteStartX === "function")
+                    ? cursorStave.getNoteStartX() : (cursorStave.x + 8);
+                var measureEndX = (cursorStave && typeof cursorStave.getNoteEndX === "function")
+                    ? cursorStave.getNoteEndX() : (cursorStave.endX - 8);
+                if (!isFinite(measureStartX)) measureStartX = cursorStave.x + 8;
+                if (!isFinite(measureEndX) || measureEndX <= measureStartX) {
+                    measureStartX = cursorStave.x;
+                    measureEndX = cursorStave.endX;
+                }
+                if (!isFinite(measureDuration) || measureDuration < 0) measureDuration = 0;
+                playbackMeasureLayouts.push({
+                    measureIndex: Mi,
+                    startQuarter: playbackSourceBeat,
+                    durationQuarter: measureDuration,
+                    startX: measureStartX,
+                    endX: measureEndX
+                });
+                playbackSourceBeat += measureDuration;
+
                 // 7️⃣ بروزرسانی Cursor X و Resize Context
                 xS = system.partStaves[0].endX;
                 
@@ -6940,6 +6970,9 @@ if (typeof HMAPI.MusicXml === 'undefined') HMAPI.MusicXml = {};
             HMAPI.StaffPrint(Sid,vf,RS,scale);
             
             vf.getContext().scale(scale, scale);
+
+            // Keep the playback marker outside VexFlow's notation SVG.
+            HMAPI.initScorePlaybackCursor(Sid, playbackMeasureLayouts, scale);
 
         //});
         
@@ -8308,12 +8341,121 @@ window.addEventListener('load', startApp, { once: true });
 // Progress & Bar Markers
 // ========================
 var showBars = false;
+
+// Separate overlay cursor driven by the same Transport clock as audio playback.
+HMAPI.initScorePlaybackCursor = function(Sid, measureLayouts, scale) {
+    var staff = document.getElementById("staff-" + Sid);
+    if (!staff) return;
+
+    var previous = staff.querySelector(".scorika-playback-cursor");
+    if (previous && previous.parentNode) previous.parentNode.removeChild(previous);
+
+    staff.style.position = "relative";
+    var cursor = document.createElement("div");
+    cursor.className = "scorika-playback-cursor";
+    cursor.style.position = "absolute";
+    cursor.style.top = "0";
+    cursor.style.bottom = "0";
+    cursor.style.width = "2px";
+    cursor.style.marginLeft = "-1px";
+    cursor.style.background = "#2196F3";
+    cursor.style.boxShadow = "0 0 3px rgba(33,150,243,.65)";
+    cursor.style.pointerEvents = "none";
+    cursor.style.zIndex = "30";
+    cursor.style.display = "none";
+    staff.appendChild(cursor);
+
+    window.__scorikaScorePlaybackLayout = {
+        staffId: Sid,
+        scale: Number(scale) || 1,
+        measures: measureLayouts || []
+    };
+    window.__scorikaScorePlaybackCursor = cursor;
+    window.__scorikaScorePlaybackLastMeasure = null;
+    window.__scorikaScorePlaybackLastAutoX = null;
+};
+
+function updateScorePlaybackCursor(beat) {
+    var layout = window.__scorikaScorePlaybackLayout;
+    var cursor = window.__scorikaScorePlaybackCursor;
+    if (!layout || !cursor || !isFinite(beat)) return;
+
+    var transport = HMAPI.Transport;
+    var barMap = transport && transport.barMap ? transport.barMap : [];
+    if (!barMap.length || !layout.measures.length) {
+        cursor.style.display = "none";
+        return;
+    }
+
+    var activeBar = null;
+    for (var i = barMap.length - 1; i >= 0; i--) {
+        var candidate = barMap[i];
+        var startBeat = Number(candidate.startBeat) || 0;
+        var durationBeat = Number(candidate.durationBeat) || 0;
+        if (beat >= startBeat && (durationBeat <= 0 || beat < startBeat + durationBeat)) {
+            activeBar = candidate;
+            break;
+        }
+    }
+    if (!activeBar) {
+        activeBar = beat < (Number(barMap[0].startBeat) || 0)
+            ? barMap[0]
+            : barMap[barMap.length - 1];
+    }
+
+    var measureIndex = Number(activeBar.measureIndex);
+    if (!isFinite(measureIndex)) measureIndex = Number(activeBar.bar) - 1;
+
+    var measureLayout = null;
+    for (var m = 0; m < layout.measures.length; m++) {
+        if (layout.measures[m].measureIndex === measureIndex) {
+            measureLayout = layout.measures[m];
+            break;
+        }
+    }
+    if (!measureLayout) return;
+
+    var barStart = Number(activeBar.startBeat) || 0;
+    var barDuration = Number(activeBar.durationBeat) || measureLayout.durationQuarter;
+    var fraction = barDuration > 0 ? (beat - barStart) / barDuration : 0;
+    fraction = Math.max(0, Math.min(1, fraction));
+
+    var x = measureLayout.startX +
+        (measureLayout.endX - measureLayout.startX) * fraction;
+    var cursorX = x * layout.scale;
+    cursor.style.left = cursorX + "px";
+    cursor.style.display = "block";
+
+    // Keep the active notation in view, including backward jumps caused by repeats.
+    var staff = document.getElementById("staff-" + layout.staffId);
+    var viewport = staff && staff.parentNode;
+    if (!viewport || !viewport.clientWidth || viewport.scrollWidth <= viewport.clientWidth) return;
+
+    var width = viewport.clientWidth;
+    var left = viewport.scrollLeft;
+    var outsideSafeArea = cursorX < left + width * 0.12 ||
+        cursorX > left + width * 0.78;
+    var measureChanged = window.__scorikaScorePlaybackLastMeasure !== measureIndex;
+    var lastAutoX = window.__scorikaScorePlaybackLastAutoX;
+    if (outsideSafeArea && (measureChanged || lastAutoX === null ||
+        Math.abs(cursorX - lastAutoX) > width * 0.35)) {
+        viewport.scrollLeft = Math.max(0, Math.min(
+            cursorX - width * 0.65,
+            viewport.scrollWidth - width
+        ));
+        window.__scorikaScorePlaybackLastAutoX = cursorX;
+    }
+    window.__scorikaScorePlaybackLastMeasure = measureIndex;
+};
+
 function updateProgress(){
     if(!HMAPI.currentSong || !HMAPI.Transport) return;
 
     var transport = HMAPI.Transport;
     var beat = Number(transport.getBeat());
     if(!isFinite(beat)) return;
+
+    updateScorePlaybackCursor(beat);
 
     // Calculate against the full playback timeline, including repeated measures.
     var map = transport.barMap || [];
