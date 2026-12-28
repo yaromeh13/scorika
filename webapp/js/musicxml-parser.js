@@ -462,17 +462,37 @@
             onsetQuarter: onset,
             offsetTicks: offsetTicks,
             divisions: state.divisions,
+            staff: number(textDirect(directionNode, "staff", null), null),
+            voice: textDirect(directionNode, "voice", null),
             tempos: [],
             dynamics: [],
             wedges: [],
             rehearsal: [],
-            words: []
+            words: [],
+            sound: []
         };
 
         for (var s = 0; s < soundNodes.length; s++) {
-            var tempo = number(soundNodes[s].getAttribute("tempo"), null);
+            var soundNode = soundNodes[s];
+            var tempo = number(soundNode.getAttribute("tempo"), null);
+            var soundDynamics = number(soundNode.getAttribute("dynamics"), null);
             if (tempo !== null && tempo > 0) {
                 direction.tempos.push({ quarterBpm: tempo, source: "sound" });
+            }
+            var soundData = {
+                dynamics: soundDynamics,
+                pan: number(soundNode.getAttribute("pan"), null),
+                elevation: number(soundNode.getAttribute("elevation"), null),
+                dacapo: soundNode.getAttribute("dacapo") || null,
+                segno: soundNode.getAttribute("segno") || null,
+                coda: soundNode.getAttribute("coda") || null,
+                fine: soundNode.getAttribute("fine") || null,
+                tocoda: soundNode.getAttribute("tocoda") || null,
+                dalsegno: soundNode.getAttribute("dalsegno") || null
+            };
+            direction.sound.push(soundData);
+            if (soundDynamics !== null) {
+                direction.dynamics.push({ value: soundDynamics, source: "sound" });
             }
         }
 
@@ -761,6 +781,9 @@
                         partId: part.id,
                         measureIndex: measure.index,
                         absoluteQuarter: direction.absoluteQuarter,
+                        staff: direction.staff,
+                        voice: direction.voice,
+                        sound: direction.sound,
                         dynamics: direction.dynamics,
                         wedges: direction.wedges,
                         rehearsal: direction.rehearsal,
