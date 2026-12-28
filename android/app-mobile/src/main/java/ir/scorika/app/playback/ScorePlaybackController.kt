@@ -9,6 +9,7 @@ import ir.scorika.core.music.playback.TransportSnapshot
 import ir.scorika.core.music.playback.PlaybackEvent
 import ir.scorika.core.music.playback.PlaybackPlan
 import ir.scorika.core.music.playback.PlannedNote
+import ir.scorika.core.music.playback.MidiChannelVolume
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -59,6 +60,12 @@ class ScorePlaybackController(
     private val trackPrograms = plan.tracks.associate {
         it.track.id to (it.resolvedInstrument?.program ?: 0)
     }.toMutableMap()
+    private val trackVolumes = plan.tracks.associate { plannedTrack ->
+        plannedTrack.track.id to MidiChannelVolume.fromMusicXml(
+            plannedTrack.track.sourceInstrument?.volumePercent,
+            plannedTrack.settings.volume,
+        )
+    }
     private var playbackJob: Job? = null
     private var engine: AudioEngine? = null
     private var sustainEnabled = false
@@ -306,20 +313,15 @@ class ScorePlaybackController(
         }
     }
 
-    private fun channelForCents(cents: Int): Int? {
-        // Reuse a channel already carrying this bend before consuming an idle channel.
-        for (channel in 0..15) {
-            val bends = activeNotes.values.asSequence()
-                .filter { it.channel == channel }
-                .map { it.cents }
-                .distinct()
-                .toList()
-            if (bends.singleOrNull() == cents) return channel
+    private fun channelForCents(trackId: String, cents: Int): Int? {
+        // A MIDI channel has one CC7/program/pitch-bend state. Reuse it only for
+        // notes belonging to the same track with the same active pitch bend.
+        if (activeNotes.values.any { it.trackId == trackId && it.cents == cents }) {
+            return activeNotes.values.first { it.trackId == trackId && it.cents == cents }.channel
         }
-        for (channel in 0..15) {
-            if (activeNotes.values.none { it.channel == channel }) return channel
-        }
-        return null
+        // Different tracks must not share a channel: their CC7 volume and programs
+        // are independent, and changing either would affect already sounding notes.
+        return (0..15).firstOrNull { channel -> activeNotes.values.none { it.channel == channel } }
     }
 
     private fun startNote(target: AudioEngine, note: PlannedNote) {
@@ -335,11 +337,12 @@ class ScorePlaybackController(
     ) {
         if (!isTrackAudible(trackId)) return
         val midiPitch = pitch?.midiPitch() ?: return
-        val channel = channelForCents(midiPitch.cents) ?: return
+        val channel = channelForCents(trackId, midiPitch.cents) ?: return
         if (midiPitch.cents != 0 && !target.setPitchBend(channel, midiPitch.cents)) return
         if (midiPitch.cents == 0 && activeNotes.values.none { it.channel == channel }) {
             target.setPitchBend(channel, 0)
         }
+        target.setChannelVolume(channel, trackVolumes[trackId] ?: MidiChannelVolume.DEFAULT_CC7)
         target.setProgram(channel, trackPrograms[trackId] ?: 0)
         val velocity = velocity16?.let { it / 65535f } ?: DEFAULT_VELOCITY
         target.noteOn(channel, midiPitch.key, velocity.coerceIn(0f, 1f))
