@@ -5528,7 +5528,7 @@ function getInstrumentByProgram(midiProgram) {
         HMAPI._activeNotes[noteKey] = source;
 
         console.log("🎹 NOTE ON", "track:", trackId, "sound:", sound, "note:", note);
-        HMAPI.emit("noteOn", note);
+        HMAPI.emit("noteOn", note, trackId);
         if (isManualPianoInput) HMAPI.emit("manualNoteOn", note);
     };
     
@@ -5542,7 +5542,7 @@ function getInstrumentByProgram(midiProgram) {
         if(!HMAPI.sustain){
             try{ src.stop(); }catch(e){}
             delete HMAPI._activeNotes[key];
-            HMAPI.emit('noteOff', note);
+            HMAPI.emit('noteOff', note, trackId);
             if (isManualPianoInput) HMAPI.emit("manualNoteOff", note);
         }
     };
@@ -5571,7 +5571,7 @@ function getInstrumentByProgram(midiProgram) {
             var separator = key.indexOf(":");
             if(separator >= 0) {
                 var stoppedNote = key.slice(separator + 1);
-                HMAPI.emit("noteOff", stoppedNote);
+                HMAPI.emit("noteOff", stoppedNote, key.slice(0, separator));
                 if (key.indexOf("null:") === 0) HMAPI.emit("manualNoteOff", stoppedNote);
             }
         });
@@ -5588,7 +5588,7 @@ function getInstrumentByProgram(midiProgram) {
             } catch(error) {}
 
             delete HMAPI._activeNotes[key];
-            HMAPI.emit("noteOff", key.slice(5));
+            HMAPI.emit("noteOff", key.slice(5), null);
             HMAPI.emit("manualNoteOff", key.slice(5));
         });
     };
@@ -8434,14 +8434,15 @@ window.addEventListener('load', startApp, { once: true });
         clearPianoPlaybackHighlights();
     }
 
-    // The same scheduler event is consumed by audio and visual output.
-    HMAPI.on("playbackNoteOn", event => {
-        if (!event || event.source !== "scheduler") return;
-        updatePianoHighlight(pianoPlaybackHighlightCounts, event.note, true);
+    // Follow notes that the audio engine actually starts/stops. This keeps
+    // playback highlighting synchronized with audible notes and their track IDs.
+    HMAPI.on("noteOn", function(note, trackId) {
+        if (trackId == null) return;
+        updatePianoHighlight(pianoPlaybackHighlightCounts, note, true);
     });
-    HMAPI.on("playbackNoteOff", event => {
-        if (!event || event.source !== "scheduler") return;
-        updatePianoHighlight(pianoPlaybackHighlightCounts, event.note, false);
+    HMAPI.on("noteOff", function(note, trackId) {
+        if (trackId == null) return;
+        updatePianoHighlight(pianoPlaybackHighlightCounts, note, false);
     });
 
     // Keep direct keyboard/touch input independent from score playback.
