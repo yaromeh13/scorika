@@ -692,7 +692,14 @@
             }
 
             var nominalDuration = timeDurationQuarter(state.time);
-            measure.durationQuarter = Math.max(cursor.max, cursor.value, measure.implicit ? 0 : nominalDuration);
+            var actualDuration = Math.max(cursor.max, cursor.value, 0);
+            // Keep the duration represented by the MusicXML content. A measure
+            // can be incomplete even when the exporter omits implicit="yes".
+            // Only an actually empty, non-implicit measure falls back to the
+            // nominal time-signature duration (e.g. an empty full bar).
+            measure.durationQuarter = actualDuration > 0.000001
+                ? actualDuration
+                : (measure.implicit ? 0 : nominalDuration);
             if (!isFinite(measure.durationQuarter) || measure.durationQuarter < 0) {
                 measure.durationQuarter = Math.max(cursor.max, 0);
             }
