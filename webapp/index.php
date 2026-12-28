@@ -7700,9 +7700,23 @@ async function startApp() {
 
             if (!isLoadCurrent()) return null;
 
-            HMAPI.Transport.barMap = song.barMap;
+            // Keep Transport and Track Bar on the same expanded playback timeline.
+            HMAPI.Transport.barMap = (song.flatBarMap && song.flatBarMap.length)
+                ? song.flatBarMap
+                : (song.barMap || []);
+
+            var playbackDuration = Number(song.duration) || 0;
+            if (HMAPI.Transport.barMap.length) {
+                var lastPlaybackBar = HMAPI.Transport.barMap[HMAPI.Transport.barMap.length - 1];
+                var mappedEnd = (Number(lastPlaybackBar.startBeat) || 0) +
+                    (Number(lastPlaybackBar.durationBeat) || 0);
+                if (isFinite(mappedEnd) && mappedEnd > playbackDuration) {
+                    playbackDuration = mappedEnd;
+                }
+            }
+
             HMAPI.Transport.setTempo(song.tempo);
-            HMAPI.Transport.songDuration = song.duration;
+            HMAPI.Transport.songDuration = playbackDuration;
             HMAPI.Transport.beatsPerBar = song.beatsPerBar;
             HMAPI.Transport.beatType = song.beatType;
 
@@ -8257,18 +8271,32 @@ function updateProgress(){
     var beat = Number(transport.getBeat());
     if(!isFinite(beat)) return;
 
-    var duration = Number(transport.songDuration) || 1;
+    // Calculate against the full playback timeline, including repeated measures.
+    var map = transport.barMap || [];
+    var duration = Number(transport.songDuration) || 0;
+    if(map.length) {
+        var lastBar = map[map.length - 1];
+        var mappedDuration = (Number(lastBar.startBeat) || 0) +
+            (Number(lastBar.durationBeat) || 0);
+        if(isFinite(mappedDuration) && mappedDuration > duration) {
+            duration = mappedDuration;
+        }
+    }
+    if(!isFinite(duration) || duration <= 0) duration = 1;
+
     var pct = Math.max(0, Math.min(100, (beat / duration) * 100));
     var progressFill = document.getElementById("progressPlayed");
-    if(progressFill) progressFill.style.width = pct + "%";
+    if(progressFill) {
+        progressFill.style.display = "block";
+        progressFill.style.width = pct + "%";
+    }
 
     var tempo = Number(transport.tempo) || 120;
     var sec = beat * 60 / tempo;
     var curElem = document.getElementById("cur");
     if(curElem) curElem.innerHTML = fmt(sec);
 
-    // Use the expanded playback map: repeated measures have distinct occurrences.
-    var map = transport.barMap;
+    // Use the same expanded playback map as Track Bar.
     if(!map || !map.length){
         var bpb = Number(transport.beatsPerBar) || 4;
         var b = Math.floor(beat / bpb) + 1;
