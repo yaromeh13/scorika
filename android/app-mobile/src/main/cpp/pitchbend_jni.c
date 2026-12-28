@@ -79,6 +79,21 @@ static int ensure_control_change_api(void) {
 }
 
 JNIEXPORT jboolean JNICALL
+Java_ir_scorika_app_audio_FluidSynthPitchBendBridge_setChannelVolume(
+    JNIEnv *env, jobject thiz, jlong synth_pointer, jint channel, jint volume) {
+    (void)env;
+    (void)thiz;
+
+    if (!synth_pointer || channel < 0 || channel > 15 || volume < 0 || volume > 127) {
+        return JNI_FALSE;
+    }
+    if (!ensure_control_change_api()) return JNI_FALSE;
+
+    void *synth = (void *)(intptr_t)synth_pointer;
+    return send_control_change(synth, channel, 7, volume) == 0 ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
 Java_ir_scorika_app_audio_FluidSynthPitchBendBridge_setSustainEnabled(
     JNIEnv *env, jobject thiz, jlong synth_pointer, jint channel, jboolean enabled) {
     (void)env;
