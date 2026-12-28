@@ -7560,7 +7560,6 @@ HMAPI.Editor.bindWhenReady = function(Sid,SxW){
 </script>
 <script>
 // Piano playback state is initialized before the controls monitor can start.
-var pianoTimelineActiveMidis = new Set();
 var __scorikaPianoHighlightsReady = false;
 
 // ========================
@@ -8349,31 +8348,14 @@ window.addEventListener('load', startApp, { once: true });
         renderInstrumentCatalog(items);
     });
 
-    // --------------------------- Piano Playback Highlights ---------------------------
-    // MusicXML may spell the same key with sharps or flats (C#4 / Db4).
-    // Compare MIDI pitch numbers so both piano layouts highlight the same key.
+    // --------------------------- Piano Key Highlights ---------------------------
+    // Both piano layouts use MIDI numbers in data-key. This avoids differences
+    // between note spellings (C#4 / Db4) and keeps visual state independent of audio.
     const pianoManualHighlightCounts = new Map();
     const pianoPlaybackHighlightCounts = new Map();
 
-    function updatePianoPlaybackHighlight(note, isOn) {
-        const midi = pianoNoteToMidi(note);
-        if (midi === null) return;
-
-        const count = pianoPlaybackHighlightCounts.get(midi) || 0;
-        const nextCount = Math.max(0, count + (isOn ? 1 : -1));
-        if (nextCount) pianoPlaybackHighlightCounts.set(midi, nextCount);
-        else pianoPlaybackHighlightCounts.delete(midi);
-        renderPianoPlaybackKeys();
-    }
-
-    function clearPianoPlaybackHighlights() {
-        pianoPlaybackHighlightCounts.clear();
-        pianoTimelineActiveMidis.clear();
-        renderPianoPlaybackKeys();
-    }
-
     function pianoNoteToMidi(noteName) {
-        const match = String(noteName || "").trim().match(/^([A-Ga-g])([#b♯♭]{0,2})(-?\d+)$/);
+        const match = String(noteName || "").trim().match(/^([A-Ga-g])([#b♯♭]{0,2})(-?\\d+)$/);
         if (!match) return null;
 
         const semitones = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -8385,7 +8367,6 @@ window.addEventListener('load', startApp, { once: true });
     }
 
     function setPianoKeyPlaybackState(key, active) {
-        if (!key) return;
         key.classList.toggle("active", active);
 
         const petal = key.querySelector(".petal");
@@ -8399,112 +8380,57 @@ window.addEventListener('load', startApp, { once: true });
     }
 
     function renderPianoPlaybackKeys() {
-        for (const pianoId of ["Piano", "CPiano"]) {
-            const piano = document.getElementById(pianoId);
-            if (!piano) continue;
+        const pianoKeys = document.querySelectorAll(
+            "#Piano [data-key], #CPiano [data-key]"
+        );
 
-            for (const key of piano.querySelectorAll("[data-note]")) {
-                const midi = pianoNoteToMidi(key.dataset.note);
-                const manualActive = midi !== null &&
-                    (pianoManualHighlightCounts.get(midi) || 0) > 0;
-                const playbackActive = midi !== null &&
-                    ((pianoPlaybackHighlightCounts.get(midi) || 0) > 0 ||
-                        pianoTimelineActiveMidis.has(midi));
-                setPianoKeyPlaybackState(key, manualActive || playbackActive);
-            }
-        }
+        pianoKeys.forEach(function(key) {
+            const midi = Number(key.getAttribute("data-key"));
+            if (!Number.isFinite(midi)) return;
+
+            const manualActive = (pianoManualHighlightCounts.get(midi) || 0) > 0;
+            const playbackActive = (pianoPlaybackHighlightCounts.get(midi) || 0) > 0;
+            setPianoKeyPlaybackState(key, manualActive || playbackActive);
+        });
     }
 
-    function updatePianoManualHighlight(note, isOn) {
+    function updatePianoHighlight(counts, note, isOn) {
         const midi = pianoNoteToMidi(note);
         if (midi === null) return;
 
-        const count = pianoManualHighlightCounts.get(midi) || 0;
+        const count = counts.get(midi) || 0;
         const nextCount = Math.max(0, count + (isOn ? 1 : -1));
-        if (nextCount) pianoManualHighlightCounts.set(midi, nextCount);
-        else pianoManualHighlightCounts.delete(midi);
+        if (nextCount) counts.set(midi, nextCount);
+        else counts.delete(midi);
+
         renderPianoPlaybackKeys();
     }
 
-    // Derive key illumination from the musical timeline, not from audio callbacks.
-    // This also works when a note is rendered by a playback engine other than noteOn().
-    function updatePianoPlaybackFromTimeline(beat) {
-        const schedulerEvents = window.HMAPI && HMAPI.Scheduler &&
-            Array.isArray(HMAPI.Scheduler.events) ? HMAPI.Scheduler.events : [];
-        let events = schedulerEvents;
-
-        if (!events.length && HMAPI.currentSong && Array.isArray(HMAPI.currentSong.tracks)) {
-            events = [];
-            HMAPI.currentSong.tracks.forEach(function(track) {
-                (track && Array.isArray(track.events) ? track.events : []).forEach(function(event) {
-                    if (event && (event.type === "on" || event.type === "off")) {
-                        events.push({
-                            type: event.type,
-                            note: event.note,
-                            startTime: event.startTime,
-                            trackId: track.id
-                        });
-                    }
-                });
-            });
-        }
-
-        const activeCounts = new Map();
-        const ordered = events.slice().filter(function(event) {
-            return event && (event.type === "on" || event.type === "off") &&
-                Number.isFinite(Number(event.startTime));
-        }).sort(function(a, b) {
-            const delta = Number(a.startTime) - Number(b.startTime);
-            if (delta) return delta;
-            if (a.type === b.type) return 0;
-            return a.type === "off" ? -1 : 1;
-        });
-
-        for (const event of ordered) {
-            if (Number(event.startTime) > beat) break;
-            const midi = pianoNoteToMidi(event.note);
-            if (midi === null) continue;
-
-            const count = activeCounts.get(midi) || 0;
-            if (event.type === "on") {
-                activeCounts.set(midi, count + 1);
-            } else if (count > 1) {
-                activeCounts.set(midi, count - 1);
-            } else {
-                activeCounts.delete(midi);
-            }
-        }
-
-        const nextActive = new Set(activeCounts.keys());
-        let changed = nextActive.size !== pianoTimelineActiveMidis.size;
-        if (!changed) {
-            for (const midi of nextActive) {
-                if (!pianoTimelineActiveMidis.has(midi)) {
-                    changed = true;
-                    break;
-                }
-            }
-        }
-
-        if (changed) {
-            pianoTimelineActiveMidis = nextActive;
-            renderPianoPlaybackKeys();
-        }
+    function clearPianoPlaybackHighlights() {
+        pianoPlaybackHighlightCounts.clear();
+        renderPianoPlaybackKeys();
     }
 
-    HMAPI.on("manualNoteOn", note => updatePianoManualHighlight(note, true));
-    HMAPI.on("manualNoteOff", note => updatePianoManualHighlight(note, false));
-
-    // These are emitted by the actual 20ms Scheduler tick. Listen to them
-    // directly instead of relying on updateProgress() polling the timeline.
-    HMAPI.on("playbackNoteOn", note => updatePianoPlaybackHighlight(note, true));
-    HMAPI.on("playbackNoteOff", note => updatePianoPlaybackHighlight(note, false));
-
-    HMAPI.on("seek", clearPianoPlaybackHighlights);
-    HMAPI.on("ended", () => {
+    function clearAllPianoHighlights() {
         pianoManualHighlightCounts.clear();
         clearPianoPlaybackHighlights();
-    });
+    }
+
+    // Scheduler events are the single source of truth for score playback.
+    HMAPI.on("playbackNoteOn", note =>
+        updatePianoHighlight(pianoPlaybackHighlightCounts, note, true));
+    HMAPI.on("playbackNoteOff", note =>
+        updatePianoHighlight(pianoPlaybackHighlightCounts, note, false));
+
+    // Keep direct keyboard/touch input independent from score playback.
+    HMAPI.on("manualNoteOn", note =>
+        updatePianoHighlight(pianoManualHighlightCounts, note, true));
+    HMAPI.on("manualNoteOff", note =>
+        updatePianoHighlight(pianoManualHighlightCounts, note, false));
+
+    HMAPI.on("seek", clearPianoPlaybackHighlights);
+    HMAPI.on("stop", clearAllPianoHighlights);
+    HMAPI.on("ended", clearAllPianoHighlights);
 
     window.__scorikaPianoHighlightsReady = true;
 
@@ -8671,10 +8597,6 @@ function updateProgress(){
     var beat = Number(transport.getBeat());
     if(!isFinite(beat)) return;
 
-    if (window.__scorikaPianoHighlightsReady &&
-        typeof updatePianoPlaybackFromTimeline === "function") {
-        updatePianoPlaybackFromTimeline(beat);
-    }
     updateScorePlaybackCursor(beat);
 
     // Calculate against the full playback timeline, including repeated measures.
