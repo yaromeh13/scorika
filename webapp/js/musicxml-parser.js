@@ -1046,6 +1046,10 @@
                 legacyPart.staff.push(legacyStaff);
                 song.tracks.push({
                     id: trackStart + s,
+                    name: part.name ? (part.name + " · Staff " + s) : ("Track " + (trackStart + s)),
+                    partId: part.id,
+                    partName: part.name,
+                    staffNumber: s,
                     events: [],
                     instrument: instrument,
                     tempo: song.tempo,
@@ -1132,34 +1136,35 @@
 
         if (score.parts.length) {
             var referencePart = score.parts[0];
-            var flatCursor = 0;
-            var loopStart = null;
-            for (var bm = 0; bm < referencePart.measures.length; bm++) {
-                var referenceMeasure = referencePart.measures[bm];
+            var flatOrder = repeatOrder(referencePart.measures);
+            var flatBeat = 0;
+
+            for (var oi = 0; oi < flatOrder.length; oi++) {
+                var measureIndex = flatOrder[oi];
+                var referenceMeasure = referencePart.measures[measureIndex];
                 var barlineCode = 0;
+
                 for (var bl = 0; bl < referenceMeasure.barlines.length; bl++) {
                     var barline = referenceMeasure.barlines[bl];
                     if (barline.repeat && barline.repeat.direction === "forward") {
                         barlineCode = 3;
-                        loopStart = flatCursor;
                     } else if (barline.repeat && barline.repeat.direction === "backward") {
                         barlineCode = 4;
-                    } else if (barline.style) {
+                    } else if (barline.style && barlineCode === 0) {
                         barlineCode = barline.style === "light-heavy" ||
                             barline.style === "heavy-light" ? 2 : 1;
                     }
                 }
+
                 song.flatBarMap.push({
-                    bar: number(referenceMeasure.number, bm + 1),
-                    measureIndex: bm,
-                    startBeat: flatCursor,
+                    bar: number(referenceMeasure.number, measureIndex + 1),
+                    measureIndex: measureIndex,
+                    occurrenceIndex: oi,
+                    startBeat: flatBeat,
+                    durationBeat: referenceMeasure.durationQuarter,
                     barline: barlineCode
                 });
-                flatCursor += referenceMeasure.durationQuarter;
-                if (barlineCode === 4 && loopStart !== null) {
-                    flatCursor += (flatCursor - loopStart) - referenceMeasure.durationQuarter;
-                    loopStart = null;
-                }
+                flatBeat += referenceMeasure.durationQuarter;
             }
         }
 
