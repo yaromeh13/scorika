@@ -1959,7 +1959,7 @@ window.HA_SVG = (function () {
                 </defs>
                 <g transform="translate(500, 500) " >
                     <!--[-->
-                    <g class="keys" data-key="60" data-note="C4" >
+                    <g class="keys" data-key="60" data-note="C4" data-color="C">
                         <g class="key cursor-pointer" >
                             <g class="petal" transform="rotate(0) translate(2,-120) " fill="#fff" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
                                 <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
@@ -1972,7 +1972,7 @@ window.HA_SVG = (function () {
                             </g>
                         </g>
                     </g>
-                    <g class="keys" data-key="61" data-note="Db4" >
+                    <g class="keys" data-key="61" data-note="Db4" data-color="Db">
                         <g class="key cursor-pointer" >
                             <g class="petal" transform="rotate(30) translate(2,-120) " fill="#333" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
                                 <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
@@ -1985,7 +1985,7 @@ window.HA_SVG = (function () {
                             </g>
                         </g>
                     </g>
-                    <g class="keys" data-key="62" data-note="D4" >
+                    <g class="keys" data-key="62" data-note="D4" data-color="D">
                         <g class="key cursor-pointer" >
                             <g class="petal" transform="rotate(60) translate(2,-120) " fill="#fff" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
                                 <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
@@ -1998,7 +1998,7 @@ window.HA_SVG = (function () {
                             </g>
                         </g>
                     </g>
-                    <g class="keys" data-key="63" data-note="Eb4" >
+                    <g class="keys" data-key="63" data-note="Eb4" data-color="Eb">
                         <g class="key cursor-pointer" >
                             <g class="petal" transform="rotate(90) translate(2,-120) " fill="#333" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
                                 <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
@@ -2011,7 +2011,7 @@ window.HA_SVG = (function () {
                             </g>
                         </g>
                     </g>
-                    <g class="keys" data-key="64" data-note="E4">
+                    <g class="keys" data-key="64" data-note="E4" data-color="E">
                         <g class="key cursor-pointer" >
                             <g class="petal" transform="rotate(120) translate(2,-120) " fill="#fff" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
                                 <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
@@ -2024,7 +2024,7 @@ window.HA_SVG = (function () {
                             </g>
                         </g>
                     </g>
-                    <g class="keys" data-key="65" data-note="F4" >
+                    <g class="keys" data-key="65" data-note="F4" data-color="F">
                         <g class="key cursor-pointer" >
                             <g class="petal" transform="rotate(150) translate(2,-120) " fill="#fff" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
                                 <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
@@ -2037,7 +2037,7 @@ window.HA_SVG = (function () {
                             </g>
                         </g>
                     </g>
-                    <g class="keys" data-key="66" data-note="Gb4" >
+                    <g class="keys" data-key="66" data-note="Gb4" data-color="Gb">
                         <g class="key cursor-pointer" >
                             <g class="petal" transform="rotate(180) translate(2,-120) " fill="#333" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
                                 <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
@@ -2050,7 +2050,7 @@ window.HA_SVG = (function () {
                             </g>
                         </g>
                     </g>
-                    <g class="keys" data-key="67" data-note="G4" >
+                    <g class="keys" data-key="67" data-note="G4" data-color="G">
                         <g class="key cursor-pointer" >
                             <g class="petal" transform="rotate(210) translate(2,-120) " fill="#fff" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
                                 <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
@@ -2063,7 +2063,7 @@ window.HA_SVG = (function () {
                             </g>
                         </g>
                     </g>
-                    <g class="keys" data-key="68" data-note="Ab4" >
+                    <g class="keys" data-key="68" data-note="Ab4" data-color="Ab">
                         <g class="key cursor-pointer" >
                             <g class="petal" transform="rotate(240) translate(2,-120) " fill="#333" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
                                 <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
@@ -2076,7 +2076,7 @@ window.HA_SVG = (function () {
                             </g>
                         </g>
                     </g>
-                    <g class="keys" data-key="69" data-note="A4" >
+                    <g class="keys" data-key="69" data-note="A4" data-color="A">
                         <g class="key cursor-pointer" >
                             <g class="petal" transform="rotate(270) translate(2,-120) " fill="#fff" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
                                 <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
@@ -2089,7 +2089,7 @@ window.HA_SVG = (function () {
                             </g>
                         </g>
                     </g>
-                    <g class="keys" data-key="70" data-note="Bb4" >
+                    <g class="keys" data-key="70" data-note="Bb4" data-color="Bb">
                         <g class="key cursor-pointer" >
                             <g class="petal" transform="rotate(300) translate(2,-120) " fill="#333" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
                                 <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
@@ -2102,7 +2102,7 @@ window.HA_SVG = (function () {
                             </g>
                         </g>
                     </g>
-                    <g class="keys" data-key="71" data-note="B4" >
+                    <g class="keys" data-key="71" data-note="B4" data-color="B">
                         <g class="key cursor-pointer" >
                             <g class="petal" transform="rotate(330) translate(2,-120) " fill="#fff" opacity="1" style="transition:all 100ms ease-out;" filter="url(#shadow)" >
                                 <path d="M 0,0 a 30,30,0,0,0,25,-20 l 70 -260 a 120,120,0,0,0,2,-20 a 100,100,0,0,0,-200,0 a 120,120,0,0,0,2,20 l 70,260 a 30,30,0,0,0,25,20z" ></path>
@@ -5571,7 +5571,7 @@ function getInstrumentByProgram(midiProgram) {
             var separator = key.indexOf(":");
             if(separator >= 0) {
                 var stoppedNote = key.slice(separator + 1);
-                HMAPI.emit("noteOff", stoppedNote, key.slice(0, separator));
+                HMAPI.emit("noteOff", stoppedNote, key.slice(0, separator) === "null" ? null : key.slice(0, separator));
                 if (key.indexOf("null:") === 0) HMAPI.emit("manualNoteOff", stoppedNote);
             }
         });
