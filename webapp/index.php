@@ -2685,6 +2685,28 @@ window.HM_RemoveSplash = function () {
     
     root.HMAPI = root.HMAPI || {};
     var HMAPI = root.HMAPI;
+
+    // Logging helpers must exist before MusicXML/SoundFont initialization.
+    HMAPI.log = function(message, type, duration) {
+        var container = document.getElementById('log-container');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'log-container';
+            document.body.appendChild(container);
+        }
+
+        var el = document.createElement('div');
+        el.className = 'hmapi-log ' + (type || 'info');
+        el.textContent = message;
+
+        container.appendChild(el);
+        window.setTimeout(function() {
+            if (el.parentNode) el.parentNode.removeChild(el);
+        }, duration == null ? 3000 : duration);
+    };
+    HMAPI.info = function(message) { HMAPI.log(message, 'info'); };
+    HMAPI.warn = function(message) { HMAPI.log(message, 'warn'); };
+    HMAPI.error = function(message) { HMAPI.log(message, 'error'); };
     
     self._next = Array.isArray(self._next) ? self._next : [];
     var SN=self._next;
@@ -9201,43 +9223,7 @@ function startControlsMonitor() {
 }
 
 
-// ========================
-// Log
-// ========================
-
-(function (HMAPI) {
-
-    if (typeof HMAPI === 'undefined') HMAPI = {};
-
-    var container = document.getElementById('log-container');
-
-    // اگر کانتینر نبود، بساز
-    if (!container) {
-        container = document.createElement('div');
-        container.id = 'log-container';
-        document.body.appendChild(container);
-    }
-
-    function log(message, type = 'info', duration = 3000) {
-
-        var el = document.createElement('div');
-        el.className = 'hmapi-log ' + type;
-        el.textContent = message;
-
-        container.appendChild(el);
-
-        setTimeout(function () {
-            el.remove();
-        }, duration);
-    }
-
-    // اتصال به HMAPI
-    HMAPI.log   = log;
-    HMAPI.info  = msg => log(msg, 'info');
-    HMAPI.warn  = msg => log(msg, 'warn');
-    HMAPI.error = msg => log(msg, 'error');
-
-})(HMAPI); 
+// Logging helpers are initialized with HMAPI near the start of the application.
 // ========================
 // Unlock Audio on first click/touch/keydown
 // ========================
