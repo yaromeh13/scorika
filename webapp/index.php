@@ -165,7 +165,8 @@ h1, h2, h3, h4, h5, h6,
 	
 	<!-- <script src="https://cdn.jsdelivr.net/npm/vexflow@5.0.0-beta.0/build/cjs/vexflow.js"></script> -->
     <script src="/js/vexflow.js"></script>
-        /* JSON helper — native when present; ES3 fallback for Maple (no JSON global) */
+    <script type="text/javascript">
+    /* JSON helper — native when present; ES3 fallback for Maple (no JSON global) */
     (function (g) {
         function quoteStr(s) {
             return '"' + String(s)
