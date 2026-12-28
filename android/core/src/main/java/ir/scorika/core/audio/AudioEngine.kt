@@ -17,6 +17,9 @@ interface AudioEngine {
     /** Select GM/program instrument on [channel] (0..15). */
     fun setProgram(channel: Int, program: Int)
 
+    /** Set MIDI channel volume (CC 7), with [volume] in 0..127. */
+    fun setChannelVolume(channel: Int, volume: Int) {}
+
     /** Start a note. [midiNote] is 0..127, [velocity] is 0f..1f. */
     fun noteOn(channel: Int, midiNote: Int, velocity: Float = 1f)
 
