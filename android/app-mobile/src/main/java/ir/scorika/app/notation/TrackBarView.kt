@@ -266,7 +266,8 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
             }
             val rowBlocks = mutableListOf<View>()
             bars.forEachIndexed { barPosition, bar ->
-                val hasNumber = (barPosition + 1) % 5 == 0
+                val measureNumber = bar.measureNumber
+                val hasNumber = measureNumber > 1 && measureNumber % 5 == 0
                 val block = FrameLayout(context).apply {
                     background = blockBackground(index, bar.index == activeBarIndex)
                     isClickable = true
@@ -274,7 +275,7 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
                     tag = hasNumber
                     contentDescription = "Measure ${bar.measureNumber}"
                     addView(TextView(context).apply {
-                        text = if (hasNumber) (barPosition + 1).toString() else ""
+                        text = if (hasNumber) measureNumber.toString() else ""
                         gravity = Gravity.CENTER
                         textSize = 9f
                         setTextColor(Color.WHITE)
