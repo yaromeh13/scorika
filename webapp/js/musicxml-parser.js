@@ -124,7 +124,7 @@
 
     function clefName(sign, line) {
         var map = {
-            G2: "treble", F4: "bass", C3: "alto", C4: "tenor",
+            G2: "treble", F4: "bass", C3: "alto", G4: "tenor",
             G1: "french", F3: "baritone", percussion: "percussion",
             TAB: "tab"
         };
@@ -177,10 +177,10 @@
         }
 
         var first = result.instruments[0] || {};
-        result.midiProgram = first.midiProgram;
-        result.midiChannel = first.midiChannel;
-        result.sound = first.sound;
-        result.instrumentName = first.name;
+        if (typeof first.midiProgram === "number") result.midiProgram = first.midiProgram;
+        if (typeof first.midiChannel === "number") result.midiChannel = first.midiChannel;
+        if (first.sound) result.sound = first.sound;
+        if (first.name) result.instrumentName = first.name;
         return result;
     }
 
@@ -203,7 +203,7 @@
                 beats: textDirect(timeNode, "beats", "4"),
                 beatType: number(textDirect(timeNode, "beat-type", "4"), 4),
                 symbol: timeNode.getAttribute("symbol") || null,
-                senzaMisura: timeNode.getAttribute(" senza-misura") || null
+                senzaMisura: timeNode.getAttribute("senza-misura") || null
             };
         }
 
@@ -413,6 +413,7 @@
         }
 
         measure.events.push(event);
+        if (!grace && onset + durationQuarter > cursor.max) cursor.max = onset + durationQuarter;
         if (!measure.voices[staff]) measure.voices[staff] = {};
         if (!measure.voices[staff][voice]) measure.voices[staff][voice] = [];
         measure.voices[staff][voice].push(event);
@@ -791,8 +792,8 @@
             sourceFormat: "musicxml-score-partwise",
             metadata: {
                 title: textDirect(firstDirect(rootNode, "work"), "work-title", null) ||
-                    textDirect(firstDirect(rootNode, "movement-title"), "movement-title", null),
-                movementTitle: textDirect(rootNode, "movement-title", null),
+                    (firstDirect(rootNode, "movement-title") ? String(firstDirect(rootNode, "movement-title").textContent || "").trim() : null),
+                movementTitle: firstDirect(rootNode, "movement-title") ? String(firstDirect(rootNode, "movement-title").textContent || "").trim() : null,
                 creators: descendants(rootNode, "creator").map(function (creator) {
                     return {
                         type: creator.getAttribute("type") || null,
@@ -1014,6 +1015,7 @@
 
                 for (var ei = 0; ei < measure.events.length; ei++) {
                     var sourceEvent = measure.events[ei];
+                    if (sourceEvent.grace) continue;
                     var staffIndex = Math.max(0, sourceEvent.staff - 1);
                     var trackIndex = trackStart + staffIndex;
                     var start = partBeat + sourceEvent.onsetQuarter;
