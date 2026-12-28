@@ -8361,6 +8361,27 @@ function setBarBeatUI(bar, beat, occurrenceIndex){
     for(var k = 0; k < activeBlocks.length; k++){
         activeBlocks[k].classList.add("barActive");
     }
+
+    // Follow the current playback block without scrolling on every monitor tick.
+    // The marker changes only when playback enters another expanded bar occurrence.
+    if(window.__scorikaTrackBarVisibleIndex !== activeIndex && activeBlocks.length){
+        var timelineViewport = document.querySelector(".track-timeline-column");
+        var activeBlock = activeBlocks[0];
+        if(timelineViewport && timelineViewport.clientWidth > 0){
+            var viewportRect = timelineViewport.getBoundingClientRect();
+            var blockRect = activeBlock.getBoundingClientRect();
+            var edgePadding = 18;
+
+            if(blockRect.left < viewportRect.left + edgePadding){
+                timelineViewport.scrollLeft -=
+                    (viewportRect.left + edgePadding - blockRect.left);
+            } else if(blockRect.right > viewportRect.right - edgePadding){
+                timelineViewport.scrollLeft +=
+                    (blockRect.right - viewportRect.right + edgePadding);
+            }
+            window.__scorikaTrackBarVisibleIndex = activeIndex;
+        }
+    }
 }
 
 function buildBarMarkers(){
@@ -8490,6 +8511,7 @@ function renderTrackBar(){
         
         // پاک‌سازی قبلی (برای reload)
         container.innerHTML = "";
+        window.__scorikaTrackBarVisibleIndex = null;
         
         var tinfo = document.createElement("div");
         tinfo.className = "track-info-column";
