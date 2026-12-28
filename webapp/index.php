@@ -5250,7 +5250,29 @@ function getInstrumentByProgram(midiProgram) {
     HMAPI.defaultUrl = '/soundfont/';
 
     var buffersByInstrument = {};
+    var buffersByInstrumentMidi = {};
     var loading = {};
+
+    function noteNameToMidi(noteName) {
+        const match = String(noteName || "").trim().match(/^([A-Ga-g])([#b♯♭]{0,2})(-?\\d+)$/);
+        if (!match) return null;
+
+        const semitones = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+        const accidental = match[2].replace(/♯/g, "#").replace(/♭/g, "b");
+        const offset = [...accidental].reduce((sum, symbol) =>
+            sum + (symbol === "#" ? 1 : -1), 0);
+        return (Number(match[3]) + 1) * 12 +
+            semitones[match[1].toUpperCase()] + offset;
+    }
+
+    function buildInstrumentMidiIndex(instrumentName) {
+        const index = new Map();
+        for (const [sampleName, buffer] of Object.entries(buffersByInstrument[instrumentName] || {})) {
+            const midi = noteNameToMidi(sampleName);
+            if (midi !== null && !index.has(midi)) index.set(midi, buffer);
+        }
+        buffersByInstrumentMidi[instrumentName] = index;
+    }
 
     HMAPI.loadInstrument = function(opts, cb, onError){
         opts = opts || {};
@@ -5321,8 +5343,12 @@ function getInstrumentByProgram(midiProgram) {
         function completeOne() {
             done++;
             if (done === notes.length) {
-                if (decoded > 0) cb();
-                else cb(new Error("No SoundFont notes could be decoded for instrument: " + name));
+                if (decoded > 0) {
+                    buildInstrumentMidiIndex(name);
+                    cb();
+                } else {
+                    cb(new Error("No SoundFont notes could be decoded for instrument: " + name));
+                }
             }
         }
 
@@ -5464,30 +5490,47 @@ function getInstrumentByProgram(midiProgram) {
     // Play Note
     // =============================
     HMAPI.noteOn = function(note,trackId){
+        const isManualPianoInput = trackId == null;
+        const noteKey = (isManualPianoInput ? "null" : trackId) + ":" + note;
+        if (HMAPI._activeNotes[noteKey]) return;
 
-        var key = trackId + ":" + note;
-        if(HMAPI._activeNotes[key]) return;
-     
-        // 🎯 Piano Roll fallback
-        if(trackId == null){
-            trackId = HMAPI.activeTrackId;
+        // Manual piano input follows the selected track; before any selection,
+        // it must use the first loaded track.
+        if (isManualPianoInput) {
+            trackId = HMAPI.activeTrackId || 1;
         }
 
-        var track = HMAPI.Tracks[trackId] || {};
+        const track = HMAPI.Tracks && HMAPI.Tracks[trackId];
+        if (!track || !track.gainNode || typeof track.gainNode.connect !== "function") {
+            console.warn("Piano input ignored: selected track has no audio output.", {
+                trackId,
+                activeTrackId: HMAPI.activeTrackId
+            });
+            return;
+        }
 
-        var sound = track.sound || HMAPI.defaultInstrument;
-        var buf = buffersByInstrument[sound];
-        if(!buf || !buf[note]) return;
+        const sound = track.sound || HMAPI.defaultInstrument;
+        const instrumentBuffers = buffersByInstrument[sound];
+        if (!instrumentBuffers) return;
 
-        var source = getCtx().createBufferSource();
-        source.buffer = buf[note];
+        // SoundFont samples are named with flats (Db4), while MusicXML may
+        // spell the same pitch with sharps (C#4). Resolve by MIDI pitch.
+        const buffer = instrumentBuffers[note] ||
+            buffersByInstrumentMidi[sound]?.get(noteNameToMidi(note));
+        if (!buffer) {
+            console.warn("SoundFont sample not found:", { sound, note, trackId });
+            return;
+        }
+
+        const source = getCtx().createBufferSource();
+        source.buffer = buffer;
         source.connect(track.gainNode);
         source.start();
-    
-        HMAPI._activeNotes[key] = source;
-    
-        console.log("🎹 NOTE ON", "track:", trackId, "sound:", sound, "note:", note , "gainNode exists:", !!track.gainNode);
-        HMAPI.emit('noteOn', note);
+
+        HMAPI._activeNotes[noteKey] = source;
+
+        console.log("🎹 NOTE ON", "track:", trackId, "sound:", sound, "note:", note);
+        HMAPI.emit("noteOn", note);
     };
     
     HMAPI.noteOff = function(note,trackId){
@@ -7790,6 +7833,12 @@ async function startApp() {
             }
 
             if (!isLoadCurrent()) return null;
+
+            // The piano is routed to Track 1 by default after every score load.
+            // Track selection can then redirect manual piano input to another track.
+            if (song.tracks.length) {
+                HMAPI.setActiveTrack(song.tracks[0].id || 1);
+            }
 
             // Keep Transport and Track Bar on the same expanded playback timeline.
             HMAPI.Transport.barMap = (song.flatBarMap && song.flatBarMap.length)
