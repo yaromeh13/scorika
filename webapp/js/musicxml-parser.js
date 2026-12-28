@@ -487,8 +487,7 @@
         for (var w = 0; w < wedgeNodes.length; w++) {
             direction.wedges.push({
                 type: wedgeNodes[w].getAttribute("type") || null,
-                number: number(wedgeNodes[w].getAttribute("number"), 1,
-                ),
+                number: number(wedgeNodes[w].getAttribute("number"), 1),
                 spread: number(wedgeNodes[w].getAttribute("spread"), null)
             });
         }
