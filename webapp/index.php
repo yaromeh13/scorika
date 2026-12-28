@@ -1111,8 +1111,13 @@ h1, h2, h3, h4, h5, h6,
 
     .staff {
         max-height: 400px;
+        max-width: 100%;
+        min-width: 0;
         overflow-x: auto;
         overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        touch-action: pan-x pan-y;
     }
     .collapsible {
         transition: height 0.3s ease;
