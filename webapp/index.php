@@ -6013,7 +6013,7 @@ var VF = (typeof VexFlow !== 'undefined')? VexFlow:'';
 
 })(HMAPI);
 </script>
-<script src="js/musicxml-parser.js"></script>
+<script src="/js/musicxml-parser.js"></script>
 <script>
 // =============================
 // MusicXML Loader Fixed (Multi-Track, Independent Staffs, ES5)
