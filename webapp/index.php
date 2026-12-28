@@ -7732,6 +7732,9 @@ async function startApp() {
             renderControls();
             renderTrackBar();
 
+            // Restart the shared UI monitor after the new song and its Transport are ready.
+            startControlsMonitor();
+
             console.log("🎵 MusicXML initialized");
             console.log("🎛️ Tracks:", HMAPI.Tracks);
 
@@ -8417,18 +8420,27 @@ function updateScoreLoopOverlay() {
     loopProgress.style.width = (loopLengthPct * loopPos) + "%";
 }
 
-var controlsMonitorInterval = null;
+// Keep the monitor handle on window so every script/load path shares one timer.
 function startControlsMonitor() {
-    if (controlsMonitorInterval !== null) return;
+    if (window.__scorikaControlsMonitorInterval) {
+        clearInterval(window.__scorikaControlsMonitorInterval);
+    }
 
-    controlsMonitorInterval = setInterval(function() {
-        var playBtn = document.getElementById("playBtn");
-        if (playBtn && HMAPI.Transport.state === "stop") {
-            playBtn.innerHTML = "▶";
+    window.__scorikaControlsMonitorInterval = setInterval(function() {
+        if (!window.HMAPI || !HMAPI.Transport) return;
+
+        try {
+            var playBtn = document.getElementById("playBtn");
+            if (playBtn && HMAPI.Transport.state === "stop") {
+                playBtn.innerHTML = "▶";
+            }
+
+            if (typeof updateProgress === "function") updateProgress();
+            if (typeof updateLoopProgress === "function") updateLoopProgress();
+            if (typeof updateScoreLoopOverlay === "function") updateScoreLoopOverlay();
+        } catch (monitorError) {
+            console.error("Scorika controls monitor:", monitorError);
         }
-        updateProgress();
-        updateLoopProgress();
-        updateScoreLoopOverlay();
     }, 50);
 }
 
