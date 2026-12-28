@@ -123,6 +123,46 @@ h1, h2, h3, h4, h5, h6,
 .paging-button { display:block; width:calc(100% - 10px); min-height:44px; margin:12px 5px 18px; padding:8px 16px; border:0; border-radius:6px; background:#800000; color:#fff; font:inherit; cursor:pointer; }
 .paging-button:disabled { opacity:.6; cursor:default; }
 
+/* Large piano note colors — disabled by default; active highlighting remains independent. */
+:root {
+    --note-color-C: #ef9a9a;
+    --note-color-Db: #ffcc80;
+    --note-color-D: #fff59d;
+    --note-color-Eb: #c5e1a5;
+    --note-color-E: #80cbc4;
+    --note-color-F: #90caf9;
+    --note-color-Gb: #9fa8da;
+    --note-color-G: #ce93d8;
+    --note-color-Ab: #f48fb1;
+    --note-color-A: #bcaaa4;
+    --note-color-Bb: #b0bec5;
+    --note-color-B: #d7ccc8;
+}
+body[data-piano-note-colors="on"] #Piano .piano-key__white[data-color],
+body[data-piano-note-colors="on"] #Piano .piano-key__black[data-color] {
+    background-color: var(--note-color-C);
+}
+body[data-piano-note-colors="on"] #Piano [data-color="C"] { background-color: var(--note-color-C); }
+body[data-piano-note-colors="on"] #Piano [data-color="Db"] { background-color: var(--note-color-Db); }
+body[data-piano-note-colors="on"] #Piano [data-color="D"] { background-color: var(--note-color-D); }
+body[data-piano-note-colors="on"] #Piano [data-color="Eb"] { background-color: var(--note-color-Eb); }
+body[data-piano-note-colors="on"] #Piano [data-color="E"] { background-color: var(--note-color-E); }
+body[data-piano-note-colors="on"] #Piano [data-color="F"] { background-color: var(--note-color-F); }
+body[data-piano-note-colors="on"] #Piano [data-color="Gb"] { background-color: var(--note-color-Gb); }
+body[data-piano-note-colors="on"] #Piano [data-color="G"] { background-color: var(--note-color-G); }
+body[data-piano-note-colors="on"] #Piano [data-color="Ab"] { background-color: var(--note-color-Ab); }
+body[data-piano-note-colors="on"] #Piano [data-color="A"] { background-color: var(--note-color-A); }
+body[data-piano-note-colors="on"] #Piano [data-color="Bb"] { background-color: var(--note-color-Bb); }
+body[data-piano-note-colors="on"] #Piano [data-color="B"] { background-color: var(--note-color-B); }
+.piano-color-setting { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.piano-color-setting input { position:absolute; opacity:0; width:1px; height:1px; }
+.piano-color-switch { position:relative; flex:0 0 48px; width:48px; height:26px; border-radius:14px; background:#555; transition:background .2s ease; }
+.piano-color-switch:after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:left .2s ease; }
+.piano-color-setting input:checked + .piano-color-switch { background:#0078D4; }
+.piano-color-setting input:checked + .piano-color-switch:after { left:25px; }
+.piano-color-setting input:focus + .piano-color-switch { outline:2px solid #fff; outline-offset:2px; }
+
+
 /* Account and local user-data panels. */
 .hm-account-shell{width:100%;max-width:900px;margin:0 auto;padding:12px;box-sizing:border-box}
 .hm-account-card{background:#17191f;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:16px;margin:0 0 14px}
@@ -1736,6 +1776,11 @@ window.HA_SVG = (function () {
             <div id="TSetting">
                 <button class="toast-close arrow-btn" aria-label="Close">✕</button>
                 <h5>Setting</h5>
+                <label class="setting-item piano-color-setting" for="pianoNoteColorsToggle">
+                    <span>Color piano keys</span>
+                    <input type="checkbox" id="pianoNoteColorsToggle" role="switch" aria-label="Color piano keys" aria-checked="false">
+                    <span class="piano-color-switch" aria-hidden="true"></span>
+                </label>
                 <button class="instrument-btn icon-btn" data-target="toastInstrument"><div class="icon-btn-image">🎷</div><span class="icon-btn-label">Instruments</span></button>
                 <button class="instrument-btn icon-btn loopBtn" ><div class="icon-btn-image"><span>🔁</span></div><span class="icon-btn-label">Loop</span></button>
                 <button class="instrument-btn icon-btn barToggleBtn" ><div class="icon-btn-image"><span>📊</span></div><span class="icon-btn-label">Bar Marker</span></button>
@@ -4057,6 +4102,32 @@ function UHOM(Q) {
         }
     }
     
+    // ===== LARGE PIANO NOTE COLORS =====
+    function initPianoNoteColors() {
+        var toggle = document.getElementById("pianoNoteColorsToggle");
+        if (!toggle) return;
+
+        var enabled = false;
+        try {
+            enabled = window.localStorage.getItem("scorika_piano_note_colors") === "on";
+        } catch (error) {}
+
+        function applyPianoNoteColors(value) {
+            enabled = !!value;
+            document.body.setAttribute("data-piano-note-colors", enabled ? "on" : "off");
+            toggle.checked = enabled;
+            toggle.setAttribute("aria-checked", enabled ? "true" : "false");
+            try {
+                window.localStorage.setItem("scorika_piano_note_colors", enabled ? "on" : "off");
+            } catch (error) {}
+        }
+
+        toggle.addEventListener("change", function() {
+            applyPianoNoteColors(toggle.checked);
+        });
+        applyPianoNoteColors(enabled);
+    }
+
     // ===== TOGGLE UI (STAFF / PIANO / TRACKS) =====
     function CHVW(){
         
@@ -4403,6 +4474,7 @@ function UHOM(Q) {
             // Set up editor controls immediately; the score data loads asynchronously.
             CHVW();
             ToastManager();
+            initPianoNoteColors();
             try {
                 const scorePage = document.getElementById("staff-" + e.id);
                 await HMAPI.MusicXML(null, function() {
