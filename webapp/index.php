@@ -1284,26 +1284,6 @@ h1, h2, h3, h4, h5, h6,
 
     /* ===== PIANO ===== */
 
-    /* Visible playback feedback for the full-size keyboard. */
-    #Piano .piano-key__white.active {
-        background: #ffb000 !important;
-        box-shadow: inset 0 -5px 0 rgba(150, 75, 0, 0.35), 0 0 12px rgba(255, 176, 0, 0.75);
-        transform: translateY(2px);
-        filter: brightness(1.08);
-    }
-
-    #Piano .piano-key__black.active {
-        background: #ffb000 !important;
-        box-shadow: inset 0 -4px 0 rgba(150, 75, 0, 0.45), 0 0 12px rgba(255, 176, 0, 0.85);
-        transform: translateY(2px);
-        filter: brightness(1.2);
-    }
-
-    #CPiano .keys.active .petal {
-        fill: #ffb000 !important;
-        opacity: 1;
-        filter: drop-shadow(0 0 9px rgba(255, 176, 0, 0.9));
-    }
 
     .hide-piano #PianoLayer {
         display: none;
@@ -1788,197 +1768,197 @@ window.HA_SVG = (function () {
         <div class="vis-none">
             <div id="Piano">
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-A" data-key="21" data-note="A0"></div>
-                    <div class="piano-key__black x-note-Bb" data-key="22" data-note="Bb0"></div>
+                    <div class="piano-key__white" data-key="21" data-note="A0" data-color="A"></div>
+                    <div class="piano-key__black" data-key="22" data-note="Bb0" data-color="Bb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-B" data-key="23" data-note="B0"></div>
+                    <div class="piano-key__white" data-key="23" data-note="B0" data-color="B"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-C" data-key="24" data-note="C1"></div>
-                    <div class="piano-key__black x-note-Db" data-key="25" data-note="Db1"></div>
+                    <div class="piano-key__white" data-key="24" data-note="C1" data-color="C"></div>
+                    <div class="piano-key__black" data-key="25" data-note="Db1" data-color="Db"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-D" data-key="26" data-note="D1"></div>
-                    <div class="piano-key__black x-note-Eb" data-key="27" data-note="Eb1"></div>
+                    <div class="piano-key__white" data-key="26" data-note="D1" data-color="D"></div>
+                    <div class="piano-key__black" data-key="27" data-note="Eb1" data-color="Eb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-E" data-key="28" data-note="E1"></div>
+                    <div class="piano-key__white" data-key="28" data-note="E1" data-color="E"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-F" data-key="29" data-note="F1"></div>
-                    <div class="piano-key__black x-note-Gb" data-key="30" data-note="Gb1"></div>
+                    <div class="piano-key__white" data-key="29" data-note="F1" data-color="F"></div>
+                    <div class="piano-key__black" data-key="30" data-note="Gb1" data-color="Gb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-G" data-key="31" data-note="G1"></div>
-                    <div class="piano-key__black x-note-Ab" data-key="32" data-note="Ab1"></div>
+                    <div class="piano-key__white" data-key="31" data-note="G1" data-color="G"></div>
+                    <div class="piano-key__black" data-key="32" data-note="Ab1" data-color="Ab"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-A" data-key="33" data-note="A1"></div>
-                    <div class="piano-key__black x-note-Bb" data-key="34" data-note="Bb1"></div>
+                    <div class="piano-key__white" data-key="33" data-note="A1" data-color="A"></div>
+                    <div class="piano-key__black" data-key="34" data-note="Bb1" data-color="Bb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-B" data-key="35" data-note="B1"></div>
+                    <div class="piano-key__white" data-key="35" data-note="B1" data-color="B"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-C" data-key="36" data-note="C2"></div>
-                    <div class="piano-key__black x-note-Db" data-key="37" data-note="Db2"></div>
+                    <div class="piano-key__white" data-key="36" data-note="C2" data-color="C"></div>
+                    <div class="piano-key__black" data-key="37" data-note="Db2" data-color="Db"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-D" data-key="38" data-note="D2"></div>
-                    <div class="piano-key__black x-note-Eb" data-key="39" data-note="Eb2"></div>
+                    <div class="piano-key__white" data-key="38" data-note="D2" data-color="D"></div>
+                    <div class="piano-key__black" data-key="39" data-note="Eb2" data-color="Eb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-E" data-key="40" data-note="E2"></div>
+                    <div class="piano-key__white" data-key="40" data-note="E2" data-color="E"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-F" data-key="41" data-note="F2"></div>
-                    <div class="piano-key__black x-note-Gb" data-key="42" data-note="Gb2"></div>
+                    <div class="piano-key__white" data-key="41" data-note="F2" data-color="F"></div>
+                    <div class="piano-key__black" data-key="42" data-note="Gb2" data-color="Gb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-G" data-key="43" data-note="G2"></div>
-                    <div class="piano-key__black x-note-Ab" data-key="44" data-note="Ab2"></div>
+                    <div class="piano-key__white" data-key="43" data-note="G2" data-color="G"></div>
+                    <div class="piano-key__black" data-key="44" data-note="Ab2" data-color="Ab"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-A" data-key="45" data-note="A2"></div>
-                    <div class="piano-key__black x-note-Bb" data-key="46" data-note="Bb2"></div>
+                    <div class="piano-key__white" data-key="45" data-note="A2" data-color="A"></div>
+                    <div class="piano-key__black" data-key="46" data-note="Bb2" data-color="Bb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-B" data-key="47" data-note="B2"></div>
+                    <div class="piano-key__white" data-key="47" data-note="B2" data-color="B"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-C" data-key="48" data-note="C3"></div>
-                    <div class="piano-key__black x-note-Db" data-key="49" data-note="Db3"></div>
+                    <div class="piano-key__white" data-key="48" data-note="C3" data-color="C"></div>
+                    <div class="piano-key__black" data-key="49" data-note="Db3" data-color="Db"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-D" data-key="50" data-note="D3"></div>
-                    <div class="piano-key__black x-note-Eb" data-key="51" data-note="Eb3"></div>
+                    <div class="piano-key__white" data-key="50" data-note="D3" data-color="D"></div>
+                    <div class="piano-key__black" data-key="51" data-note="Eb3" data-color="Eb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-E" data-key="52" data-note="E3"></div>
+                    <div class="piano-key__white" data-key="52" data-note="E3" data-color="E"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-F" data-key="53" data-note="F3"></div>
-                    <div class="piano-key__black x-note-Gb" data-key="54" data-note="Gb3"></div>
+                    <div class="piano-key__white" data-key="53" data-note="F3" data-color="F"></div>
+                    <div class="piano-key__black" data-key="54" data-note="Gb3" data-color="Gb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-G" data-key="55" data-note="G3"></div>
-                    <div class="piano-key__black x-note-Ab" data-key="56" data-note="Ab3"></div>
+                    <div class="piano-key__white" data-key="55" data-note="G3" data-color="G"></div>
+                    <div class="piano-key__black" data-key="56" data-note="Ab3" data-color="Ab"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-A" data-key="57" data-note="A3"></div>
-                    <div class="piano-key__black x-note-Bb" data-key="58" data-note="Bb3"></div>
+                    <div class="piano-key__white" data-key="57" data-note="A3" data-color="A"></div>
+                    <div class="piano-key__black" data-key="58" data-note="Bb3" data-color="Bb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-B" data-key="59" data-note="B3"></div>
+                    <div class="piano-key__white" data-key="59" data-note="B3" data-color="B"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-C" data-key="60" data-note="C4"></div>
-                    <div class="piano-key__black x-note-Db" data-key="61" data-note="Db4"></div>
+                    <div class="piano-key__white" data-key="60" data-note="C4" data-color="C"></div>
+                    <div class="piano-key__black" data-key="61" data-note="Db4" data-color="Db"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-D" data-key="62" data-note="D4"></div>
-                    <div class="piano-key__black x-note-Eb" data-key="63" data-note="Eb4"></div>
+                    <div class="piano-key__white" data-key="62" data-note="D4" data-color="D"></div>
+                    <div class="piano-key__black" data-key="63" data-note="Eb4" data-color="Eb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-E" data-key="64" data-note="E4"></div>
+                    <div class="piano-key__white" data-key="64" data-note="E4" data-color="E"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-F" data-key="65" data-note="F4"></div>
-                    <div class="piano-key__black x-note-Gb" data-key="66" data-note="Gb4"></div>
+                    <div class="piano-key__white" data-key="65" data-note="F4" data-color="F"></div>
+                    <div class="piano-key__black" data-key="66" data-note="Gb4" data-color="Gb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-G" data-key="67" data-note="G4"></div>
-                    <div class="piano-key__black x-note-Ab" data-key="68" data-note="Ab4"></div>
+                    <div class="piano-key__white" data-key="67" data-note="G4" data-color="G"></div>
+                    <div class="piano-key__black" data-key="68" data-note="Ab4" data-color="Ab"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-A" data-key="69" data-note="A4"></div>
-                    <div class="piano-key__black x-note-Bb" data-key="70" data-note="Bb4"></div>
+                    <div class="piano-key__white" data-key="69" data-note="A4" data-color="A"></div>
+                    <div class="piano-key__black" data-key="70" data-note="Bb4" data-color="Bb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-B" data-key="71" data-note="B4"></div>
+                    <div class="piano-key__white" data-key="71" data-note="B4" data-color="B"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-C" data-key="72" data-note="C5"></div>
-                    <div class="piano-key__black x-note-Db" data-key="73" data-note="Db5"></div>
+                    <div class="piano-key__white" data-key="72" data-note="C5" data-color="C"></div>
+                    <div class="piano-key__black" data-key="73" data-note="Db5" data-color="Db"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-D" data-key="74" data-note="D5"></div>
-                    <div class="piano-key__black x-note-Eb" data-key="75" data-note="Eb5"></div>
+                    <div class="piano-key__white" data-key="74" data-note="D5" data-color="D"></div>
+                    <div class="piano-key__black" data-key="75" data-note="Eb5" data-color="Eb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-E" data-key="76" data-note="E5"></div>
+                    <div class="piano-key__white" data-key="76" data-note="E5" data-color="E"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-F" data-key="77" data-note="F5"></div>
-                    <div class="piano-key__black x-note-Gb" data-key="78" data-note="Gb5"></div>
+                    <div class="piano-key__white" data-key="77" data-note="F5" data-color="F"></div>
+                    <div class="piano-key__black" data-key="78" data-note="Gb5" data-color="Gb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-G" data-key="79" data-note="G5"></div>
-                    <div class="piano-key__black x-note-Ab" data-key="80" data-note="Ab5"></div>
+                    <div class="piano-key__white" data-key="79" data-note="G5" data-color="G"></div>
+                    <div class="piano-key__black" data-key="80" data-note="Ab5" data-color="Ab"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-A" data-key="81" data-note="A5"></div>
-                    <div class="piano-key__black x-note-Bb" data-key="82" data-note="Bb5"></div>
+                    <div class="piano-key__white" data-key="81" data-note="A5" data-color="A"></div>
+                    <div class="piano-key__black" data-key="82" data-note="Bb5" data-color="Bb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-B" data-key="83" data-note="B5"></div>
+                    <div class="piano-key__white" data-key="83" data-note="B5" data-color="B"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-C" data-key="84" data-note="C6"></div>
-                    <div class="piano-key__black x-note-Db" data-key="85" data-note="Db6"></div>
+                    <div class="piano-key__white" data-key="84" data-note="C6" data-color="C"></div>
+                    <div class="piano-key__black" data-key="85" data-note="Db6" data-color="Db"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-D" data-key="86" data-note="D6"></div>
-                    <div class="piano-key__black x-note-Eb" data-key="87" data-note="Eb6"></div>
+                    <div class="piano-key__white" data-key="86" data-note="D6" data-color="D"></div>
+                    <div class="piano-key__black" data-key="87" data-note="Eb6" data-color="Eb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-E" data-key="88" data-note="E6"></div>
+                    <div class="piano-key__white" data-key="88" data-note="E6" data-color="E"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-F" data-key="89" data-note="F6"></div>
-                    <div class="piano-key__black x-note-Gb" data-key="90" data-note="Gb6"></div>
+                    <div class="piano-key__white" data-key="89" data-note="F6" data-color="F"></div>
+                    <div class="piano-key__black" data-key="90" data-note="Gb6" data-color="Gb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-G" data-key="91" data-note="G6"></div>
-                    <div class="piano-key__black x-note-Ab" data-key="92" data-note="Ab6"></div>
+                    <div class="piano-key__white" data-key="91" data-note="G6" data-color="G"></div>
+                    <div class="piano-key__black" data-key="92" data-note="Ab6" data-color="Ab"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-A" data-key="93" data-note="A6"></div>
-                    <div class="piano-key__black x-note-Bb" data-key="94" data-note="Bb6"></div>
+                    <div class="piano-key__white" data-key="93" data-note="A6" data-color="A"></div>
+                    <div class="piano-key__black" data-key="94" data-note="Bb6" data-color="Bb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-B" data-key="95" data-note="B6"></div>
+                    <div class="piano-key__white" data-key="95" data-note="B6" data-color="B"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-C" data-key="96" data-note="C7"></div>
-                    <div class="piano-key__black x-note-Db" data-key="97" data-note="Db7"></div>
+                    <div class="piano-key__white" data-key="96" data-note="C7" data-color="C"></div>
+                    <div class="piano-key__black" data-key="97" data-note="Db7" data-color="Db"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-D" data-key="98" data-note="D7"></div>
-                    <div class="piano-key__black x-note-Eb" data-key="99" data-note="Eb7"></div>
+                    <div class="piano-key__white" data-key="98" data-note="D7" data-color="D"></div>
+                    <div class="piano-key__black" data-key="99" data-note="Eb7" data-color="Eb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-E" data-key="100" data-note="E7"></div>
+                    <div class="piano-key__white" data-key="100" data-note="E7" data-color="E"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-F" data-key="101" data-note="F7"></div>
-                    <div class="piano-key__black x-note-Gb" data-key="102" data-note="Gb7"></div>
+                    <div class="piano-key__white" data-key="101" data-note="F7" data-color="F"></div>
+                    <div class="piano-key__black" data-key="102" data-note="Gb7" data-color="Gb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-G" data-key="103" data-note="G7"></div>
-                    <div class="piano-key__black x-note-Ab" data-key="104" data-note="Ab7"></div>
+                    <div class="piano-key__white" data-key="103" data-note="G7" data-color="G"></div>
+                    <div class="piano-key__black" data-key="104" data-note="Ab7" data-color="Ab"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-A" data-key="105" data-note="A7"></div>
-                    <div class="piano-key__black x-note-Bb" data-key="106" data-note="Bb7"></div>
+                    <div class="piano-key__white" data-key="105" data-note="A7" data-color="A"></div>
+                    <div class="piano-key__black" data-key="106" data-note="Bb7" data-color="Bb"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-B" data-key="107" data-note="B7"></div>
+                    <div class="piano-key__white" data-key="107" data-note="B7" data-color="B"></div>
                 </div>
                 <div class="piano-key">
-                    <div class="piano-key__white x-note-C" data-key="108" data-note="C8"></div>
-                    <div class="piano-key__black x-note-Db" data-key="109" data-note="Db8"></div>
+                    <div class="piano-key__white" data-key="108" data-note="C8" data-color="C"></div>
+                    <div class="piano-key__black" data-key="109" data-note="Db8" data-color="Db"></div>
                 </div>
             </div>
             <div id="Cpiano" class="relative flex items-center flex-col justify-center flex justify-center" style="flex:1 1 420px;" >
