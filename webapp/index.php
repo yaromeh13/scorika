@@ -5714,6 +5714,7 @@ function getInstrumentByProgram(midiProgram) {
             if(typeof HMAPI.stopAllNotes === "function") {
                 HMAPI.stopAllNotes();
             }
+            HMAPI.emit && HMAPI.emit("stop");
         },
 
         // -------------------------
