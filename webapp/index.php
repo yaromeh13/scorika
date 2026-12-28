@@ -7561,7 +7561,6 @@ HMAPI.Editor.bindWhenReady = function(Sid,SxW){
 </script>
 <script>
 // Piano playback state is initialized before the controls monitor can start.
-var __scorikaPianoHighlightsReady = false;
 
 // ========================
 // Helper
@@ -8432,8 +8431,6 @@ window.addEventListener('load', startApp, { once: true });
     HMAPI.on("seek", clearPianoPlaybackHighlights);
     HMAPI.on("stop", clearAllPianoHighlights);
     HMAPI.on("ended", clearAllPianoHighlights);
-
-    window.__scorikaPianoHighlightsReady = true;
 
     // --------------------------- Loop Event ---------------------------
     HMAPI.on("loop", function(e){
