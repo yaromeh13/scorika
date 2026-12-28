@@ -1,6 +1,7 @@
 package ir.scorika.core.music
 
 import ir.scorika.core.music.parser.MusicXmlParser
+import ir.scorika.core.music.model.Rational
 import ir.scorika.core.music.playback.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -41,4 +42,16 @@ class PlaybackPlanTest {
         assertEquals(4, plan.events.size)
         assertTrue(plan.notes.all { it.velocity16 == null })
     }
+    @Test fun musicXmlVolumeMapsToMidiCc7() {
+        assertEquals(100, MidiChannelVolume.fromMusicXml(Rational.fromDecimal("78.7402")))
+        assertEquals(127, MidiChannelVolume.fromMusicXml(Rational.of(100)))
+        assertEquals(0, MidiChannelVolume.fromMusicXml(Rational.ZERO))
+    }
+
+    @Test fun omittedMusicXmlVolumeKeepsFluidSynthDefaultAndTrackMultiplierApplies() {
+        assertEquals(100, MidiChannelVolume.fromMusicXml(null))
+        assertEquals(50, MidiChannelVolume.fromMusicXml(null, 0.5f))
+        assertEquals(0, MidiChannelVolume.fromMusicXml(Rational.of(100), 0f))
+    }
+
 }
