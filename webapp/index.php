@@ -5531,9 +5531,11 @@ function getInstrumentByProgram(midiProgram) {
 
         console.log("🎹 NOTE ON", "track:", trackId, "sound:", sound, "note:", note);
         HMAPI.emit("noteOn", note);
+        if (isManualPianoInput) HMAPI.emit("manualNoteOn", note);
     };
     
     HMAPI.noteOff = function(note,trackId){
+        var isManualPianoInput = trackId == null;
         var key = trackId + ":" + note;
         var src = HMAPI._activeNotes[key];
     
@@ -5543,6 +5545,7 @@ function getInstrumentByProgram(midiProgram) {
             try{ src.stop(); }catch(e){}
             delete HMAPI._activeNotes[key];
             HMAPI.emit('noteOff', note);
+            if (isManualPianoInput) HMAPI.emit("manualNoteOff", note);
         }
     };
 
@@ -5558,7 +5561,9 @@ function getInstrumentByProgram(midiProgram) {
 
             var separator = key.indexOf(":");
             if(separator >= 0) {
-                HMAPI.emit("noteOff", key.slice(separator + 1));
+                var stoppedNote = key.slice(separator + 1);
+                HMAPI.emit("noteOff", stoppedNote);
+                if (key.indexOf("null:") === 0) HMAPI.emit("manualNoteOff", stoppedNote);
             }
         });
     };
@@ -5575,6 +5580,7 @@ function getInstrumentByProgram(midiProgram) {
 
             delete HMAPI._activeNotes[key];
             HMAPI.emit("noteOff", key.slice(5));
+            HMAPI.emit("manualNoteOff", key.slice(5));
         });
     };
 
@@ -8342,18 +8348,19 @@ window.addEventListener('load', startApp, { once: true });
     // --------------------------- Piano Playback Highlights ---------------------------
     // MusicXML may spell the same key with sharps or flats (C#4 / Db4).
     // Compare MIDI pitch numbers so both piano layouts highlight the same key.
-    const pianoHighlightCounts = new Map();
+    const pianoManualHighlightCounts = new Map();
+    let pianoTimelineActiveMidis = new Set();
 
     function pianoNoteToMidi(noteName) {
-        const match = String(noteName || "").trim().match(/^([A-Ga-g])([#b♯♭]{0,2})(-?\d+)$/);
+        const match = String(noteName || "").trim().match(/^([A-Ga-g])([#b♯♭]{0,2})(-?\\d+)$/);
         if (!match) return null;
 
         const semitones = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
         const accidental = match[2].replace(/♯/g, "#").replace(/♭/g, "b");
         const offset = accidental.split("").reduce((sum, symbol) =>
             sum + (symbol === "#" ? 1 : -1), 0);
-        const octave = Number(match[3]);
-        return (octave + 1) * 12 + semitones[match[1].toUpperCase()] + offset;
+        return (Number(match[3]) + 1) * 12 +
+            semitones[match[1].toUpperCase()] + offset;
     }
 
     function setPianoKeyPlaybackState(key, active) {
@@ -8366,49 +8373,112 @@ window.addEventListener('load', startApp, { once: true });
                 petal.dataset.baseFill = petal.getAttribute("fill") || "#fff";
             }
             petal.setAttribute("fill", active ? "#ffb000" : petal.dataset.baseFill);
-            petal.setAttribute("opacity", active ? "1" : "1");
+            petal.setAttribute("opacity", "1");
         }
     }
 
-    function updatePianoPlaybackHighlight(note, isOn) {
-        const midi = pianoNoteToMidi(note);
-        if (midi === null) return;
-
-        const count = pianoHighlightCounts.get(midi) || 0;
-        const nextCount = Math.max(0, count + (isOn ? 1 : -1));
-        if (nextCount) pianoHighlightCounts.set(midi, nextCount);
-        else pianoHighlightCounts.delete(midi);
-
-        const active = nextCount > 0;
+    function renderPianoPlaybackKeys() {
         for (const pianoId of ["Piano", "CPiano"]) {
             const piano = document.getElementById(pianoId);
             if (!piano) continue;
 
             for (const key of piano.querySelectorAll("[data-note]")) {
-                if (pianoNoteToMidi(key.dataset.note) === midi) {
-                    setPianoKeyPlaybackState(key, active);
-                }
+                const midi = pianoNoteToMidi(key.dataset.note);
+                const manualActive = midi !== null &&
+                    (pianoManualHighlightCounts.get(midi) || 0) > 0;
+                const playbackActive = midi !== null &&
+                    pianoTimelineActiveMidis.has(midi);
+                setPianoKeyPlaybackState(key, manualActive || playbackActive);
             }
         }
     }
 
-    // Manual key presses are driven by audio note events. Score playback uses
-    // dedicated timeline events so highlighting remains independent of audio routing.
-    HMAPI.on("noteOn", note => updatePianoPlaybackHighlight(note, true));
-    HMAPI.on("noteOff", note => updatePianoPlaybackHighlight(note, false));
-    HMAPI.on("playbackNoteOn", note => updatePianoPlaybackHighlight(note, true));
-    HMAPI.on("playbackNoteOff", note => updatePianoPlaybackHighlight(note, false));
+    function updatePianoManualHighlight(note, isOn) {
+        const midi = pianoNoteToMidi(note);
+        if (midi === null) return;
 
-    // Clear stale highlights if the score UI is replaced or playback is stopped.
-    HMAPI.on("ended", () => {
-        pianoHighlightCounts.clear();
-        for (const pianoId of ["Piano", "CPiano"]) {
-            document.getElementById(pianoId)
-                ?.querySelectorAll("[data-note].active")
-                .forEach(key => setPianoKeyPlaybackState(key, false));
+        const count = pianoManualHighlightCounts.get(midi) || 0;
+        const nextCount = Math.max(0, count + (isOn ? 1 : -1));
+        if (nextCount) pianoManualHighlightCounts.set(midi, nextCount);
+        else pianoManualHighlightCounts.delete(midi);
+        renderPianoPlaybackKeys();
+    }
+
+    // Derive key illumination from the musical timeline, not from audio callbacks.
+    // This also works when a note is rendered by a playback engine other than noteOn().
+    function updatePianoPlaybackFromTimeline(beat) {
+        const schedulerEvents = window.HMAPI && HMAPI.Scheduler &&
+            Array.isArray(HMAPI.Scheduler.events) ? HMAPI.Scheduler.events : [];
+        let events = schedulerEvents;
+
+        if (!events.length && HMAPI.currentSong && Array.isArray(HMAPI.currentSong.tracks)) {
+            events = [];
+            HMAPI.currentSong.tracks.forEach(function(track) {
+                (track && Array.isArray(track.events) ? track.events : []).forEach(function(event) {
+                    if (event && (event.type === "on" || event.type === "off")) {
+                        events.push({
+                            type: event.type,
+                            note: event.note,
+                            startTime: event.startTime,
+                            trackId: track.id
+                        });
+                    }
+                });
+            });
         }
+
+        const activeCounts = new Map();
+        const ordered = events.slice().filter(function(event) {
+            return event && (event.type === "on" || event.type === "off") &&
+                Number.isFinite(Number(event.startTime));
+        }).sort(function(a, b) {
+            const delta = Number(a.startTime) - Number(b.startTime);
+            if (delta) return delta;
+            if (a.type === b.type) return 0;
+            return a.type === "off" ? -1 : 1;
+        });
+
+        for (const event of ordered) {
+            if (Number(event.startTime) > beat) break;
+            const midi = pianoNoteToMidi(event.note);
+            if (midi === null) continue;
+
+            const count = activeCounts.get(midi) || 0;
+            if (event.type === "on") {
+                activeCounts.set(midi, count + 1);
+            } else if (count > 1) {
+                activeCounts.set(midi, count - 1);
+            } else {
+                activeCounts.delete(midi);
+            }
+        }
+
+        const nextActive = new Set(activeCounts.keys());
+        let changed = nextActive.size !== pianoTimelineActiveMidis.size;
+        if (!changed) {
+            for (const midi of nextActive) {
+                if (!pianoTimelineActiveMidis.has(midi)) {
+                    changed = true;
+                    break;
+                }
+            }
+        }
+
+        if (changed) {
+            pianoTimelineActiveMidis = nextActive;
+            renderPianoPlaybackKeys();
+        }
+    }
+
+    HMAPI.on("manualNoteOn", note => updatePianoManualHighlight(note, true));
+    HMAPI.on("manualNoteOff", note => updatePianoManualHighlight(note, false));
+
+    HMAPI.on("ended", () => {
+        pianoManualHighlightCounts.clear();
+        pianoTimelineActiveMidis.clear();
+        renderPianoPlaybackKeys();
     });
-    
+
     // --------------------------- Loop Event ---------------------------
     HMAPI.on("loop", function(e){
         // e.toBar = Bar شروع لوپ
@@ -8572,6 +8642,7 @@ function updateProgress(){
     var beat = Number(transport.getBeat());
     if(!isFinite(beat)) return;
 
+    updatePianoPlaybackFromTimeline(beat);
     updateScorePlaybackCursor(beat);
 
     // Calculate against the full playback timeline, including repeated measures.
