@@ -6148,7 +6148,8 @@ if (typeof HMAPI.MusicXml === 'undefined') HMAPI.MusicXml = {};
             var SBF = 9;
             var Sc = Sc || 1;
             var lastClef = [];
-            var playbackMeasureLayouts = [];
+            var playbackMeasureLayouts = window.__scorikaPlaybackMeasureLayouts || [];
+            window.__scorikaPlaybackMeasureLayouts = playbackMeasureLayouts;
             var playbackSourceBeat = 0;
             var canonicalMeasures = (
                 tmp[Sid].scoreModel &&
@@ -6967,12 +6968,17 @@ if (typeof HMAPI.MusicXml === 'undefined') HMAPI.MusicXml = {};
             var RS = new Registry();
             Registry.enableDefaultRegistry(RS);
             
+            window.__scorikaPlaybackMeasureLayouts = [];
             HMAPI.StaffPrint(Sid,vf,RS,scale);
             
             vf.getContext().scale(scale, scale);
 
             // Keep the playback marker outside VexFlow's notation SVG.
-            HMAPI.initScorePlaybackCursor(Sid, playbackMeasureLayouts, scale);
+            HMAPI.initScorePlaybackCursor(
+                Sid,
+                window.__scorikaPlaybackMeasureLayouts || [],
+                scale
+            );
 
         //});
         
