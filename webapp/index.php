@@ -5234,8 +5234,12 @@ function getInstrumentByProgram(midiProgram) {
         if(!HMAPI._events[ev]) HMAPI._events[ev] = [];
         HMAPI._events[ev].push(fn);
     };
-    HMAPI.emit = function(ev, arg){
-        if(HMAPI._events[ev]) HMAPI._events[ev].forEach(f => f(arg));
+    HMAPI.emit = function(ev){
+        if(!HMAPI._events[ev]) return;
+        var args = Array.prototype.slice.call(arguments, 1);
+        HMAPI._events[ev].forEach(function(fn){
+            fn.apply(null, args);
+        });
     };
     
     // =============================
