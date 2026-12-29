@@ -1719,6 +1719,11 @@ window.HA_SVG = (function () {
                     <input type="checkbox" id="pianoActiveColorsToggle" role="switch" aria-label="Color active keys" aria-checked="false">
                     <span class="piano-color-switch" aria-hidden="true"></span>
                 </label>
+                <label class="setting-item piano-color-setting" for="pianoVisibilityToggle">
+                    <span>Show piano</span>
+                    <input type="checkbox" id="pianoVisibilityToggle" role="switch" aria-label="Show piano" aria-checked="true" checked>
+                    <span class="piano-color-switch" aria-hidden="true"></span>
+                </label>
                 <button class="instrument-btn icon-btn" data-target="toastInstrument"><div class="icon-btn-image">🎷</div><span class="icon-btn-label">Instruments</span></button>
                 <button class="instrument-btn icon-btn loopBtn" ><div class="icon-btn-image"><span>🔁</span></div><span class="icon-btn-label">Loop</span></button>
                 <button class="instrument-btn icon-btn barToggleBtn" ><div class="icon-btn-image"><span>📊</span></div><span class="icon-btn-label">Bar Marker</span></button>
@@ -4047,14 +4052,33 @@ function UHOM(Q) {
     function CHVW(){
         
         var uiState = { piano:true, tracks:false,tracksDesk:true, staff:true };
+        var pianoVisibilityToggle = document.getElementById('pianoVisibilityToggle');
+
         function applyEditorUI() {
             var cnt = document.querySelector('.content');
-            
-            cnt.classList.toggle('show-tracks', uiState.tracks);
-            cnt.classList.toggle('hide-piano', !uiState.piano);
-            cnt.classList.toggle('hide-staff', !uiState.staff);
-            cnt.classList.toggle('hide-tracks',!uiState.tracksDesk);
+            if (cnt) {
+                cnt.classList.toggle('show-tracks', uiState.tracks);
+                cnt.classList.toggle('hide-piano', !uiState.piano);
+                cnt.classList.toggle('hide-staff', !uiState.staff);
+                cnt.classList.toggle('hide-tracks',!uiState.tracksDesk);
+            }
+
+            // Keep the settings switch and the side-menu button on one shared state.
+            if (pianoVisibilityToggle) {
+                pianoVisibilityToggle.checked = uiState.piano;
+                pianoVisibilityToggle.setAttribute('aria-checked', uiState.piano ? 'true' : 'false');
+            }
         }
+
+        if (pianoVisibilityToggle) {
+            pianoVisibilityToggle.addEventListener('change', function() {
+                uiState.piano = pianoVisibilityToggle.checked;
+                applyEditorUI();
+            });
+            pianoVisibilityToggle.checked = uiState.piano;
+            pianoVisibilityToggle.setAttribute('aria-checked', 'true');
+        }
+
         document.querySelector('#StaffBtn').onclick = function() { uiState.staff=!uiState.staff; applyEditorUI(); };
         document.querySelector('#PianoBtn').onclick = function() { uiState.piano=!uiState.piano; applyEditorUI(); };
         document.querySelector('#TrackBarBtn').onclick = function() { uiState.tracksDesk=!uiState.tracksDesk;applyEditorUI();  };
