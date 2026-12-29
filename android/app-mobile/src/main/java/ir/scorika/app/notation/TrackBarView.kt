@@ -267,7 +267,9 @@ class TrackBarView(context: android.content.Context) : LinearLayout(context) {
             val rowBlocks = mutableListOf<View>()
             bars.forEachIndexed { barPosition, bar ->
                 val measureNumber = bar.measureNumber
-                val hasNumber = measureNumber > 1 && measureNumber % 5 == 0
+                val numericMeasureNumber = measureNumber.toIntOrNull()
+                val hasNumber = numericMeasureNumber != null &&
+                    numericMeasureNumber > 1 && numericMeasureNumber % 5 == 0
                 val block = FrameLayout(context).apply {
                     background = blockBackground(index, bar.index == activeBarIndex)
                     isClickable = true
