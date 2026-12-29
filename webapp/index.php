@@ -5231,8 +5231,69 @@ function getInstrumentByProgram(midiProgram) {
         if(c.state === "suspended") c.resume();
     };
 
-    HMAPI._activeNotes = {};
-    HMAPI.sustain = false;
+    // Voice state is separate from the physical key state. A pitch may have
+    // multiple simultaneous voices (including repeated notes while Sustain is on).
+    HMAPI._activeNotes = {}; // compatibility index: voiceId -> voice
+    HMAPI._heldNoteQueues = {};
+    HMAPI._voiceIdCounter = 1;
+    HMAPI.sustain = false; // global pedal default
+    HMAPI.sustainChannels = {};
+
+    function getVoiceChannel(trackId, track) {
+        var channel = track && (
+            track.midiChannel != null ? track.midiChannel :
+            track.channel != null ? track.channel :
+            track.midi && track.midi.channel != null ? track.midi.channel :
+            null
+        );
+        return channel == null ? "track:" + trackId : "midi:" + channel;
+    }
+
+    function isSustainEnabled(channelKey) {
+        return Object.prototype.hasOwnProperty.call(HMAPI.sustainChannels, channelKey)
+            ? HMAPI.sustainChannels[channelKey] === true
+            : HMAPI.sustain === true;
+    }
+
+    function stopVoice(voice) {
+        if (!voice || voice.stopped) return;
+        voice.stopped = true;
+        try {
+            if (voice.source && typeof voice.source.stop === "function") voice.source.stop();
+        } catch (error) {}
+        delete HMAPI._activeNotes[voice.id];
+    }
+
+    function removeVoiceFromQueue(voice) {
+        var queue = HMAPI._heldNoteQueues[voice.queueKey];
+        if (!queue) return;
+        var index = queue.indexOf(voice.id);
+        if (index >= 0) queue.splice(index, 1);
+        if (!queue.length) delete HMAPI._heldNoteQueues[voice.queueKey];
+    }
+
+    HMAPI.setSustain = function(enabled, channelKey) {
+        var value = enabled === true;
+        if (channelKey != null) {
+            HMAPI.sustainChannels[String(channelKey)] = value;
+        } else {
+            HMAPI.sustain = value;
+            HMAPI.sustainChannels = {};
+        }
+
+        // Releasing the pedal stops only voices whose physical note-off has
+        // already happened. Notes still held by the player keep sounding.
+        Object.keys(HMAPI._activeNotes).forEach(function(id) {
+            var voice = HMAPI._activeNotes[id];
+            if (!voice || !voice.released) return;
+            if (channelKey != null && voice.channelKey !== String(channelKey)) return;
+            if (!isSustainEnabled(voice.channelKey)) {
+                stopVoice(voice);
+            }
+        });
+        HMAPI.emit("sustainChange", value, channelKey == null ? null : String(channelKey));
+        return value;
+    };
     
     var masterGain = null;
 
@@ -5513,66 +5574,85 @@ function getInstrumentByProgram(midiProgram) {
     // Play Note
     // =============================
     HMAPI.noteOn = function(note,trackId){
-        const isManualPianoInput = trackId == null;
-        const noteKey = (isManualPianoInput ? "null" : trackId) + ":" + note;
-        if (HMAPI._activeNotes[noteKey]) return;
-
-        // Manual piano input follows the selected track; before any selection,
-        // it must use the first loaded track.
-        if (isManualPianoInput) {
-            trackId = HMAPI.activeTrackId || 1;
-        }
-
-        const track = HMAPI.Tracks && HMAPI.Tracks[trackId];
+        var isManualPianoInput = trackId == null;
+        var requestedTrackId = isManualPianoInput ? (HMAPI.activeTrackId || 1) : trackId;
+        var track = HMAPI.Tracks && HMAPI.Tracks[requestedTrackId];
         if (!track || !track.gainNode || typeof track.gainNode.connect !== "function") {
             console.warn("Piano input ignored: selected track has no audio output.", {
-                trackId,
+                trackId: requestedTrackId,
                 activeTrackId: HMAPI.activeTrackId
             });
             return;
         }
 
-        const sound = track.sound || HMAPI.defaultInstrument;
-        const instrumentBuffers = buffersByInstrument[sound];
+        var sound = track.sound || HMAPI.defaultInstrument;
+        var instrumentBuffers = buffersByInstrument[sound];
         if (!instrumentBuffers) return;
 
         // SoundFont samples are named with flats (Db4), while MusicXML may
         // spell the same pitch with sharps (C#4). Resolve by MIDI pitch.
-        const buffer = instrumentBuffers[note] ||
+        var buffer = instrumentBuffers[note] ||
             buffersByInstrumentMidi[sound]?.get(noteNameToMidi(note));
         if (!buffer) {
-            console.warn("SoundFont sample not found:", { sound, note, trackId });
+            console.warn("SoundFont sample not found:", { sound: sound, note: note, trackId: requestedTrackId });
             return;
         }
 
-        const source = getCtx().createBufferSource();
+        var source = getCtx().createBufferSource();
         source.buffer = buffer;
         source.connect(track.gainNode);
         source.start();
 
-        HMAPI._activeNotes[noteKey] = source;
+        var voiceId = String(HMAPI._voiceIdCounter++);
+        var queueKey = (isManualPianoInput ? "manual" : "track:" + requestedTrackId) + ":" + note;
+        var voice = {
+            id: voiceId,
+            source: source,
+            note: note,
+            trackId: requestedTrackId,
+            channelKey: getVoiceChannel(requestedTrackId, track),
+            manual: isManualPianoInput,
+            queueKey: queueKey,
+            released: false,
+            stopped: false
+        };
+        HMAPI._activeNotes[voiceId] = voice;
+        if (!HMAPI._heldNoteQueues[queueKey]) HMAPI._heldNoteQueues[queueKey] = [];
+        HMAPI._heldNoteQueues[queueKey].push(voiceId);
 
-        console.log("🎹 NOTE ON", "track:", trackId, "sound:", sound, "note:", note);
+        console.log("🎹 NOTE ON", "track:", requestedTrackId, "sound:", sound, "note:", note);
         // Keep manual key presses out of the score-playback highlight channel.
-        HMAPI.emit("noteOn", note, isManualPianoInput ? null : trackId);
+        HMAPI.emit("noteOn", note, isManualPianoInput ? null : requestedTrackId);
         if (isManualPianoInput) HMAPI.emit("manualNoteOn", note);
+        return voiceId;
     };
-    
+
     HMAPI.noteOff = function(note,trackId){
         var isManualPianoInput = trackId == null;
-        var key = trackId + ":" + note;
-        var src = HMAPI._activeNotes[key];
-    
-        if(!src) return;
-    
-        // The visual key follows physical release even while sustain keeps
-        // the audio source alive.
+        var requestedTrackId = isManualPianoInput ? (HMAPI.activeTrackId || 1) : trackId;
+        var queueKey = (isManualPianoInput ? "manual" : "track:" + requestedTrackId) + ":" + note;
+        var queue = HMAPI._heldNoteQueues[queueKey];
+        if (!queue || !queue.length) return;
+
+        // Match one physical key-up to one key-down. FIFO supports repeated
+        // same-pitch events without collapsing them into a single audio source.
+        var voice = null;
+        while (queue.length && !voice) {
+            var voiceId = queue.shift();
+            var candidate = HMAPI._activeNotes[voiceId];
+            if (candidate && !candidate.released && !candidate.stopped) voice = candidate;
+        }
+        if (!queue.length) delete HMAPI._heldNoteQueues[queueKey];
+        if (!voice) return;
+
+        voice.released = true;
+
+        // Visual state follows the physical key release, not the audio tail.
+        HMAPI.emit("noteOff", note, isManualPianoInput ? null : requestedTrackId);
         if (isManualPianoInput) HMAPI.emit("manualNoteOff", note);
 
-        if(!HMAPI.sustain){
-            try{ src.stop(); }catch(e){}
-            delete HMAPI._activeNotes[key];
-            HMAPI.emit('noteOff', note, trackId);
+        if (!isSustainEnabled(voice.channelKey)) {
+            stopVoice(voice);
         }
     };
 
@@ -5587,38 +5667,32 @@ function getInstrumentByProgram(midiProgram) {
         HMAPI.noteOff(event.note, event.trackId);
     });
 
-    // Release every currently sounding note, including notes held by sustain.
+    // Hard cleanup for stop, seek, loop boundaries and song replacement.
     HMAPI.stopAllNotes = function(){
-        Object.keys(HMAPI._activeNotes || {}).forEach(function(key){
-            var source = HMAPI._activeNotes[key];
-            try {
-                if(source && typeof source.stop === "function") source.stop();
-            } catch(error) {}
-
-            delete HMAPI._activeNotes[key];
-
-            var separator = key.indexOf(":");
-            if(separator >= 0) {
-                var stoppedNote = key.slice(separator + 1);
-                HMAPI.emit("noteOff", stoppedNote, key.slice(0, separator) === "null" ? null : key.slice(0, separator));
-                if (key.indexOf("null:") === 0) HMAPI.emit("manualNoteOff", stoppedNote);
+        Object.keys(HMAPI._activeNotes || {}).forEach(function(id) {
+            var voice = HMAPI._activeNotes[id];
+            if (!voice) return;
+            if (!voice.released) {
+                HMAPI.emit("noteOff", voice.note, voice.manual ? null : voice.trackId);
+                if (voice.manual) HMAPI.emit("manualNoteOff", voice.note);
             }
+            stopVoice(voice);
         });
+        HMAPI._heldNoteQueues = {};
     };
 
-    // Release only notes triggered by direct piano interaction.
+    // Lost focus must never leave manually-triggered voices or highlights stuck.
+    // This is an emergency hard release, not a pedal-sustained note-off.
     HMAPI.stopManualNotes = function(){
-        Object.keys(HMAPI._activeNotes || {}).forEach(function(key){
-            if(key.indexOf("null:") !== 0) return;
-
-            var source = HMAPI._activeNotes[key];
-            try {
-                if(source && typeof source.stop === "function") source.stop();
-            } catch(error) {}
-
-            delete HMAPI._activeNotes[key];
-            HMAPI.emit("noteOff", key.slice(5), null);
-            HMAPI.emit("manualNoteOff", key.slice(5));
+        Object.keys(HMAPI._activeNotes || {}).forEach(function(id) {
+            var voice = HMAPI._activeNotes[id];
+            if (!voice || !voice.manual) return;
+            if (!voice.released) {
+                HMAPI.emit("noteOff", voice.note, null);
+                HMAPI.emit("manualNoteOff", voice.note);
+            }
+            removeVoiceFromQueue(voice);
+            stopVoice(voice);
         });
     };
 
@@ -8226,13 +8300,16 @@ async function startApp() {
     
     // --------------------------- Sustain ---------------------------
     var sustainBtn = document.getElementById("sustainBtn");
-    sustainBtn.onclick = function(){
-        HMAPI.sustain = !HMAPI.sustain;
-        this.innerHTML = '🎶 '+(HMAPI.sustain?'ON':'OFF');
-        if(!HMAPI.sustain){
-            HMAPI.stopAllNotes();
-        }
-    };
+    if (sustainBtn) {
+        sustainBtn.onclick = function(){
+            var enabled = !HMAPI.sustain;
+            HMAPI.setSustain(enabled);
+            this.innerHTML = '🎶 ' + (enabled ? 'ON' : 'OFF');
+            this.setAttribute("aria-pressed", enabled ? "true" : "false");
+        };
+        sustainBtn.innerHTML = '🎶 ' + (HMAPI.sustain ? 'ON' : 'OFF');
+        sustainBtn.setAttribute("aria-pressed", HMAPI.sustain ? "true" : "false");
+    }
     
         
     // --------------------------- Progress Bar ---------------------------
