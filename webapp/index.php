@@ -7782,6 +7782,7 @@ async function sendToSAP(deviceInfo) {
 
                 var activePointerId = null;
                 var activeNote = null;
+                var activeKey = null;
 
                 function findKeyAtPoint(x, y) {
                     var target = document.elementFromPoint(x, y);
@@ -7794,24 +7795,36 @@ async function sendToSAP(deviceInfo) {
 
                 function transitionTo(key) {
                     var nextNote = key ? key.getAttribute("data-note") : null;
-                    if (nextNote === activeNote) return;
+                    if (key === activeKey) return;
 
+                    if (activeKey) {
+                        pianoManualHighlightKeys.delete(activeKey);
+                    }
                     if (activeNote !== null) {
                         HMAPI.noteOff(activeNote, null);
                         activeNote = null;
                     }
 
-                    if (nextNote !== null) {
+                    activeKey = key || null;
+                    if (activeKey) {
                         activeNote = nextNote;
                         HMAPI.noteOn(activeNote, null);
+                        pianoManualHighlightKeys.add(activeKey);
                     }
+
+                    renderPianoPlaybackKeys();
                 }
 
                 function releaseActiveNote() {
+                    if (activeKey) {
+                        pianoManualHighlightKeys.delete(activeKey);
+                        activeKey = null;
+                    }
                     if (activeNote !== null) {
                         HMAPI.noteOff(activeNote, null);
                         activeNote = null;
                     }
+                    renderPianoPlaybackKeys();
                 }
 
                 container.addEventListener("pointerdown", function(e) {
@@ -8519,7 +8532,9 @@ window.addEventListener('load', startApp, { once: true });
     // Manual pointer input represents physical key state, not overlapping
     // scheduled voices. A Set makes repeated/duplicate pointer notifications
     // idempotent, so the first key cannot retain a stale highlight.
-    const pianoManualHighlightNotes = new Set();
+    // Track manual pointer highlights by the exact DOM key element.
+    // This avoids stale pitch-count state when the pointer leaves the first key.
+    const pianoManualHighlightKeys = new Set();
     const pianoPlaybackHighlightCounts = new Map();
 
     function pianoNoteToMidi(noteName) {
@@ -8577,11 +8592,11 @@ window.addEventListener('load', startApp, { once: true });
                 // CPiano is a one-octave pitch-class display (C4-B4), so notes
                 // in every octave must illuminate the matching pitch class.
                 const pitchClass = ((midi % 12) + 12) % 12;
-                manualActive = Array.from(pianoManualHighlightNotes).some(midi => ((midi % 12) + 12) % 12 === pitchClass);
+                manualActive = pianoManualHighlightKeys.has(key);
                 playbackActive = hasActivePianoPitchClass(pianoPlaybackHighlightCounts, pitchClass);
             } else {
                 // The full-size keyboard represents individual MIDI pitches.
-                manualActive = pianoManualHighlightNotes.has(midi);
+                manualActive = pianoManualHighlightKeys.has(key);
                 playbackActive = (pianoPlaybackHighlightCounts.get(midi) || 0) > 0;
             }
 
@@ -8607,7 +8622,7 @@ window.addEventListener('load', startApp, { once: true });
     }
 
     function clearAllPianoHighlights() {
-        pianoManualHighlightNotes.clear();
+        pianoManualHighlightKeys.clear();
         clearPianoPlaybackHighlights();
     }
 
@@ -8622,19 +8637,8 @@ window.addEventListener('load', startApp, { once: true });
         updatePianoHighlight(pianoPlaybackHighlightCounts, note, false);
     });
 
-    // Keep direct keyboard/touch input independent from score playback.
-    HMAPI.on("manualNoteOn", function(note) {
-        const midi = pianoNoteToMidi(note);
-        if (midi === null) return;
-        pianoManualHighlightNotes.add(midi);
-        renderPianoPlaybackKeys();
-    });
-    HMAPI.on("manualNoteOff", function(note) {
-        const midi = pianoNoteToMidi(note);
-        if (midi === null) return;
-        pianoManualHighlightNotes.delete(midi);
-        renderPianoPlaybackKeys();
-    });
+    // Manual pointer highlights are managed by the pointer controller using
+    // exact key elements; manual audio events must not mutate visual state.
 
     HMAPI.on("seek", clearPianoPlaybackHighlights);
     HMAPI.on("stop", clearAllPianoHighlights);
