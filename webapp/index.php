@@ -8414,22 +8414,44 @@ window.addEventListener('load', startApp, { once: true });
         }
     }
 
+    function hasActivePianoPitchClass(counts, pitchClass) {
+        for (const [midi, count] of counts) {
+            if (count > 0 && ((midi % 12) + 12) % 12 === pitchClass) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     function renderPianoPlaybackKeys() {
         const pianoKeys = document.querySelectorAll(
             "#Piano [data-key], #CPiano [data-key]"
         );
 
         pianoKeys.forEach(function(key) {
-            // Derive the MIDI number from the displayed pitch label instead of
-            // trusting legacy data-key values (several full-size keys were wrong).
+            // Derive pitch from the displayed label; do not trust legacy data-key values.
             const midi = pianoNoteToMidi(key.getAttribute("data-note"));
             if (!Number.isFinite(midi)) return;
             if (Number(key.getAttribute("data-key")) !== midi) {
                 key.setAttribute("data-key", String(midi));
             }
 
-            const manualActive = (pianoManualHighlightCounts.get(midi) || 0) > 0;
-            const playbackActive = (pianoPlaybackHighlightCounts.get(midi) || 0) > 0;
+            const isCircularPianoKey = key.closest("#CPiano") !== null;
+            let manualActive;
+            let playbackActive;
+
+            if (isCircularPianoKey) {
+                // CPiano is a one-octave pitch-class display (C4-B4), so notes
+                // in every octave must illuminate the matching pitch class.
+                const pitchClass = ((midi % 12) + 12) % 12;
+                manualActive = hasActivePianoPitchClass(pianoManualHighlightCounts, pitchClass);
+                playbackActive = hasActivePianoPitchClass(pianoPlaybackHighlightCounts, pitchClass);
+            } else {
+                // The full-size keyboard represents individual MIDI pitches.
+                manualActive = (pianoManualHighlightCounts.get(midi) || 0) > 0;
+                playbackActive = (pianoPlaybackHighlightCounts.get(midi) || 0) > 0;
+            }
+
             setPianoKeyPlaybackState(key, manualActive || playbackActive);
         });
     }
