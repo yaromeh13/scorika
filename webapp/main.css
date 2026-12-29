@@ -1355,9 +1355,14 @@ div.player div.logo {
         top:0;
         width:80%;
         border-radius: 0 0 5px 5px;
-        z-index:1
-        }
-    .piano-key__black.active,.piano-key__black:active{border-bottom-width:.4rem}
+        z-index:1;
+        transition:transform .08s ease,box-shadow .08s ease
+    }
+    .piano-key__black.active,.piano-key__black:active{
+        -webkit-transform:translateX(-50%) translateY(2px);
+        transform:translateX(-50%) translateY(2px);
+        box-shadow:inset 0 1px 1px rgba(255,255,255,.24),inset 0 -5px 7px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.55);
+    }
     @media only screen and (max-width:379px){
         .piano-key:first-child,.piano-key:nth-child(2),.piano-key:nth-child(3),.piano-key:nth-child(4),.piano-key:nth-child(5),.piano-key:nth-child(6),.piano-key:nth-child(7),.piano-key:nth-child(18),.piano-key:nth-child(19),.piano-key:nth-child(20),.piano-key:nth-child(21),.piano-key:nth-child(22),.piano-key:nth-child(23),.piano-key:nth-child(24),.piano-key:nth-child(25),.piano-key:nth-child(26){display:none}
 
