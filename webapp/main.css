@@ -1400,7 +1400,8 @@ div.player div.logo {
 }
 
 #Piano .piano-key__black{
-    box-sizing:border-box;
+    /* Match the original CodePen black-key geometry.
+       Keep the horizontal dimensions fixed while pressing. */
     position:absolute;
     top:0;
     left:100%;
@@ -1416,7 +1417,6 @@ div.player div.logo {
     box-shadow:inset 0 -1px 2px rgba(255,255,255,.4),
                0 2px 3px rgba(0,0,0,.4);
     border-radius:0 0 2px 2px;
-    transition:height .08s ease,border-width .08s ease,box-shadow .08s ease;
 }
 
 #Piano .piano-key__black.active,
