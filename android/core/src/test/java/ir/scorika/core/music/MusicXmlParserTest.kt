@@ -61,8 +61,8 @@ class MusicXmlParserTest {
                 <attributes><divisions>1</divisions></attributes>
                 <note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration>
                   <voice>1</voice><stem>down</stem><beam number="1">begin</beam>
-                  <notations><articulations><staccato/><accent/></articulations><ornaments><trill-mark/></ornaments>
-                    <technical placement="above"><down-bow/><up-bow/><harmonic/></technical></notations>
+                  <notations><articulations><staccato placement="above" default-x="12" default-y="18"/><accent/></articulations><ornaments><trill-mark/></ornaments>
+                    <technical placement="above"><down-bow default-x="8" default-y="24"/><up-bow/><harmonic/></technical></notations>
                 </note>
                 <note><pitch><step>A</step><octave>4</octave></pitch><duration>1</duration>
                   <voice>1</voice><stem>down</stem><beam number="1">end</beam></note>
@@ -81,12 +81,17 @@ class MusicXmlParserTest {
         assertEquals("down", notes.first().notation.stemDirection)
         assertEquals("begin", notes.first().notation.beams.single().value)
         assertEquals(listOf("staccato", "accent"), notes.first().notation.articulations)
+        assertEquals("above", notes.first().notation.articulationMarks.first().placement)
+        assertEquals(12f, notes.first().notation.articulationMarks.first().defaultX)
+        assertEquals(18f, notes.first().notation.articulationMarks.first().defaultY)
         assertEquals(listOf("trill-mark"), notes.first().notation.ornaments)
         assertEquals(
             listOf("down-bow", "up-bow", "harmonic"),
             notes.first().notation.technical.map { it.name }
         )
         assertTrue(notes.first().notation.technical.all { it.placement == "above" })
+        assertEquals(8f, notes.first().notation.technical.first().defaultX)
+        assertEquals(24f, notes.first().notation.technical.first().defaultY)
         assertEquals(180.0, score.tempoChanges.single().beatsPerMinute.toDouble(), 0.0001)
         assertEquals("mf", score.dynamics.single().value)
         val barline = score.parts.single().measures.single().barlines.single()
