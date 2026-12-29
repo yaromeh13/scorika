@@ -1313,63 +1313,134 @@ div.player div.logo {
 
     
 #Piano{
-    min-width: -webkit-fill-available;
-    width: auto;
-    display:-webkit-box;
-    display:-ms-flexbox;
+    min-width:-webkit-fill-available;
+    width:auto;
+    height:100%;
     display:flex;
-    -webkit-box-pack:center;
-    -ms-flex-pack:center;
+    align-items:stretch;
     justify-content:center;
     overflow:hidden;
 }
 
-    .piano-key{
-        -webkit-box-flex:1;
-        -ms-flex:1;
-        flex:1;
-        margin:0 .1rem;
-        max-width:8.8rem;
-        position:relative
-    }
-    .piano-key__white{
-        background:linear-gradient(-30deg, #cfcfcf, #fff);
-        height: -webkit-fill-available;
-        position:relative;
-        border-radius: 0 0 5px 5px;
-    }
-    .piano-key__white.active,.piano-key__white:active{
-        -webkit-box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 #fff,inset 1px 0 0 #fff,inset -1px 0 0 #fff,0 4px 3px rgba(0,0,0,.7),inset 0 -1px 0 #fff,inset 1px 0 0 #fff,inset -1px -1px 15px #000,-3px 4px 6px rgba(0,0,0,.5);
-        box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 #fff,inset 1px 0 0 #fff,inset -1px 0 0 #fff,0 4px 3px rgba(0,0,0,.7),inset 0 -1px 0 #fff,inset 1px 0 0 #fff,inset -1px -1px 15px #000,-3px 4px 6px rgba(0,0,0,.5);
-        height:100%;
-        position:relative;
-        top:-.2rem
-    }
-    .piano-key__black{
-        background:linear-gradient(-20deg,#222,#000,#222);
-        height:56%;
-        left:100%;
-        position:absolute;
-        -webkit-transform:translateX(-50%);
-        transform:translateX(-50%);
-        top:0;
-        width:80%;
-        border-radius: 0 0 5px 5px;
-        z-index:1;
-        transition:height .08s ease,box-shadow .08s ease
-    }
-    .piano-key__black.active,.piano-key__black:active{
-        /* Reduce height only: the top edge and horizontal position remain fixed. */
-        height:54%;
-        background:linear-gradient(180deg,#555 0%,#353535 55%,#242424 100%) !important;
-        box-shadow:inset 0 2px 0 rgba(255,255,255,.65),
-                   inset 0 -2px 3px rgba(0,0,0,.7),
-                   0 0 0 1px rgba(255,255,255,.28);
-    }
-    @media only screen and (max-width:379px){
-        .piano-key:first-child,.piano-key:nth-child(2),.piano-key:nth-child(3),.piano-key:nth-child(4),.piano-key:nth-child(5),.piano-key:nth-child(6),.piano-key:nth-child(7),.piano-key:nth-child(18),.piano-key:nth-child(19),.piano-key:nth-child(20),.piano-key:nth-child(21),.piano-key:nth-child(22),.piano-key:nth-child(23),.piano-key:nth-child(24),.piano-key:nth-child(25),.piano-key:nth-child(26){display:none}
+/* Each octave is an independent layout group.
+   Full octaves contain seven white keys; edge octaves keep their natural width. */
+#Piano .piano-octave{
+    display:flex;
+    flex:7 1 0;
+    min-width:0;
+    height:100%;
+    position:relative;
+}
+#Piano .piano-octave[data-octave="0"]{ flex-grow:2; }
+#Piano .piano-octave[data-octave="8"]{ flex-grow:1; }
 
+#Piano .piano-key{
+    box-sizing:border-box;
+    display:block;
+    flex:1 1 0;
+    min-width:0;
+    max-width:none;
+    height:100%;
+    margin:0;
+    position:relative;
+}
+
+#Piano .piano-key__white{
+    box-sizing:border-box;
+    display:block;
+    width:100%;
+    height:-webkit-fill-available;
+    height:100%;
+    min-height:0;
+    position:relative;
+    background:#fff;
+    background:linear-gradient(-30deg,#f5f5f5,#fff);
+    border:1px solid #ccc;
+    box-shadow:inset 0 1px 0 #fff,
+               inset 0 -1px 0 #fff,
+               inset 1px 0 0 #fff,
+               inset -1px 0 0 #fff,
+               0 4px 3px rgba(0,0,0,.7);
+    border-radius:0 0 3px 3px;
+    transition:top .08s ease,height .08s ease,box-shadow .08s ease;
+}
+
+#Piano .piano-key__white.active,
+#Piano .piano-key__white:active{
+    box-shadow:0 2px 2px rgba(0,0,0,.4);
+    position:relative;
+    top:2px;
+    height:calc(100% - 4px);
+}
+
+#Piano .piano-key__white.active::before,
+#Piano .piano-key__white:active::before{
+    content:"";
+    width:0;
+    height:0;
+    border-width:calc(100% - 4px) 5px 0;
+    border-style:solid;
+    border-color:transparent transparent transparent rgba(0,0,0,.1);
+    position:absolute;
+    left:0;
+    top:0;
+    pointer-events:none;
+}
+
+#Piano .piano-key__white.active::after,
+#Piano .piano-key__white:active::after{
+    content:"";
+    width:0;
+    height:0;
+    border-width:calc(100% - 4px) 5px 0;
+    border-style:solid;
+    border-color:transparent rgba(0,0,0,.1) transparent transparent;
+    position:absolute;
+    right:0;
+    top:0;
+    pointer-events:none;
+}
+
+#Piano .piano-key__black{
+    box-sizing:border-box;
+    position:absolute;
+    top:0;
+    left:100%;
+    width:50%;
+    height:56%;
+    transform:translateX(-50%);
+    background:#333;
+    background:linear-gradient(-20deg,#333,#000,#333);
+    z-index:10;
+    border-width:1px 2px 7px;
+    border-style:solid;
+    border-color:#666 #222 #111 #555;
+    box-shadow:inset 0 -1px 2px rgba(255,255,255,.4),
+               0 2px 3px rgba(0,0,0,.4);
+    border-radius:0 0 2px 2px;
+    transition:height .08s ease,border-width .08s ease,box-shadow .08s ease;
+}
+
+#Piano .piano-key__black.active,
+#Piano .piano-key__black:active{
+    border-bottom-width:2px;
+    height:calc(56% + 3px);
+    box-shadow:inset 0 -1px 1px rgba(255,255,255,.4),
+               0 1px 0 rgba(0,0,0,.8),
+               0 2px 2px rgba(0,0,0,.4),
+               0 -1px 0 #000;
+}
+
+/* On narrow screens show a centered five-octave range.
+   Individual octaves can be enabled again by overriding these selectors. */
+@media only screen and (max-width:379px){
+    #Piano .piano-octave[data-octave="0"],
+    #Piano .piano-octave[data-octave="1"],
+    #Piano .piano-octave[data-octave="7"],
+    #Piano .piano-octave[data-octave="8"]{
+        display:none;
     }
+}
 
 .error-message-container {
     display: flex;
