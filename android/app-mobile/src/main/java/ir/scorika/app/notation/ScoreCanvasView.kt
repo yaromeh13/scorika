@@ -920,9 +920,10 @@ class ScoreCanvasView @JvmOverloads constructor(
     }
 
     /**
-     * Draw a note-attached SMuFL symbol using Bravura's own bounding box.
-     * Bravura's metadata uses staff-space units; a 40px music font is four
-     * staff spaces high in this renderer (10px between staff lines).
+     * Draw a Bravura SMuFL glyph using the actual Android font metrics.
+     * The previous implementation treated SMuFL bounding-box coordinates as
+     * Android baseline offsets. Those coordinate systems have opposite Y axes,
+     * which could push small glyphs such as staccato into the notehead.
      */
     private fun drawNotationGlyph(
         canvas: Canvas,
@@ -939,47 +940,55 @@ class ScoreCanvasView @JvmOverloads constructor(
         stackOffset: Float,
     ) {
         val codepoint = smuflGlyphCodepoints[glyphName] ?: return
-        val metrics = smuflGlyphMetrics[glyphName]
+        val text = String(Character.toChars(codepoint))
         val size = 40f
-        val scale = size / 4f
-        val xOffset = (defaultX ?: 0f) + (relativeX ?: 0f)
-        val centerX = noteX + xOffset
-        if (metrics == null) {
-            val fallbackY = if (defaultY != null || relativeY != null) {
-                (staffTop ?: noteY) - (defaultY ?: 0f) - (relativeY ?: 0f)
-            } else if (placement == "below") {
-                noteY + 6f + stackOffset
-            } else {
-                noteY - 6f - stackOffset
-            }
-            drawMusicGlyphCentered(canvas, glyphName, centerX, fallbackY, size, paint)
-            return
-        }
-
-        val baselineY = if (defaultY != null || relativeY != null) {
-            // MusicXML vertical coordinates are tenths; the current staff space is 10px.
-            (staffTop ?: noteY) - (defaultY ?: 0f) - (relativeY ?: 0f)
-        } else if (placement == "below") {
-            val desiredTop = noteY + 5.5f + stackOffset
-            desiredTop + metrics.top * scale
-        } else {
-            val desiredBottom = noteY - 5.5f - stackOffset
-            desiredBottom + metrics.bottom * scale
-        }
-        val glyphOriginX = centerX - ((metrics.left + metrics.right) / 2f) * scale
         val oldSize = paint.textSize
         val oldAlign = paint.textAlign
         val oldTypeface = paint.typeface
         val oldStyle = paint.style
+        val oldScaleX = paint.textScaleX
         paint.textSize = size
         paint.textAlign = Paint.Align.LEFT
         paint.typeface = musicTypeface
         paint.style = Paint.Style.FILL
-        canvas.drawText(String(Character.toChars(codepoint)), glyphOriginX, baselineY, paint)
+        paint.textScaleX = 1f
+
+        val bounds = android.graphics.Rect()
+        paint.getTextBounds(text, 0, text.length, bounds)
+        if (bounds.isEmpty) {
+            paint.textSize = oldSize
+            paint.textAlign = oldAlign
+            paint.typeface = oldTypeface
+            paint.style = oldStyle
+            paint.textScaleX = oldScaleX
+            return
+        }
+
+        // Bravura's glyph origin is centered using the real font bounds, not
+        // the notehead center or an estimated advance width.
+        val xTenths = (defaultX ?: 0f) + (relativeX ?: 0f)
+        val centerX = noteX + xTenths
+        val originX = centerX - (bounds.left + bounds.right) / 2f
+
+        val yTenths = (defaultY ?: 0f) + (relativeY ?: 0f)
+        val baselineY = if (defaultY != null || relativeY != null) {
+            // MusicXML positive Y is upward from the staff's top line.
+            val targetCenterY = (staffTop ?: noteY) - yTenths
+            targetCenterY - (bounds.top + bounds.bottom) / 2f
+        } else if (placement == "below") {
+            val desiredTop = noteY + 5.5f + stackOffset
+            desiredTop - bounds.top
+        } else {
+            val desiredBottom = noteY - 5.5f - stackOffset
+            desiredBottom - bounds.bottom
+        }
+
+        canvas.drawText(text, originX, baselineY, paint)
         paint.textSize = oldSize
         paint.textAlign = oldAlign
         paint.typeface = oldTypeface
         paint.style = oldStyle
+        paint.textScaleX = oldScaleX
     }
 
     private fun drawDynamic(canvas: Canvas, dynamic: DynamicLayout) {
