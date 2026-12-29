@@ -869,13 +869,17 @@ class ScoreCanvasView @JvmOverloads constructor(
                     "down-bow" -> "stringsDownBow"
                     "harmonic" -> "stringsHarmonic"
                     "thumb-position" -> "stringsThumbPosition"
+                    "fingering" -> mark.text?.trim()?.takeIf { value ->
+                        value.length == 1 && value[0].isDigit()
+                    }?.let { value -> "fingering$value" }
                     else -> null
                 }
             glyph?.let {
                 drawNotationGlyph(
                     canvas, it, x, y, side, staffTop, glyphPaint,
                     mark.defaultX, mark.defaultY, mark.relativeX, mark.relativeY,
-                    stackOffset = index * 8f
+                    stackOffset = index * 8f,
+                    glyphSize = if (mark.name.equals("fingering", true)) 16f else 40f
                 )
             }
         }
@@ -900,10 +904,11 @@ class ScoreCanvasView @JvmOverloads constructor(
         relativeX: Float?,
         relativeY: Float?,
         stackOffset: Float,
+        glyphSize: Float = 40f,
     ) {
         val codepoint = smuflGlyphCodepoints[glyphName] ?: return
         val text = String(Character.toChars(codepoint))
-        val size = 40f
+        val size = glyphSize
         val oldSize = paint.textSize
         val oldAlign = paint.textAlign
         val oldTypeface = paint.typeface
@@ -928,14 +933,16 @@ class ScoreCanvasView @JvmOverloads constructor(
 
         // Bravura's glyph origin is centered using the real font bounds, not
         // the notehead center or an estimated advance width.
+        // MusicXML coordinates are in tenths; one staff-line interval is 10 tenths.
+        val tenthsToPixels = staffLineSpacing / 10f
         val xTenths = (defaultX ?: 0f) + (relativeX ?: 0f)
-        val centerX = noteX + xTenths
+        val centerX = noteX + xTenths * tenthsToPixels
         val originX = centerX - (bounds.left + bounds.right) / 2f
 
         val yTenths = (defaultY ?: 0f) + (relativeY ?: 0f)
         val baselineY = if (defaultY != null || relativeY != null) {
             // MusicXML positive Y is upward from the staff's top line.
-            val targetCenterY = (staffTop ?: noteY) - yTenths
+            val targetCenterY = (staffTop ?: noteY) - yTenths * tenthsToPixels
             targetCenterY - (bounds.top + bounds.bottom) / 2f
         } else if (placement == "below") {
             val desiredTop = noteY + 5.5f + stackOffset
