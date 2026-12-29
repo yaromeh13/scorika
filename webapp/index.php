@@ -5201,14 +5201,17 @@ function performTvSearch(query) {
 function getInstrumentByProgram(midiProgram) {
     var programNumber = parseInt(midiProgram, 10);
     if (!isFinite(programNumber) || programNumber < 1 || programNumber > 128) return null;
-    if (typeof SN === "undefined" || !SN.instrumentReady) return null;
-    return SN.instrumentByProgram[String(programNumber)] || null;
+    var catalog = window.HMAPI && window.HMAPI.SN;
+    if (!catalog || !catalog.instrumentReady) return null;
+    return catalog.instrumentByProgram[String(programNumber)] || null;
 }
 <!-- ====== بارگذاری HMAPI ====== -->
 
 (function(HMAPI){
 
     var HMAPI = HMAPI || {};
+    // Reuse the catalog instance initialized by the main application scope.
+    var SN = HMAPI.SN;
     var tmp = HMAPI.tmp = {};
     
     // =============================
