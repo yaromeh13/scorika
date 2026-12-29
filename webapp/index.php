@@ -8678,13 +8678,27 @@ window.addEventListener('load', startApp, { once: true });
         key.classList.toggle("active", active);
 
         const petal = key.querySelector(".petal");
-        if (petal) {
-            if (!petal.dataset.baseFill) {
-                petal.dataset.baseFill = petal.getAttribute("fill") || "#fff";
-            }
-            petal.setAttribute("fill", active ? "#ffb000" : petal.dataset.baseFill);
-            petal.setAttribute("opacity", "1");
+        if (!petal) return;
+
+        if (!petal.dataset.baseFill) {
+            petal.dataset.baseFill = petal.getAttribute("fill") || "#fff";
         }
+
+        // CPiano petals always inherit the current user-configured pitch color.
+        // This is intentionally independent of the large piano's active-color toggle.
+        if (key.closest("#CPiano")) {
+            const pitchColor = key.getAttribute("data-color");
+            if (active && pitchColor) {
+                petal.setAttribute("fill", "var(--note-color-" + pitchColor + ")");
+            } else {
+                petal.setAttribute("fill", petal.dataset.baseFill);
+            }
+        } else {
+            // Preserve the existing full-size piano active-state behavior.
+            petal.setAttribute("fill", active ? "#ffb000" : petal.dataset.baseFill);
+        }
+
+        petal.setAttribute("opacity", "1");
     }
 
     function hasActivePianoPitchClass(counts, pitchClass) {
