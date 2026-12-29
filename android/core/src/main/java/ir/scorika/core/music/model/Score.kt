@@ -145,11 +145,32 @@ data class NoteNotation(
     val accidentalSmufl: String? = null,
     /** Bowing and other MusicXML technical marks, including their explicit placement. */
     val technical: List<TechnicalMark> = emptyList(),
+    /** Full MusicXML articulation data used by the native engraving renderer. */
+    val articulationMarks: List<NotationMark> = emptyList(),
+    /** Full MusicXML ornament data used by the native engraving renderer. */
+    val ornamentMarks: List<NotationMark> = emptyList(),
+)
+
+data class NotationMark(
+    val name: String,
+    val placement: String? = null,
+    val defaultX: Float? = null,
+    val defaultY: Float? = null,
+    val relativeX: Float? = null,
+    val relativeY: Float? = null,
+    val smuflGlyphName: String? = null,
+    val printObject: Boolean = true,
 )
 
 data class TechnicalMark(
     val name: String,
     val placement: String? = null,
+    val defaultX: Float? = null,
+    val defaultY: Float? = null,
+    val relativeX: Float? = null,
+    val relativeY: Float? = null,
+    val smuflGlyphName: String? = null,
+    val printObject: Boolean = true,
 )
 
 data class BeamMark(val number: Int, val value: String)
