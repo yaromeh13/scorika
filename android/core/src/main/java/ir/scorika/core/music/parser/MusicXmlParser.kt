@@ -189,10 +189,52 @@ class MusicXmlParser {
                                         ?.let { directElementChildren(it).map(Element::getTagName) }
                                         .orEmpty()
                                 }
+                                val articulationMarks = notationNodes.flatMap { notations ->
+                                    directChild(notations, "articulations")?.let { group ->
+                                        directElementChildren(group).map { mark ->
+                                            NotationMark(
+                                                name = mark.tagName,
+                                                placement = mark.attr("placement").takeIf(String::isNotBlank)
+                                                    ?: group.attr("placement").takeIf(String::isNotBlank),
+                                                defaultX = mark.attr("default-x").toFloatOrNull()
+                                                    ?: group.attr("default-x").toFloatOrNull(),
+                                                defaultY = mark.attr("default-y").toFloatOrNull()
+                                                    ?: group.attr("default-y").toFloatOrNull(),
+                                                relativeX = mark.attr("relative-x").toFloatOrNull()
+                                                    ?: group.attr("relative-x").toFloatOrNull(),
+                                                relativeY = mark.attr("relative-y").toFloatOrNull()
+                                                    ?: group.attr("relative-y").toFloatOrNull(),
+                                                smuflGlyphName = mark.attr("smufl").takeIf(String::isNotBlank),
+                                                printObject = !mark.attr("print-object").equals("no", true)
+                                            )
+                                        }
+                                    }.orEmpty()
+                                }
                                 val ornaments = notationNodes.flatMap { notations ->
                                     directChild(notations, "ornaments")
                                         ?.let { directElementChildren(it).map(Element::getTagName) }
                                         .orEmpty()
+                                }
+                                val ornamentMarks = notationNodes.flatMap { notations ->
+                                    directChild(notations, "ornaments")?.let { group ->
+                                        directElementChildren(group).map { mark ->
+                                            NotationMark(
+                                                name = mark.tagName,
+                                                placement = mark.attr("placement").takeIf(String::isNotBlank)
+                                                    ?: group.attr("placement").takeIf(String::isNotBlank),
+                                                defaultX = mark.attr("default-x").toFloatOrNull()
+                                                    ?: group.attr("default-x").toFloatOrNull(),
+                                                defaultY = mark.attr("default-y").toFloatOrNull()
+                                                    ?: group.attr("default-y").toFloatOrNull(),
+                                                relativeX = mark.attr("relative-x").toFloatOrNull()
+                                                    ?: group.attr("relative-x").toFloatOrNull(),
+                                                relativeY = mark.attr("relative-y").toFloatOrNull()
+                                                    ?: group.attr("relative-y").toFloatOrNull(),
+                                                smuflGlyphName = mark.attr("smufl").takeIf(String::isNotBlank),
+                                                printObject = !mark.attr("print-object").equals("no", true)
+                                            )
+                                        }
+                                    }.orEmpty()
                                 }
                                 val technical = notationNodes.flatMap { notations ->
                                     directChild(notations, "technical")
@@ -202,7 +244,17 @@ class MusicXmlParser {
                                                     name = mark.tagName,
                                                     placement = mark.attr("placement")
                                                         .takeIf(String::isNotBlank)
-                                                        ?: technicalNode.attr("placement").takeIf(String::isNotBlank)
+                                                        ?: technicalNode.attr("placement").takeIf(String::isNotBlank),
+                                                    defaultX = mark.attr("default-x").toFloatOrNull()
+                                                        ?: technicalNode.attr("default-x").toFloatOrNull(),
+                                                    defaultY = mark.attr("default-y").toFloatOrNull()
+                                                        ?: technicalNode.attr("default-y").toFloatOrNull(),
+                                                    relativeX = mark.attr("relative-x").toFloatOrNull()
+                                                        ?: technicalNode.attr("relative-x").toFloatOrNull(),
+                                                    relativeY = mark.attr("relative-y").toFloatOrNull()
+                                                        ?: technicalNode.attr("relative-y").toFloatOrNull(),
+                                                    smuflGlyphName = mark.attr("smufl").takeIf(String::isNotBlank),
+                                                    printObject = !mark.attr("print-object").equals("no", true)
                                                 )
                                             }
                                         }.orEmpty()
@@ -245,7 +297,9 @@ class MusicXmlParser {
                                         ornaments = ornaments,
                                         accidentalSmufl = directChild(child, "accidental")
                                             ?.attr("smufl")?.takeIf(String::isNotBlank),
-                                        technical = technical
+                                        technical = technical,
+                                        articulationMarks = articulationMarks,
+                                        ornamentMarks = ornamentMarks
                                     )
                                 )
                                 if (grace) {
