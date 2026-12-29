@@ -5632,6 +5632,11 @@ function getInstrumentByProgram(midiProgram) {
     HMAPI.noteOff = function(note,trackId){
         var isManualPianoInput = trackId == null;
         var requestedTrackId = isManualPianoInput ? (HMAPI.activeTrackId || 1) : trackId;
+        // Manual visual release follows the physical pointer/key release,
+        // even if the corresponding audio voice was already cleaned up.
+        // This prevents a highlighted key from getting stuck on glide input.
+        if (isManualPianoInput) HMAPI.emit("manualNoteOff", note);
+
         var queueKey = (isManualPianoInput ? "manual" : "track:" + requestedTrackId) + ":" + note;
         var queue = HMAPI._heldNoteQueues[queueKey];
         if (!queue || !queue.length) return;
@@ -5651,7 +5656,6 @@ function getInstrumentByProgram(midiProgram) {
 
         // Visual state follows the physical key release, not the audio tail.
         HMAPI.emit("noteOff", note, isManualPianoInput ? null : requestedTrackId);
-        if (isManualPianoInput) HMAPI.emit("manualNoteOff", note);
 
         if (!isSustainEnabled(voice.channelKey)) {
             stopVoice(voice);
