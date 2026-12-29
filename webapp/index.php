@@ -8516,7 +8516,10 @@ window.addEventListener('load', startApp, { once: true });
     // --------------------------- Piano Key Highlights ---------------------------
     // Both piano layouts use MIDI numbers in data-key. This avoids differences
     // between note spellings (C#4 / Db4) and keeps visual state independent of audio.
-    const pianoManualHighlightCounts = new Map();
+    // Manual pointer input represents physical key state, not overlapping
+    // scheduled voices. A Set makes repeated/duplicate pointer notifications
+    // idempotent, so the first key cannot retain a stale highlight.
+    const pianoManualHighlightNotes = new Set();
     const pianoPlaybackHighlightCounts = new Map();
 
     function pianoNoteToMidi(noteName) {
@@ -8574,11 +8577,11 @@ window.addEventListener('load', startApp, { once: true });
                 // CPiano is a one-octave pitch-class display (C4-B4), so notes
                 // in every octave must illuminate the matching pitch class.
                 const pitchClass = ((midi % 12) + 12) % 12;
-                manualActive = hasActivePianoPitchClass(pianoManualHighlightCounts, pitchClass);
+                manualActive = Array.from(pianoManualHighlightNotes).some(midi => ((midi % 12) + 12) % 12 === pitchClass);
                 playbackActive = hasActivePianoPitchClass(pianoPlaybackHighlightCounts, pitchClass);
             } else {
                 // The full-size keyboard represents individual MIDI pitches.
-                manualActive = (pianoManualHighlightCounts.get(midi) || 0) > 0;
+                manualActive = pianoManualHighlightNotes.has(midi);
                 playbackActive = (pianoPlaybackHighlightCounts.get(midi) || 0) > 0;
             }
 
@@ -8604,7 +8607,7 @@ window.addEventListener('load', startApp, { once: true });
     }
 
     function clearAllPianoHighlights() {
-        pianoManualHighlightCounts.clear();
+        pianoManualHighlightNotes.clear();
         clearPianoPlaybackHighlights();
     }
 
@@ -8620,10 +8623,18 @@ window.addEventListener('load', startApp, { once: true });
     });
 
     // Keep direct keyboard/touch input independent from score playback.
-    HMAPI.on("manualNoteOn", note =>
-        updatePianoHighlight(pianoManualHighlightCounts, note, true));
-    HMAPI.on("manualNoteOff", note =>
-        updatePianoHighlight(pianoManualHighlightCounts, note, false));
+    HMAPI.on("manualNoteOn", function(note) {
+        const midi = pianoNoteToMidi(note);
+        if (midi === null) return;
+        pianoManualHighlightNotes.add(midi);
+        renderPianoPlaybackKeys();
+    });
+    HMAPI.on("manualNoteOff", function(note) {
+        const midi = pianoNoteToMidi(note);
+        if (midi === null) return;
+        pianoManualHighlightNotes.delete(midi);
+        renderPianoPlaybackKeys();
+    });
 
     HMAPI.on("seek", clearPianoPlaybackHighlights);
     HMAPI.on("stop", clearAllPianoHighlights);
