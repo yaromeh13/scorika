@@ -1057,6 +1057,7 @@
                     partId: part.id,
                     partName: part.name,
                     staffNumber: s,
+                    midiChannel: instrument.midiChannel,
                     events: [],
                     instrument: instrument,
                     tempo: song.tempo,
