@@ -1778,19 +1778,8 @@ body[data-piano-key-colors="on"] #Piano [data-color="Bb"] { background: var(--no
 body[data-piano-key-colors="on"] #Piano [data-color="B"] { background: var(--note-color-B) !important; }
 
 
-/* Color the active radial-piano petal independently of the large piano keys. */
-body[data-piano-active-colors="on"] #CPiano .keys.active[data-color="C"] .petal { fill: var(--note-color-C) !important; }
-body[data-piano-active-colors="on"] #CPiano .keys.active[data-color="Db"] .petal { fill: var(--note-color-Db) !important; }
-body[data-piano-active-colors="on"] #CPiano .keys.active[data-color="D"] .petal { fill: var(--note-color-D) !important; }
-body[data-piano-active-colors="on"] #CPiano .keys.active[data-color="Eb"] .petal { fill: var(--note-color-Eb) !important; }
-body[data-piano-active-colors="on"] #CPiano .keys.active[data-color="E"] .petal { fill: var(--note-color-E) !important; }
-body[data-piano-active-colors="on"] #CPiano .keys.active[data-color="F"] .petal { fill: var(--note-color-F) !important; }
-body[data-piano-active-colors="on"] #CPiano .keys.active[data-color="Gb"] .petal { fill: var(--note-color-Gb) !important; }
-body[data-piano-active-colors="on"] #CPiano .keys.active[data-color="G"] .petal { fill: var(--note-color-G) !important; }
-body[data-piano-active-colors="on"] #CPiano .keys.active[data-color="Ab"] .petal { fill: var(--note-color-Ab) !important; }
-body[data-piano-active-colors="on"] #CPiano .keys.active[data-color="A"] .petal { fill: var(--note-color-A) !important; }
-body[data-piano-active-colors="on"] #CPiano .keys.active[data-color="Bb"] .petal { fill: var(--note-color-Bb) !important; }
-body[data-piano-active-colors="on"] #CPiano .keys.active[data-color="B"] .petal { fill: var(--note-color-B) !important; }
+/* CPiano active petals are colored by setPianoKeyPlaybackState using
+   --note-color-* variables, independently of the large-piano active-color toggle. */
 
 /* Active keys keep their note color and gain a brighter pressed/playback state. */
 body[data-piano-active-colors="on"] #Piano .piano-key__white.active[data-color="C"],
