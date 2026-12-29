@@ -7725,6 +7725,7 @@ HMAPI.Editor.bindWhenReady = function(Sid,SxW){
                 root.emit("playbackNoteOff", {
                     note: e.note,
                     trackId: trackId,
+                    eventId: e.eventId == null ? null : e.eventId,
                     source: "scheduler"
                 });
             }
