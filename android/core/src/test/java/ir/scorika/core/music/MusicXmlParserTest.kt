@@ -62,7 +62,7 @@ class MusicXmlParserTest {
                 <note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration>
                   <voice>1</voice><stem>down</stem><beam number="1">begin</beam>
                   <notations><articulations><staccato placement="above" default-x="12" default-y="18"/><accent/></articulations><ornaments><trill-mark/></ornaments>
-                    <technical placement="above"><down-bow default-x="8" default-y="24"/><up-bow/><harmonic/></technical></notations>
+                    <technical placement="above"><down-bow default-x="8" default-y="24"/><up-bow/><harmonic/><fingering>4</fingering></technical></notations>
                 </note>
                 <note><pitch><step>A</step><octave>4</octave></pitch><duration>1</duration>
                   <voice>1</voice><stem>down</stem><beam number="1">end</beam></note>
@@ -86,9 +86,10 @@ class MusicXmlParserTest {
         assertEquals(18f, notes.first().notation.articulationMarks.first().defaultY)
         assertEquals(listOf("trill-mark"), notes.first().notation.ornaments)
         assertEquals(
-            listOf("down-bow", "up-bow", "harmonic"),
+            listOf("down-bow", "up-bow", "harmonic", "fingering"),
             notes.first().notation.technical.map { it.name }
         )
+        assertEquals("4", notes.first().notation.technical.last().text)
         assertTrue(notes.first().notation.technical.all { it.placement == "above" })
         assertEquals(8f, notes.first().notation.technical.first().defaultX)
         assertEquals(24f, notes.first().notation.technical.first().defaultY)
