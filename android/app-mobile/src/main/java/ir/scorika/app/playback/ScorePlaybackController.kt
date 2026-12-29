@@ -350,7 +350,7 @@ class ScorePlaybackController(
     }
 
     private fun noteEnd(note: PlannedNote): Double =
-        note.position.quarterNotes.toDouble() + note.duration.quarterNotes.toDouble()
+        note.position.quarterNotes.toDouble() + note.playbackDuration.quarterNotes.toDouble()
 
     private fun releaseActiveNotes() {
         val target = engine
