@@ -13,7 +13,10 @@ data class PlannedNote(
     val noteId: String,
     val trackId: String,
     val position: MusicalPosition,
+    /** Written duration keeps the score timeline intact. */
     val duration: MusicalDuration,
+    /** Audible gate duration after articulation; defaults to the written duration. */
+    val playbackDuration: MusicalDuration = duration,
     val pitch: Pitch?,
     val velocity16: Int?,
 )
@@ -131,6 +134,7 @@ object PlaybackPlanBuilder {
                                 trackId = matches.single().id,
                                 position = MusicalPosition(start + relative),
                                 duration = note.duration,
+                                playbackDuration = articulationGateDuration(note),
                                 pitch = note.pitch,
                                 velocity16 = null
                             )
@@ -170,7 +174,7 @@ object PlaybackPlanBuilder {
         val events = notes.flatMap { note ->
             listOf(
                 PlaybackEvent.NoteOn(note.position, note.noteId, note.trackId, note.pitch, note.velocity16),
-                PlaybackEvent.NoteOff(note.position + note.duration, note.noteId, note.trackId, note.pitch)
+                PlaybackEvent.NoteOff(note.position + note.playbackDuration, note.noteId, note.trackId, note.pitch)
             )
         }.sortedWith(
             compareBy<PlaybackEvent> { it.position }
@@ -181,6 +185,21 @@ object PlaybackPlanBuilder {
             score.id, plannedTracks, notes, events, diagnostics,
             playableBars, expandedTempos.distinctBy { it.position to it.beatsPerMinute }
         )
+    }
+
+    /**
+     * Staccato changes only the sounding gate, never the written score duration.
+     * Tied notes retain their full duration so a tie is not broken by articulation.
+     */
+    private fun articulationGateDuration(note: Note): MusicalDuration {
+        if (note.notation.ties.isNotEmpty()) return note.duration
+        val articulations = note.notation.articulations.map { it.lowercase() }.toSet()
+        val ratio = when {
+            "staccatissimo" in articulations -> Rational.of(1, 4)
+            "staccato" in articulations -> Rational.of(1, 2)
+            else -> Rational.ONE
+        }
+        return MusicalDuration(note.duration.quarterNotes * ratio)
     }
 
     private fun expandMeasureOrder(
