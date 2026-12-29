@@ -171,6 +171,8 @@ data class TechnicalMark(
     val relativeY: Float? = null,
     val smuflGlyphName: String? = null,
     val printObject: Boolean = true,
+    /** Text content for MusicXML technical marks such as fingering numbers. */
+    val text: String? = null,
 )
 
 data class BeamMark(val number: Int, val value: String)
