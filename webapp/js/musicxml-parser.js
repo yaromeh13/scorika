@@ -1114,8 +1114,11 @@
                             }
                         }
                         var playbackGateDuration = sourceEvent.durationQuarter * playbackGateRatio;
+                        // Stable identity links this exact score Note On to its Note Off.
+                        var playbackEventId = "score:" + p + ":" + measureIndex + ":" + ei;
                         var noteOn = {
                             type: "on",
+                            eventId: playbackEventId,
                             note: sourceEvent.pitch.name,
                             startTime: start,
                             duration: sourceEvent.durationQuarter,
@@ -1128,6 +1131,7 @@
                         };
                         var noteOff = {
                             type: "off",
+                            eventId: playbackEventId,
                             note: sourceEvent.pitch.name,
                             startTime: start + playbackGateDuration,
                             duration: playbackGateDuration,
