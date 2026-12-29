@@ -882,7 +882,7 @@ class ScoreCanvasView @JvmOverloads constructor(
                 ?: when (mark.name.lowercase()) {
                     "trill-mark" -> "ornamentTrill"
                     "mordent" -> "ornamentMordent"
-                    "inverted-mordent" -> "ornamentMordentInverted"
+                    "inverted-mordent" -> "ornamentMordent"
                     "turn" -> "ornamentTurn"
                     "inverted-turn" -> "ornamentTurnInverted"
                     else -> null
