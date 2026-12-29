@@ -15,10 +15,10 @@ data class PlannedNote(
     val position: MusicalPosition,
     /** Written duration keeps the score timeline intact. */
     val duration: MusicalDuration,
-    /** Audible gate duration after articulation; defaults to the written duration. */
-    val playbackDuration: MusicalDuration = duration,
     val pitch: Pitch?,
     val velocity16: Int?,
+    /** Audible gate duration after articulation; defaults to the written duration. */
+    val playbackDuration: MusicalDuration = duration,
 )
 sealed interface PlaybackEvent {
     val position: MusicalPosition
