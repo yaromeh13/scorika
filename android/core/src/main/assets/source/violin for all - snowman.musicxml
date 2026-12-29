@@ -4,14 +4,18 @@
   <identification>
     <rights>Copyright © </rights>
     <encoding>
-      <software>MuseScore 4.4.3</software>
-      <encoding-date>2024-12-06</encoding-date>
+      <software>MuseScore Studio 4.7.8</software>
+      <encoding-date>2026-12-30</encoding-date>
       <supports element="accidental" type="yes"/>
       <supports element="beam" type="yes"/>
       <supports element="print" attribute="new-page" type="yes" value="yes"/>
       <supports element="print" attribute="new-system" type="yes" value="yes"/>
       <supports element="stem" type="yes"/>
       </encoding>
+    <miscellaneous>
+      <miscellaneous-field name="creationDate">2026-12-30</miscellaneous-field>
+      <miscellaneous-field name="platform">Microsoft Windows</miscellaneous-field>
+      </miscellaneous>
     </identification>
   <defaults>
     <scaling>
@@ -81,7 +85,7 @@
       </score-part>
     </part-list>
   <part id="P1">
-    <measure number="1" width="289.1">
+    <measure number="1" width="293.45">
       <print>
         <system-layout>
           <system-margins>
@@ -106,7 +110,7 @@
           <line>2</line>
           </clef>
         </attributes>
-      <note default-x="101.92" default-y="-5">
+      <note default-x="108.45" default-y="-5">
         <pitch>
           <step>E</step>
           <octave>5</octave>
@@ -117,13 +121,16 @@
         <stem>down</stem>
         <beam number="1">begin</beam>
         <notations>
+          <articulations>
+            <staccato default-x="4.93" default-y="4.3"/>
+            </articulations>
           <technical>
-            <down-bow default-x="6.5" default-y="4.47"/>
-            <fingering>4</fingering>
+            <down-bow default-x="0.2" default-y="11.42"/>
+            <fingering default-x="6.5" default-y="45.06">4</fingering>
             </technical>
           </notations>
         </note>
-      <note default-x="126.67" default-y="-15">
+      <note default-x="132.91" default-y="-15">
         <pitch>
           <step>C</step>
           <alter>1</alter>
@@ -135,12 +142,15 @@
         <stem>down</stem>
         <beam number="1">end</beam>
         <notations>
+          <articulations>
+            <staccato default-x="4.93" default-y="-6.56"/>
+            </articulations>
           <technical>
-            <fingering>2</fingering>
+            <fingering default-x="6.5" default-y="32.74">2</fingering>
             </technical>
           </notations>
         </note>
-      <note default-x="151.42" default-y="-5">
+      <note default-x="157.36" default-y="-5">
         <pitch>
           <step>E</step>
           <octave>5</octave>
@@ -150,8 +160,13 @@
         <type>eighth</type>
         <stem>down</stem>
         <beam number="1">begin</beam>
+        <notations>
+          <articulations>
+            <staccato default-x="4.93" default-y="4.3"/>
+            </articulations>
+          </notations>
         </note>
-      <note default-x="176.17" default-y="-15">
+      <note default-x="181.82" default-y="-15">
         <pitch>
           <step>C</step>
           <alter>1</alter>
@@ -162,8 +177,13 @@
         <type>eighth</type>
         <stem>down</stem>
         <beam number="1">end</beam>
+        <notations>
+          <articulations>
+            <staccato default-x="4.93" default-y="-6.56"/>
+            </articulations>
+          </notations>
         </note>
-      <note default-x="200.92" default-y="-5">
+      <note default-x="206.28" default-y="-5">
         <pitch>
           <step>E</step>
           <octave>5</octave>
@@ -173,8 +193,13 @@
         <type>eighth</type>
         <stem>down</stem>
         <beam number="1">begin</beam>
+        <notations>
+          <articulations>
+            <staccato default-x="4.93" default-y="4.3"/>
+            </articulations>
+          </notations>
         </note>
-      <note default-x="225.67" default-y="-15">
+      <note default-x="230.74" default-y="-15">
         <pitch>
           <step>C</step>
           <alter>1</alter>
@@ -185,8 +210,13 @@
         <type>eighth</type>
         <stem>down</stem>
         <beam number="1">end</beam>
+        <notations>
+          <articulations>
+            <staccato default-x="4.93" default-y="-6.56"/>
+            </articulations>
+          </notations>
         </note>
-      <note default-x="250.41" default-y="-5">
+      <note default-x="255.2" default-y="-5">
         <pitch>
           <step>E</step>
           <octave>5</octave>
@@ -197,7 +227,7 @@
         <stem>down</stem>
         </note>
       </measure>
-    <measure number="2" width="216.23">
+    <measure number="2" width="214.06">
       <note default-x="12.5" default-y="-5">
         <pitch>
           <step>E</step>
@@ -209,12 +239,15 @@
         <stem>down</stem>
         <beam number="1">begin</beam>
         <notations>
+          <articulations>
+            <staccato default-x="4.93" default-y="4.3"/>
+            </articulations>
           <technical>
-            <fingering>4</fingering>
+            <fingering default-x="6.5" default-y="29.34">4</fingering>
             </technical>
           </notations>
         </note>
-      <note default-x="37.25" default-y="-10">
+      <note default-x="36.96" default-y="-10">
         <pitch>
           <step>D</step>
           <octave>5</octave>
@@ -225,7 +258,7 @@
         <stem>down</stem>
         <beam number="1">end</beam>
         </note>
-      <note default-x="62" default-y="-15">
+      <note default-x="61.42" default-y="-15">
         <pitch>
           <step>C</step>
           <alter>1</alter>
@@ -237,7 +270,7 @@
         <stem>down</stem>
         <beam number="1">begin</beam>
         </note>
-      <note default-x="86.74" default-y="-20">
+      <note default-x="85.87" default-y="-20">
         <pitch>
           <step>B</step>
           <octave>4</octave>
@@ -248,7 +281,7 @@
         <stem>down</stem>
         <beam number="1">end</beam>
         </note>
-      <note default-x="111.49" default-y="-25">
+      <note default-x="110.33" default-y="-25">
         <pitch>
           <step>A</step>
           <octave>4</octave>
@@ -259,12 +292,15 @@
         <stem>up</stem>
         <beam number="1">begin</beam>
         <notations>
+          <articulations>
+            <staccato default-x="4.93" default-y="-33.44"/>
+            </articulations>
           <technical>
-            <fingering>0</fingering>
+            <fingering default-x="6.5" default-y="47.63">0</fingering>
             </technical>
           </notations>
         </note>
-      <note default-x="136.24" default-y="-25">
+      <note default-x="134.79" default-y="-25">
         <pitch>
           <step>A</step>
           <octave>4</octave>
@@ -274,8 +310,13 @@
         <type>eighth</type>
         <stem>up</stem>
         <beam number="1">end</beam>
+        <notations>
+          <articulations>
+            <staccato default-x="4.93" default-y="-33.44"/>
+            </articulations>
+          </notations>
         </note>
-      <note default-x="160.99" default-y="-25">
+      <note default-x="159.25" default-y="-25">
         <pitch>
           <step>A</step>
           <octave>4</octave>
@@ -284,13 +325,18 @@
         <voice>1</voice>
         <type>quarter</type>
         <stem>up</stem>
+        <notations>
+          <articulations>
+            <staccato default-x="4.93" default-y="-33.44"/>
+            </articulations>
+          </notations>
         </note>
       <barline location="right">
         <bar-style>light-heavy</bar-style>
         <repeat direction="backward"/>
         </barline>
       </measure>
-    <measure number="3" width="199.67">
+    <measure number="3" width="197.5">
       <note default-x="12.5" default-y="-5">
         <pitch>
           <step>E</step>
@@ -303,11 +349,11 @@
         <beam number="1">begin</beam>
         <notations>
           <technical>
-            <fingering>4</fingering>
+            <fingering default-x="6.5" default-y="22.39">4</fingering>
             </technical>
           </notations>
         </note>
-      <note default-x="37.25" default-y="-15">
+      <note default-x="36.96" default-y="-15">
         <pitch>
           <step>C</step>
           <alter>1</alter>
@@ -320,11 +366,11 @@
         <beam number="1">end</beam>
         <notations>
           <technical>
-            <fingering>2</fingering>
+            <fingering default-x="6.5" default-y="32.74">2</fingering>
             </technical>
           </notations>
         </note>
-      <note default-x="62" default-y="-5">
+      <note default-x="61.42" default-y="-5">
         <pitch>
           <step>E</step>
           <octave>5</octave>
@@ -335,7 +381,7 @@
         <stem>down</stem>
         <beam number="1">begin</beam>
         </note>
-      <note default-x="86.74" default-y="-15">
+      <note default-x="85.87" default-y="-15">
         <pitch>
           <step>C</step>
           <alter>1</alter>
@@ -347,7 +393,7 @@
         <stem>down</stem>
         <beam number="1">end</beam>
         </note>
-      <note default-x="111.49" default-y="-5">
+      <note default-x="110.33" default-y="-5">
         <pitch>
           <step>E</step>
           <octave>5</octave>
@@ -358,7 +404,7 @@
         <stem>down</stem>
         <beam number="1">begin</beam>
         </note>
-      <note default-x="136.24" default-y="-15">
+      <note default-x="134.79" default-y="-15">
         <pitch>
           <step>C</step>
           <alter>1</alter>
@@ -370,7 +416,7 @@
         <stem>down</stem>
         <beam number="1">end</beam>
         </note>
-      <note default-x="160.99" default-y="-5">
+      <note default-x="159.25" default-y="-5">
         <pitch>
           <step>E</step>
           <octave>5</octave>
@@ -381,7 +427,7 @@
         <stem>down</stem>
         </note>
       </measure>
-    <measure number="4" width="300.87">
+    <measure number="4" width="300.88">
       <print new-system="yes">
         <system-layout>
           <system-margins>
@@ -391,7 +437,7 @@
           <system-distance>136.5</system-distance>
           </system-layout>
         </print>
-      <note default-x="86.31" default-y="-25">
+      <note default-x="86.33" default-y="-25">
         <pitch>
           <step>A</step>
           <octave>4</octave>
@@ -403,11 +449,11 @@
         <beam number="1">begin</beam>
         <notations>
           <technical>
-            <fingering>0</fingering>
+            <fingering default-x="6.5" default-y="50.17">0</fingering>
             </technical>
           </notations>
         </note>
-      <note default-x="114.71" default-y="-20">
+      <note default-x="114.73" default-y="-20">
         <pitch>
           <step>B</step>
           <octave>4</octave>
@@ -418,7 +464,7 @@
         <stem>up</stem>
         <beam number="1">end</beam>
         </note>
-      <note default-x="143.11" default-y="-15">
+      <note default-x="143.12" default-y="-15">
         <pitch>
           <step>C</step>
           <alter>1</alter>
@@ -430,7 +476,7 @@
         <stem>down</stem>
         <beam number="1">begin</beam>
         </note>
-      <note default-x="171.51" default-y="-10">
+      <note default-x="171.52" default-y="-10">
         <pitch>
           <step>D</step>
           <octave>5</octave>
@@ -441,7 +487,7 @@
         <stem>down</stem>
         <beam number="1">end</beam>
         </note>
-      <note default-x="199.91" default-y="-5">
+      <note default-x="199.92" default-y="-5">
         <pitch>
           <step>E</step>
           <octave>5</octave>
@@ -453,11 +499,11 @@
         <beam number="1">begin</beam>
         <notations>
           <technical>
-            <fingering>4</fingering>
+            <fingering default-x="6.5" default-y="22.39">4</fingering>
             </technical>
           </notations>
         </note>
-      <note default-x="228.31" default-y="-5">
+      <note default-x="228.32" default-y="-5">
         <pitch>
           <step>E</step>
           <octave>5</octave>
@@ -468,7 +514,7 @@
         <stem>down</stem>
         <beam number="1">end</beam>
         </note>
-      <note default-x="256.71" default-y="-5">
+      <note default-x="256.72" default-y="-5">
         <pitch>
           <step>E</step>
           <octave>5</octave>
@@ -492,7 +538,7 @@
         <beam number="1">begin</beam>
         <notations>
           <technical>
-            <fingering>4</fingering>
+            <fingering default-x="6.5" default-y="22.39">4</fingering>
             </technical>
           </notations>
         </note>
@@ -509,7 +555,7 @@
         <beam number="1">end</beam>
         <notations>
           <technical>
-            <fingering>2</fingering>
+            <fingering default-x="6.5" default-y="32.74">2</fingering>
             </technical>
           </notations>
         </note>
@@ -583,7 +629,7 @@
         <beam number="1">begin</beam>
         <notations>
           <technical>
-            <fingering>4</fingering>
+            <fingering default-x="6.5" default-y="22.39">4</fingering>
             </technical>
           </notations>
         </note>
@@ -633,7 +679,7 @@
         <beam number="1">begin</beam>
         <notations>
           <technical>
-            <fingering>0</fingering>
+            <fingering default-x="6.5" default-y="47.63">0</fingering>
             </technical>
           </notations>
         </note>
@@ -659,7 +705,7 @@
         <stem>up</stem>
         </note>
       </measure>
-    <measure number="7" width="305.68">
+    <measure number="7" width="305.7">
       <print new-system="yes">
         <system-layout>
           <system-margins>
@@ -669,7 +715,7 @@
           <system-distance>136.5</system-distance>
           </system-layout>
         </print>
-      <note default-x="86.31" default-y="-5">
+      <note default-x="86.33" default-y="-5">
         <pitch>
           <step>E</step>
           <octave>5</octave>
@@ -681,11 +727,11 @@
         <beam number="1">begin</beam>
         <notations>
           <technical>
-            <fingering>4</fingering>
+            <fingering default-x="6.5" default-y="22.39">4</fingering>
             </technical>
           </notations>
         </note>
-      <note default-x="113.42" default-y="-15">
+      <note default-x="113.44" default-y="-15">
         <pitch>
           <step>C</step>
           <alter>1</alter>
@@ -698,11 +744,11 @@
         <beam number="1">end</beam>
         <notations>
           <technical>
-            <fingering>2</fingering>
+            <fingering default-x="6.5" default-y="32.74">2</fingering>
             </technical>
           </notations>
         </note>
-      <note default-x="140.54" default-y="-5">
+      <note default-x="140.56" default-y="-5">
         <pitch>
           <step>E</step>
           <octave>5</octave>
@@ -713,7 +759,7 @@
         <stem>down</stem>
         <beam number="1">begin</beam>
         </note>
-      <note default-x="167.66" default-y="-15">
+      <note default-x="167.67" default-y="-15">
         <pitch>
           <step>C</step>
           <alter>1</alter>
@@ -725,7 +771,7 @@
         <stem>down</stem>
         <beam number="1">end</beam>
         </note>
-      <note default-x="194.77" default-y="-10">
+      <note default-x="194.79" default-y="-10">
         <pitch>
           <step>D</step>
           <octave>5</octave>
@@ -736,7 +782,7 @@
         <stem>down</stem>
         <beam number="1">begin</beam>
         </note>
-      <note default-x="221.89" default-y="-20">
+      <note default-x="221.9" default-y="-20">
         <pitch>
           <step>B</step>
           <octave>4</octave>
@@ -747,7 +793,7 @@
         <stem>down</stem>
         <beam number="1">end</beam>
         </note>
-      <note default-x="249.01" default-y="-10">
+      <note default-x="249.02" default-y="-10">
         <pitch>
           <step>D</step>
           <octave>5</octave>
@@ -770,7 +816,7 @@
         <beam number="1">end</beam>
         </note>
       </measure>
-    <measure number="8" width="217.44">
+    <measure number="8" width="217.43">
       <note default-x="12.5" default-y="-5">
         <pitch>
           <step>E</step>
@@ -783,7 +829,7 @@
         <beam number="1">begin</beam>
         <notations>
           <technical>
-            <fingering>4</fingering>
+            <fingering default-x="6.5" default-y="22.39">4</fingering>
             </technical>
           </notations>
         </note>
@@ -822,7 +868,7 @@
         <stem>down</stem>
         <beam number="1">end</beam>
         </note>
-      <note default-x="120.97" default-y="-5">
+      <note default-x="120.96" default-y="-5">
         <pitch>
           <step>E</step>
           <octave>5</octave>
@@ -833,7 +879,7 @@
         <stem>down</stem>
         <beam number="1">begin</beam>
         </note>
-      <note default-x="148.09" default-y="-5">
+      <note default-x="148.08" default-y="-5">
         <pitch>
           <step>E</step>
           <octave>5</octave>
@@ -844,7 +890,7 @@
         <stem>down</stem>
         <beam number="1">end</beam>
         </note>
-      <note default-x="175.2" default-y="-5">
+      <note default-x="175.19" default-y="-5">
         <pitch>
           <step>E</step>
           <octave>5</octave>
@@ -855,7 +901,7 @@
         <stem>down</stem>
         </note>
       </measure>
-    <measure number="9" width="231.88">
+    <measure number="9" width="231.87">
       <note default-x="12.5" default-y="-5">
         <pitch>
           <step>E</step>
@@ -868,7 +914,7 @@
         <beam number="1">begin</beam>
         <notations>
           <technical>
-            <fingering>4</fingering>
+            <fingering default-x="6.5" default-y="22.39">4</fingering>
             </technical>
           </notations>
         </note>
@@ -907,7 +953,7 @@
         <stem>down</stem>
         <beam number="1">end</beam>
         </note>
-      <note default-x="120.97" default-y="-10">
+      <note default-x="120.96" default-y="-10">
         <pitch>
           <step>D</step>
           <octave>5</octave>
@@ -918,7 +964,7 @@
         <stem>down</stem>
         <beam number="1">begin</beam>
         </note>
-      <note default-x="148.09" default-y="-20">
+      <note default-x="148.08" default-y="-20">
         <pitch>
           <step>B</step>
           <octave>4</octave>
@@ -929,7 +975,7 @@
         <stem>down</stem>
         <beam number="1">end</beam>
         </note>
-      <note default-x="175.2" default-y="-10">
+      <note default-x="175.19" default-y="-10">
         <pitch>
           <step>D</step>
           <octave>5</octave>
@@ -940,7 +986,7 @@
         <stem>down</stem>
         <beam number="1">begin</beam>
         </note>
-      <note default-x="202.32" default-y="-20">
+      <note default-x="202.31" default-y="-20">
         <pitch>
           <step>B</step>
           <octave>4</octave>
@@ -953,7 +999,7 @@
         </note>
       </measure>
     <measure number="10" width="755">
-      <print new-page="yes">
+      <print new-page="yes" page-number="2">
         <system-layout>
           <system-margins>
             <left-margin>0</left-margin>
@@ -962,7 +1008,7 @@
           <top-system-distance>70</top-system-distance>
           </system-layout>
         </print>
-      <note default-x="86.31" default-y="-5">
+      <note default-x="86.33" default-y="-5">
         <pitch>
           <step>E</step>
           <octave>5</octave>
@@ -974,11 +1020,11 @@
         <beam number="1">begin</beam>
         <notations>
           <technical>
-            <fingering>4</fingering>
+            <fingering default-x="6.5" default-y="22.39">4</fingering>
             </technical>
           </notations>
         </note>
-      <note default-x="174.1" default-y="-10">
+      <note default-x="174.11" default-y="-10">
         <pitch>
           <step>D</step>
           <octave>5</octave>
@@ -989,7 +1035,7 @@
         <stem>down</stem>
         <beam number="1">end</beam>
         </note>
-      <note default-x="261.89" default-y="-15">
+      <note default-x="261.9" default-y="-15">
         <pitch>
           <step>C</step>
           <alter>1</alter>
@@ -1001,7 +1047,7 @@
         <stem>down</stem>
         <beam number="1">begin</beam>
         </note>
-      <note default-x="349.68" default-y="-20">
+      <note default-x="349.69" default-y="-20">
         <pitch>
           <step>B</step>
           <octave>4</octave>
@@ -1012,7 +1058,7 @@
         <stem>down</stem>
         <beam number="1">end</beam>
         </note>
-      <note default-x="437.47" default-y="-25">
+      <note default-x="437.48" default-y="-25">
         <pitch>
           <step>A</step>
           <octave>4</octave>
@@ -1024,11 +1070,11 @@
         <beam number="1">begin</beam>
         <notations>
           <technical>
-            <fingering>0</fingering>
+            <fingering default-x="6.5" default-y="47.63">0</fingering>
             </technical>
           </notations>
         </note>
-      <note default-x="525.26" default-y="-25">
+      <note default-x="525.27" default-y="-25">
         <pitch>
           <step>A</step>
           <octave>4</octave>
@@ -1039,7 +1085,7 @@
         <stem>up</stem>
         <beam number="1">end</beam>
         </note>
-      <note default-x="613.05" default-y="-25">
+      <note default-x="613.06" default-y="-25">
         <pitch>
           <step>A</step>
           <octave>4</octave>
