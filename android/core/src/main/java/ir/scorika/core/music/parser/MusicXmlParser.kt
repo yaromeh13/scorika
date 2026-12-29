@@ -254,7 +254,8 @@ class MusicXmlParser {
                                                     relativeY = mark.attr("relative-y").toFloatOrNull()
                                                         ?: technicalNode.attr("relative-y").toFloatOrNull(),
                                                     smuflGlyphName = mark.attr("smufl").takeIf(String::isNotBlank),
-                                                    printObject = !mark.attr("print-object").equals("no", true)
+                                                    printObject = !mark.attr("print-object").equals("no", true),
+                                                    text = mark.textContent.trim().takeIf(String::isNotBlank)
                                                 )
                                             }
                                         }.orEmpty()
