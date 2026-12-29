@@ -8373,12 +8373,12 @@ window.addEventListener('load', startApp, { once: true });
         melodic.forEach(function(item) { list.appendChild(createInstrumentButton(item)); });
 
         ["violin", "flute", "acoustic_grand_piano", "marimba", "vibraphone"].forEach(function(slug) {
-            var item = SN.instrumentBySlug[slug];
+            var item = HMAPI.SN.instrumentBySlug[slug];
             if (item) nav.appendChild(createInstrumentButton(item));
         });
     }
 
-    SN.loadInstruments(function(error, items) {
+    HMAPI.SN.loadInstruments(function(error, items) {
         if (error) {
             console.error("Instrument catalog UI was not rendered", error);
             return;
