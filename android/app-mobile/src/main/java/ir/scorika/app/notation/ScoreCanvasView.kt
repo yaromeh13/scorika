@@ -93,44 +93,6 @@ class ScoreCanvasView @JvmOverloads constructor(
             }
         }.getOrDefault(emptyMap())
     }
-    /**
-     * Bravura metadata expresses glyph bounds in staff spaces (four staff spaces per em).
-     * These bounds, rather than guessed pixel offsets, anchor note-attached symbols.
-     */
-    private data class SmuflGlyphMetrics(
-        val left: Float,
-        val bottom: Float,
-        val right: Float,
-        val top: Float,
-    )
-
-    private val smuflGlyphMetrics: Map<String, SmuflGlyphMetrics> by lazy(LazyThreadSafetyMode.NONE) {
-        runCatching {
-            val metadata = context.assets.open(
-                "scorika/music-fonts/bravura/Bravura.json"
-            ).bufferedReader().use { JSONObject(it.readText()) }
-            val boxes = metadata.getJSONObject("glyphBBoxes")
-            buildMap {
-                val keys = boxes.keys()
-                while (keys.hasNext()) {
-                    val name = keys.next()
-                    val box = boxes.getJSONObject(name)
-                    val southWest = box.getJSONArray("bBoxSW")
-                    val northEast = box.getJSONArray("bBoxNE")
-                    put(
-                        name,
-                        SmuflGlyphMetrics(
-                            left = southWest.getDouble(0).toFloat(),
-                            bottom = southWest.getDouble(1).toFloat(),
-                            right = northEast.getDouble(0).toFloat(),
-                            top = northEast.getDouble(1).toFloat()
-                        )
-                    )
-                }
-            }
-        }.getOrDefault(emptyMap())
-    }
-
     private val staffPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFF777777.toInt()
         strokeWidth = 0.9f
