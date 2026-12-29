@@ -1376,11 +1376,10 @@ div.player div.logo {
 #Piano .piano-key__white.active::before,
 #Piano .piano-key__white:active::before{
     content:"";
-    width:0;
-    height:0;
-    border-width:calc(100% - 4px) 5px 0;
-    border-style:solid;
-    border-color:transparent transparent transparent rgba(0,0,0,.1);
+    width:5px;
+    height:calc(100% - 4px);
+    background:rgba(0,0,0,.1);
+    clip-path:polygon(0 0,100% 0,0 100%);
     position:absolute;
     left:0;
     top:0;
@@ -1390,11 +1389,10 @@ div.player div.logo {
 #Piano .piano-key__white.active::after,
 #Piano .piano-key__white:active::after{
     content:"";
-    width:0;
-    height:0;
-    border-width:calc(100% - 4px) 5px 0;
-    border-style:solid;
-    border-color:transparent rgba(0,0,0,.1) transparent transparent;
+    width:5px;
+    height:calc(100% - 4px);
+    background:rgba(0,0,0,.1);
+    clip-path:polygon(0 0,100% 0,100% 100%);
     position:absolute;
     right:0;
     top:0;
