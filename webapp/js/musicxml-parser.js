@@ -1100,11 +1100,26 @@
                         song.tracks[trackIndex].events.push(event);
                         legacyPart.events.push(event);
                     } else if (sourceEvent.pitch && sourceEvent.pitch.name) {
+                        // Articulation changes the sounding gate, never the score timeline.
+                        // Tied notes keep their full written duration so the connection is not cut.
+                        var playbackGateRatio = 1;
+                        if (!sourceEvent.ties || !sourceEvent.ties.length) {
+                            for (var artIndex = 0; artIndex < sourceEvent.articulations.length; artIndex++) {
+                                var articulationType = String(sourceEvent.articulations[artIndex].type || "").toLowerCase();
+                                if (articulationType === "staccatissimo") {
+                                    playbackGateRatio = Math.min(playbackGateRatio, 0.25);
+                                } else if (articulationType === "staccato") {
+                                    playbackGateRatio = Math.min(playbackGateRatio, 0.5);
+                                }
+                            }
+                        }
+                        var playbackGateDuration = sourceEvent.durationQuarter * playbackGateRatio;
                         var noteOn = {
                             type: "on",
                             note: sourceEvent.pitch.name,
                             startTime: start,
                             duration: sourceEvent.durationQuarter,
+                            gateDuration: playbackGateDuration,
                             staff: sourceEvent.staff,
                             voice: sourceEvent.voice,
                             chord: sourceEvent.chord,
@@ -1114,7 +1129,8 @@
                         var noteOff = {
                             type: "off",
                             note: sourceEvent.pitch.name,
-                            startTime: start + sourceEvent.durationQuarter,
+                            startTime: start + playbackGateDuration,
+                            duration: playbackGateDuration,
                             staff: sourceEvent.staff,
                             voice: sourceEvent.voice
                         };
