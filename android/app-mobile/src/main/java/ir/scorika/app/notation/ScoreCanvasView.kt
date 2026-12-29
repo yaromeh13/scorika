@@ -795,24 +795,30 @@ class ScoreCanvasView @JvmOverloads constructor(
         stemUp: Boolean,
         paint: Paint,
     ) {
-        val markY = y + if (stemUp) 13f else -13f
-        note.notation.articulations.forEachIndexed { index, articulation ->
-            val offsetY = markY + if (stemUp) index * 5f else -index * 5f
-            val side = if (stemUp) "Below" else "Above"
-            val glyphs = when (articulation.lowercase()) {
-                "staccato" -> listOf("articStaccato$side")
-                "tenuto" -> listOf("articTenuto$side")
-                "detached-legato" -> listOf("articStaccato$side", "articTenuto$side")
-                "accent" -> listOf("articAccent$side")
-                "strong-accent", "marcato" -> listOf("articMarcato$side")
-                "staccatissimo" -> listOf("articStaccatissimo$side")
-                else -> emptyList()
+        // Articulations are placed opposite the stem, with a clear gap from the notehead.
+        val defaultSide = if (stemUp) "Below" else "Above"
+        val articulationGlyphs = note.notation.articulations.mapNotNull { raw ->
+            val name = raw.lowercase()
+            val glyph = when (name) {
+                "staccato", "spiccato" -> "articStaccato$defaultSide"
+                "tenuto" -> "articTenuto$defaultSide"
+                "detached-legato" -> "articTenutoStaccato$defaultSide"
+                "accent" -> "articAccent$defaultSide"
+                "strong-accent", "marcato" -> "articMarcato$defaultSide"
+                "staccatissimo" -> "articStaccatissimo$defaultSide"
+                "stress" -> "articStress$defaultSide"
+                "unstress" -> "articUnstress$defaultSide"
+                else -> null
             }
-            glyphs.forEachIndexed { glyphIndex, glyph ->
-                val glyphOffset = offsetY + glyphIndex * if (stemUp) 5f else -5f
-                drawMusicGlyph(canvas, glyph, x, glyphOffset, 12f, paint)
-            }
+            glyph
         }
+        articulationGlyphs.forEachIndexed { index, glyph ->
+            val sideSign = if (defaultSide == "Below") 1f else -1f
+            val centerY = y + sideSign * (15f + index * 9f)
+            drawMusicGlyphCentered(canvas, glyph, x, centerY, 18f, paint)
+        }
+
+        // Ornaments sit above the note unless a dedicated placement is introduced.
         note.notation.ornaments.forEachIndexed { index, ornament ->
             val glyph = when (ornament.lowercase()) {
                 "trill-mark" -> "ornamentTrill"
@@ -821,7 +827,22 @@ class ScoreCanvasView @JvmOverloads constructor(
                 "inverted-turn" -> "ornamentTurnInverted"
                 else -> null
             }
-            glyph?.let { drawMusicGlyph(canvas, it, x, y - 12f - index * 9f, 15f) }
+            glyph?.let { drawMusicGlyphCentered(canvas, it, x, y - 22f - index * 12f, 20f, paint) }
+        }
+
+        // Bowing and string techniques live in MusicXML <technical>, not <articulations>.
+        note.notation.technical.forEachIndexed { index, mark ->
+            val glyph = when (mark.name.lowercase()) {
+                "up-bow" -> "stringsUpBow"
+                "down-bow" -> "stringsDownBow"
+                "harmonic" -> "stringsHarmonic"
+                "thumb-position" -> "stringsThumbPosition"
+                else -> null
+            } ?: return@forEachIndexed
+            val below = mark.placement?.equals("below", ignoreCase = true)
+                ?: false
+            val centerY = if (below) y + 28f + index * 12f else y - 28f - index * 12f
+            drawMusicGlyphCentered(canvas, glyph, x, centerY, 22f, paint)
         }
     }
 
