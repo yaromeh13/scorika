@@ -143,6 +143,13 @@ data class NoteNotation(
     val ornaments: List<String> = emptyList(),
     /** Optional SMuFL override from the MusicXML accidental element. */
     val accidentalSmufl: String? = null,
+    /** Bowing and other MusicXML technical marks, including their explicit placement. */
+    val technical: List<TechnicalMark> = emptyList(),
+)
+
+data class TechnicalMark(
+    val name: String,
+    val placement: String? = null,
 )
 
 data class BeamMark(val number: Int, val value: String)
