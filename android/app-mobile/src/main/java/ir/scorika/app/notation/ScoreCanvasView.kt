@@ -19,6 +19,7 @@ import ir.scorika.core.music.layout.StaffLayout
 import ir.scorika.core.music.model.KeySignature
 import ir.scorika.core.music.model.KeySignatureAlteration
 import ir.scorika.core.music.model.Note
+import ir.scorika.core.music.model.NotationMark
 import ir.scorika.core.music.model.NoteStep
 import ir.scorika.core.music.model.Pitch
 import ir.scorika.core.music.model.Rational
@@ -88,6 +89,43 @@ class ScoreCanvasView @JvmOverloads constructor(
                     val codepoint = json.getJSONObject(name).getString("codepoint")
                         .removePrefix("U+").toInt(16)
                     put(name, codepoint)
+                }
+            }
+        }.getOrDefault(emptyMap())
+    }
+    /**
+     * Bravura metadata expresses glyph bounds in staff spaces (four staff spaces per em).
+     * These bounds, rather than guessed pixel offsets, anchor note-attached symbols.
+     */
+    private data class SmuflGlyphMetrics(
+        val left: Float,
+        val bottom: Float,
+        val right: Float,
+        val top: Float,
+    )
+
+    private val smuflGlyphMetrics: Map<String, SmuflGlyphMetrics> by lazy(LazyThreadSafetyMode.NONE) {
+        runCatching {
+            val metadata = context.assets.open(
+                "scorika/music-fonts/bravura/Bravura.json"
+            ).bufferedReader().use { JSONObject(it.readText()) }
+            val boxes = metadata.getJSONObject("glyphBBoxes")
+            buildMap {
+                val keys = boxes.keys()
+                while (keys.hasNext()) {
+                    val name = keys.next()
+                    val box = boxes.getJSONObject(name)
+                    val southWest = box.getJSONArray("bBoxSW")
+                    val northEast = box.getJSONArray("bBoxNE")
+                    put(
+                        name,
+                        SmuflGlyphMetrics(
+                            left = southWest.getDouble(0).toFloat(),
+                            bottom = southWest.getDouble(1).toFloat(),
+                            right = northEast.getDouble(0).toFloat(),
+                            top = northEast.getDouble(1).toFloat()
+                        )
+                    )
                 }
             }
         }.getOrDefault(emptyMap())
@@ -784,7 +822,7 @@ class ScoreCanvasView @JvmOverloads constructor(
         repeat(note.notation.dots.coerceIn(0, 4)) { index ->
             canvas.drawCircle(cx + 11f + index * 5f, cy - 1f, 1.5f, noteDotPaint)
         }
-        drawArticulations(canvas, note, cx, cy, stemUp, noteInkPaint)
+        drawArticulations(canvas, note, cx, cy, stemUp, noteInkPaint, staff?.top)
     }
 
     private fun drawArticulations(
@@ -794,56 +832,154 @@ class ScoreCanvasView @JvmOverloads constructor(
         y: Float,
         stemUp: Boolean,
         paint: Paint,
+        staffTop: Float?,
     ) {
-        // Articulations are placed opposite the stem, with a clear gap from the notehead.
-        val defaultSide = if (stemUp) "Below" else "Above"
-        val articulationGlyphs = note.notation.articulations.mapNotNull { raw ->
-            val name = raw.lowercase()
-            val glyph = when (name) {
-                "staccato", "spiccato" -> "articStaccato$defaultSide"
-                "tenuto" -> "articTenuto$defaultSide"
-                "detached-legato" -> "articTenutoStaccato$defaultSide"
-                "accent" -> "articAccent$defaultSide"
-                "strong-accent", "marcato" -> "articMarcato$defaultSide"
-                "staccatissimo" -> "articStaccatissimo$defaultSide"
-                "stress" -> "articStress$defaultSide"
-                "unstress" -> "articUnstress$defaultSide"
-                else -> null
-            }
-            glyph
+        // Music glyphs must be filled. Passing the stem's STROKE paint made the tiny
+        // Bravura staccato dot render as an almost invisible outline.
+        val glyphPaint = Paint(paint).apply {
+            style = Paint.Style.FILL
+            textAlign = Paint.Align.LEFT
+            typeface = musicTypeface
         }
-        articulationGlyphs.forEachIndexed { index, glyph ->
-            val sideSign = if (defaultSide == "Below") 1f else -1f
-            val centerY = y + sideSign * (15f + index * 9f)
-            drawMusicGlyphCentered(canvas, glyph, x, centerY, 18f, paint)
+        val defaultArticulationSide = if (stemUp) "below" else "above"
+        val articulationMarks = note.notation.articulationMarks.ifEmpty {
+            note.notation.articulations.map { NotationMark(name = it) }
+        }
+        articulationMarks.forEachIndexed { index, mark ->
+            if (!mark.printObject) return@forEachIndexed
+            val side = mark.placement?.lowercase()
+                ?.takeIf { it == "above" || it == "below" }
+                ?: defaultArticulationSide
+            val glyph = mark.smuflGlyphName?.takeIf { smuflGlyphCodepoints.containsKey(it) }
+                ?: when (mark.name.lowercase()) {
+                    "staccato", "spiccato" -> "articStaccato" + side.replaceFirstChar { it.uppercase() }
+                    "tenuto" -> "articTenuto" + side.replaceFirstChar { it.uppercase() }
+                    "detached-legato" -> "articTenutoStaccato" + side.replaceFirstChar { it.uppercase() }
+                    "accent" -> "articAccent" + side.replaceFirstChar { it.uppercase() }
+                    "strong-accent", "marcato" -> "articMarcato" + side.replaceFirstChar { it.uppercase() }
+                    "staccatissimo" -> "articStaccatissimo" + side.replaceFirstChar { it.uppercase() }
+                    "stress" -> "articStress" + side.replaceFirstChar { it.uppercase() }
+                    "unstress" -> "articUnstress" + side.replaceFirstChar { it.uppercase() }
+                    else -> null
+                }
+            glyph?.let {
+                drawNotationGlyph(
+                    canvas, it, x, y, side, staffTop, glyphPaint,
+                    mark.defaultX, mark.defaultY, mark.relativeX, mark.relativeY,
+                    stackOffset = index * 6f
+                )
+            }
         }
 
-        // Ornaments sit above the note unless a dedicated placement is introduced.
-        note.notation.ornaments.forEachIndexed { index, ornament ->
-            val glyph = when (ornament.lowercase()) {
-                "trill-mark" -> "ornamentTrill"
-                "mordent", "inverted-mordent" -> "ornamentMordent"
-                "turn" -> "ornamentTurn"
-                "inverted-turn" -> "ornamentTurnInverted"
-                else -> null
+        val ornamentMarks = note.notation.ornamentMarks.ifEmpty {
+            note.notation.ornaments.map { NotationMark(name = it) }
+        }
+        ornamentMarks.forEachIndexed { index, mark ->
+            if (!mark.printObject) return@forEachIndexed
+            val side = mark.placement?.lowercase()
+                ?.takeIf { it == "above" || it == "below" } ?: "above"
+            val glyph = mark.smuflGlyphName?.takeIf { smuflGlyphCodepoints.containsKey(it) }
+                ?: when (mark.name.lowercase()) {
+                    "trill-mark" -> "ornamentTrill"
+                    "mordent" -> "ornamentMordent"
+                    "inverted-mordent" -> "ornamentMordentInverted"
+                    "turn" -> "ornamentTurn"
+                    "inverted-turn" -> "ornamentTurnInverted"
+                    else -> null
+                }
+            glyph?.let {
+                drawNotationGlyph(
+                    canvas, it, x, y, side, staffTop, glyphPaint,
+                    mark.defaultX, mark.defaultY, mark.relativeX, mark.relativeY,
+                    stackOffset = index * 7f
+                )
             }
-            glyph?.let { drawMusicGlyphCentered(canvas, it, x, y - 22f - index * 12f, 20f, paint) }
         }
 
-        // Bowing and string techniques live in MusicXML <technical>, not <articulations>.
+        // Bowing and string techniques are MusicXML <technical> marks.
         note.notation.technical.forEachIndexed { index, mark ->
-            val glyph = when (mark.name.lowercase()) {
-                "up-bow" -> "stringsUpBow"
-                "down-bow" -> "stringsDownBow"
-                "harmonic" -> "stringsHarmonic"
-                "thumb-position" -> "stringsThumbPosition"
-                else -> null
-            } ?: return@forEachIndexed
-            val below = mark.placement?.equals("below", ignoreCase = true)
-                ?: false
-            val centerY = if (below) y + 28f + index * 12f else y - 28f - index * 12f
-            drawMusicGlyphCentered(canvas, glyph, x, centerY, 22f, paint)
+            if (!mark.printObject) return@forEachIndexed
+            val side = mark.placement?.lowercase()
+                ?.takeIf { it == "above" || it == "below" } ?: "above"
+            val glyph = mark.smuflGlyphName?.takeIf { smuflGlyphCodepoints.containsKey(it) }
+                ?: when (mark.name.lowercase()) {
+                    "up-bow" -> "stringsUpBow"
+                    "down-bow" -> "stringsDownBow"
+                    "harmonic" -> "stringsHarmonic"
+                    "thumb-position" -> "stringsThumbPosition"
+                    else -> null
+                }
+            glyph?.let {
+                drawNotationGlyph(
+                    canvas, it, x, y, side, staffTop, glyphPaint,
+                    mark.defaultX, mark.defaultY, mark.relativeX, mark.relativeY,
+                    stackOffset = index * 8f
+                )
+            }
         }
+    }
+
+    /**
+     * Draw a note-attached SMuFL symbol using Bravura's own bounding box.
+     * Bravura's metadata uses staff-space units; a 40px music font is four
+     * staff spaces high in this renderer (10px between staff lines).
+     */
+    private fun drawNotationGlyph(
+        canvas: Canvas,
+        glyphName: String,
+        noteX: Float,
+        noteY: Float,
+        placement: String,
+        staffTop: Float?,
+        paint: Paint,
+        defaultX: Float?,
+        defaultY: Float?,
+        relativeX: Float?,
+        relativeY: Float?,
+        stackOffset: Float,
+    ) {
+        val codepoint = smuflGlyphCodepoints[glyphName] ?: return
+        val metrics = smuflGlyphMetrics[glyphName]
+        val size = 40f
+        val scale = size / 4f
+        val xOffset = (defaultX ?: 0f) + (relativeX ?: 0f)
+        val centerX = noteX + xOffset
+        if (metrics == null) {
+            val fallbackY = if (defaultY != null || relativeY != null) {
+                (staffTop ?: noteY) - (defaultY ?: 0f) - (relativeY ?: 0f)
+            } else if (placement == "below") {
+                noteY + 6f + stackOffset
+            } else {
+                noteY - 6f - stackOffset
+            }
+            drawMusicGlyphCentered(canvas, glyphName, centerX, fallbackY, size, paint)
+            return
+        }
+
+        val baselineY = if (defaultY != null || relativeY != null) {
+            // MusicXML vertical coordinates are tenths; the current staff space is 10px.
+            (staffTop ?: noteY) - (defaultY ?: 0f) - (relativeY ?: 0f)
+        } else if (placement == "below") {
+            val desiredTop = noteY + 5.5f + stackOffset
+            desiredTop + metrics.top * scale
+        } else {
+            val desiredBottom = noteY - 5.5f - stackOffset
+            desiredBottom + metrics.bottom * scale
+        }
+        val glyphOriginX = centerX - ((metrics.left + metrics.right) / 2f) * scale
+        val oldSize = paint.textSize
+        val oldAlign = paint.textAlign
+        val oldTypeface = paint.typeface
+        val oldStyle = paint.style
+        paint.textSize = size
+        paint.textAlign = Paint.Align.LEFT
+        paint.typeface = musicTypeface
+        paint.style = Paint.Style.FILL
+        canvas.drawText(String(Character.toChars(codepoint)), glyphOriginX, baselineY, paint)
+        paint.textSize = oldSize
+        paint.textAlign = oldAlign
+        paint.typeface = oldTypeface
+        paint.style = oldStyle
     }
 
     private fun drawDynamic(canvas: Canvas, dynamic: DynamicLayout) {
