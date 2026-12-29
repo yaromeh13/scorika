@@ -1724,6 +1724,11 @@ window.HA_SVG = (function () {
                     <input type="checkbox" id="pianoVisibilityToggle" role="switch" aria-label="Show piano" aria-checked="true" checked>
                     <span class="piano-color-switch" aria-hidden="true"></span>
                 </label>
+                <label class="setting-item piano-color-setting" for="cpianoVisibilityToggle">
+                    <span>Show CPiano</span>
+                    <input type="checkbox" id="cpianoVisibilityToggle" role="switch" aria-label="Show CPiano" aria-checked="false">
+                    <span class="piano-color-switch" aria-hidden="true"></span>
+                </label>
                 <button class="instrument-btn icon-btn" data-target="toastInstrument"><div class="icon-btn-image">🎷</div><span class="icon-btn-label">Instruments</span></button>
                 <button class="instrument-btn icon-btn loopBtn" ><div class="icon-btn-image"><span>🔁</span></div><span class="icon-btn-label">Loop</span></button>
                 <button class="instrument-btn icon-btn barToggleBtn" ><div class="icon-btn-image"><span>📊</span></div><span class="icon-btn-label">Bar Marker</span></button>
@@ -3244,7 +3249,17 @@ window.HM_RemoveSplash = function () {
     var MCTR = $(".main-container");
     var MCNT;
     var PIANO = $("#Piano");
-    var CPIANO = $("#Cpiano")
+    var CPIANO = $("#Cpiano");
+    // Detached parking host keeps the single CPiano instance alive while hidden on song pages.
+    var cpianoParking = document.createElement("div");
+    cpianoParking.id = "cpiano-parking";
+
+    function moveCPianoTo(host) {
+        if (CPIANO && host && CPIANO.parentNode !== host) {
+            host.appendChild(CPIANO);
+        }
+    }
+
     var PMenu = null;
     var TSetting = $("#TSetting");
     var InsList = $("#ins-list");
@@ -4391,8 +4406,36 @@ function UHOM(Q) {
             AC(lef, dst, dpl, nsh);
             AC(rct, lef);
 
-            const rgt = OA(document.createElement("div"), {className: "right-box"});
+            const rgt = OA(document.createElement("div"), {className: "right-box", id: "cpianoRightPanel"});
+            const cpianoSlot = OA(document.createElement("div"), {className: "cpiano-right-slot", id: "cpianoRightSlot"});
+            cpianoSlot.style.cssText = "width:100%;height:100%;min-width:0;display:flex;align-items:center;justify-content:center;overflow:hidden;";
+            rgt.style.display = "none";
+            rgt.style.zIndex = "1";
+            AC(rgt, cpianoSlot);
             AC(rct, rgt);
+
+            const cpianoToggle = document.getElementById("cpianoVisibilityToggle");
+            function applyCPianoVisibility(visible) {
+                if (visible) {
+                    moveCPianoTo(cpianoSlot);
+                    rgt.style.display = "flex";
+                } else {
+                    moveCPianoTo(cpianoParking);
+                    rgt.style.display = "none";
+                }
+                if (cpianoToggle) {
+                    cpianoToggle.checked = visible;
+                    cpianoToggle.setAttribute("aria-checked", visible ? "true" : "false");
+                }
+            }
+
+            if (cpianoToggle) {
+                cpianoToggle.addEventListener("change", function() {
+                    applyCPianoVisibility(cpianoToggle.checked);
+                });
+            }
+            // CPiano is opt-in on every song page; it is not duplicated or reinitialized.
+            applyCPianoVisibility(false);
 
             const xpn = OA(document.createElement("div"), {className: "b-piano x-piano-vis", id: "PianoLayer"});
             AC(xpn, PIANO);
