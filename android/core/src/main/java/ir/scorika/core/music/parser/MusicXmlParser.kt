@@ -183,15 +183,31 @@ class MusicXmlParser {
                                         "Note " + elementId + " has no standard pitch; original XML remains available."
                                     )
                                 }
-                                val notationNode = directChild(child, "notations")
-                                val articulations = notationNode
-                                    ?.let { directChild(it, "articulations") }
-                                    ?.let { directElementChildren(it).map { element -> element.tagName } }
-                                    .orEmpty()
-                                val ornaments = notationNode
-                                    ?.let { directChild(it, "ornaments") }
-                                    ?.let { directElementChildren(it).map(Element::getTagName) }
-                                    .orEmpty()
+                                val notationNodes = directChildren(child, "notations")
+                                val notationNode = notationNodes.firstOrNull()
+                                val articulations = notationNodes.flatMap { notations ->
+                                    directChild(notations, "articulations")
+                                        ?.let { directElementChildren(it).map(Element::getTagName) }
+                                        .orEmpty()
+                                }
+                                val ornaments = notationNodes.flatMap { notations ->
+                                    directChild(notations, "ornaments")
+                                        ?.let { directElementChildren(it).map(Element::getTagName) }
+                                        .orEmpty()
+                                }
+                                val technical = notationNodes.flatMap { notations ->
+                                    directChild(notations, "technical")
+                                        ?.let { technicalNode ->
+                                            directElementChildren(technicalNode).map { mark ->
+                                                TechnicalMark(
+                                                    name = mark.tagName,
+                                                    placement = mark.attr("placement")
+                                                        .takeIf(String::isNotBlank)
+                                                        ?: technicalNode.attr("placement").takeIf(String::isNotBlank)
+                                                )
+                                            }
+                                        }.orEmpty()
+                                }
                                 val ties = linkedSetOf<String>()
                                 directChildren(child, "tie").forEach {
                                     it.attr("type").takeIf(String::isNotBlank)?.let(ties::add)
@@ -230,6 +246,7 @@ class MusicXmlParser {
                                         ornaments = ornaments,
                                         accidentalSmufl = directChild(child, "accidental")
                                             ?.attr("smufl")?.takeIf(String::isNotBlank)
+                                        ,technical = technical
                                     )
                                 )
                                 if (grace) {
