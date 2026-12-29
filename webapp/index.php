@@ -5235,6 +5235,7 @@ function getInstrumentByProgram(midiProgram) {
     // multiple simultaneous voices (including repeated notes while Sustain is on).
     HMAPI._activeNotes = {}; // compatibility index: voiceId -> voice
     HMAPI._heldNoteQueues = {};
+    HMAPI._playbackVoiceByEventId = {};
     HMAPI._voiceIdCounter = 1;
     HMAPI.sustain = false; // global pedal default
     HMAPI.sustainChannels = {};
@@ -5262,6 +5263,42 @@ function getInstrumentByProgram(midiProgram) {
             if (voice.source && typeof voice.source.stop === "function") voice.source.stop();
         } catch (error) {}
         delete HMAPI._activeNotes[voice.id];
+        if (voice.playbackEventId != null && HMAPI._playbackVoiceByEventId) {
+            delete HMAPI._playbackVoiceByEventId[voice.playbackEventId];
+        }
+        removeVoiceFromQueue(voice);
+    }
+
+    // Musical note release: fade this voice briefly instead of cutting its
+    // SoundFont sample abruptly. Hard stops (seek/stop/cleanup) still use stopVoice.
+    function releaseVoice(voice, releaseSeconds) {
+        if (!voice || voice.stopped) return;
+        var ctx = getCtx();
+        var endTime = ctx.currentTime + (releaseSeconds == null ? 0.035 : releaseSeconds);
+        voice.stopped = true;
+        try {
+            if (voice.voiceGain && voice.voiceGain.gain) {
+                var gain = voice.voiceGain.gain;
+                var current = typeof gain.value === "number" ? gain.value : 1;
+                if (typeof gain.cancelScheduledValues === "function") gain.cancelScheduledValues(ctx.currentTime);
+                if (typeof gain.setValueAtTime === "function") gain.setValueAtTime(current, ctx.currentTime);
+                if (typeof gain.linearRampToValueAtTime === "function") {
+                    gain.linearRampToValueAtTime(0.0001, endTime);
+                } else {
+                    gain.value = 0;
+                }
+            }
+            if (voice.source && typeof voice.source.stop === "function") {
+                voice.source.stop(endTime + 0.005);
+            }
+        } catch (error) {
+            try { if (voice.source && typeof voice.source.stop === "function") voice.source.stop(); } catch (stopError) {}
+        }
+        delete HMAPI._activeNotes[voice.id];
+        if (voice.playbackEventId != null && HMAPI._playbackVoiceByEventId) {
+            delete HMAPI._playbackVoiceByEventId[voice.playbackEventId];
+        }
+        removeVoiceFromQueue(voice);
     }
 
     function removeVoiceFromQueue(voice) {
@@ -5288,7 +5325,7 @@ function getInstrumentByProgram(midiProgram) {
             if (!voice || !voice.released) return;
             if (channelKey != null && voice.channelKey !== String(channelKey)) return;
             if (!isSustainEnabled(voice.channelKey)) {
-                stopVoice(voice);
+                releaseVoice(voice, 0.045);
             }
         });
         HMAPI.emit("sustainChange", value, channelKey == null ? null : String(channelKey));
@@ -5575,7 +5612,7 @@ function getInstrumentByProgram(midiProgram) {
     // =============================
     // Play Note
     // =============================
-    HMAPI.noteOn = function(note,trackId){
+    HMAPI.noteOn = function(note,trackId,playbackEventId){
         var isManualPianoInput = trackId == null;
         var requestedTrackId = isManualPianoInput ? (HMAPI.activeTrackId || 1) : trackId;
         var track = HMAPI.Tracks && HMAPI.Tracks[requestedTrackId];
@@ -5602,7 +5639,10 @@ function getInstrumentByProgram(midiProgram) {
 
         var source = getCtx().createBufferSource();
         source.buffer = buffer;
-        source.connect(track.gainNode);
+        var voiceGain = getCtx().createGain();
+        voiceGain.gain.value = 1;
+        source.connect(voiceGain);
+        voiceGain.connect(track.gainNode);
         source.start();
 
         var voiceId = String(HMAPI._voiceIdCounter++);
@@ -5610,6 +5650,8 @@ function getInstrumentByProgram(midiProgram) {
         var voice = {
             id: voiceId,
             source: source,
+            voiceGain: voiceGain,
+            playbackEventId: playbackEventId == null ? null : String(playbackEventId),
             note: note,
             trackId: requestedTrackId,
             channelKey: getVoiceChannel(requestedTrackId, track),
@@ -5619,6 +5661,9 @@ function getInstrumentByProgram(midiProgram) {
             stopped: false
         };
         HMAPI._activeNotes[voiceId] = voice;
+        if (voice.playbackEventId != null) {
+            HMAPI._playbackVoiceByEventId[voice.playbackEventId] = voiceId;
+        }
         if (!HMAPI._heldNoteQueues[queueKey]) HMAPI._heldNoteQueues[queueKey] = [];
         HMAPI._heldNoteQueues[queueKey].push(voiceId);
 
@@ -5629,7 +5674,7 @@ function getInstrumentByProgram(midiProgram) {
         return voiceId;
     };
 
-    HMAPI.noteOff = function(note,trackId){
+    HMAPI.noteOff = function(note,trackId,playbackEventId){
         var isManualPianoInput = trackId == null;
         var requestedTrackId = isManualPianoInput ? (HMAPI.activeTrackId || 1) : trackId;
         // Manual visual release follows the physical pointer/key release,
@@ -5639,17 +5684,27 @@ function getInstrumentByProgram(midiProgram) {
 
         var queueKey = (isManualPianoInput ? "manual" : "track:" + requestedTrackId) + ":" + note;
         var queue = HMAPI._heldNoteQueues[queueKey];
-        if (!queue || !queue.length) return;
-
-        // Match one physical key-up to one key-down. FIFO supports repeated
-        // same-pitch events without collapsing them into a single audio source.
         var voice = null;
-        while (queue.length && !voice) {
-            var voiceId = queue.shift();
-            var candidate = HMAPI._activeNotes[voiceId];
-            if (candidate && !candidate.released && !candidate.stopped) voice = candidate;
+
+        // Scheduled score events carry an identity so overlapping unison notes
+        // release their own source, never another voice from the FIFO queue.
+        if (playbackEventId != null) {
+            var exactVoiceId = HMAPI._playbackVoiceByEventId[String(playbackEventId)];
+            var exactVoice = exactVoiceId && HMAPI._activeNotes[exactVoiceId];
+            if (exactVoice && !exactVoice.released && !exactVoice.stopped) {
+                voice = exactVoice;
+                removeVoiceFromQueue(voice);
+            }
+            delete HMAPI._playbackVoiceByEventId[String(playbackEventId)];
+        } else if (queue && queue.length) {
+            // Manual key presses and legacy events retain FIFO pairing.
+            while (queue.length && !voice) {
+                var voiceId = queue.shift();
+                var candidate = HMAPI._activeNotes[voiceId];
+                if (candidate && !candidate.released && !candidate.stopped) voice = candidate;
+            }
+            if (!queue.length) delete HMAPI._heldNoteQueues[queueKey];
         }
-        if (!queue.length) delete HMAPI._heldNoteQueues[queueKey];
         if (!voice) return;
 
         voice.released = true;
@@ -5658,7 +5713,7 @@ function getInstrumentByProgram(midiProgram) {
         HMAPI.emit("noteOff", note, isManualPianoInput ? null : requestedTrackId);
 
         if (!isSustainEnabled(voice.channelKey)) {
-            stopVoice(voice);
+            releaseVoice(voice, 0.035);
         }
     };
 
@@ -5666,11 +5721,11 @@ function getInstrumentByProgram(midiProgram) {
     // visualizer listens to these exact same events independently.
     HMAPI.on("playbackNoteOn", function(event) {
         if (!event || event.source !== "scheduler") return;
-        HMAPI.noteOn(event.note, event.trackId);
+        HMAPI.noteOn(event.note, event.trackId, event.eventId);
     });
     HMAPI.on("playbackNoteOff", function(event) {
         if (!event || event.source !== "scheduler") return;
-        HMAPI.noteOff(event.note, event.trackId);
+        HMAPI.noteOff(event.note, event.trackId, event.eventId);
     });
 
     // Hard cleanup for stop, seek, loop boundaries and song replacement.
@@ -5685,6 +5740,7 @@ function getInstrumentByProgram(midiProgram) {
             stopVoice(voice);
         });
         HMAPI._heldNoteQueues = {};
+        HMAPI._playbackVoiceByEventId = {};
     };
 
     // Lost focus must never leave manually-triggered voices or highlights stuck.
@@ -7661,6 +7717,7 @@ HMAPI.Editor.bindWhenReady = function(Sid,SxW){
                 root.emit("playbackNoteOn", {
                     note: e.note,
                     trackId: trackId,
+                    eventId: e.eventId == null ? null : e.eventId,
                     source: "scheduler"
                 });
             }
