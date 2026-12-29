@@ -7770,68 +7770,105 @@ async function sendToSAP(deviceInfo) {
      
             HMAPI.activeTrackId = t.id;
             
-            // ---------- Piano Roll ------------
-            var Piano = document.getElementById("Piano");
-            var keys = Piano.querySelectorAll('[data-note]');
-            for (var i=0;i<keys.length;i++){
-                (function(key){
-                    var note = key.getAttribute('data-note');
+            // ---------- Shared piano pointer / glide input ----------
+            // Capture on the keyboard container (not an individual key), then
+            // hit-test the real element under the pointer on every move.
+            function attachPianoGlide(container) {
+                if (!container) return;
 
-                    key.addEventListener('pointerdown', function(e){
-                        if (e.button !== undefined && e.button !== 0) return;
-                        e.preventDefault();
-                        try { key.setPointerCapture(e.pointerId); } catch(error) {}
-                        HMAPI.noteOn(note,null);
-                    });
+                var activePointerId = null;
+                var activeNote = null;
 
-                    function releaseKey(e){
-                        if(e && e.cancelable) e.preventDefault();
-                        HMAPI.noteOff(note,null);
+                function findKeyAtPoint(x, y) {
+                    var target = document.elementFromPoint(x, y);
+                    if (!target) return null;
+
+                    var key = target.closest ? target.closest("[data-note]") : null;
+                    if (!key || !container.contains(key)) return null;
+                    return key;
+                }
+
+                function transitionTo(key) {
+                    var nextNote = key ? key.getAttribute("data-note") : null;
+                    if (nextNote === activeNote) return;
+
+                    if (activeNote !== null) {
+                        HMAPI.noteOff(activeNote, null);
+                        activeNote = null;
                     }
 
-                    key.addEventListener('pointerup', releaseKey);
-                    key.addEventListener('pointercancel', releaseKey);
-                    key.addEventListener('lostpointercapture', releaseKey);
-                })(keys[i]);
+                    if (nextNote !== null) {
+                        activeNote = nextNote;
+                        HMAPI.noteOn(activeNote, null);
+                    }
+                }
+
+                function releaseActiveNote() {
+                    if (activeNote !== null) {
+                        HMAPI.noteOff(activeNote, null);
+                        activeNote = null;
+                    }
+                }
+
+                container.addEventListener("pointerdown", function(e) {
+                    if (activePointerId !== null) return;
+                    if (e.button !== undefined && e.button !== 0) return;
+
+                    var key = findKeyAtPoint(e.clientX, e.clientY);
+                    if (!key) return;
+
+                    e.preventDefault();
+                    activePointerId = e.pointerId;
+
+                    // Capture on the whole keyboard so pointerup is still
+                    // received when the pointer leaves the keyboard bounds.
+                    try {
+                        container.setPointerCapture(e.pointerId);
+                    } catch (error) {}
+
+                    transitionTo(key);
+                });
+
+                container.addEventListener("pointermove", function(e) {
+                    if (activePointerId === null || e.pointerId !== activePointerId) return;
+
+                    // For a mouse, stop tracking if its primary button is no
+                    // longer held. Touch and pen continue until pointerup.
+                    if (e.pointerType === "mouse" && (e.buttons & 1) !== 1) {
+                        releaseActiveNote();
+                        activePointerId = null;
+                        return;
+                    }
+
+                    e.preventDefault();
+                    transitionTo(findKeyAtPoint(e.clientX, e.clientY));
+                });
+
+                function finishPointer(e) {
+                    if (activePointerId === null) return;
+                    if (e && e.pointerId !== activePointerId) return;
+
+                    if (e && e.cancelable) e.preventDefault();
+                    releaseActiveNote();
+
+                    var pointerId = activePointerId;
+                    activePointerId = null;
+                    try {
+                        if (container.hasPointerCapture(pointerId)) {
+                            container.releasePointerCapture(pointerId);
+                        }
+                    } catch (error) {}
+                }
+
+                container.addEventListener("pointerup", finishPointer);
+                container.addEventListener("pointercancel", finishPointer);
+                container.addEventListener("lostpointercapture", finishPointer);
             }
 
-            // ---------- CPiano ------------
-            var CPiano = document.getElementById("CPiano");
-            var CPkeys = CPiano.querySelectorAll('[data-note]');
-        	
-        	function GetKeyT(t){
-        		switch (t) {
-                case "A":case "B":case "C":case "D":case "E":case "F":case "G":
-        			return "#FFF";
-                    break;
-        		default:
-        			return "#333";
-        		}
-        	}
-        	
-            for (var i = 0; i < CPkeys.length; i++) {
-                (function(key){
-                    var note = key.getAttribute('data-note');
+            // Both keyboard layouts use the same glide behavior.
+            attachPianoGlide(document.getElementById("Piano"));
+            attachPianoGlide(document.getElementById("CPiano"));
 
-                    function noteOn(e){
-                        if (e.button !== undefined && e.button !== 0) return;
-                        e.preventDefault();
-                        try { key.setPointerCapture(e.pointerId); } catch(error) {}
-                        HMAPI.noteOn(note, null);
-                    }
-
-                    function noteOff(e){
-                        if(e && e.cancelable) e.preventDefault();
-                        HMAPI.noteOff(note, null);
-                    }
-
-                    key.addEventListener('pointerdown', noteOn);
-                    key.addEventListener('pointerup', noteOff);
-                    key.addEventListener('pointercancel', noteOff);
-                    key.addEventListener('lostpointercapture', noteOff);
-                })(CPkeys[i]);
-            }
-     
             resolve();
         }, reject);
     });
