@@ -5553,7 +5553,8 @@ function getInstrumentByProgram(midiProgram) {
         HMAPI._activeNotes[noteKey] = source;
 
         console.log("🎹 NOTE ON", "track:", trackId, "sound:", sound, "note:", note);
-        HMAPI.emit("noteOn", note, trackId);
+        // Keep manual key presses out of the score-playback highlight channel.
+        HMAPI.emit("noteOn", note, isManualPianoInput ? null : trackId);
         if (isManualPianoInput) HMAPI.emit("manualNoteOn", note);
     };
     
@@ -5564,11 +5565,14 @@ function getInstrumentByProgram(midiProgram) {
     
         if(!src) return;
     
+        // The visual key follows physical release even while sustain keeps
+        // the audio source alive.
+        if (isManualPianoInput) HMAPI.emit("manualNoteOff", note);
+
         if(!HMAPI.sustain){
             try{ src.stop(); }catch(e){}
             delete HMAPI._activeNotes[key];
             HMAPI.emit('noteOff', note, trackId);
-            if (isManualPianoInput) HMAPI.emit("manualNoteOff", note);
         }
     };
 
