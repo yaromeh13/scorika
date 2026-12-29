@@ -5511,6 +5511,8 @@ function getInstrumentByProgram(midiProgram) {
             instrument: opts.instrument || HMAPI.defaultInstrument,
             program: opts.program || HMAPI.defaultProgram || 0,
             sound: opts.sound || opts.instrument || HMAPI.defaultInstrument,
+            midiChannel: opts.midiChannel != null ? opts.midiChannel :
+                (opts.channel != null ? opts.channel : null),
             transpose: opts.transpose || 0,
     
             // Data
@@ -7945,6 +7947,9 @@ async function startApp() {
                 const track = HMAPI.createTrack({
                     instrument: instName,
                     notes: sTrack.notes || [],
+                    midiChannel: sTrack.midiChannel != null ? sTrack.midiChannel :
+                        (sTrack.instrument && sTrack.instrument.midiChannel != null
+                            ? sTrack.instrument.midiChannel : null),
                     transpose: sTrack.transpose || 0
                 });
 
