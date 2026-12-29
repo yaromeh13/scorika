@@ -54,4 +54,33 @@ class PlaybackPlanTest {
         assertEquals(0, MidiChannelVolume.fromMusicXml(Rational.of(100), 0f))
     }
 
+ 
+    @Test fun articulationsShortenOnlyPlaybackGateAndNeverBreakTies() {
+        val source = """
+            <score-partwise>
+              <part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+              <part id="P1"><measure number="1">
+                <attributes><divisions>1</divisions></attributes>
+                <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice>
+                  <notations><articulations><staccato/></articulations></notations>
+                </note>
+                <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice>
+                  <notations><articulations><staccatissimo/></articulations></notations>
+                </note>
+                <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice>
+                  <tie type="start"/><notations><tied type="start"/><articulations><staccato/></articulations></notations>
+                </note>
+                <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice>
+                  <tie type="stop"/><notations><tied type="stop"/><articulations><staccato/></articulations></notations>
+                </note>
+              </measure></part>
+            </score-partwise>
+        """.trimIndent()
+        val plan = PlaybackPlanBuilder.build(MusicXmlParser().parse(source))
+        assertEquals(listOf(4.0, 4.0, 4.0, 4.0), plan.notes.map { it.duration.quarterNotes.toDouble() })
+        assertEquals(listOf(2.0, 1.0, 4.0, 4.0), plan.notes.map { it.playbackDuration.quarterNotes.toDouble() })
+        val noteOffs = plan.events.filterIsInstance<PlaybackEvent.NoteOff>()
+        assertEquals(listOf(2.0, 5.0, 12.0, 16.0), noteOffs.map { it.position.quarterNotes.toDouble() })
+    }
+
 }
