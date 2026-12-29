@@ -184,7 +184,6 @@ class MusicXmlParser {
                                     )
                                 }
                                 val notationNodes = directChildren(child, "notations")
-                                val notationNode = notationNodes.firstOrNull()
                                 val articulations = notationNodes.flatMap { notations ->
                                     directChild(notations, "articulations")
                                         ?.let { directElementChildren(it).map(Element::getTagName) }
@@ -212,7 +211,7 @@ class MusicXmlParser {
                                 directChildren(child, "tie").forEach {
                                     it.attr("type").takeIf(String::isNotBlank)?.let(ties::add)
                                 }
-                                directChild(child, "notations")?.let { notations ->
+                                notationNodes.forEach { notations ->
                                     directChildren(notations, "tied").forEach {
                                         it.attr("type").takeIf(String::isNotBlank)?.let(ties::add)
                                     }
@@ -245,8 +244,8 @@ class MusicXmlParser {
                                         articulations = articulations,
                                         ornaments = ornaments,
                                         accidentalSmufl = directChild(child, "accidental")
-                                            ?.attr("smufl")?.takeIf(String::isNotBlank)
-                                        ,technical = technical
+                                            ?.attr("smufl")?.takeIf(String::isNotBlank),
+                                        technical = technical
                                     )
                                 )
                                 if (grace) {
