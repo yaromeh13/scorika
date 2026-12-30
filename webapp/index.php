@@ -3778,8 +3778,10 @@ function UHOM(Q) {
         var src = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: "🔍"});
         var bok = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: "📚"});
         var sng = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: "🎵"});
-        var fsc = OA(document.createElement("button"), {className: "arrow-btn", id: "fsBtn",innerHTML: "⛶"});
+        var fsc = OA(document.createElement("button"), {className: "arrow-btn", id: "fsBtn",innerHTML: svg_full, title: "Fullscreen", "aria-label": "Fullscreen"});
         AC(lmn,mnu,src,bok,sng,fsc);
+        fsc.onclick = toggleScorikaFullscreen;
+        syncFullscreenControls();
         AC(dsk, lmn); 
 
         var cnt = OA(document.createElement("div"), {className: "rigth-content"});
@@ -4219,9 +4221,11 @@ function UHOM(Q) {
         mnu.setAttribute("data-target","toastMenu");
         var aru = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: svg_aru});
         var ard = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: svg_ard});
-        var fsc = OA(document.createElement("button"), {className: "arrow-btn", id: "fsBtn",innerHTML: "⛶"});
+        var fsc = OA(document.createElement("button"), {className: "arrow-btn", id: "fsBtn",innerHTML: svg_full, title: "Fullscreen", "aria-label": "Fullscreen"});
 
         AC(lmn,arl,mnu,aru,ard,fsc);
+        fsc.onclick = toggleScorikaFullscreen;
+        syncFullscreenControls();
         AC(MCNT, lmn);
         
         var rct = OA(document.createElement("div"), {className: "rigth-content"});
@@ -4499,9 +4503,11 @@ function UHOM(Q) {
             mnu.setAttribute("data-target", "toastMenu");
             var aru = OA(document.createElement("button"), {className: "arrow-btn", innerHTML: svg_aru});
             var ard = OA(document.createElement("button"), {className: "arrow-btn", innerHTML: svg_ard});
-            var fsc = OA(document.createElement("button"), {className: "arrow-btn", id: "fsBtn", innerHTML: "⛶"});
+            var fsc = OA(document.createElement("button"), {className: "arrow-btn", id: "fsBtn", innerHTML: svg_full, title: "Fullscreen", "aria-label": "Fullscreen"});
 
             AC(lmn, arl, mnu, aru, ard, fsc);
+            fsc.onclick = toggleScorikaFullscreen;
+            syncFullscreenControls();
             AC(MCNT, lmn);
 
             var rct = OA(document.createElement("div"), {className: "rigth-content"});
