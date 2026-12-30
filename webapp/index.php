@@ -4193,7 +4193,7 @@ function UHOM(Q) {
         var pianoVisibilityToggle = document.getElementById('pianoVisibilityToggle');
 
         function applyEditorUI() {
-            var cnt = document.querySelector('.content');
+            var cnt = document.querySelector('.content.song-page');
             if (cnt) {
                 cnt.classList.toggle('show-tracks', uiState.tracks);
                 cnt.classList.toggle('hide-piano', !uiState.piano);
@@ -4479,10 +4479,7 @@ function UHOM(Q) {
                 CRNF();
                 return;
             }
-            const rtw = OA(document.createElement("div"), {className: "rotate-warning", innerHTML: '<div><div style="font-size:32px">🔄</div><div>لطفاً گوشی را افقی کنید</div></div>'});
-            AC(MCTR, rtw);
-
-            MCNT = OA(document.createElement("div"), {className: "content"});
+            MCNT = OA(document.createElement("div"), {className: "content song-page"});
             AC(MCTR, MCNT);
 
             const ars = OA(document.createElement("div"), {className: "left-menu"});
@@ -4499,9 +4496,19 @@ function UHOM(Q) {
             const dt2 = OA(document.createElement("div"), {className: "text2", innerHTML: entityName(e, 'fa')});
             AC(dtt, dt1, dt2);
             AC(ict, dtt);
-            AC(ict, hmFavoriteButton('song',e));
+            const favoriteButton = hmFavoriteButton('song',e);
+            AC(ict, favoriteButton);
             renderSongRelations(e, ict);
             AC(lef, ict);
+
+            // Reuse the existing side-menu controls and their handlers in the song toolbar.
+            const songTools = OA(document.createElement("div"), {className: "song-toolbar", "aria-label": "Song tools"});
+            const trackBarShowButton = document.getElementById("TrackBarShow");
+            const pianoButton = document.getElementById("PianoBtn");
+            [trackBarShowButton, pianoButton, favoriteButton].forEach(function(button) {
+                if (button) songTools.appendChild(button);
+            });
+            AC(lef, songTools);
 
             const dst = OA(document.createElement("div"), {className: "score-layer"});
             const stf = OA(document.createElement("div"), {className: "staff collapsible", id: "staff-bar"});
