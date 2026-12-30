@@ -4109,7 +4109,8 @@ function UHOM(Q) {
             backdrop.classList.remove('is-closing');
             settings.setAttribute('aria-expanded', 'true');
             document.body.classList.add('top-bar-settings-open');
-            if (typeof window.HMShowInstrumentSettings === 'function') {
+            if (document.body.classList.contains('song-settings-ready') &&
+                typeof window.HMShowInstrumentSettings === 'function') {
                 window.HMShowInstrumentSettings(!!showInstruments);
             }
             window.requestAnimationFrame(function() {
@@ -4501,6 +4502,7 @@ function UHOM(Q) {
     async function CRSP(ID) {
         
         if (ID) {
+            document.body.classList.add("song-settings-ready");
             HMAPI.SN.currentSongId = ID;
             let e = SN.song && SN.song[ID];
             if (!e || e.full !== true) {
@@ -4686,7 +4688,9 @@ function UHOM(Q) {
                     if (portraitMode && settingsFooter) settingsFooter.appendChild(synthCloseButton);
                     else if (settingsHeader) settingsHeader.appendChild(synthCloseButton);
                 }
-                if (topBarCloseButton) topBarCloseButton.style.display = synthCloseButton ? "none" : "";
+                if (topBarCloseButton) {
+                    topBarCloseButton.style.display = document.body.classList.contains("song-settings-ready") ? "none" : "";
+                }
             }
             syncSettingsClosePlacement();
             const settingsPortraitQuery = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)");
@@ -4724,6 +4728,9 @@ function UHOM(Q) {
                 console.error("Unable to initialize the MusicXML score:", error);
             }
         } else {
+            document.body.classList.remove("song-settings-ready");
+            if (TSetting) TSetting.style.display = "none";
+            if (InsList) InsList.style.display = "none";
             var MCNT = OA(document.createElement("div"), {className: "content"});
             AC(MCTR, MCNT);
             var lmn = OA(document.createElement("div"), {className: "left-menu"});
