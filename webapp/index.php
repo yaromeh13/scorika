@@ -3289,6 +3289,7 @@ window.HM_RemoveSplash = function () {
     var svg_songs = "<svg fill=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"0 0 512 512\" xml:space=\"preserve\" ><g id=\"SVGRepo_bgCarrier\" stroke-width=\"0\"></g><g id=\"SVGRepo_tracerCarrier\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></g><g id=\"SVGRepo_iconCarrier\"> <g> <path class=\"st0\" d=\"M443.643,0v326.061c0,23.864-26.356-3.965-78.048,1.992c-66.323,8.226-113.17,60.232-112.999,109.071 c0.17,48.874,54.068,81.851,120.338,73.616c78.156-3.75,128.035-54.562,127.855-103.445V0H443.643z\"></path> <rect x=\"11.211\" y=\"6.109\" class=\"st0\" width=\"347.942\" height=\"59.254\"></rect> <rect x=\"11.211\" y=\"132.826\" class=\"st0\" width=\"347.942\" height=\"59.253\"></rect> <path class=\"st0\" d=\"M11.211,386.257v59.246h187.8c-0.342-3.32-0.566-6.684-0.574-10.101c-0.054-17.019,3.57-33.607,10.19-49.144 H11.211z\"></path> <path class=\"st0\" d=\"M342.809,290.698c5.589-0.637,10.998-0.951,16.345-1.05v-30.106H11.211v59.244h255.136 C288.381,304.234,314.505,294.205,342.809,290.698z\"></path> </g> </g></svg>";
     var svg_account = "<svg fill=\"currentColor\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><g id=\"SVGRepo_bgCarrier\" stroke-width=\"0\"></g><g id=\"SVGRepo_tracerCarrier\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></g><g id=\"SVGRepo_iconCarrier\"><title>Account Settings</title><path d=\"M9.6,3.32a3.86,3.86,0,1,0,3.86,3.85A3.85,3.85,0,0,0,9.6,3.32M16.35,11a.26.26,0,0,0-.25.21l-.18,1.27a4.63,4.63,0,0,0-.82.45l-1.2-.48a.3.3,0,0,0-.3.13l-1,1.66a.24.24,0,0,0,.06.31l1,.79a3.94,3.94,0,0,0,0,1l-1,.79a.23.23,0,0,0-.06.3l1,1.67c.06.13.19.13.3.13l1.2-.49a3.85,3.85,0,0,0,.82.46l.18,1.27a.24.24,0,0,0,.25.2h1.93a.24.24,0,0,0,.23-.2l.18-1.27a5,5,0,0,0,.81-.46l1.19.49c.12,0,.25,0,.32-.13l1-1.67a.23.23,0,0,0-.06-.3l-1-.79a4,4,0,0,0,0-.49,2.67,2.67,0,0,0,0-.48l1-.79a.25.25,0,0,0,.06-.31l-1-1.66c-.06-.13-.19-.13-.31-.13L19.5,13a4.07,4.07,0,0,0-.82-.45l-.18-1.27a.23.23,0,0,0-.22-.21H16.46M9.71,13C5.45,13,2,14.7,2,16.83v1.92h9.33a6.65,6.65,0,0,1,0-5.69A13.56,13.56,0,0,0,9.71,13m7.6,1.43a1.45,1.45,0,1,1,0,2.89,1.45,1.45,0,0,1,0-2.89Z\"></path></g></svg>";
     var svg_full = "<svg  fill=\"currentColor\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M4 1.5C2.61929 1.5 1.5 2.61929 1.5 4V8.5C1.5 9.05228 1.94772 9.5 2.5 9.5H3.5C4.05228 9.5 4.5 9.05228 4.5 8.5V4.5H8.5C9.05228 4.5 9.5 4.05228 9.5 3.5V2.5C9.5 1.94772 9.05228 1.5 8.5 1.5H4Z\" /><path d=\"M20 1.5C21.3807 1.5 22.5 2.61929 22.5 4V8.5C22.5 9.05228 22.0523 9.5 21.5 9.5H20.5C19.9477 9.5 19.5 9.05228 19.5 8.5V4.5H15.5C14.9477 4.5 14.5 4.05228 14.5 3.5V2.5C14.5 1.94772 14.9477 1.5 15.5 1.5H20Z\" /><path d=\"M20 22.5C21.3807 22.5 22.5 21.3807 22.5 20V15.5C22.5 14.9477 22.0523 14.5 21.5 14.5H20.5C19.9477 14.5 19.5 14.9477 19.5 15.5V19.5H15.5C14.9477 19.5 14.5 19.9477 14.5 20.5V21.5C14.5 22.0523 14.9477 22.5 15.5 22.5H20Z\" /><path d=\"M1.5 20C1.5 21.3807 2.61929 22.5 4 22.5H8.5C9.05228 22.5 9.5 22.0523 9.5 21.5V20.5C9.5 19.9477 9.05228 19.5 8.5 19.5H4.5V15.5C4.5 14.9477 4.05228 14.5 3.5 14.5H2.5C1.94772 14.5 1.5 14.9477 1.5 15.5V20Z\" /></svg>";
+    var svg_exit_full = '<svg fill="currentColor" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 9.5H2.5V5M17 9.5h4.5V5M7 14.5H2.5V19M17 14.5h4.5V19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     var svg_settings = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" stroke="currentColor" stroke-width="1.8"/><path d="m19.4 15 .1.1a1.8 1.8 0 1 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 1 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 1 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3h-.2a1.8 1.8 0 1 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 1 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 1 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 1 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 1 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     var svg_menu = "<svg fill=\"currentColor\" width=\"800px\" height=\"800px\" viewBox=\"0 0 20 20\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\"><path fill-rule=\"evenodd\" d=\"M19 4a1 1 0 01-1 1H2a1 1 0 010-2h16a1 1 0 011 1zm0 6a1 1 0 01-1 1H2a1 1 0 110-2h16a1 1 0 011 1zm-1 7a1 1 0 100-2H2a1 1 0 100 2h16z\"/></svg>";
 
@@ -3331,14 +3332,9 @@ window.HM_RemoveSplash = function () {
         label = OA(document.createElement("p"), {innerHTML: "Full View"});
         AC(fullView, image, label);
         fullView.setAttribute("role", "button");
-        fullView.onclick = function () {
-            if (isFullscreen()) {
-                exitFullscreen();
-            } else {
-                enterFullscreen();
-            }
-        };
+        fullView.onclick = toggleScorikaFullscreen;
         AC(menu, fullView);
+        syncFullscreenControls();
 
         return menu;
     }
@@ -3977,6 +3973,35 @@ function UHOM(Q) {
         else if (document.mozCancelFullScreen) document.mozCancelFullScreen();
         else if (document.msExitFullscreen) document.msExitFullscreen();
     }
+
+    function syncFullscreenControls() {
+        var active = !!isFullscreen();
+        var icon = active ? svg_exit_full : svg_full;
+        var label = active ? "Exit Fullscreen" : "Fullscreen";
+        var controls = document.querySelectorAll("#FsBtn, #appbar-player-fullscreen, #fsBtn");
+        for (var i = 0; i < controls.length; i++) {
+            var control = controls[i];
+            var image = control.querySelector(".app-bar-item-image");
+            var text = control.querySelector("p");
+            if (image) image.innerHTML = icon;
+            else control.innerHTML = icon;
+            if (text) text.textContent = active ? "Exit Fullscreen" : (control.id === "FsBtn" ? "Full View" : label);
+            control.setAttribute("aria-label", label);
+            control.setAttribute("title", label);
+        }
+    }
+
+    function toggleScorikaFullscreen() {
+        if (isFullscreen()) exitFullscreen();
+        else enterFullscreen();
+    }
+
+    (function bindFullscreenStateEvents() {
+        var events = ["fullscreenchange", "webkitfullscreenchange", "mozfullscreenchange", "MSFullscreenChange"];
+        for (var i = 0; i < events.length; i++) {
+            document.addEventListener(events[i], syncFullscreenControls);
+        }
+    })();
     
     // ========================
     // smartBack
@@ -4293,12 +4318,13 @@ function UHOM(Q) {
             var pno = OA(document.createElement("button"), {className: "arrow-btn", id: "PianoBtn",innerHTML: "🎹"});
             var stg = OA(document.createElement("button"), {className: "arrow-btn", id: "SettingBtn",innerHTML: "⚙️"});
             stg.setAttribute("data-target","toastSettings");
-            var fsc = OA(document.createElement("button"), {className: "arrow-btn", id: "fsBtn",innerHTML: "⛶"});
+            var fsc = OA(document.createElement("button"), {className: "arrow-btn", id: "fsBtn",innerHTML: svg_full, title: "Fullscreen", "aria-label": "Fullscreen"});
 
             AC(ars,arl,mnu,ply,lop,stf,trb,trs,bar,sus,ins,pno,stg,fsc);
             
             arl.onclick = function () {smartBack('/');};
-            fsc.onclick = function () {if (isFullscreen()) {exitFullscreen();} else {enterFullscreen();}};
+            fsc.onclick = toggleScorikaFullscreen;
+            syncFullscreenControls();
     }
     
     function renderSongRelations(song, container) {
@@ -5102,13 +5128,7 @@ function UHOM(Q) {
                 item.setAttribute('tabindex', '0');
             }
             if (items[i].fullView || items[i].playerFullscreen) {
-                item.onclick = function () {
-                    if (isFullscreen()) {
-                        exitFullscreen();
-                    } else {
-                        enterFullscreen();
-                    }
-                };
+                item.onclick = toggleScorikaFullscreen;
             }
 
             AC(nav, item);
@@ -5116,6 +5136,7 @@ function UHOM(Q) {
 
         root.append(nav);
         updateCRABActive();
+        syncFullscreenControls();
     }
 
     function bindSearchTrigger() {
