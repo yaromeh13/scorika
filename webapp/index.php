@@ -4547,6 +4547,23 @@ function UHOM(Q) {
             AC(dst, stf, trb);
 
             const dpl = OA(document.createElement("div"), {className: "progress-layer"});
+            const mobilePlayButton = OA(document.createElement("button"), {
+                className: "song-mobile-play",
+                type: "button",
+                innerHTML: "▶",
+                title: "Play",
+                "aria-label": "Play"
+            });
+            mobilePlayButton.addEventListener("click", function() {
+                const mainPlayButton = document.getElementById("playBtn");
+                if (mainPlayButton) {
+                    mainPlayButton.click();
+                    mobilePlayButton.innerHTML = mainPlayButton.innerHTML;
+                    const isPlaying = HMAPI.Transport && HMAPI.Transport.state === "play";
+                    mobilePlayButton.setAttribute("aria-label", isPlaying ? "Pause" : "Play");
+                    mobilePlayButton.title = isPlaying ? "Pause" : "Play";
+                }
+            });
             const prb = OA(document.createElement("div"), {className: "progress-info"});
             const bpm = OA(document.createElement("div"), {className: "tempo-display", innerHTML: '<label for="tempo">Tempo: </label><span id="tempoValue">60</span> BPM'});
             const psp = OA(document.createElement("span"), {innerHTML: "|"});
@@ -4561,7 +4578,7 @@ function UHOM(Q) {
             const prt = OA(document.createElement("div"), {id: "progressTimer", innerHTML: '<span id="cur">00:00</span> / <span id="tot">00:00</span>'});
             AC(prc, prp, prl, prm, prt);
 
-            AC(dpl, prc, prb);
+            AC(dpl, mobilePlayButton, prc, prb);
 
             const nsh = OA(document.createElement("div"), {id: "show_note"});
             AC(lef, dst, dpl, nsh);
@@ -4601,6 +4618,10 @@ function UHOM(Q) {
             const xpn = OA(document.createElement("div"), {className: "b-piano x-piano-vis", id: "PianoLayer"});
             AC(xpn, PIANO);
             AC(lef, xpn);
+            // In portrait, keep the piano roll immediately before the progress controls.
+            if (dpl.parentNode === lef && xpn.parentNode === lef) {
+                lef.insertBefore(xpn, dpl);
+            }
 
             const tsm = OA(document.createElement("div"), {className: "toast-layer", id: "toastMenu"});
             AC(tsm, PMenu);
@@ -9295,6 +9316,13 @@ function startControlsMonitor() {
             var playBtn = document.getElementById("playBtn");
             if (playBtn && HMAPI.Transport.state === "stop") {
                 playBtn.innerHTML = "▶";
+            }
+            var mobilePlayBtn = document.querySelector(".song-mobile-play");
+            if (mobilePlayBtn && playBtn) {
+                var isPlaying = HMAPI.Transport.state === "play";
+                mobilePlayBtn.innerHTML = isPlaying ? "⏸" : "▶";
+                mobilePlayBtn.setAttribute("aria-label", isPlaying ? "Pause" : "Play");
+                mobilePlayBtn.title = isPlaying ? "Pause" : "Play";
             }
 
             if (typeof updateProgress === "function") updateProgress();
