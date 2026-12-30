@@ -3136,7 +3136,7 @@ window.HM_RemoveSplash = function () {
     function hmIsFavorite(type,id){var a=SN.profile.favorite&&SN.profile.favorite[type];return Array.isArray(a)&&a.map(Number).indexOf(Number(id))>=0;}
     function hmFavoriteButton(type,item){
         if(!item)return null;var b=OA(document.createElement('button'),{className:'hm-favorite-button',type:'button'});
-        function paint(){var active=hmIsFavorite(type,item.id);b.classList.toggle('is-active',active);b.textContent=active?'♥ In favorites':'♡ Add to favorites';}paint();
+        function paint(){var active=hmIsFavorite(type,item.id);b.classList.toggle('is-active',active);b.textContent=active?'♥ In favorites':'♡ Add to favorites';b.setAttribute('aria-label',active?'Remove from favorites':'Add to favorites');b.title=active?'Remove from favorites':'Add to favorites';}paint();
         b.addEventListener('click',async function(){var active=hmIsFavorite(type,item.id),f=hmReadFavorites();f[type]=active?f[type].filter(function(x){return Number(x)!==Number(item.id);}):f[type].concat([Number(item.id)]);SN.profile.favorite=f;hmSaveUserData();paint();if(SN.user&&SN.user.loggedIn){var r=await hmUac(active?'fav_remove':'fav_add',type,[Number(item.id)]);if(r&&r.error)console.warn('Favorite sync failed:',r.error);}});
         return b;
     }
