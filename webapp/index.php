@@ -3985,8 +3985,15 @@ function UHOM(Q) {
             var control = controls[i];
             var image = control.querySelector(".app-bar-item-image");
             var text = control.querySelector("p");
-            if (image) image.innerHTML = icon;
-            else control.innerHTML = icon;
+            if (control.id === "FsBtn" && image) {
+                image.innerHTML = active
+                    ? '<span class="fullscreen-exit-glyph" aria-hidden="true"><span>⌜</span><span>⌝</span><span>⌞</span><span>⌟</span></span>'
+                    : "⛶";
+            } else if (image) {
+                image.innerHTML = icon;
+            } else {
+                control.innerHTML = icon;
+            }
             if (text) text.textContent = active ? "Exit Fullscreen" : (control.id === "FsBtn" ? "Full View" : label);
             control.setAttribute("aria-label", label);
             control.setAttribute("title", label);
