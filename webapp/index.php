@@ -1708,10 +1708,18 @@ window.HA_SVG = (function () {
 </div>
 <div class="ln">
     <div class="ln-app">
-            <nav class="top-bar">
+            <nav class="top-bar" aria-label="Mobile top bar">
         <div class="top-bar-content">
-            <div class="header-logo"><span><img src="/image/hamrah_music_logo.svg" title="Scorika" alt="همراه موزیک" height="32"></span></div>
-            <div class="lang-logo"><button style="border: none;background: none;"><span><img src="/image/flag-gb.svg" title="" alt="" class="lang-logo-icon"></span></button></div>
+            <button class="top-bar-action" id="topBarBack" type="button" aria-label="Back" title="Back"></button>
+            <div class="top-bar-brand"><img src="/image/hamrah_music_logo.svg" title="Scorika" alt="همراه موزیک" height="32"></div>
+            <button class="top-bar-action" id="topBarSettings" type="button" aria-label="Settings" aria-expanded="false" aria-controls="topBarSettingsPanel" title="Settings"></button>
+            <section class="top-bar-settings-panel" id="topBarSettingsPanel" aria-label="Settings panel" hidden>
+                <div class="top-bar-panel-heading">Language</div>
+                <div class="top-bar-language-options">
+                    <button class="top-bar-language-option" type="button" data-language="fa" aria-label="Persian" aria-pressed="false"><span class="top-bar-language-flag" aria-hidden="true">🇮🇷</span><span>فارسی</span></button>
+                    <button class="top-bar-language-option" type="button" data-language="en" aria-label="English" aria-pressed="false"><span class="top-bar-language-flag" aria-hidden="true">🇬🇧</span><span>English</span></button>
+                </div>
+            </section>
         </div>
     </nav>
         
@@ -3311,6 +3319,7 @@ window.HM_RemoveSplash = function () {
     var svg_account = "<svg fill=\"currentColor\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><g id=\"SVGRepo_bgCarrier\" stroke-width=\"0\"></g><g id=\"SVGRepo_tracerCarrier\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></g><g id=\"SVGRepo_iconCarrier\"><title>Account Settings</title><path d=\"M9.6,3.32a3.86,3.86,0,1,0,3.86,3.85A3.85,3.85,0,0,0,9.6,3.32M16.35,11a.26.26,0,0,0-.25.21l-.18,1.27a4.63,4.63,0,0,0-.82.45l-1.2-.48a.3.3,0,0,0-.3.13l-1,1.66a.24.24,0,0,0,.06.31l1,.79a3.94,3.94,0,0,0,0,1l-1,.79a.23.23,0,0,0-.06.3l1,1.67c.06.13.19.13.3.13l1.2-.49a3.85,3.85,0,0,0,.82.46l.18,1.27a.24.24,0,0,0,.25.2h1.93a.24.24,0,0,0,.23-.2l.18-1.27a5,5,0,0,0,.81-.46l1.19.49c.12,0,.25,0,.32-.13l1-1.67a.23.23,0,0,0-.06-.3l-1-.79a4,4,0,0,0,0-.49,2.67,2.67,0,0,0,0-.48l1-.79a.25.25,0,0,0,.06-.31l-1-1.66c-.06-.13-.19-.13-.31-.13L19.5,13a4.07,4.07,0,0,0-.82-.45l-.18-1.27a.23.23,0,0,0-.22-.21H16.46M9.71,13C5.45,13,2,14.7,2,16.83v1.92h9.33a6.65,6.65,0,0,1,0-5.69A13.56,13.56,0,0,0,9.71,13m7.6,1.43a1.45,1.45,0,1,1,0,2.89,1.45,1.45,0,0,1,0-2.89Z\"></path></g></svg>";
     var svg_full = "<svg  fill=\"currentColor\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M4 1.5C2.61929 1.5 1.5 2.61929 1.5 4V8.5C1.5 9.05228 1.94772 9.5 2.5 9.5H3.5C4.05228 9.5 4.5 9.05228 4.5 8.5V4.5H8.5C9.05228 4.5 9.5 4.05228 9.5 3.5V2.5C9.5 1.94772 9.05228 1.5 8.5 1.5H4Z\" /><path d=\"M20 1.5C21.3807 1.5 22.5 2.61929 22.5 4V8.5C22.5 9.05228 22.0523 9.5 21.5 9.5H20.5C19.9477 9.5 19.5 9.05228 19.5 8.5V4.5H15.5C14.9477 4.5 14.5 4.05228 14.5 3.5V2.5C14.5 1.94772 14.9477 1.5 15.5 1.5H20Z\" /><path d=\"M20 22.5C21.3807 22.5 22.5 21.3807 22.5 20V15.5C22.5 14.9477 22.0523 14.5 21.5 14.5H20.5C19.9477 14.5 19.5 14.9477 19.5 15.5V19.5H15.5C14.9477 19.5 14.5 19.9477 14.5 20.5V21.5C14.5 22.0523 14.9477 22.5 15.5 22.5H20Z\" /><path d=\"M1.5 20C1.5 21.3807 2.61929 22.5 4 22.5H8.5C9.05228 22.5 9.5 22.0523 9.5 21.5V20.5C9.5 19.9477 9.05228 19.5 8.5 19.5H4.5V15.5C4.5 14.9477 4.05228 14.5 3.5 14.5H2.5C1.94772 14.5 1.5 14.9477 1.5 15.5V20Z\" /></svg>";
     var svg_exit_full = '<svg fill="currentColor" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 9.5H2.5V5M17 9.5h4.5V5M7 14.5H2.5V19M17 14.5h4.5V19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var svg_back_chevron = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     var svg_settings = '<svg version="1.1" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-settings shell-nav-icon" aria-hidden="true" data-variant="outline"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
     var svg_menu = "<svg fill=\"currentColor\" width=\"800px\" height=\"800px\" viewBox=\"0 0 20 20\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\"><path fill-rule=\"evenodd\" d=\"M19 4a1 1 0 01-1 1H2a1 1 0 010-2h16a1 1 0 011 1zm0 6a1 1 0 01-1 1H2a1 1 0 110-2h16a1 1 0 011 1zm-1 7a1 1 0 100-2H2a1 1 0 100 2h16z\"/></svg>";
 
@@ -9631,6 +9640,35 @@ function renderTrackBar(){
     });
     
     
+    
+    (function initTopBar() {
+        var back = document.getElementById('topBarBack');
+        var settings = document.getElementById('topBarSettings');
+        var panel = document.getElementById('topBarSettingsPanel');
+        if (!back || !settings || !panel) return;
+        back.innerHTML = svg_back_chevron;
+        settings.innerHTML = svg_settings;
+        back.addEventListener('click', function() { smartBack('/'); });
+        settings.addEventListener('click', function() {
+            var open = panel.hidden;
+            panel.hidden = !open;
+            settings.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        document.addEventListener('click', function(event) {
+            if (panel.hidden || panel.contains(event.target) || settings.contains(event.target)) return;
+            panel.hidden = true;
+            settings.setAttribute('aria-expanded', 'false');
+        });
+        panel.querySelectorAll('[data-language]').forEach(function(option) {
+            option.addEventListener('click', function() {
+                panel.querySelectorAll('[data-language]').forEach(function(item) {
+                    var selected = item === option;
+                    item.classList.toggle('is-selected', selected);
+                    item.setAttribute('aria-pressed', selected ? 'true' : 'false');
+                });
+            });
+        });
+    })();
     
 </script>
 </body>
