@@ -2172,6 +2172,8 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
 
     .song-page .song-toolbar > #TrackBarShow,
     .song-page .song-toolbar > #PianoBtn,
+    .song-page .song-toolbar > #sustainBtn,
+    .song-page .song-toolbar > #loopBtn,
     .song-page .song-toolbar > .hm-favorite-button {
         display: inline-flex !important;
         align-items: center;
@@ -2189,6 +2191,38 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
         background: rgba(255,255,255,.07);
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
+    }
+
+    .song-page .song-toolbar > #sustainBtn,
+    .song-page .song-toolbar > #loopBtn {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 40px;
+        width: 40px;
+        min-width: 40px;
+        height: 40px;
+        min-height: 40px;
+        margin: 0;
+        padding: 0;
+        border: 1px solid rgba(255,255,255,.16);
+        border-radius: 10px;
+        color: #fff;
+        background: rgba(255,255,255,.07);
+        font-size: 23px;
+        line-height: 1;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .song-page .song-toolbar > #sustainBtn.btn-active,
+    .song-page .song-toolbar > #loopBtn.btn-active {
+        border: 2px solid darkred;
+    }
+
+    .song-page .song-toolbar > #sustainBtn.blink-active span,
+    .song-page .song-toolbar > #loopBtn.blink-active span {
+        animation: blinkLoop .8s infinite;
     }
 
     .song-page .song-toolbar > .hm-favorite-button {
