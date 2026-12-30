@@ -4685,8 +4685,13 @@ function UHOM(Q) {
             function syncSettingsClosePlacement() {
                 const portraitMode = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)").matches;
                 if (synthCloseButton) {
-                    if (portraitMode && settingsFooter) settingsFooter.appendChild(synthCloseButton);
-                    else if (settingsHeader) settingsHeader.appendChild(synthCloseButton);
+                    if (portraitMode && settingsFooter) {
+                        settingsFooter.appendChild(synthCloseButton);
+                        synthCloseButton.textContent = "Close";
+                    } else if (settingsHeader) {
+                        settingsHeader.appendChild(synthCloseButton);
+                        synthCloseButton.textContent = "✕";
+                    }
                 }
                 if (topBarCloseButton) {
                     topBarCloseButton.style.display = document.body.classList.contains("song-settings-ready") ? "none" : "";
