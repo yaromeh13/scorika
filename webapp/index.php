@@ -1779,6 +1779,17 @@ window.HA_SVG = (function () {
                             <span class="piano-color-switch" aria-hidden="true"></span>
                         </label>
                     </section>
+                    <section class="synth-settings-group synth-settings-piano-roll" aria-label="Piano Roll octave range">
+                        <h6>Piano Roll</h6>
+                        <div class="piano-octave-controls" role="group" aria-label="Visible piano octave range">
+                            <button type="button" class="piano-octave-btn" id="pianoOctaveStartDown" title="Show a lower starting octave" aria-label="Show a lower starting octave">−</button>
+                            <button type="button" class="piano-octave-btn" id="pianoOctaveStartUp" title="Move the starting octave higher" aria-label="Move the starting octave higher">+</button>
+                            <output class="piano-octave-count" id="pianoOctaveCount" aria-live="polite">9</output>
+                            <button type="button" class="piano-octave-btn" id="pianoOctaveEndDown" title="Move the ending octave lower" aria-label="Move the ending octave lower">−</button>
+                            <button type="button" class="piano-octave-btn" id="pianoOctaveEndUp" title="Show a higher ending octave" aria-label="Show a higher ending octave">+</button>
+                        </div>
+                        <div class="piano-octave-hint">Adjust the visible range from either end.</div>
+                    </section>
                     <section class="synth-settings-group synth-settings-audio" aria-label="Audio controls">
                         <h6>Audio</h6>
                         <div class="synth-settings-range">
@@ -4233,6 +4244,110 @@ function UHOM(Q) {
         bindColorToggle(activeColorsToggle, "scorika_piano_active_colors", "data-piano-active-colors");
     }
 
+    // ===== PIANO ROLL OCTAVE RANGE =====
+    function initPianoOctaveRange(scoreModel) {
+        var piano = document.getElementById("Piano");
+        if (!piano) return;
+
+        var octaveNodes = Array.prototype.slice.call(
+            piano.querySelectorAll(".piano-octave[data-octave]")
+        );
+        if (!octaveNodes.length) return;
+
+        var minAvailable = 0;
+        var maxAvailable = 8;
+        var minUsed = 0;
+        var maxUsed = 8;
+        var foundPitch = false;
+
+        if (scoreModel && Array.isArray(scoreModel.parts)) {
+            scoreModel.parts.forEach(function(part) {
+                (part.measures || []).forEach(function(measure) {
+                    (measure.events || []).forEach(function(event) {
+                        var octave = event && event.pitch
+                            ? Number(event.pitch.octave)
+                            : NaN;
+                        if (!isFinite(octave)) return;
+                        octave = Math.max(minAvailable, Math.min(maxAvailable, Math.floor(octave)));
+                        if (!foundPitch) {
+                            minUsed = octave;
+                            maxUsed = octave;
+                            foundPitch = true;
+                        } else {
+                            minUsed = Math.min(minUsed, octave);
+                            maxUsed = Math.max(maxUsed, octave);
+                        }
+                    });
+                });
+            });
+        }
+
+        if (!foundPitch) {
+            minUsed = minAvailable;
+            maxUsed = maxAvailable;
+        }
+
+        var start = minAvailable;
+        var end = maxAvailable;
+        var manuallyAdjusted = false;
+        var countOutput = document.getElementById("pianoOctaveCount");
+        var controls = [
+            { id: "pianoOctaveStartDown", action: function() { start = Math.max(minAvailable, start - 1); } },
+            { id: "pianoOctaveStartUp", action: function() { start = Math.min(end, start + 1); } },
+            { id: "pianoOctaveEndDown", action: function() { end = Math.max(start, end - 1); } },
+            { id: "pianoOctaveEndUp", action: function() { end = Math.min(maxAvailable, end + 1); } }
+        ];
+
+        function applyRange() {
+            octaveNodes.forEach(function(node) {
+                var octave = Number(node.getAttribute("data-octave"));
+                node.style.display = octave >= start && octave <= end ? "" : "none";
+            });
+            if (countOutput) countOutput.textContent = String(end - start + 1);
+            controls.forEach(function(control) {
+                var button = document.getElementById(control.id);
+                if (!button) return;
+                button.disabled =
+                    (control.id === "pianoOctaveStartDown" && start <= minAvailable) ||
+                    (control.id === "pianoOctaveStartUp" && start >= end) ||
+                    (control.id === "pianoOctaveEndDown" && end <= start) ||
+                    (control.id === "pianoOctaveEndUp" && end >= maxAvailable);
+            });
+            piano.setAttribute("data-visible-octave-start", String(start));
+            piano.setAttribute("data-visible-octave-end", String(end));
+        }
+
+        function useResponsiveDefault() {
+            var compact = window.matchMedia("(max-width: 767px) and (pointer: coarse)").matches;
+            start = compact ? minUsed : minAvailable;
+            end = compact ? maxUsed : maxAvailable;
+            applyRange();
+        }
+
+        controls.forEach(function(control) {
+            var button = document.getElementById(control.id);
+            if (!button) return;
+            button.addEventListener("click", function() {
+                manuallyAdjusted = true;
+                control.action();
+                applyRange();
+            });
+        });
+
+        useResponsiveDefault();
+
+        var lastCompact = window.matchMedia("(max-width: 767px) and (pointer: coarse)");
+        var onViewportChange = function() {
+            if (manuallyAdjusted) return;
+            useResponsiveDefault();
+        };
+        if (lastCompact.addEventListener) {
+            lastCompact.addEventListener("change", onViewportChange);
+        } else if (lastCompact.addListener) {
+            lastCompact.addListener(onViewportChange);
+        }
+    }
+
     // ===== TOGGLE UI (STAFF / PIANO / TRACKS) =====
     function CHVW(){
         
@@ -4742,6 +4857,12 @@ function UHOM(Q) {
                 await HMAPI.MusicXML(null, function() {
                     return !!scorePage && scorePage.isConnected;
                 });
+                const currentSongMeta = HMAPI.SN.song && HMAPI.SN.song[HMAPI.SN.currentSongId];
+                const currentScoreId = currentSongMeta && currentSongMeta.id;
+                const currentScoreModel = currentScoreId && HMAPI.tmp[currentScoreId]
+                    ? HMAPI.tmp[currentScoreId].scoreModel
+                    : null;
+                initPianoOctaveRange(currentScoreModel);
             } catch (error) {
                 // Keep the song page available if its score file cannot be loaded.
                 console.error("Unable to initialize the MusicXML score:", error);
