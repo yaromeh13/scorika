@@ -1318,12 +1318,17 @@ div.player div.logo {
 
 .b-piano{
     min-width: -webkit-fill-available;
-    width: auto;
     display:none;
     height:60px;
     -webkit-box-pack:center;
     -ms-flex-pack:center;
     justify-content:center;
+	padding-right:7px;
+	padding-left: 7px;
+    position: fixed;
+	bottom: 10px;
+	text-align: center;
+    overflow: hidden;
 }
 
 .x-piano-vis{

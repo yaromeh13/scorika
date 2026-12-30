@@ -1124,10 +1124,6 @@ h1, h2, h3, h4, h5, h6,
     .home-menu{
         display: none;
     }
-    .b-piano {
-        padding-right:7px;
-        position: fixed;
-    }
     .s-piano {
         padding: 0 ;
         position: fixed;
@@ -1645,6 +1641,8 @@ h1, h2, h3, h4, h5, h6,
         }
         
         .b-piano{
+			padding: 0;
+			padding-right: 7px;
             bottom: 34px;
         }
         

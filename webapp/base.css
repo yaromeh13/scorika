@@ -233,24 +233,6 @@ header {
 }
 
 
-
-
-
-
-
-.b-piano{
-    position: absolute;
-    bottom: 10px;
-    min-width: 100%;
-    width: auto;
-    height: 100px;
-    text-align: center;
-    overflow: hidden;
-}
-
-
-
-
 .fullscreen {
         transition: all 0.5s ease;
 }
