@@ -4501,14 +4501,43 @@ function UHOM(Q) {
             renderSongRelations(e, ict);
             AC(lef, ict);
 
-            // Reuse the existing side-menu controls and their handlers in the song toolbar.
+            // Reuse the existing controls. Move them only while the phone is in portrait,
+            // then restore their original side-menu/title positions in landscape and desktop.
             const songTools = OA(document.createElement("div"), {className: "song-toolbar", "aria-label": "Song tools"});
             const trackBarShowButton = document.getElementById("TrackBarShow");
             const pianoButton = document.getElementById("PianoBtn");
-            [trackBarShowButton, pianoButton, favoriteButton].forEach(function(button) {
-                if (button) songTools.appendChild(button);
-            });
+            const trackBarNext = trackBarShowButton && trackBarShowButton.nextSibling;
+            const pianoNext = pianoButton && pianoButton.nextSibling;
+            const favoriteNext = favoriteButton && favoriteButton.nextSibling;
+
+            function syncSongToolbarPlacement() {
+                const portraitMode = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)").matches;
+                if (portraitMode) {
+                    [trackBarShowButton, pianoButton, favoriteButton].forEach(function(button) {
+                        if (button) songTools.appendChild(button);
+                    });
+                    if (!songTools.parentNode) lef.insertBefore(songTools, dst);
+                } else {
+                    if (trackBarShowButton) {
+                        if (trackBarNext && trackBarNext.parentNode === ars) ars.insertBefore(trackBarShowButton, trackBarNext);
+                        else ars.appendChild(trackBarShowButton);
+                    }
+                    if (pianoButton) {
+                        if (pianoNext && pianoNext.parentNode === ars) ars.insertBefore(pianoButton, pianoNext);
+                        else ars.appendChild(pianoButton);
+                    }
+                    if (favoriteButton) {
+                        if (favoriteNext && favoriteNext.parentNode === ict) ict.insertBefore(favoriteButton, favoriteNext);
+                        else ict.appendChild(favoriteButton);
+                    }
+                }
+            }
+
             AC(lef, songTools);
+            syncSongToolbarPlacement();
+            const songPortraitQuery = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)");
+            if (songPortraitQuery.addEventListener) songPortraitQuery.addEventListener("change", syncSongToolbarPlacement);
+            else if (songPortraitQuery.addListener) songPortraitQuery.addListener(syncSongToolbarPlacement);
 
             const dst = OA(document.createElement("div"), {className: "score-layer"});
             const stf = OA(document.createElement("div"), {className: "staff collapsible", id: "staff-bar"});
