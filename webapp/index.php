@@ -1751,7 +1751,7 @@ window.HA_SVG = (function () {
                             <button class="instrument-btn icon-btn" id="synthInstrumentSettingsBtn" type="button"><div class="icon-btn-image">🎷</div><span class="icon-btn-label">Instruments</span></button>
                             <button class="instrument-btn icon-btn loopBtn"><div class="icon-btn-image"><span>🔁</span></div><span class="icon-btn-label">Loop</span></button>
                             <button class="instrument-btn icon-btn barToggleBtn"><div class="icon-btn-image"><span>📊</span></div><span class="icon-btn-label">Bar Marker</span></button>
-                            <button class="instrument-btn icon-btn"><div class="icon-btn-image">🎶</div><span class="icon-btn-label">Sustain On</span></button>
+                            <button class="instrument-btn icon-btn" id="synthSustainBtn" type="button" aria-label="Sustain pedal" aria-pressed="false"><div class="icon-btn-image">🎶</div><span class="icon-btn-label">Sustain</span></button>
                             <button class="instrument-btn icon-btn" id="refreshBtn"><div class="icon-btn-image">↻</div><span class="icon-btn-label">Reload</span></button>
                         </div>
                         <input id="loopCount" type="number" value="0" style="display: none;">
@@ -5479,7 +5479,7 @@ function UHOM(Q) {
             { href: '/account', label: 'Account', icon: svg_account, id: 'nav-account' },
             { label: 'Full View', icon: svg_full, id: 'FSBtn', fullView: true },
             { label: 'Menu', icon: svg_menu, id: 'nav-menu', target: 'toastMenu' },
-            { label: 'Player Settings', icon: svg_settings, id: 'appbar-player-settings', target: 'toastSettings' },
+            { label: 'Settings', icon: svg_settings, id: 'appbar-settings', settingsSheet: true },
             { label: 'Fullscreen', icon: svg_full, id: 'appbar-player-fullscreen', playerFullscreen: true }
         ];
 
@@ -5505,12 +5505,16 @@ function UHOM(Q) {
             label = OA(document.createElement('p'), { innerHTML: items[i].label });
             AC(item, image, label);
 
-            if (items[i].search || items[i].fullView || items[i].target || items[i].playerFullscreen) {
+            if (items[i].search || items[i].fullView || items[i].target || items[i].playerFullscreen || items[i].settingsSheet) {
                 item.setAttribute('role', 'button');
                 item.setAttribute('tabindex', '0');
             }
             if (items[i].fullView || items[i].playerFullscreen) {
                 item.onclick = toggleScorikaFullscreen;
+            } else if (items[i].settingsSheet) {
+                item.onclick = function() {
+                    if (window.HMOpenSettingsSheet) window.HMOpenSettingsSheet(false);
+                };
             }
 
             AC(nav, item);
@@ -8893,17 +8897,30 @@ async function startApp() {
 
     
     // --------------------------- Sustain ---------------------------
-    var sustainBtn = document.getElementById("sustainBtn");
-    if (sustainBtn) {
-        sustainBtn.onclick = function(){
-            var enabled = !HMAPI.sustain;
-            HMAPI.setSustain(enabled);
-            this.innerHTML = '🎶 ' + (enabled ? 'ON' : 'OFF');
-            this.setAttribute("aria-pressed", enabled ? "true" : "false");
-        };
-        sustainBtn.innerHTML = '🎶 ' + (HMAPI.sustain ? 'ON' : 'OFF');
-        sustainBtn.setAttribute("aria-pressed", HMAPI.sustain ? "true" : "false");
+    var sustainButtons = [
+        document.getElementById("sustainBtn"),
+        document.getElementById("synthSustainBtn")
+    ].filter(Boolean);
+
+    function syncSustainButtons() {
+        var enabled = HMAPI.sustain === true;
+        sustainButtons.forEach(function(button) {
+            button.innerHTML = '<span class="sustain-icon">🎶</span><span class="sustain-state">' +
+                (enabled ? 'ON' : 'OFF') + '</span>';
+            button.setAttribute("aria-pressed", enabled ? "true" : "false");
+            button.classList.toggle("is-sustain-on", enabled);
+        });
     }
+
+    function toggleSustain() {
+        HMAPI.setSustain(!HMAPI.sustain);
+        syncSustainButtons();
+    }
+
+    sustainButtons.forEach(function(button) {
+        button.onclick = toggleSustain;
+    });
+    syncSustainButtons();
     
         
     // --------------------------- Progress Bar ---------------------------
