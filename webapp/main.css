@@ -2253,12 +2253,11 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
         display: flex;
         flex-direction: row;
         align-items: center;
-        gap: 10px;
-        order: 2;
         width: 100%;
         min-width: 0;
-        margin: 12px 0 0;
-        padding: 0 2px calc(8px + env(safe-area-inset-bottom, 0px));
+        margin: 0;
+        padding: 0;
+		bottom: 68px;
     }
 
     .song-page .song-mobile-play {
