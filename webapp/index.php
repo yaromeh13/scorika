@@ -30,9 +30,6 @@
    --------------------------------------------------------- */
 html, body {
     display: block;
-    background-color: #1c1b21 !important;
-    width: 100% !important;
-    height: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
     overflow: hidden;
