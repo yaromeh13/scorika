@@ -1096,7 +1096,7 @@ h1, h2, h3, h4, h5, h6,
         display: none;
     }
     .b-piano {
-        padding: 0 10px;
+        padding-right:10px;
         position: fixed;
     }
     .s-piano {
