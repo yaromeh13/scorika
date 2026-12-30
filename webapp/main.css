@@ -836,6 +836,26 @@ header{
     width: 28px
 }
 
+/* Text-glyph fullscreen-exit icon used by the mobile menu. */
+.fullscreen-exit-glyph {
+    display: grid;
+    font-family: Arial, sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    height: 22px;
+    line-height: 10px;
+    width: 22px;
+}
+.fullscreen-exit-glyph span {
+    display: block;
+    height: 11px;
+    line-height: 10px;
+    text-align: center;
+    width: 11px;
+}
+
 .app-bar-item-image img {
     display: block;
     height: auto;
