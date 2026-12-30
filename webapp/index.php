@@ -4757,7 +4757,21 @@ function UHOM(Q) {
             rgt.style.display = "none";
             rgt.style.zIndex = "1";
             AC(rgt, cpianoSlot);
-            AC(rct, rgt);
+
+            // Keep the guest instrument in the song flow on portrait phones:
+            // toolbar -> guest instrument -> score. Restore the original right
+            // panel placement everywhere else (desktop and landscape).
+            function syncCPianoPlacement() {
+                const portraitMode = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)").matches;
+                if (portraitMode) {
+                    if (rgt.parentNode !== lef) lef.insertBefore(rgt, dst);
+                } else if (rgt.parentNode !== rct) {
+                    rct.appendChild(rgt);
+                }
+            }
+            syncCPianoPlacement();
+            if (songPortraitQuery.addEventListener) songPortraitQuery.addEventListener("change", syncCPianoPlacement);
+            else if (songPortraitQuery.addListener) songPortraitQuery.addListener(syncCPianoPlacement);
 
             const cpianoToggle = document.getElementById("cpianoVisibilityToggle");
             function applyCPianoVisibility(visible) {
