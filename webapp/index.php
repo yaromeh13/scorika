@@ -1751,7 +1751,7 @@ window.HA_SVG = (function () {
                             <button class="instrument-btn icon-btn" id="synthInstrumentSettingsBtn" type="button"><div class="icon-btn-image">🎷</div><span class="icon-btn-label">Instruments</span></button>
                             <button class="instrument-btn icon-btn loopBtn"><div class="icon-btn-image"><span>🔁</span></div><span class="icon-btn-label">Loop</span></button>
                             <button class="instrument-btn icon-btn barToggleBtn"><div class="icon-btn-image"><span>📊</span></div><span class="icon-btn-label">Bar Marker</span></button>
-                            <button class="instrument-btn icon-btn" id="synthSustainBtn" type="button" aria-label="Sustain pedal" aria-pressed="false"><div class="icon-btn-image">🎶</div><span class="icon-btn-label">Sustain</span></button>
+                            <button class="instrument-btn icon-btn" id="synthSustainBtn" type="button" aria-label="Sustain pedal" aria-pressed="false"><div class="icon-btn-image">🎶</div><span class="icon-btn-label">Sustain</span><span class="sustain-state">OFF</span></button>
                             <button class="instrument-btn icon-btn" id="refreshBtn"><div class="icon-btn-image">↻</div><span class="icon-btn-label">Reload</span></button>
                         </div>
                         <input id="loopCount" type="number" value="0" style="display: none;">
@@ -4576,7 +4576,7 @@ function UHOM(Q) {
             var trb = OA(document.createElement("button"), {className: "arrow-btn", id: "TrackBarBtn",innerHTML: "🎛"});
             var trs = OA(document.createElement("button"), {className: "arrow-btn", id: "TrackBarShow",innerHTML: "🎛"});
             var bar = OA(document.createElement("button"), {className: "arrow-btn barToggleBtn", id: "barToggleBtn",innerHTML: "<span>📊</span>"});
-            var sus = OA(document.createElement("button"), {className: "arrow-btn", id: "sustainBtn",innerHTML: "🎶 OFF"});
+            var sus = OA(document.createElement("button"), {className: "arrow-btn sustain-control", id: "sustainBtn",innerHTML: "<span class=\"sustain-icon\">🎶</span>", title: "Sustain pedal", "aria-label": "Sustain pedal", "aria-pressed": "false"});
             var ins = OA(document.createElement("button"), {className: "aopen-btn arrow-btn", id: "InstrumentBtn",innerHTML: "🎷"});
             ins.onclick = function() {
                 if (window.HMOpenSettingsSheet) window.HMOpenSettingsSheet(true);
@@ -4675,12 +4675,16 @@ function UHOM(Q) {
             const pianoButton = document.getElementById("PianoBtn");
             const trackBarNext = trackBarShowButton && trackBarShowButton.nextSibling;
             const pianoNext = pianoButton && pianoButton.nextSibling;
+            const sustainButton = document.getElementById("sustainBtn");
+            const loopButton = document.getElementById("loopBtn");
+            const sustainNext = sustainButton && sustainButton.nextSibling;
+            const loopNext = loopButton && loopButton.nextSibling;
             const favoriteNext = favoriteButton && favoriteButton.nextSibling;
 
             function syncSongToolbarPlacement() {
                 const portraitMode = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)").matches;
                 if (portraitMode) {
-                    [trackBarShowButton, pianoButton, favoriteButton].forEach(function(button) {
+                    [trackBarShowButton, pianoButton, sustainButton, loopButton, favoriteButton].forEach(function(button) {
                         if (button) songTools.appendChild(button);
                     });
                 } else {
@@ -4691,6 +4695,14 @@ function UHOM(Q) {
                     if (pianoButton) {
                         if (pianoNext && pianoNext.parentNode === ars) ars.insertBefore(pianoButton, pianoNext);
                         else ars.appendChild(pianoButton);
+                    }
+                    if (sustainButton) {
+                        if (sustainNext && sustainNext.parentNode === ars) ars.insertBefore(sustainButton, sustainNext);
+                        else ars.appendChild(sustainButton);
+                    }
+                    if (loopButton) {
+                        if (loopNext && loopNext.parentNode === ars) ars.insertBefore(loopButton, loopNext);
+                        else ars.appendChild(loopButton);
                     }
                     if (favoriteButton) {
                         if (favoriteNext && favoriteNext.parentNode === ict) ict.insertBefore(favoriteButton, favoriteNext);
@@ -8919,10 +8931,15 @@ async function startApp() {
     function syncSustainButtons() {
         var enabled = HMAPI.sustain === true;
         sustainButtons.forEach(function(button) {
-            button.innerHTML = '<span class="sustain-icon">🎶</span><span class="sustain-state">' +
-                (enabled ? 'ON' : 'OFF') + '</span>';
+            if (button.id === "synthSustainBtn") {
+                var stateLabel = button.querySelector(".sustain-state");
+                if (stateLabel) stateLabel.textContent = enabled ? "ON" : "OFF";
+            } else {
+                button.innerHTML = '<span class="sustain-icon">🎶</span>';
+            }
             button.setAttribute("aria-pressed", enabled ? "true" : "false");
-            button.classList.toggle("is-sustain-on", enabled);
+            button.classList.toggle("blink-active", enabled);
+            button.classList.toggle("btn-active", enabled);
         });
     }
 
