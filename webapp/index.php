@@ -809,13 +809,27 @@ h1, h2, h3, h4, h5, h6,
 
 
 
+    /* Score title and favorite control: desktop layout */
     .score-container{
-        display: block;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "title favorite";
+        align-items: center;
+        column-gap: 16px;
     }
-    .score-container .title{
-        display: inline-block;
-        width: 100%;
-        height: 60px;
+    .score-container > .title{
+        grid-area: title;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        width: auto;
+        height: auto;
+    }
+    .score-container > .hm-favorite-button{
+        grid-area: favorite;
+        justify-self: end;
+        margin: 0;
+        flex: 0 0 auto;
     }
     .score-container .title .text1{
         margin-top: 7px;
@@ -1561,30 +1575,44 @@ h1, h2, h3, h4, h5, h6,
             display: none;
         }
         
-        /* ===== TITLE BAR ===== */
+        /* ===== TITLE BAR: text - favorite - text ===== */
         .score-container {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            grid-template-areas: "text1 favorite text2";
+            align-items: center;
+            column-gap: 10px;
             padding-bottom: 6px;
         }
-        .score-container .title {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 12px;
-            flex-shrink: 0;
-            height: 24px;
+        .score-container > .title {
+            display: contents;
         }
-        
         .score-container .title .text1 {
+            grid-area: text1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
             font-size: large;
             direction: ltr;
             text-align: left;
         }
-        
         .score-container .title .text2 {
-            display: inline-block;
+            grid-area: text2;
+            display: block;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
             font-size: large;
             direction: rtl;
             text-align: right;
+        }
+        .score-container > .hm-favorite-button {
+            grid-area: favorite;
+            justify-self: center;
+            margin: 0;
+            white-space: nowrap;
         }
         .progress-layer{    
             display: flex;
