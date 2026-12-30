@@ -1782,8 +1782,8 @@ window.HA_SVG = (function () {
                     <section class="synth-settings-group synth-settings-piano-roll" aria-label="Piano Roll octave range">
                         <h6>Piano Roll</h6>
                         <div class="piano-octave-controls" role="group" aria-label="Visible piano octave range">
-                            <button type="button" class="piano-octave-btn" id="pianoOctaveStartDown" title="Show a lower starting octave" aria-label="Show a lower starting octave">−</button>
-                            <button type="button" class="piano-octave-btn" id="pianoOctaveStartUp" title="Move the starting octave higher" aria-label="Move the starting octave higher">+</button>
+                            <button type="button" class="piano-octave-btn" id="pianoOctaveStartDown" title="Show a lower starting octave" aria-label="Show a lower starting octave">+</button>
+                            <button type="button" class="piano-octave-btn" id="pianoOctaveStartUp" title="Move the starting octave higher" aria-label="Move the starting octave higher">−</button>
                             <output class="piano-octave-count" id="pianoOctaveCount" aria-live="polite">9</output>
                             <button type="button" class="piano-octave-btn" id="pianoOctaveEndDown" title="Move the ending octave lower" aria-label="Move the ending octave lower">−</button>
                             <button type="button" class="piano-octave-btn" id="pianoOctaveEndUp" title="Show a higher ending octave" aria-label="Show a higher ending octave">+</button>
