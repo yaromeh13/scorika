@@ -1689,7 +1689,7 @@ window.HA_SVG = (function () {
     <div class="ln-app">
             <nav class="nav-top">
         <div class="nav-top-cnt">
-            <div class="header-logo"><span><img src="/image/scorika_logo.svg" title="Scorika" alt="همراه موزیک" height="32"></span></div>
+            <div class="header-logo"><span><img src="/image/hamrah_music_logo.svg" title="Scorika" alt="همراه موزیک" height="32"></span></div>
             <div class="lang-logo"><button style="border: none;background: none;"><span><img src="/image/flag-gb.svg" title="" alt="" class="lang-logo-icon"></span></button></div>
         </div>
     </nav>
@@ -1697,7 +1697,7 @@ window.HA_SVG = (function () {
         <div id="main" class="main-container">
         </div>
         <div class="header-logo">
-            <div><img class="logo" src="/image/scorika_logo.svg"></img></div>
+            <div><img class="logo" src="/image/hamrah_music_logo.svg"></img></div>
         </div>        
         <div class="app-bar"><!-- CRAB --></div>
         <div class="navbar-m"><!-- CRNB --></div>
