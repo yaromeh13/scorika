@@ -425,9 +425,9 @@ header{
 .synth-settings-panel > .setting-item { width:100%; min-height:46px; }
 .synth-settings-panel > .instrument-btn { display:inline-flex; vertical-align:top; }
 .instrument-settings-panel { width:100%; }
-.instrument-settings-panel #instrument-catalog-list { display:flex; flex-wrap:wrap; gap:8px; }
-.instrument-settings-back { display:none; }
-.instrument-settings-panel[style*="display: block"] .instrument-settings-back { display:flex; }
+.instrument-settings-panel #instrument-catalog-list { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+.instrument-settings-panel .instrumentBtn { flex:0 0 96px; margin:4px; }
+.instrument-settings-panel .instrument-settings-back { display:flex; }
 
 body.top-bar-settings-open { overflow:hidden; }
 .top-bar-panel-heading { margin:0 0 8px; padding:2px 4px 8px; font-size:13px; font-weight:600; border-bottom:1px solid #383838; }
