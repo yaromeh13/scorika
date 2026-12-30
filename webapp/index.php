@@ -1744,44 +1744,58 @@ window.HA_SVG = (function () {
             <div id="TSetting">
                 <button class="arrow-btn synth-settings-close" type="button" aria-label="Close settings">✕</button>
                 <h5>Player &amp; Synthesizer</h5>
-                <label class="setting-item piano-color-setting" for="pianoNoteColorsToggle">
-                    <span>Color piano keys</span>
-                    <input type="checkbox" id="pianoNoteColorsToggle" role="switch" aria-label="Color piano keys" aria-checked="false">
-                    <span class="piano-color-switch" aria-hidden="true"></span>
-                </label>
-                <label class="setting-item piano-color-setting" for="pianoActiveColorsToggle">
-                    <span>Color active keys</span>
-                    <input type="checkbox" id="pianoActiveColorsToggle" role="switch" aria-label="Color active keys" aria-checked="false">
-                    <span class="piano-color-switch" aria-hidden="true"></span>
-                </label>
-                <label class="setting-item piano-color-setting" for="pianoVisibilityToggle">
-                    <span>Show piano</span>
-                    <input type="checkbox" id="pianoVisibilityToggle" role="switch" aria-label="Show piano" aria-checked="true" checked>
-                    <span class="piano-color-switch" aria-hidden="true"></span>
-                </label>
-                <label class="setting-item piano-color-setting" for="cpianoVisibilityToggle">
-                    <span>Show CPiano</span>
-                    <input type="checkbox" id="cpianoVisibilityToggle" role="switch" aria-label="Show CPiano" aria-checked="false">
-                    <span class="piano-color-switch" aria-hidden="true"></span>
-                </label>
-                <button class="instrument-btn icon-btn" id="synthInstrumentSettingsBtn" type="button"><div class="icon-btn-image">🎷</div><span class="icon-btn-label">Instruments</span></button>
-                <button class="instrument-btn icon-btn loopBtn" ><div class="icon-btn-image"><span>🔁</span></div><span class="icon-btn-label">Loop</span></button>
-                <button class="instrument-btn icon-btn barToggleBtn" ><div class="icon-btn-image"><span>📊</span></div><span class="icon-btn-label">Bar Marker</span></button>
-                <button class="instrument-btn icon-btn" ><div class="icon-btn-image">🎶</div><span class="icon-btn-label">Sustain On</span></button>
-                <button class="instrument-btn icon-btn" id="refreshBtn"><div class="icon-btn-image">↻</div><span class="icon-btn-label">Reload</span></button>
-                <input id="loopCount" type="number" value="0" style="display: none;">
-                <div>
-                    <h5>masterVolume</h5>
-                    <div>
-                        <input id="loopstart-control" type="range" min="0" max="40" step="1" value="0">
-                        <span id="loopstart-value">0</span>
-                    </div>
-
-                    <h5>Tempo</h5>
-                    <div>
-                        <input id="Tempo-control" type="range" min="10" max="320" step="1" value="120">
-                        <span id="Tempo-value">0</span>
-                    </div>
+                <div class="synth-settings-grid">
+                    <section class="synth-settings-group synth-settings-actions" aria-label="Player actions">
+                        <h6>Player</h6>
+                        <div class="synth-settings-action-grid">
+                            <button class="instrument-btn icon-btn" id="synthInstrumentSettingsBtn" type="button"><div class="icon-btn-image">🎷</div><span class="icon-btn-label">Instruments</span></button>
+                            <button class="instrument-btn icon-btn loopBtn"><div class="icon-btn-image"><span>🔁</span></div><span class="icon-btn-label">Loop</span></button>
+                            <button class="instrument-btn icon-btn barToggleBtn"><div class="icon-btn-image"><span>📊</span></div><span class="icon-btn-label">Bar Marker</span></button>
+                            <button class="instrument-btn icon-btn"><div class="icon-btn-image">🎶</div><span class="icon-btn-label">Sustain On</span></button>
+                            <button class="instrument-btn icon-btn" id="refreshBtn"><div class="icon-btn-image">↻</div><span class="icon-btn-label">Reload</span></button>
+                        </div>
+                        <input id="loopCount" type="number" value="0" style="display: none;">
+                    </section>
+                    <section class="synth-settings-group synth-settings-switches" aria-label="Display switches">
+                        <h6>Display</h6>
+                        <label class="setting-item piano-color-setting" for="pianoNoteColorsToggle">
+                            <span>Color piano keys</span>
+                            <input type="checkbox" id="pianoNoteColorsToggle" role="switch" aria-label="Color piano keys" aria-checked="false">
+                            <span class="piano-color-switch" aria-hidden="true"></span>
+                        </label>
+                        <label class="setting-item piano-color-setting" for="pianoActiveColorsToggle">
+                            <span>Color active keys</span>
+                            <input type="checkbox" id="pianoActiveColorsToggle" role="switch" aria-label="Color active keys" aria-checked="false">
+                            <span class="piano-color-switch" aria-hidden="true"></span>
+                        </label>
+                        <label class="setting-item piano-color-setting" for="pianoVisibilityToggle">
+                            <span>Show piano</span>
+                            <input type="checkbox" id="pianoVisibilityToggle" role="switch" aria-label="Show piano" aria-checked="true" checked>
+                            <span class="piano-color-switch" aria-hidden="true"></span>
+                        </label>
+                        <label class="setting-item piano-color-setting" for="cpianoVisibilityToggle">
+                            <span>Show CPiano</span>
+                            <input type="checkbox" id="cpianoVisibilityToggle" role="switch" aria-label="Show CPiano" aria-checked="false">
+                            <span class="piano-color-switch" aria-hidden="true"></span>
+                        </label>
+                    </section>
+                    <section class="synth-settings-group synth-settings-audio" aria-label="Audio controls">
+                        <h6>Audio</h6>
+                        <div class="synth-settings-range">
+                            <label for="loopstart-control">Master volume</label>
+                            <div>
+                                <input id="loopstart-control" type="range" min="0" max="40" step="1" value="0">
+                                <span id="loopstart-value">0</span>
+                            </div>
+                        </div>
+                        <div class="synth-settings-range">
+                            <label for="Tempo-control">Tempo</label>
+                            <div>
+                                <input id="Tempo-control" type="range" min="10" max="320" step="1" value="120">
+                                <span id="Tempo-value">0</span>
+                            </div>
+                        </div>
+                    </section>
                 </div>
             </div>
 
