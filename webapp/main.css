@@ -424,7 +424,7 @@ header{
 }
 .synth-settings-grid {
     display:grid;
-    grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-template-columns:repeat(4,minmax(0,1fr));
     align-items:stretch;
     gap:12px;
     width:100%;
@@ -468,6 +468,51 @@ header{
     white-space:normal;
     text-align:center;
 }
+.synth-settings-piano-roll .piano-octave-controls {
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    align-items:center;
+    gap:6px;
+}
+.synth-settings-piano-roll .piano-octave-btn {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-width:0;
+    height:38px;
+    padding:0;
+    border:1px solid rgba(255,255,255,.14);
+    border-radius:8px;
+    background:rgba(255,255,255,.06);
+    color:#fff;
+    font:600 20px/1 inherit;
+    cursor:pointer;
+}
+.synth-settings-piano-roll .piano-octave-btn:disabled {
+    opacity:.3;
+    cursor:default;
+}
+.synth-settings-piano-roll .piano-octave-count {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-width:0;
+    height:38px;
+    border-radius:8px;
+    background:rgba(255,255,255,.1);
+    color:#fff;
+    font-size:17px;
+    font-weight:700;
+    font-variant-numeric:tabular-nums;
+}
+.synth-settings-piano-roll .piano-octave-hint {
+    margin-top:9px;
+    color:rgba(255,255,255,.55);
+    font-size:11px;
+    line-height:1.4;
+    text-align:center;
+}
+
 .synth-settings-switches .setting-item {
     display:flex;
     width:100%;
@@ -508,6 +553,7 @@ body.top-bar-settings-open { overflow:hidden; }
 }
 @media screen and (orientation: portrait) and (max-width: 767px) and (pointer: coarse) {
     .synth-settings-grid { grid-template-columns:minmax(0,1fr); gap:10px; }
+    .synth-settings-piano-roll .piano-octave-controls { max-width:360px; }
     .synth-settings-action-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
     .synth-settings-group { padding:10px; }
     .top-bar-settings-header > .synth-settings-close { display:none; }
@@ -1617,16 +1663,7 @@ div.player div.logo {
                0 -1px 0 #000;
 }
 
-/* On narrow screens show a centered five-octave range.
-   Individual octaves can be enabled again by overriding these selectors. */
-@media only screen and (max-width:379px){
-    #Piano .piano-octave[data-octave="0"],
-    #Piano .piano-octave[data-octave="1"],
-    #Piano .piano-octave[data-octave="7"],
-    #Piano .piano-octave[data-octave="8"]{
-        display:none;
-    }
-}
+/* Visible octaves are controlled by the song-aware Piano Roll range controller. */
 
 .error-message-container {
     display: flex;
