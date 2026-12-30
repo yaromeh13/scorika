@@ -346,12 +346,14 @@ header{
     justify-content:center;
     padding:0;
     background:rgba(0,0,0,.7);
-    animation:top-bar-backdrop-enter .2s ease both;
+    opacity:0;
+    transition:opacity .22s ease;
 }
 .top-bar-settings-backdrop[hidden] { display:none; }
+.top-bar-settings-backdrop.is-open { opacity:1; }
 .top-bar-settings-sheet {
     display:grid;
-    grid-template-rows:auto minmax(0,1fr);
+    grid-template-rows:auto minmax(0,1fr) auto;
     width:100%;
     max-width:none;
     max-height:90%;
@@ -363,32 +365,38 @@ header{
     border-bottom:0;
     border-radius:20px 20px 0 0;
     box-shadow:0 -8px 28px rgba(0,0,0,.35);
-    animation:top-bar-sheet-enter .3s ease both;
+    transform:translateY(100%);
+    transition:transform .28s cubic-bezier(.2,.75,.25,1);
     padding-bottom:env(safe-area-inset-bottom, 0px);
 }
+.top-bar-settings-backdrop.is-open .top-bar-settings-sheet { transform:translateY(0); }
 .top-bar-settings-header {
+    position:relative;
     display:flex;
     align-items:center;
-    justify-content:space-between;
+    justify-content:center;
     min-height:56px;
-    padding:8px 16px;
+    padding:8px 56px;
     background:rgba(255,255,255,.05);
     border-radius:20px 20px 0 0;
     border-bottom:1px solid rgba(255,255,255,.08);
 }
-.top-bar-settings-title { font-size:16px; font-weight:700; }
-.top-bar-settings-close {
+.top-bar-settings-title { font-size:16px; font-weight:700; text-align:center; }
+.top-bar-settings-close,
+.synth-settings-close,
+.instrument-settings-back {
     display:flex;
     align-items:center;
     justify-content:center;
-    width:36px;
-    height:36px;
-    border:0;
-    border-radius:50%;
-    color:#fff;
-    background:rgba(255,255,255,.08);
-    font-size:24px;
-    line-height:1;
+    flex:0 0 auto;
+    width:38px;
+    height:38px;
+    margin:0;
+}
+.top-bar-settings-header > .synth-settings-close {
+    position:absolute;
+    right:12px;
+    top:9px;
 }
 .top-bar-settings-content {
     width:100%;
@@ -399,6 +407,28 @@ header{
     text-align:start;
     scrollbar-width:none;
 }
+.top-bar-settings-footer {
+    display:flex;
+    justify-content:center;
+    padding:8px 16px 12px;
+    border-top:1px solid rgba(255,255,255,.08);
+}
+.top-bar-settings-footer:empty { display:none; }
+.synth-settings-panel { width:100%; }
+.synth-settings-panel > h5,
+.instrument-settings-panel > h5 {
+    margin:8px 0 12px;
+    padding:0 0 10px;
+    border-bottom:1px solid rgba(255,255,255,.1);
+    text-align:start;
+}
+.synth-settings-panel > .setting-item { width:100%; min-height:46px; }
+.synth-settings-panel > .instrument-btn { display:inline-flex; vertical-align:top; }
+.instrument-settings-panel { width:100%; }
+.instrument-settings-panel #instrument-catalog-list { display:flex; flex-wrap:wrap; gap:8px; }
+.instrument-settings-back { display:none; }
+.instrument-settings-panel[style*="display: block"] .instrument-settings-back { display:flex; }
+
 body.top-bar-settings-open { overflow:hidden; }
 .top-bar-panel-heading { margin:0 0 8px; padding:2px 4px 8px; font-size:13px; font-weight:600; border-bottom:1px solid #383838; }
 .top-bar-language-options { display:grid; gap:4px; }
@@ -406,7 +436,22 @@ body.top-bar-settings-open { overflow:hidden; }
 .top-bar-language-option.is-selected { background:#343434; }
 .top-bar-language-flag { font-size:22px; line-height:1; }
 @media (prefers-reduced-motion: reduce) {
-    .top-bar-settings-backdrop, .top-bar-settings-sheet { animation:none; }
+    .top-bar-settings-backdrop,
+    .top-bar-settings-sheet { transition-duration:.01ms; }
+}
+@media screen and (orientation: portrait) and (max-width: 767px) and (pointer: coarse) {
+    .top-bar-settings-header > .synth-settings-close { display:none; }
+    .top-bar-settings-footer > .synth-settings-close {
+        display:flex;
+        width:auto;
+        min-width:112px;
+        height:42px;
+        padding:0 22px;
+        border-radius:22px;
+        font-size:15px;
+        font-weight:600;
+    }
+    .top-bar-settings-footer { padding:12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
 }
 
 :root {
