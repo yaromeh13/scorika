@@ -611,7 +611,7 @@ h1, h2, h3, h4, h5, h6,
         justify-content: center;
         width: 100%;
         height: 100%;
-        padding: 5em 1em 0em 1em;
+        padding: 5em 0em 0em 0em;
         display: flex;
     }
 
