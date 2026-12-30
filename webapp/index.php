@@ -1096,7 +1096,7 @@ h1, h2, h3, h4, h5, h6,
         display: none;
     }
     .b-piano {
-        padding-right:10px;
+        padding-right:7px;
         position: fixed;
     }
     .s-piano {
@@ -1568,7 +1568,6 @@ h1, h2, h3, h4, h5, h6,
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 0px 10px;
             font-size: 12px;
             flex-shrink: 0;
             height: 24px;
@@ -1581,12 +1580,10 @@ h1, h2, h3, h4, h5, h6,
         }
         
         .score-container .title .text2 {
-            position: absolute;
             display: inline-block;
             font-size: large;
             direction: rtl;
             text-align: right;
-            right: 0;
         }
         .progress-layer{    
             display: flex;
@@ -1619,10 +1616,7 @@ h1, h2, h3, h4, h5, h6,
         }
         
         .b-piano{
-            position: absolute;
             bottom: 34px;
-            padding: 0;
-
         }
         
         .s-piano{
@@ -3778,7 +3772,7 @@ function UHOM(Q) {
         var src = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: "🔍"});
         var bok = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: "📚"});
         var sng = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: "🎵"});
-        var fsc = OA(document.createElement("button"), {className: "arrow-btn", id: "fsBtn",innerHTML: svg_full, title: "Fullscreen", "aria-label": "Fullscreen"});
+        var fsc = OA(document.createElement("button"), {className: "arrow-btn", id: "fsBtn",innerHTML: "⛶", title: "Fullscreen", "aria-label": "Fullscreen"});
         AC(lmn,mnu,src,bok,sng,fsc);
         fsc.onclick = toggleScorikaFullscreen;
         syncFullscreenControls();
