@@ -2251,6 +2251,7 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
 
     .song-page .progress-layer {
         display: flex;
+		position: fixed;
         flex-direction: row;
         align-items: center;
         width: 100%;
@@ -2262,13 +2263,11 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
 
     .song-page .song-mobile-play {
         display: inline-flex;
-        flex: 0 0 42px;
         width: 42px;
         height: 38px;
         align-items: center;
         justify-content: center;
         border: 1px solid rgba(255,255,255,.18);
-        border-radius: 9px;
         background: rgba(255,255,255,.08);
         color: #fff;
         font-size: 20px;
