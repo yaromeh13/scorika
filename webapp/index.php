@@ -4516,7 +4516,6 @@ function UHOM(Q) {
                     [trackBarShowButton, pianoButton, favoriteButton].forEach(function(button) {
                         if (button) songTools.appendChild(button);
                     });
-                    if (!songTools.parentNode) lef.insertBefore(songTools, dst);
                 } else {
                     if (trackBarShowButton) {
                         if (trackBarNext && trackBarNext.parentNode === ars) ars.insertBefore(trackBarShowButton, trackBarNext);
