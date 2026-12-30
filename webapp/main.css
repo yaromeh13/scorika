@@ -323,43 +323,19 @@ header{
     }
 }
 
-.top-bar {
-    position: fixed;
-    flex:1;
-    top: 0;
-    align-items: center;
-    justify-content: center;
-    left: 0;
-    padding: 0 ;
-    pointer-events: none;
-    right: 0;
-    z-index: 10;
-    text-align: -webkit-center;
-}
-
-.top-bar-content {
-    background-color: #000000;
-    border: solid;
-    border-color: #a73537;
-    border-width: 0 0 1px;
-    -webkit-box-shadow: 0 2px 4px rgba(0, 0, 0, .7);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, .7);
-    max-width: 768px;
-    padding: 4px 6px;
-    justify-content: center;
-    pointer-events: all;
-    vertical-align: middle;
-    
-}
-
-.lang-logo{
-    align-items: center;
-    position: absolute;
-    right: 10px;
-}
-.lang-logo-icon{
-    height:32px;
-}
+.top-bar { position:fixed; display:flex; top:0; left:0; right:0; z-index:40; justify-content:center; pointer-events:none; }
+.top-bar-content { position:relative; display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center; width:100%; max-width:768px; min-height:44px; padding:4px 8px; box-sizing:border-box; background:#000; border-bottom:1px solid #a73537; box-shadow:0 2px 4px rgba(0,0,0,.7); pointer-events:auto; }
+.top-bar-action { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; padding:8px; border:0; border-radius:8px; color:#fff; background:transparent; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.top-bar-action svg { display:block; width:24px; height:24px; }
+.top-bar-brand { display:flex; align-items:center; justify-content:center; min-width:0; pointer-events:none; }
+.top-bar-brand img { display:block; width:auto; max-width:150px; height:30px; object-fit:contain; }
+.top-bar-settings-panel { position:absolute; top:calc(100% + 6px); right:8px; z-index:45; width:min(260px,calc(100vw - 32px)); padding:12px; box-sizing:border-box; color:#fff; background:#171717; border:1px solid #444; border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.55); text-align:start; }
+.top-bar-settings-panel[hidden] { display:none; }
+.top-bar-panel-heading { margin:0 0 8px; padding:2px 4px 8px; font-size:13px; font-weight:600; border-bottom:1px solid #383838; }
+.top-bar-language-options { display:grid; gap:4px; }
+.top-bar-language-option { display:flex; align-items:center; gap:12px; width:100%; min-height:42px; padding:6px 8px; color:inherit; background:transparent; border:0; border-radius:6px; text-align:start; font:inherit; cursor:pointer; }
+.top-bar-language-option.is-selected { background:#343434; }
+.top-bar-language-flag { font-size:22px; line-height:1; }
 
 :root {
     --swiper-navigation-size: 44px;
