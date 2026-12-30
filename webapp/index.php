@@ -771,15 +771,6 @@ h1, h2, h3, h4, h5, h6,
     }
 
 
-    .right-inner {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-    }
-
-
-
     .right-inner .thumb-book, .right-inner .thumb-author{
         position: relative;
         background: #000;
@@ -843,6 +834,30 @@ h1, h2, h3, h4, h5, h6,
     }
 
     /* ======== استایل پایه ======== */
+	
+	.page-detail-header-container {
+		justify-items: center;
+	}
+	
+	.page-detail-header-container .detail-content {
+		grid-area: headings;
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		align-self: end;
+		min-width: 0;
+		width: 100%;
+		margin-top: 10px;
+		align-items: center;
+	}
+	
+	.page-detail-header-container .thumbail {
+		position: relative;
+		grid-area: artwork;
+		width: 50%;
+		border-radius: 10px;
+		box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .3);
+	}
 
     #progressContainer { width:100%; height:30px; background:#eee; position:relative; cursor:pointer; overflow:hidden; }
     #progressPlayed { position:absolute; top:0; left:0; z-index:1; width:0%; height:100%; background:#76c7c0; }
@@ -1104,17 +1119,14 @@ h1, h2, h3, h4, h5, h6,
         position: fixed;
     }
     .rigth-content {
-        display: inline-block;
+        display: flex;
         position: relative;
         width: 100%;
         height: 100%;
         min-width: 100px;
-        display: flex;
-        flex: 1;
         align-content: center;
         align-items: flex-start;
         flex-direction: row;
-        
     }
 
     .rigth-content .right-box:empty {
@@ -1376,6 +1388,10 @@ h1, h2, h3, h4, h5, h6,
             left: auto;
             right: auto;
         }
+		
+		.page-detail-header-container{
+			width: 100%;
+		}
         
         .instrumentBtn {
             margin: 0px;
@@ -1387,7 +1403,6 @@ h1, h2, h3, h4, h5, h6,
         }
         
         .rigth-content{
-            overflow: auto;
             flex-direction: column;
         }
         
@@ -1399,9 +1414,7 @@ h1, h2, h3, h4, h5, h6,
         }
             
         .right-box{
-            display: flex;
             order:1;
-            width: 100%;
             flex-direction: row;
             align-items: center;
             align-content: center;
@@ -1418,20 +1431,8 @@ h1, h2, h3, h4, h5, h6,
         }
         
         .right-inner {
-            position: relative;
-            top: auto;
-            left: auto;
-            transform: none;
             flex: 1;
         }
-        
-        .left-inner {
-            text-align: left;
-            padding-left: 5px;
-            justify-content: flex-start;
-            flex: 1;
-        }
-        
         
         .sreach-container {
             position: sticky;
@@ -3284,7 +3285,7 @@ window.HM_RemoveSplash = function () {
     var svg_account = "<svg fill=\"currentColor\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><g id=\"SVGRepo_bgCarrier\" stroke-width=\"0\"></g><g id=\"SVGRepo_tracerCarrier\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></g><g id=\"SVGRepo_iconCarrier\"><title>Account Settings</title><path d=\"M9.6,3.32a3.86,3.86,0,1,0,3.86,3.85A3.85,3.85,0,0,0,9.6,3.32M16.35,11a.26.26,0,0,0-.25.21l-.18,1.27a4.63,4.63,0,0,0-.82.45l-1.2-.48a.3.3,0,0,0-.3.13l-1,1.66a.24.24,0,0,0,.06.31l1,.79a3.94,3.94,0,0,0,0,1l-1,.79a.23.23,0,0,0-.06.3l1,1.67c.06.13.19.13.3.13l1.2-.49a3.85,3.85,0,0,0,.82.46l.18,1.27a.24.24,0,0,0,.25.2h1.93a.24.24,0,0,0,.23-.2l.18-1.27a5,5,0,0,0,.81-.46l1.19.49c.12,0,.25,0,.32-.13l1-1.67a.23.23,0,0,0-.06-.3l-1-.79a4,4,0,0,0,0-.49,2.67,2.67,0,0,0,0-.48l1-.79a.25.25,0,0,0,.06-.31l-1-1.66c-.06-.13-.19-.13-.31-.13L19.5,13a4.07,4.07,0,0,0-.82-.45l-.18-1.27a.23.23,0,0,0-.22-.21H16.46M9.71,13C5.45,13,2,14.7,2,16.83v1.92h9.33a6.65,6.65,0,0,1,0-5.69A13.56,13.56,0,0,0,9.71,13m7.6,1.43a1.45,1.45,0,1,1,0,2.89,1.45,1.45,0,0,1,0-2.89Z\"></path></g></svg>";
     var svg_full = "<svg  fill=\"currentColor\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M4 1.5C2.61929 1.5 1.5 2.61929 1.5 4V8.5C1.5 9.05228 1.94772 9.5 2.5 9.5H3.5C4.05228 9.5 4.5 9.05228 4.5 8.5V4.5H8.5C9.05228 4.5 9.5 4.05228 9.5 3.5V2.5C9.5 1.94772 9.05228 1.5 8.5 1.5H4Z\" /><path d=\"M20 1.5C21.3807 1.5 22.5 2.61929 22.5 4V8.5C22.5 9.05228 22.0523 9.5 21.5 9.5H20.5C19.9477 9.5 19.5 9.05228 19.5 8.5V4.5H15.5C14.9477 4.5 14.5 4.05228 14.5 3.5V2.5C14.5 1.94772 14.9477 1.5 15.5 1.5H20Z\" /><path d=\"M20 22.5C21.3807 22.5 22.5 21.3807 22.5 20V15.5C22.5 14.9477 22.0523 14.5 21.5 14.5H20.5C19.9477 14.5 19.5 14.9477 19.5 15.5V19.5H15.5C14.9477 19.5 14.5 19.9477 14.5 20.5V21.5C14.5 22.0523 14.9477 22.5 15.5 22.5H20Z\" /><path d=\"M1.5 20C1.5 21.3807 2.61929 22.5 4 22.5H8.5C9.05228 22.5 9.5 22.0523 9.5 21.5V20.5C9.5 19.9477 9.05228 19.5 8.5 19.5H4.5V15.5C4.5 14.9477 4.05228 14.5 3.5 14.5H2.5C1.94772 14.5 1.5 14.9477 1.5 15.5V20Z\" /></svg>";
     var svg_exit_full = '<svg fill="currentColor" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 9.5H2.5V5M17 9.5h4.5V5M7 14.5H2.5V19M17 14.5h4.5V19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    var svg_settings = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" stroke="currentColor" stroke-width="1.8"/><path d="m19.4 15 .1.1a1.8 1.8 0 1 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 1 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 1 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3h-.2a1.8 1.8 0 1 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 1 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 1 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 1 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 1 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var svg_settings = '<svg version="1.1" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-settings shell-nav-icon" aria-hidden="true" data-variant="outline"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
     var svg_menu = "<svg fill=\"currentColor\" width=\"800px\" height=\"800px\" viewBox=\"0 0 20 20\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\"><path fill-rule=\"evenodd\" d=\"M19 4a1 1 0 01-1 1H2a1 1 0 010-2h16a1 1 0 011 1zm0 6a1 1 0 01-1 1H2a1 1 0 110-2h16a1 1 0 011 1zm-1 7a1 1 0 100-2H2a1 1 0 100 2h16z\"/></svg>";
 
     function buildPhoneMenu() {
@@ -4260,11 +4261,11 @@ function UHOM(Q) {
 
             AC(rct, lef);
             
-            var rgt = OA(document.createElement("div"), {className: "right-box"});
+            var rgt = OA(document.createElement("div"), {className: "page-detail-header-container right-box"});
             AC(rct, rgt);
             
-            var rii = OA(document.createElement("div"), {className: "right-inner"});
-            var lei = OA(document.createElement("div"), {className: "left-inner"});
+            var rii = OA(document.createElement("div"), {className: "thumbail right-inner"});
+            var lei = OA(document.createElement("div"), {className: "detail-content left-inner"});
             AC(rgt, rii,lei);
             
             var dth = OA(document.createElement("div"), {className: "thumb-book"});
@@ -4435,7 +4436,7 @@ function UHOM(Q) {
             AC(lef, dst, dpl, nsh);
             AC(rct, lef);
 
-            const rgt = OA(document.createElement("div"), {className: "right-box", id: "cpianoRightPanel"});
+            const rgt = OA(document.createElement("div"), {className: "page-detail-header-container right-box", id: "cpianoRightPanel"});
             const cpianoSlot = OA(document.createElement("div"), {className: "cpiano-right-slot", id: "cpianoRightSlot"});
             cpianoSlot.style.cssText = "width:100%;height:100%;min-width:0;display:flex;align-items:center;justify-content:center;overflow:hidden;";
             rgt.style.display = "none";
