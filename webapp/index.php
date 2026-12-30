@@ -9633,11 +9633,13 @@ function renderTrackBar(){
     var OctSlider = document.getElementById('OctSlider');
     var OctNum  = document.getElementById('OctNum');
     
-    OctSlider.addEventListener('input', function(){
-        var octave = parseInt(this.value, 10);
-        OctNum.textContent = "OCT "+octave;
-        updatePianoOctave(octave);
-    });
+    if (OctSlider) {
+        OctSlider.addEventListener('input', function(){
+            var octave = parseInt(this.value, 10);
+            if (OctNum) OctNum.textContent = "OCT "+octave;
+            updatePianoOctave(octave);
+        });
+    }
     
     
     
