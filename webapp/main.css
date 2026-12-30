@@ -304,7 +304,7 @@ header{
     width: 100%;
 }
 
-.nav-top, .nav-top-cnt, .ins-bar-nav {
+.top-bar, .top-bar-content, .ins-bar-nav {
     display: flex;
     width: 100%;
 }
@@ -323,7 +323,7 @@ header{
     }
 }
 
-.nav-top {
+.top-bar {
     position: fixed;
     flex:1;
     top: 0;
@@ -337,7 +337,7 @@ header{
     text-align: -webkit-center;
 }
 
-.nav-top-cnt {
+.top-bar-content {
     background-color: #000000;
     border: solid;
     border-color: #a73537;
