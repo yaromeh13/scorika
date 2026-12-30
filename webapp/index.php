@@ -9220,7 +9220,43 @@ function startControlsMonitor() {
 
 // Logging helpers are initialized with HMAPI near the start of the application.
 // ========================
-// Unlock Audio on first click/touch/keydown
+    (function initTopBar() {
+        var back = document.getElementById('topBarBack');
+        var settings = document.getElementById('topBarSettings');
+        var panel = document.getElementById('topBarSettingsPanel');
+        if (!back || !settings || !panel) return;
+
+        back.innerHTML = svg_back_chevron;
+        settings.innerHTML = svg_settings;
+
+        back.addEventListener('click', function() {
+            smartBack('/');
+        });
+
+        settings.addEventListener('click', function() {
+            var open = panel.hidden;
+            panel.hidden = !open;
+            settings.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+
+        document.addEventListener('click', function(event) {
+            if (panel.hidden || panel.contains(event.target) || settings.contains(event.target)) return;
+            panel.hidden = true;
+            settings.setAttribute('aria-expanded', 'false');
+        });
+
+        panel.querySelectorAll('[data-language]').forEach(function(option) {
+            option.addEventListener('click', function() {
+                panel.querySelectorAll('[data-language]').forEach(function(item) {
+                    var selected = item === option;
+                    item.classList.toggle('is-selected', selected);
+                    item.setAttribute('aria-pressed', selected ? 'true' : 'false');
+                });
+            });
+        });
+    })();
+
+    // Unlock Audio on first click/touch/keydown
 // ========================
 (function(){ var unlocked=false; function unlock(){ if(unlocked) return; unlocked=true; HMAPI.resumeAudio(); document.removeEventListener('click',unlock); document.removeEventListener('touchstart',unlock); document.removeEventListener('keydown',unlock); } document.addEventListener('click',unlock); document.addEventListener('touchstart',unlock); document.addEventListener('keydown',unlock); })();
 </script>
@@ -9643,34 +9679,6 @@ function renderTrackBar(){
     
     
     
-    (function initTopBar() {
-        var back = document.getElementById('topBarBack');
-        var settings = document.getElementById('topBarSettings');
-        var panel = document.getElementById('topBarSettingsPanel');
-        if (!back || !settings || !panel) return;
-        back.innerHTML = svg_back_chevron;
-        settings.innerHTML = svg_settings;
-        back.addEventListener('click', function() { smartBack('/'); });
-        settings.addEventListener('click', function() {
-            var open = panel.hidden;
-            panel.hidden = !open;
-            settings.setAttribute('aria-expanded', open ? 'true' : 'false');
-        });
-        document.addEventListener('click', function(event) {
-            if (panel.hidden || panel.contains(event.target) || settings.contains(event.target)) return;
-            panel.hidden = true;
-            settings.setAttribute('aria-expanded', 'false');
-        });
-        panel.querySelectorAll('[data-language]').forEach(function(option) {
-            option.addEventListener('click', function() {
-                panel.querySelectorAll('[data-language]').forEach(function(item) {
-                    var selected = item === option;
-                    item.classList.toggle('is-selected', selected);
-                    item.setAttribute('aria-pressed', selected ? 'true' : 'false');
-                });
-            });
-        });
-    })();
     
 </script>
 </body>
