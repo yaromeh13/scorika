@@ -1713,15 +1713,23 @@ window.HA_SVG = (function () {
             <button class="top-bar-action" id="topBarBack" type="button" aria-label="Back" title="Back"></button>
             <div class="top-bar-brand"><img src="/image/hamrah_music_logo.svg" title="Scorika" alt="همراه موزیک" height="32"></div>
             <button class="top-bar-action" id="topBarSettings" type="button" aria-label="Settings" aria-expanded="false" aria-controls="topBarSettingsPanel" title="Settings"></button>
-            <section class="top-bar-settings-panel" id="topBarSettingsPanel" aria-label="Settings panel" hidden>
+        </div>
+    </nav>
+    <div class="top-bar-settings-backdrop" id="topBarSettingsPanel" hidden>
+        <section class="top-bar-settings-sheet" role="dialog" aria-modal="true" aria-label="Settings">
+            <header class="top-bar-settings-header">
+                <div class="top-bar-settings-title">Settings</div>
+                <button class="top-bar-settings-close" id="topBarSettingsClose" type="button" aria-label="Close settings">×</button>
+            </header>
+            <div class="top-bar-settings-content">
                 <div class="top-bar-panel-heading">Language</div>
                 <div class="top-bar-language-options">
                     <button class="top-bar-language-option" type="button" data-language="fa" aria-label="Persian" aria-pressed="false"><span class="top-bar-language-flag" aria-hidden="true">🇮🇷</span><span>فارسی</span></button>
                     <button class="top-bar-language-option" type="button" data-language="en" aria-label="English" aria-pressed="false"><span class="top-bar-language-flag" aria-hidden="true">🇬🇧</span><span>English</span></button>
                 </div>
-            </section>
-        </div>
-    </nav>
+            </div>
+        </section>
+    </div>
         
         <div id="main" class="main-container">
         </div>
@@ -4067,31 +4075,48 @@ function UHOM(Q) {
     (function initTopBar() {
         var back = document.getElementById('topBarBack');
         var settings = document.getElementById('topBarSettings');
-        var panel = document.getElementById('topBarSettingsPanel');
-        if (!back || !settings || !panel) return;
+        var backdrop = document.getElementById('topBarSettingsPanel');
+        var sheet = backdrop && backdrop.querySelector('.top-bar-settings-sheet');
+        var close = document.getElementById('topBarSettingsClose');
+        if (!back || !settings || !backdrop || !sheet) return;
 
         back.innerHTML = svg_back_chevron;
         settings.innerHTML = svg_settings;
+
+        function closeSettings() {
+            backdrop.hidden = true;
+            settings.setAttribute('aria-expanded', 'false');
+            document.body.classList.remove('top-bar-settings-open');
+        }
+
+        function openSettings() {
+            backdrop.hidden = false;
+            settings.setAttribute('aria-expanded', 'true');
+            document.body.classList.add('top-bar-settings-open');
+        }
 
         back.addEventListener('click', function() {
             smartBack('/');
         });
 
         settings.addEventListener('click', function() {
-            var open = panel.hidden;
-            panel.hidden = !open;
-            settings.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (backdrop.hidden) openSettings();
+            else closeSettings();
         });
 
-        document.addEventListener('click', function(event) {
-            if (panel.hidden || panel.contains(event.target) || settings.contains(event.target)) return;
-            panel.hidden = true;
-            settings.setAttribute('aria-expanded', 'false');
+        if (close) close.addEventListener('click', closeSettings);
+
+        backdrop.addEventListener('click', function(event) {
+            if (event.target === backdrop) closeSettings();
         });
 
-        panel.querySelectorAll('[data-language]').forEach(function(option) {
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape' && !backdrop.hidden) closeSettings();
+        });
+
+        backdrop.querySelectorAll('[data-language]').forEach(function(option) {
             option.addEventListener('click', function() {
-                panel.querySelectorAll('[data-language]').forEach(function(item) {
+                backdrop.querySelectorAll('[data-language]').forEach(function(item) {
                     var selected = item === option;
                     item.classList.toggle('is-selected', selected);
                     item.setAttribute('aria-pressed', selected ? 'true' : 'false');
