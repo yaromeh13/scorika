@@ -1728,6 +1728,7 @@ window.HA_SVG = (function () {
                     <button class="top-bar-language-option" type="button" data-language="en" aria-label="English" aria-pressed="false"><span class="top-bar-language-flag" aria-hidden="true">🇬🇧</span><span>English</span></button>
                 </div>
             </div>
+            <div class="top-bar-settings-footer" id="topBarSettingsFooter"></div>
         </section>
     </div>
         
@@ -1741,8 +1742,8 @@ window.HA_SVG = (function () {
         
         <div class="vis-none">
             <div id="TSetting">
-                <button class="toast-close arrow-btn" aria-label="Close">✕</button>
-                <h5>Setting</h5>
+                <button class="arrow-btn synth-settings-close" type="button" aria-label="Close settings">✕</button>
+                <h5>Player &amp; Synthesizer</h5>
                 <label class="setting-item piano-color-setting" for="pianoNoteColorsToggle">
                     <span>Color piano keys</span>
                     <input type="checkbox" id="pianoNoteColorsToggle" role="switch" aria-label="Color piano keys" aria-checked="false">
@@ -1763,7 +1764,7 @@ window.HA_SVG = (function () {
                     <input type="checkbox" id="cpianoVisibilityToggle" role="switch" aria-label="Show CPiano" aria-checked="false">
                     <span class="piano-color-switch" aria-hidden="true"></span>
                 </label>
-                <button class="instrument-btn icon-btn" data-target="toastInstrument"><div class="icon-btn-image">🎷</div><span class="icon-btn-label">Instruments</span></button>
+                <button class="instrument-btn icon-btn" id="synthInstrumentSettingsBtn" type="button"><div class="icon-btn-image">🎷</div><span class="icon-btn-label">Instruments</span></button>
                 <button class="instrument-btn icon-btn loopBtn" ><div class="icon-btn-image"><span>🔁</span></div><span class="icon-btn-label">Loop</span></button>
                 <button class="instrument-btn icon-btn barToggleBtn" ><div class="icon-btn-image"><span>📊</span></div><span class="icon-btn-label">Bar Marker</span></button>
                 <button class="instrument-btn icon-btn" ><div class="icon-btn-image">🎶</div><span class="icon-btn-label">Sustain On</span></button>
@@ -1786,8 +1787,8 @@ window.HA_SVG = (function () {
 
 
             <div id="ins-list">
-                <button class="toast-close arrow-btn" aria-label="Close">✕</button>
-                <h5> change instrument</h5>
+                <button class="arrow-btn instrument-settings-back" type="button" aria-label="Back to settings">✕</button>
+                <h5>Change instrument</h5>
                 <div id="instrument-catalog-list"></div>
             </div>
             </div>
@@ -4078,36 +4079,67 @@ function UHOM(Q) {
         var backdrop = document.getElementById('topBarSettingsPanel');
         var sheet = backdrop && backdrop.querySelector('.top-bar-settings-sheet');
         var close = document.getElementById('topBarSettingsClose');
+        var closeTimer = null;
         if (!back || !settings || !backdrop || !sheet) return;
 
         back.innerHTML = svg_back_chevron;
         settings.innerHTML = svg_settings;
 
         function closeSettings() {
-            backdrop.hidden = true;
+            if (backdrop.hidden || backdrop.classList.contains('is-closing')) return;
+            backdrop.classList.add('is-closing');
+            backdrop.classList.remove('is-open');
             settings.setAttribute('aria-expanded', 'false');
             document.body.classList.remove('top-bar-settings-open');
+            if (closeTimer) window.clearTimeout(closeTimer);
+            closeTimer = window.setTimeout(finishClose, 340);
         }
 
-        function openSettings() {
+        function finishClose() {
+            backdrop.hidden = true;
+            backdrop.classList.remove('is-closing', 'is-open');
+            if (closeTimer) window.clearTimeout(closeTimer);
+            closeTimer = null;
+        }
+
+        function openSettings(showInstruments) {
+            if (closeTimer) window.clearTimeout(closeTimer);
+            closeTimer = null;
             backdrop.hidden = false;
+            backdrop.classList.remove('is-closing');
             settings.setAttribute('aria-expanded', 'true');
             document.body.classList.add('top-bar-settings-open');
+            if (typeof window.HMShowInstrumentSettings === 'function') {
+                window.HMShowInstrumentSettings(!!showInstruments);
+            }
+            window.requestAnimationFrame(function() {
+                backdrop.classList.add('is-open');
+            });
         }
+
+        window.HMOpenSettingsSheet = openSettings;
+        window.HMCloseSettingsSheet = closeSettings;
 
         back.addEventListener('click', function() {
             smartBack('/');
         });
 
         settings.addEventListener('click', function() {
-            if (backdrop.hidden) openSettings();
-            else closeSettings();
+            if (backdrop.hidden || backdrop.classList.contains('is-closing')) {
+                openSettings(false);
+            } else {
+                closeSettings();
+            }
         });
 
         if (close) close.addEventListener('click', closeSettings);
 
         backdrop.addEventListener('click', function(event) {
             if (event.target === backdrop) closeSettings();
+        });
+
+        sheet.addEventListener('transitionend', function(event) {
+            if (event.target === sheet && backdrop.classList.contains('is-closing')) finishClose();
         });
 
         document.addEventListener('keydown', function(event) {
@@ -4416,10 +4448,14 @@ function UHOM(Q) {
             var bar = OA(document.createElement("button"), {className: "arrow-btn barToggleBtn", id: "barToggleBtn",innerHTML: "<span>📊</span>"});
             var sus = OA(document.createElement("button"), {className: "arrow-btn", id: "sustainBtn",innerHTML: "🎶 OFF"});
             var ins = OA(document.createElement("button"), {className: "aopen-btn arrow-btn", id: "InstrumentBtn",innerHTML: "🎷"});
-            ins.setAttribute("data-target","toastInstrument");
+            ins.onclick = function() {
+                if (window.HMOpenSettingsSheet) window.HMOpenSettingsSheet(true);
+            };
             var pno = OA(document.createElement("button"), {className: "arrow-btn", id: "PianoBtn",innerHTML: "🎹"});
             var stg = OA(document.createElement("button"), {className: "arrow-btn", id: "SettingBtn",innerHTML: "⚙️"});
-            stg.setAttribute("data-target","toastSettings");
+            stg.onclick = function() {
+                if (window.HMOpenSettingsSheet) window.HMOpenSettingsSheet(false);
+            };
             var fsc = OA(document.createElement("button"), {className: "arrow-btn", id: "fsBtn",innerHTML: svg_full, title: "Fullscreen", "aria-label": "Fullscreen"});
 
             AC(ars,arl,mnu,ply,lop,stf,trb,trs,bar,sus,ins,pno,stg,fsc);
@@ -4627,13 +4663,52 @@ function UHOM(Q) {
             AC(tsm, PMenu);
             AC(rct, tsm);
 
-            const tsi = OA(document.createElement("div"), {className: "toast-layer", id: "toastInstrument"});
-            AC(tsi, InsList);
-            AC(rct, tsi);
+            const settingsContent = document.querySelector("#topBarSettingsPanel .top-bar-settings-content");
+            const settingsHeader = document.querySelector("#topBarSettingsPanel .top-bar-settings-header");
+            const settingsFooter = document.getElementById("topBarSettingsFooter");
+            const synthCloseButton = TSetting.querySelector(".synth-settings-close");
+            const instrumentBackButton = InsList.querySelector(".instrument-settings-back");
+            const topBarCloseButton = document.getElementById("topBarSettingsClose");
+            const instrumentSettingsButton = document.getElementById("synthInstrumentSettingsBtn");
+            const instrumentMenuButton = document.getElementById("InstrumentBtn");
 
-            const tss = OA(document.createElement("div"), {className: "toast-layer", id: "toastSettings"});
-            AC(tss, TSetting);
-            AC(rct, tss);
+            TSetting.classList.add("synth-settings-panel");
+            InsList.classList.add("instrument-settings-panel");
+            TSetting.style.display = "";
+            InsList.style.display = "none";
+            if (settingsContent) {
+                AC(settingsContent, TSetting, InsList);
+            }
+
+            function syncSettingsClosePlacement() {
+                const portraitMode = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)").matches;
+                if (synthCloseButton) {
+                    if (portraitMode && settingsFooter) settingsFooter.appendChild(synthCloseButton);
+                    else if (settingsHeader) settingsHeader.appendChild(synthCloseButton);
+                }
+                if (topBarCloseButton) topBarCloseButton.style.display = synthCloseButton ? "none" : "";
+            }
+            syncSettingsClosePlacement();
+            const settingsPortraitQuery = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)");
+            if (settingsPortraitQuery.addEventListener) settingsPortraitQuery.addEventListener("change", syncSettingsClosePlacement);
+            else if (settingsPortraitQuery.addListener) settingsPortraitQuery.addListener(syncSettingsClosePlacement);
+
+            window.HMShowInstrumentSettings = function(showInstruments) {
+                TSetting.style.display = showInstruments ? "none" : "";
+                InsList.style.display = showInstruments ? "" : "none";
+            };
+            if (synthCloseButton) synthCloseButton.addEventListener("click", function() {
+                if (window.HMCloseSettingsSheet) window.HMCloseSettingsSheet();
+            });
+            if (instrumentBackButton) instrumentBackButton.addEventListener("click", function() {
+                window.HMShowInstrumentSettings(false);
+            });
+            if (instrumentSettingsButton) instrumentSettingsButton.addEventListener("click", function() {
+                window.HMShowInstrumentSettings(true);
+            });
+            if (instrumentMenuButton) instrumentMenuButton.onclick = function() {
+                if (window.HMOpenSettingsSheet) window.HMOpenSettingsSheet(true);
+            };
 
             // Set up editor controls immediately; the score data loads asynchronously.
             CHVW();
