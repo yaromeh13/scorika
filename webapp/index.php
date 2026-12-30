@@ -1294,7 +1294,7 @@ h1, h2, h3, h4, h5, h6,
         visibility: hidden;
     }
 
-    .nav-top, .content-phone{display: none;}
+    .top-bar, .content-phone{display: none;}
     #nav-menu {display: none;}
 
     /* Scorika mobile navigation — visibility is centralized in main.css. */
@@ -1363,7 +1363,7 @@ h1, h2, h3, h4, h5, h6,
     and (pointer: coarse) {
         /*.content{display: none;}*/
         .header-logo, .left-menu, .desk-home{display: none;}
-        .nav-top, .phone-home{display: block;}
+        .top-bar, .phone-home{display: block;}
         .navbar-m {
             position: fixed;
             left: 0;
@@ -1387,7 +1387,7 @@ h1, h2, h3, h4, h5, h6,
         }
         #nav-menu{display: inline-block;}
         
-        .nav-top-cnt .header-logo {
+        .top-bar-content .header-logo {
             position: relative;
             display: inline-block;
             width: 90px;
@@ -1462,7 +1462,7 @@ h1, h2, h3, h4, h5, h6,
     and (orientation: landscape)
     and (max-width: 900px)
     and (pointer: coarse) {
-        .nav-top, .content-phone{display: none;}
+        .top-bar, .content-phone{display: none;}
         #TrackBarBtn{
             display: none;
         }
@@ -1708,8 +1708,8 @@ window.HA_SVG = (function () {
 </div>
 <div class="ln">
     <div class="ln-app">
-            <nav class="nav-top">
-        <div class="nav-top-cnt">
+            <nav class="top-bar">
+        <div class="top-bar-content">
             <div class="header-logo"><span><img src="/image/hamrah_music_logo.svg" title="Scorika" alt="همراه موزیک" height="32"></span></div>
             <div class="lang-logo"><button style="border: none;background: none;"><span><img src="/image/flag-gb.svg" title="" alt="" class="lang-logo-icon"></span></button></div>
         </div>
