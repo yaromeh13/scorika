@@ -1745,11 +1745,6 @@ window.HA_SVG = (function () {
             <div id="TSetting"></div>
 
 
-            <div id="ins-list">
-                <button class="arrow-btn instrument-settings-back" type="button" aria-label="Back to settings">✕</button>
-                <h5>Change instrument</h5>
-                <div id="instrument-catalog-list"></div>
-            </div>
             </div>
             <div id="log-container"></div>
         <div class="vis-none">
@@ -3341,7 +3336,18 @@ window.HM_RemoveSplash = function () {
     };
 
     renderScorikaSettings();
-    var InsList = $("#ins-list");
+
+    // Instrument catalog panel is an independent JS-rendered view.
+    var InsList = document.createElement("section");
+    InsList.id = "ins-list";
+    InsList.className = "instrument-settings-panel";
+    var instrumentCatalog = document.createElement("div");
+    instrumentCatalog.id = "instrument-catalog-list";
+    InsList.appendChild(instrumentCatalog);
+
+    var InsListMount = document.querySelector("#topBarSettingsPanel .top-bar-settings-content");
+    if (InsListMount) InsListMount.appendChild(InsList);
+    InsList.style.display = "none";
     var InsNav = $("#ins-bar-nav");
     var SlidOct = $("#slider-oct");
     var HP = "https://scorika.ir/";
@@ -4185,6 +4191,18 @@ function UHOM(Q) {
         back.innerHTML = svg_back_chevron;
         settings.innerHTML = svg_settings;
 
+        var settingsHeader = backdrop.querySelector(".top-bar-settings-header");
+        var instrumentBack = document.createElement("button");
+        instrumentBack.type = "button";
+        instrumentBack.className = "top-bar-action top-bar-settings-back";
+        instrumentBack.id = "topBarInstrumentBack";
+        instrumentBack.setAttribute("aria-label", "Back");
+        instrumentBack.title = "Back";
+        instrumentBack.innerHTML = svg_back_chevron;
+        instrumentBack.hidden = true;
+        if (settingsHeader) settingsHeader.appendChild(instrumentBack);
+        var instrumentReturnToSettings = true;
+
         function closeSettings() {
             if (backdrop.hidden || backdrop.classList.contains('is-closing')) return;
             backdrop.classList.add('is-closing');
@@ -4213,6 +4231,7 @@ function UHOM(Q) {
                 typeof window.HMShowInstrumentSettings === 'function') {
                 window.HMShowInstrumentSettings(!!showInstruments);
             }
+            instrumentBack.hidden = !showInstruments;
             window.requestAnimationFrame(function() {
                 backdrop.classList.add('is-open');
             });
@@ -4220,6 +4239,19 @@ function UHOM(Q) {
 
         window.HMOpenSettingsSheet = openSettings;
         window.HMCloseSettingsSheet = closeSettings;
+        window.HMOpenInstrumentPanel = function(options) {
+            options = options || {};
+            instrumentReturnToSettings = options.returnToSettings === true;
+            openSettings(true);
+        };
+        instrumentBack.addEventListener("click", function() {
+            instrumentBack.hidden = true;
+            if (instrumentReturnToSettings && typeof window.HMShowInstrumentSettings === "function") {
+                window.HMShowInstrumentSettings(false);
+            } else {
+                closeSettings();
+            }
+        });
 
         back.addEventListener('click', function() {
             smartBack('/');
@@ -4898,7 +4930,6 @@ function UHOM(Q) {
             applyScorikaSettingsPage("song");
             const settingsContent = document.querySelector("#topBarSettingsPanel .top-bar-settings-content");
             const settingsFooter = document.getElementById("topBarSettingsFooter");
-            const instrumentBackButton = InsList.querySelector(".instrument-settings-back");
             const topBarCloseButton = document.getElementById("topBarSettingsClose");
             const instrumentSettingsButton = document.getElementById("synthInstrumentSettingsBtn");
             const instrumentMenuButton = document.getElementById("InstrumentBtn");
@@ -4936,14 +4967,12 @@ function UHOM(Q) {
             if (synthCloseButton) synthCloseButton.addEventListener("click", function() {
                 if (window.HMCloseSettingsSheet) window.HMCloseSettingsSheet();
             });
-            if (instrumentBackButton) instrumentBackButton.addEventListener("click", function() {
-                window.HMShowInstrumentSettings(false);
-            });
             if (instrumentSettingsButton) instrumentSettingsButton.addEventListener("click", function() {
                 window.HMShowInstrumentSettings(true);
             });
             if (instrumentMenuButton) instrumentMenuButton.onclick = function() {
-                if (window.HMOpenSettingsSheet) window.HMOpenSettingsSheet(true);
+                if (window.HMOpenInstrumentPanel) window.HMOpenInstrumentPanel({returnToSettings:true});
+                else if (window.HMOpenSettingsSheet) window.HMOpenSettingsSheet(true);
             };
 
             // Set up editor controls immediately; the score data loads asynchronously.
