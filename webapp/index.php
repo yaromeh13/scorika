@@ -1739,8 +1739,7 @@ window.HA_SVG = (function () {
         </div>        
         <div class="app-bar"><!-- CRAB --></div>
         <div class="navbar-m"><!-- CRNB --></div>
-        
-                    <div id="log-container"></div>
+        <div id="log-container"></div>
         <div class="vis-none">
             <div id="Piano">
                 <div class="piano-octave" data-octave="0">
