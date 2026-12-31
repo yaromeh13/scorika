@@ -392,10 +392,13 @@ header{
     height:38px;
     margin:0;
 }
-.top-bar-settings-header > .synth-settings-close {
+.top-bar-settings-header > .top-bar-settings-close {
     position:absolute;
     right:12px;
     top:9px;
+}
+.top-bar-settings-header > .synth-settings-close {
+    display:none !important;
 }
 .top-bar-settings-content {
     width:100%;
