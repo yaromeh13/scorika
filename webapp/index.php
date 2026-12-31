@@ -1740,12 +1740,7 @@ window.HA_SVG = (function () {
         <div class="app-bar"><!-- CRAB --></div>
         <div class="navbar-m"><!-- CRNB --></div>
         
-        <div class="vis-none">
-            <div id="TSetting"></div>
-
-
-            </div>
-            <div id="log-container"></div>
+                    <div id="log-container"></div>
         <div class="vis-none">
             <div id="Piano">
                 <div class="piano-octave" data-octave="0">
@@ -3249,7 +3244,10 @@ window.HM_RemoveSplash = function () {
     }
 
     var PMenu = null;
-    var TSetting = $("#TSetting");
+    var settingsMount = document.querySelector("#topBarSettingsPanel .top-bar-settings-content");
+    var TSetting = document.createElement("div");
+    TSetting.id = "TSetting";
+    if (settingsMount) settingsMount.appendChild(TSetting);
 
     /*
      * Settings sections are rendered here rather than embedded in page HTML.
@@ -3881,10 +3879,6 @@ function UHOM(Q) {
         applyScorikaSettingsPage("home");
         TSetting.classList.add("synth-settings-panel");
         TSetting.style.display = "";
-        var homeSettingsContent = document.querySelector("#topBarSettingsPanel .top-bar-settings-content");
-        if (homeSettingsContent && TSetting.parentNode !== homeSettingsContent) {
-            AC(homeSettingsContent, TSetting);
-        }
         if (InsList) InsList.style.display = "none";
         var homeSynthClose = TSetting.querySelector(".synth-settings-close");
         var homeSettingsFooter = document.getElementById("topBarSettingsFooter");
@@ -4941,8 +4935,8 @@ function UHOM(Q) {
             InsList.classList.add("instrument-settings-panel");
             TSetting.style.display = "";
             InsList.style.display = "none";
-            if (settingsContent) {
-                AC(settingsContent, TSetting, InsList);
+            if (settingsContent && InsList.parentNode !== settingsContent) {
+                AC(settingsContent, InsList);
             }
             function syncSettingsClosePlacement() {
                 const portraitMode = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)").matches;
