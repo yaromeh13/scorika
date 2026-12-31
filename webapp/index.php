@@ -3898,20 +3898,14 @@ function UHOM(Q) {
                     homeSettingsFooter.appendChild(homeSynthClose);
                     homeSynthClose.textContent = "Close";
                     homeSynthClose.style.display = "";
-                } else {
-                    homeSynthClose.remove();
+                } else if (homeSettingsHeader) {
+                    homeSettingsHeader.appendChild(homeSynthClose);
+                    homeSynthClose.textContent = "✕";
+                    homeSynthClose.style.display = "";
                 }
             }
-            if (homeTopBarClose) {
-                if (portraitMode) {
-                    homeTopBarClose.style.display = "none";
-                } else {
-                    if (homeSettingsHeader && homeTopBarClose.parentNode !== homeSettingsHeader) {
-                        homeSettingsHeader.appendChild(homeTopBarClose);
-                    }
-                    homeTopBarClose.style.display = "flex";
-                }
-            }
+            // Keep the original arrow-btn close control; the generic header × is not used.
+            if (homeTopBarClose) homeTopBarClose.style.display = "none";
         }
         syncHomeSettingsClosePlacement();
         var homeSettingsPortraitQuery = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)");
@@ -4964,20 +4958,14 @@ function UHOM(Q) {
                         settingsFooter.appendChild(synthCloseButton);
                         synthCloseButton.textContent = "Close";
                         synthCloseButton.style.display = "";
-                    } else {
-                        synthCloseButton.remove();
+                    } else if (settingsHeader) {
+                        settingsHeader.appendChild(synthCloseButton);
+                        synthCloseButton.textContent = "✕";
+                        synthCloseButton.style.display = "";
                     }
                 }
-                if (topBarCloseButton) {
-                    if (portraitMode) {
-                        topBarCloseButton.style.display = "none";
-                    } else {
-                        if (settingsHeader && topBarCloseButton.parentNode !== settingsHeader) {
-                            settingsHeader.appendChild(topBarCloseButton);
-                        }
-                        topBarCloseButton.style.display = "flex";
-                    }
-                }
+                // Keep the original arrow-btn close control; the generic header × is not used.
+                if (topBarCloseButton) topBarCloseButton.style.display = "none";
             }
             syncSettingsClosePlacement();
             const settingsPortraitQuery = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)");
