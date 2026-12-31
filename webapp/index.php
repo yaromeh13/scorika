@@ -3269,7 +3269,6 @@ window.HM_RemoveSplash = function () {
     function renderScorikaSettings() {
         if (!TSetting || TSetting.getAttribute("data-rendered") === "true") return;
         TSetting.innerHTML =
-            '<button class="arrow-btn synth-settings-close" type="button" aria-label="Close settings">✕</button>' +
             '<div class="synth-settings-grid">' +
                 '<section class="synth-settings-group synth-settings-language" data-setting-section="language" aria-label="Language">' +
                     '<h6>Language</h6>' +
@@ -3324,8 +3323,6 @@ window.HM_RemoveSplash = function () {
         TSetting.querySelectorAll("[data-setting-section]").forEach(function(section) {
             section.hidden = visibleSections.indexOf(section.getAttribute("data-setting-section")) === -1;
         });
-        var closeButton = TSetting.querySelector(".synth-settings-close");
-        if (closeButton) closeButton.style.display = pageName === "home" ? "none" : "";
         TSetting.setAttribute("data-settings-page", pageName);
     }
 
@@ -3872,7 +3869,16 @@ function UHOM(Q) {
     });
  
     function CRHP(){
-        // home page
+        // Home and song pages share the same settings sheet and content mount.
+        applyScorikaSettingsPage("home");
+        TSetting.classList.add("synth-settings-panel");
+        TSetting.style.display = "";
+        var homeSettingsContent = document.querySelector("#topBarSettingsPanel .top-bar-settings-content");
+        if (homeSettingsContent && TSetting.parentNode !== homeSettingsContent) {
+            AC(homeSettingsContent, TSetting);
+        }
+        if (InsList) InsList.style.display = "none";
+
         MCNT = OA(document.createElement("div"), {className: "content"});
         AC(MCTR,MCNT);
         var dsk = OA(document.createElement("div"), {className: "desk-home", id:"desk-home"});
@@ -4864,9 +4870,7 @@ function UHOM(Q) {
 
             applyScorikaSettingsPage("song");
             const settingsContent = document.querySelector("#topBarSettingsPanel .top-bar-settings-content");
-            const settingsHeader = document.querySelector("#topBarSettingsPanel .top-bar-settings-header");
             const settingsFooter = document.getElementById("topBarSettingsFooter");
-            const synthCloseButton = TSetting.querySelector(".synth-settings-close");
             const instrumentBackButton = InsList.querySelector(".instrument-settings-back");
             const topBarCloseButton = document.getElementById("topBarSettingsClose");
             const instrumentSettingsButton = document.getElementById("synthInstrumentSettingsBtn");
@@ -4879,34 +4883,12 @@ function UHOM(Q) {
             if (settingsContent) {
                 AC(settingsContent, TSetting, InsList);
             }
-
-            function syncSettingsClosePlacement() {
-                const portraitMode = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)").matches;
-                if (synthCloseButton) {
-                    if (portraitMode && settingsFooter) {
-                        settingsFooter.appendChild(synthCloseButton);
-                        synthCloseButton.textContent = "Close";
-                    } else if (settingsHeader) {
-                        settingsHeader.appendChild(synthCloseButton);
-                        synthCloseButton.textContent = "✕";
-                    }
-                }
-                if (topBarCloseButton) {
-                    topBarCloseButton.style.display = document.body.classList.contains("song-settings-ready") ? "none" : "";
-                }
-            }
-            syncSettingsClosePlacement();
-            const settingsPortraitQuery = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)");
-            if (settingsPortraitQuery.addEventListener) settingsPortraitQuery.addEventListener("change", syncSettingsClosePlacement);
-            else if (settingsPortraitQuery.addListener) settingsPortraitQuery.addListener(syncSettingsClosePlacement);
+            if (topBarCloseButton) topBarCloseButton.style.display = "";
 
             window.HMShowInstrumentSettings = function(showInstruments) {
                 TSetting.style.display = showInstruments ? "none" : "";
                 InsList.style.display = showInstruments ? "" : "none";
             };
-            if (synthCloseButton) synthCloseButton.addEventListener("click", function() {
-                if (window.HMCloseSettingsSheet) window.HMCloseSettingsSheet();
-            });
             if (instrumentBackButton) instrumentBackButton.addEventListener("click", function() {
                 window.HMShowInstrumentSettings(false);
             });
@@ -4938,12 +4920,7 @@ function UHOM(Q) {
             }
         } else {
             document.body.classList.remove("song-settings-ready");
-            applyScorikaSettingsPage("home");
-            if (TSetting) {
-                TSetting.style.display = "";
-                var homeSettingsContent = document.querySelector("#topBarSettingsPanel .top-bar-settings-content");
-                if (homeSettingsContent) AC(homeSettingsContent, TSetting);
-            }
+            if (TSetting) TSetting.style.display = "";
             if (InsList) InsList.style.display = "none";
             var MCNT = OA(document.createElement("div"), {className: "content"});
             AC(MCTR, MCNT);
