@@ -4246,6 +4246,9 @@ function UHOM(Q) {
             instrumentReturnToSettings = options.returnToSettings === true;
             openSettings(true);
         };
+        window.HMSetInstrumentPanelReturn = function(returnToSettings) {
+            instrumentReturnToSettings = returnToSettings === true;
+        };
         instrumentBack.addEventListener("click", function() {
             instrumentBack.hidden = true;
             if (instrumentReturnToSettings && typeof window.HMShowInstrumentSettings === "function") {
@@ -4965,11 +4968,14 @@ function UHOM(Q) {
             window.HMShowInstrumentSettings = function(showInstruments) {
                 TSetting.style.display = showInstruments ? "none" : "";
                 InsList.style.display = showInstruments ? "" : "none";
+                var headerBack = document.getElementById("topBarInstrumentBack");
+                if (headerBack) headerBack.hidden = !showInstruments;
             };
             if (synthCloseButton) synthCloseButton.addEventListener("click", function() {
                 if (window.HMCloseSettingsSheet) window.HMCloseSettingsSheet();
             });
             if (instrumentSettingsButton) instrumentSettingsButton.addEventListener("click", function() {
+                if (window.HMSetInstrumentPanelReturn) window.HMSetInstrumentPanelReturn(true);
                 window.HMShowInstrumentSettings(true);
             });
             if (instrumentMenuButton) instrumentMenuButton.onclick = function() {
