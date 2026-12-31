@@ -8807,7 +8807,7 @@ async function startApp() {
             case "pause":
                 HMAPI.Transport.play();
                 if (window.ScorikaRecordSongPlay) window.ScorikaRecordSongPlay(HMAPI.SN.currentSongId);
-                playBtn.innerHTML = window.ScorikaSvgPause;
+                window.ScorikaSetPlaybackButtonIcon(playBtn, true);
             break;
         }
     };
@@ -8996,7 +8996,7 @@ async function startApp() {
             if(HMAPI.Transport.state === "stop"){
                 HMAPI.Transport.play();
                 if (window.ScorikaRecordSongPlay) window.ScorikaRecordSongPlay(HMAPI.SN.currentSongId);
-                playBtn.innerHTML = window.ScorikaSvgPause;
+                window.ScorikaSetPlaybackButtonIcon(playBtn, true);
             }
         };
     }
