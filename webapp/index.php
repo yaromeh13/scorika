@@ -3269,6 +3269,7 @@ window.HM_RemoveSplash = function () {
     function renderScorikaSettings() {
         if (!TSetting || TSetting.getAttribute("data-rendered") === "true") return;
         TSetting.innerHTML =
+            '<button class="arrow-btn synth-settings-close" type="button" aria-label="Close settings">✕</button>' +
             '<div class="synth-settings-grid">' +
                 '<section class="synth-settings-group synth-settings-language" data-setting-section="language" aria-label="Language">' +
                     '<h6>Language</h6>' +
@@ -3323,6 +3324,8 @@ window.HM_RemoveSplash = function () {
         TSetting.querySelectorAll("[data-setting-section]").forEach(function(section) {
             section.hidden = visibleSections.indexOf(section.getAttribute("data-setting-section")) === -1;
         });
+        var closeButton = TSetting.querySelector(".synth-settings-close");
+        if (closeButton) closeButton.style.display = pageName === "home" ? "none" : "";
         TSetting.setAttribute("data-settings-page", pageName);
     }
 
@@ -3878,6 +3881,30 @@ function UHOM(Q) {
             AC(homeSettingsContent, TSetting);
         }
         if (InsList) InsList.style.display = "none";
+        var homeSynthClose = TSetting.querySelector(".synth-settings-close");
+        var homeSettingsFooter = document.getElementById("topBarSettingsFooter");
+        var homeTopBarClose = document.getElementById("topBarSettingsClose");
+        function syncHomeSettingsClosePlacement() {
+            var portraitMode = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)").matches;
+            if (homeSynthClose) {
+                if (portraitMode && homeSettingsFooter) {
+                    homeSettingsFooter.appendChild(homeSynthClose);
+                    homeSynthClose.textContent = "Close";
+                } else {
+                    var homeSettingsHeader = document.querySelector("#topBarSettingsPanel .top-bar-settings-header");
+                    if (homeSettingsHeader) homeSettingsHeader.appendChild(homeSynthClose);
+                    homeSynthClose.textContent = "✕";
+                }
+            }
+            if (homeTopBarClose) homeTopBarClose.style.display = "none";
+        }
+        syncHomeSettingsClosePlacement();
+        var homeSettingsPortraitQuery = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)");
+        if (homeSettingsPortraitQuery.addEventListener) homeSettingsPortraitQuery.addEventListener("change", syncHomeSettingsClosePlacement);
+        else if (homeSettingsPortraitQuery.addListener) homeSettingsPortraitQuery.addListener(syncHomeSettingsClosePlacement);
+        if (homeSynthClose) homeSynthClose.onclick = function() {
+            if (window.HMCloseSettingsSheet) window.HMCloseSettingsSheet();
+        };
 
         MCNT = OA(document.createElement("div"), {className: "content"});
         AC(MCTR,MCNT);
@@ -4876,6 +4903,7 @@ function UHOM(Q) {
             const instrumentSettingsButton = document.getElementById("synthInstrumentSettingsBtn");
             const instrumentMenuButton = document.getElementById("InstrumentBtn");
 
+            const synthCloseButton = TSetting.querySelector(".synth-settings-close");
             TSetting.classList.add("synth-settings-panel");
             InsList.classList.add("instrument-settings-panel");
             TSetting.style.display = "";
@@ -4883,12 +4911,31 @@ function UHOM(Q) {
             if (settingsContent) {
                 AC(settingsContent, TSetting, InsList);
             }
-            if (topBarCloseButton) topBarCloseButton.style.display = "";
+            function syncSettingsClosePlacement() {
+                const portraitMode = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)").matches;
+                if (synthCloseButton) {
+                    if (portraitMode && settingsFooter) {
+                        settingsFooter.appendChild(synthCloseButton);
+                        synthCloseButton.textContent = "Close";
+                    } else if (settingsHeader) {
+                        settingsHeader.appendChild(synthCloseButton);
+                        synthCloseButton.textContent = "✕";
+                    }
+                }
+                if (topBarCloseButton) topBarCloseButton.style.display = "none";
+            }
+            syncSettingsClosePlacement();
+            const settingsPortraitQuery = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)");
+            if (settingsPortraitQuery.addEventListener) settingsPortraitQuery.addEventListener("change", syncSettingsClosePlacement);
+            else if (settingsPortraitQuery.addListener) settingsPortraitQuery.addListener(syncSettingsClosePlacement);
 
             window.HMShowInstrumentSettings = function(showInstruments) {
                 TSetting.style.display = showInstruments ? "none" : "";
                 InsList.style.display = showInstruments ? "" : "none";
             };
+            if (synthCloseButton) synthCloseButton.addEventListener("click", function() {
+                if (window.HMCloseSettingsSheet) window.HMCloseSettingsSheet();
+            });
             if (instrumentBackButton) instrumentBackButton.addEventListener("click", function() {
                 window.HMShowInstrumentSettings(false);
             });
