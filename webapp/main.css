@@ -548,8 +548,6 @@ header{
 }
 .synth-settings-range input[type="range"] { flex:1; min-width:0; }
 .synth-settings-range span { min-width:34px; text-align:end; font-variant-numeric:tabular-nums; }
-body.song-settings-ready .top-bar-settings-content > .top-bar-panel-heading,
-body.song-settings-ready .top-bar-settings-content > .top-bar-language-options { display:none !important; }
 body.song-settings-ready .top-bar-settings-content { padding-top:12px; }
 .instrument-settings-panel { width:100%; }
 .instrument-settings-panel #instrument-catalog-list { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
