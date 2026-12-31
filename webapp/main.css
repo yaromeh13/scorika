@@ -565,6 +565,14 @@ body.top-bar-settings-open { overflow:hidden; }
     .top-bar-settings-sheet { transition-duration:.01ms; }
 }
 @media screen and (orientation: portrait) and (max-width: 767px) and (pointer: coarse) {
+    .top-bar-settings-header > .synth-settings-close { display:none; }
+    .top-bar-settings-footer > .synth-settings-close {
+        display:flex;
+        width:auto;
+        min-width:112px;
+        height:42px;
+        margin:0 auto;
+    }
     .synth-settings-grid { grid-template-columns:minmax(0,1fr); gap:10px; }
     .synth-settings-piano-roll .piano-octave-controls { max-width:360px; }
     .synth-settings-action-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
