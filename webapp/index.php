@@ -3325,7 +3325,7 @@ window.HM_RemoveSplash = function () {
             section.hidden = visibleSections.indexOf(section.getAttribute("data-setting-section")) === -1;
         });
         var closeButton = TSetting.querySelector(".synth-settings-close");
-        if (closeButton) closeButton.style.display = pageName === "home" ? "none" : "";
+        if (closeButton) closeButton.style.display = "";
         TSetting.setAttribute("data-settings-page", pageName);
     }
 
