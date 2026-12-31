@@ -325,7 +325,7 @@ header{
 
 .top-bar { position:fixed; display:none; top:0; left:0; right:0; z-index:40; justify-content:center; pointer-events:none; }
 .top-bar-content { position:relative; display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center; width:100%; max-width:768px; min-height:44px; padding:4px 8px; box-sizing:border-box; background:#000; border-bottom:1px solid #a73537; box-shadow:0 2px 4px rgba(0,0,0,.7); pointer-events:auto; }
-.top-bar-action { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; min-width:40px; padding:8px; box-sizing:border-box; border:0; color:inherit; background:transparent; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.top-bar-action { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; min-width:40px; padding:8px; box-sizing:border-box; border:0; color:#fff; background:transparent; cursor:pointer; -webkit-tap-highlight-color:transparent; }
 .top-bar-action svg { display:block; width:24px; height:24px; min-width:24px; overflow:visible; }
 .top-bar-brand { display:flex; align-items:center; justify-content:center; min-width:0; pointer-events:none; }
 .top-bar-brand img { display:block; width:auto; max-width:150px; height:30px; object-fit:contain; }
