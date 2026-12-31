@@ -1726,7 +1726,6 @@ window.HA_SVG = (function () {
         <section class="top-bar-settings-sheet" role="dialog" aria-modal="true" aria-label="Settings">
             <header class="top-bar-settings-header">
                 <div class="top-bar-settings-title">Settings</div>
-                <button class="top-bar-settings-close" id="topBarSettingsClose" type="button" aria-label="Close settings">×</button>
             </header>
             <div class="top-bar-settings-content"></div>
             <div class="top-bar-settings-footer" id="topBarSettingsFooter"></div>
@@ -3889,7 +3888,6 @@ function UHOM(Q) {
         if (InsList) InsList.style.display = "none";
         var homeSynthClose = TSetting.querySelector(".synth-settings-close");
         var homeSettingsFooter = document.getElementById("topBarSettingsFooter");
-        var homeTopBarClose = document.getElementById("topBarSettingsClose");
         function syncHomeSettingsClosePlacement() {
             var portraitMode = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)").matches;
             var homeSettingsHeader = document.querySelector("#topBarSettingsPanel .top-bar-settings-header");
@@ -3904,8 +3902,6 @@ function UHOM(Q) {
                     homeSynthClose.style.display = "";
                 }
             }
-            // Keep the original arrow-btn close control; the generic header × is not used.
-            if (homeTopBarClose) homeTopBarClose.style.display = "none";
         }
         syncHomeSettingsClosePlacement();
         var homeSettingsPortraitQuery = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)");
@@ -4187,7 +4183,6 @@ function UHOM(Q) {
         var settings = document.getElementById('topBarSettings');
         var backdrop = document.getElementById('topBarSettingsPanel');
         var sheet = backdrop && backdrop.querySelector('.top-bar-settings-sheet');
-        var close = document.getElementById('topBarSettingsClose');
         var closeTimer = null;
         if (!back || !settings || !backdrop || !sheet) return;
 
@@ -4273,7 +4268,6 @@ function UHOM(Q) {
             }
         });
 
-        if (close) close.addEventListener('click', closeSettings);
 
         backdrop.addEventListener('click', function(event) {
             if (event.target === backdrop) closeSettings();
@@ -4939,7 +4933,6 @@ function UHOM(Q) {
             const settingsContent = document.querySelector("#topBarSettingsPanel .top-bar-settings-content");
             const settingsHeader = document.querySelector("#topBarSettingsPanel .top-bar-settings-header");
             const settingsFooter = document.getElementById("topBarSettingsFooter");
-            const topBarCloseButton = document.getElementById("topBarSettingsClose");
             const instrumentSettingsButton = document.getElementById("synthInstrumentSettingsBtn");
             const instrumentMenuButton = document.getElementById("InstrumentBtn");
 
@@ -4964,8 +4957,6 @@ function UHOM(Q) {
                         synthCloseButton.style.display = "";
                     }
                 }
-                // Keep the original arrow-btn close control; the generic header × is not used.
-                if (topBarCloseButton) topBarCloseButton.style.display = "none";
             }
             syncSettingsClosePlacement();
             const settingsPortraitQuery = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)");
