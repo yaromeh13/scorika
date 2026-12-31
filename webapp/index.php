@@ -1728,13 +1728,7 @@ window.HA_SVG = (function () {
                 <div class="top-bar-settings-title">Settings</div>
                 <button class="top-bar-settings-close" id="topBarSettingsClose" type="button" aria-label="Close settings">×</button>
             </header>
-            <div class="top-bar-settings-content">
-                <div class="top-bar-panel-heading">Language</div>
-                <div class="top-bar-language-options">
-                    <button class="top-bar-language-option" type="button" data-language="fa" aria-label="Persian" aria-pressed="false"><span class="top-bar-language-flag" aria-hidden="true">🇮🇷</span><span>فارسی</span></button>
-                    <button class="top-bar-language-option" type="button" data-language="en" aria-label="English" aria-pressed="false"><span class="top-bar-language-flag" aria-hidden="true">🇬🇧</span><span>English</span></button>
-                </div>
-            </div>
+            <div class="top-bar-settings-content"></div>
             <div class="top-bar-settings-footer" id="topBarSettingsFooter"></div>
         </section>
     </div>
@@ -1748,74 +1742,7 @@ window.HA_SVG = (function () {
         <div class="navbar-m"><!-- CRNB --></div>
         
         <div class="vis-none">
-            <div id="TSetting">
-                <button class="arrow-btn synth-settings-close" type="button" aria-label="Close settings">✕</button>
-                <h5>Player &amp; Synthesizer</h5>
-                <div class="synth-settings-grid">
-                    <section class="synth-settings-group synth-settings-actions" aria-label="Player actions">
-                        <h6>Player</h6>
-                        <div class="synth-settings-action-grid">
-                            <button class="instrument-btn icon-btn" id="synthInstrumentSettingsBtn" type="button"><div class="icon-btn-image">🎷</div><span class="icon-btn-label">Instruments</span></button>
-                            <button class="instrument-btn icon-btn loopBtn"><div class="icon-btn-image"><span>🔁</span></div><span class="icon-btn-label">Loop</span></button>
-                            <button class="instrument-btn icon-btn barToggleBtn"><div class="icon-btn-image"><span>📊</span></div><span class="icon-btn-label">Bar Marker</span></button>
-                            <button class="instrument-btn icon-btn" id="synthSustainBtn" type="button" aria-label="Sustain pedal" aria-pressed="false"><div class="icon-btn-image">🎶</div><span class="icon-btn-label">Sustain</span><span class="sustain-state">OFF</span></button>
-                            <button class="instrument-btn icon-btn" id="refreshBtn"><div class="icon-btn-image">↻</div><span class="icon-btn-label">Reload</span></button>
-                        </div>
-                        <input id="loopCount" type="number" value="0" style="display: none;">
-                    </section>
-                    <section class="synth-settings-group synth-settings-switches" aria-label="Display switches">
-                        <h6>Display</h6>
-                        <label class="setting-item piano-color-setting" for="pianoNoteColorsToggle">
-                            <span>Color piano keys</span>
-                            <input type="checkbox" id="pianoNoteColorsToggle" role="switch" aria-label="Color piano keys" aria-checked="false">
-                            <span class="piano-color-switch" aria-hidden="true"></span>
-                        </label>
-                        <label class="setting-item piano-color-setting" for="pianoActiveColorsToggle">
-                            <span>Color active keys</span>
-                            <input type="checkbox" id="pianoActiveColorsToggle" role="switch" aria-label="Color active keys" aria-checked="false">
-                            <span class="piano-color-switch" aria-hidden="true"></span>
-                        </label>
-                        <label class="setting-item piano-color-setting" for="pianoVisibilityToggle">
-                            <span>Show piano</span>
-                            <input type="checkbox" id="pianoVisibilityToggle" role="switch" aria-label="Show piano" aria-checked="true" checked>
-                            <span class="piano-color-switch" aria-hidden="true"></span>
-                        </label>
-                        <label class="setting-item piano-color-setting" for="cpianoVisibilityToggle">
-                            <span>Show CPiano</span>
-                            <input type="checkbox" id="cpianoVisibilityToggle" role="switch" aria-label="Show CPiano" aria-checked="false">
-                            <span class="piano-color-switch" aria-hidden="true"></span>
-                        </label>
-                    </section>
-                    <section class="synth-settings-group synth-settings-piano-roll" aria-label="Piano Roll octave range">
-                        <h6>Piano Roll</h6>
-                        <div class="piano-octave-controls" role="group" aria-label="Visible piano octave range">
-                            <button type="button" class="piano-octave-btn" id="pianoOctaveStartDown" title="Show a lower starting octave" aria-label="Show a lower starting octave">+</button>
-                            <button type="button" class="piano-octave-btn" id="pianoOctaveStartUp" title="Move the starting octave higher" aria-label="Move the starting octave higher">−</button>
-                            <output class="piano-octave-count" id="pianoOctaveCount" aria-live="polite">9</output>
-                            <button type="button" class="piano-octave-btn" id="pianoOctaveEndDown" title="Move the ending octave lower" aria-label="Move the ending octave lower">−</button>
-                            <button type="button" class="piano-octave-btn" id="pianoOctaveEndUp" title="Show a higher ending octave" aria-label="Show a higher ending octave">+</button>
-                        </div>
-                        <div class="piano-octave-hint">Adjust the visible range from either end.</div>
-                    </section>
-                    <section class="synth-settings-group synth-settings-audio" aria-label="Audio controls">
-                        <h6>Audio</h6>
-                        <div class="synth-settings-range">
-                            <label for="loopstart-control">Master volume</label>
-                            <div>
-                                <input id="loopstart-control" type="range" min="0" max="40" step="1" value="0">
-                                <span id="loopstart-value">0</span>
-                            </div>
-                        </div>
-                        <div class="synth-settings-range">
-                            <label for="Tempo-control">Tempo</label>
-                            <div>
-                                <input id="Tempo-control" type="range" min="10" max="320" step="1" value="120">
-                                <span id="Tempo-value">0</span>
-                            </div>
-                        </div>
-                    </section>
-                </div>
-            </div>
+            <div id="TSetting"></div>
 
 
             <div id="ins-list">
@@ -3329,6 +3256,77 @@ window.HM_RemoveSplash = function () {
 
     var PMenu = null;
     var TSetting = $("#TSetting");
+
+    /*
+     * Settings sections are rendered here rather than embedded in page HTML.
+     * Page-specific visibility is controlled by ScorikaSettingsConfig.
+     */
+    window.ScorikaSettingsConfig = {
+        song: ["player", "display", "piano-roll", "audio"],
+        home: ["language"]
+    };
+
+    function renderScorikaSettings() {
+        if (!TSetting || TSetting.getAttribute("data-rendered") === "true") return;
+        TSetting.innerHTML =
+            '<button class="arrow-btn synth-settings-close" type="button" aria-label="Close settings">✕</button>' +
+            '<div class="synth-settings-grid">' +
+                '<section class="synth-settings-group synth-settings-language" data-setting-section="language" aria-label="Language">' +
+                    '<h6>Language</h6>' +
+                    '<div class="top-bar-language-options">' +
+                        '<button class="top-bar-language-option" type="button" data-language="fa" aria-label="Persian" aria-pressed="false"><span class="top-bar-language-flag" aria-hidden="true">🇮🇷</span><span>فارسی</span></button>' +
+                        '<button class="top-bar-language-option" type="button" data-language="en" aria-label="English" aria-pressed="false"><span class="top-bar-language-flag" aria-hidden="true">🇬🇧</span><span>English</span></button>' +
+                    '</div>' +
+                '</section>' +
+                '<section class="synth-settings-group synth-settings-actions" data-setting-section="player" aria-label="Player actions">' +
+                    '<h6>Player</h6>' +
+                    '<div class="synth-settings-action-grid">' +
+                        '<button class="instrument-btn icon-btn" id="synthInstrumentSettingsBtn" type="button"><div class="icon-btn-image">🎷</div><span class="icon-btn-label">Instruments</span></button>' +
+                        '<button class="instrument-btn icon-btn loopBtn" type="button"><div class="icon-btn-image"><span>🔁</span></div><span class="icon-btn-label">Loop</span></button>' +
+                        '<button class="instrument-btn icon-btn barToggleBtn" type="button"><div class="icon-btn-image"><span>📊</span></div><span class="icon-btn-label">Bar Marker</span></button>' +
+                        '<button class="instrument-btn icon-btn" id="synthSustainBtn" type="button" aria-label="Sustain pedal" aria-pressed="false"><div class="icon-btn-image">🎶</div><span class="icon-btn-label">Sustain</span><span class="sustain-state">OFF</span></button>' +
+                        '<button class="instrument-btn icon-btn" id="refreshBtn" type="button"><div class="icon-btn-image">↻</div><span class="icon-btn-label">Reload</span></button>' +
+                    '</div>' +
+                    '<input id="loopCount" type="number" value="0" style="display:none;">' +
+                '</section>' +
+                '<section class="synth-settings-group synth-settings-switches" data-setting-section="display" aria-label="Display switches">' +
+                    '<h6>Display</h6>' +
+                    '<label class="setting-item piano-color-setting" for="pianoNoteColorsToggle"><span>Color piano keys</span><input type="checkbox" id="pianoNoteColorsToggle" role="switch" aria-label="Color piano keys" aria-checked="false"><span class="piano-color-switch" aria-hidden="true"></span></label>' +
+                    '<label class="setting-item piano-color-setting" for="pianoActiveColorsToggle"><span>Color active keys</span><input type="checkbox" id="pianoActiveColorsToggle" role="switch" aria-label="Color active keys" aria-checked="false"><span class="piano-color-switch" aria-hidden="true"></span></label>' +
+                    '<label class="setting-item piano-color-setting" for="pianoVisibilityToggle"><span>Show piano</span><input type="checkbox" id="pianoVisibilityToggle" role="switch" aria-label="Show piano" aria-checked="true" checked><span class="piano-color-switch" aria-hidden="true"></span></label>' +
+                    '<label class="setting-item piano-color-setting" for="cpianoVisibilityToggle"><span>Show CPiano</span><input type="checkbox" id="cpianoVisibilityToggle" role="switch" aria-label="Show CPiano" aria-checked="false"><span class="piano-color-switch" aria-hidden="true"></span></label>' +
+                '</section>' +
+                '<section class="synth-settings-group synth-settings-piano-roll" data-setting-section="piano-roll" aria-label="Piano Roll octave range">' +
+                    '<h6>Piano Roll</h6>' +
+                    '<div class="piano-octave-controls" role="group" aria-label="Visible piano octave range">' +
+                        '<button type="button" class="piano-octave-btn" id="pianoOctaveStartDown" title="Show a lower starting octave" aria-label="Show a lower starting octave">+</button>' +
+                        '<button type="button" class="piano-octave-btn" id="pianoOctaveStartUp" title="Move the starting octave higher" aria-label="Move the starting octave higher">−</button>' +
+                        '<output class="piano-octave-count" id="pianoOctaveCount" aria-live="polite">9</output>' +
+                        '<button type="button" class="piano-octave-btn" id="pianoOctaveEndDown" title="Move the ending octave lower" aria-label="Move the ending octave lower">−</button>' +
+                        '<button type="button" class="piano-octave-btn" id="pianoOctaveEndUp" title="Show a higher ending octave" aria-label="Show a higher ending octave">+</button>' +
+                    '</div>' +
+                    '<div class="piano-octave-hint">Adjust the visible range from either end.</div>' +
+                '</section>' +
+                '<section class="synth-settings-group synth-settings-audio" data-setting-section="audio" aria-label="Audio controls">' +
+                    '<h6>Audio</h6>' +
+                    '<div class="synth-settings-range"><label for="loopstart-control">Master volume</label><div><input id="loopstart-control" type="range" min="0" max="40" step="1" value="0"><span id="loopstart-value">0</span></div></div>' +
+                    '<div class="synth-settings-range"><label for="Tempo-control">Tempo</label><div><input id="Tempo-control" type="range" min="10" max="320" step="1" value="120"><span id="Tempo-value">0</span></div></div>' +
+                '</section>' +
+            '</div>';
+        TSetting.setAttribute("data-rendered", "true");
+    }
+
+    function applyScorikaSettingsPage(pageName) {
+        if (!TSetting) return;
+        renderScorikaSettings();
+        var visibleSections = window.ScorikaSettingsConfig[pageName] || [];
+        TSetting.querySelectorAll("[data-setting-section]").forEach(function(section) {
+            section.hidden = visibleSections.indexOf(section.getAttribute("data-setting-section")) === -1;
+        });
+        TSetting.setAttribute("data-settings-page", pageName);
+    }
+
+    renderScorikaSettings();
     var InsList = $("#ins-list");
     var InsNav = $("#ins-bar-nav");
     var SlidOct = $("#slider-oct");
@@ -4202,13 +4200,13 @@ function UHOM(Q) {
             if (event.key === 'Escape' && !backdrop.hidden) closeSettings();
         });
 
-        backdrop.querySelectorAll('[data-language]').forEach(function(option) {
-            option.addEventListener('click', function() {
-                backdrop.querySelectorAll('[data-language]').forEach(function(item) {
-                    var selected = item === option;
-                    item.classList.toggle('is-selected', selected);
-                    item.setAttribute('aria-pressed', selected ? 'true' : 'false');
-                });
+        backdrop.addEventListener('click', function(event) {
+            var option = event.target.closest('[data-language]');
+            if (!option || !backdrop.contains(option)) return;
+            backdrop.querySelectorAll('[data-language]').forEach(function(item) {
+                var selected = item === option;
+                item.classList.toggle('is-selected', selected);
+                item.setAttribute('aria-pressed', selected ? 'true' : 'false');
             });
         });
     })();
@@ -4850,6 +4848,7 @@ function UHOM(Q) {
             AC(tsm, PMenu);
             AC(rct, tsm);
 
+            applyScorikaSettingsPage("song");
             const settingsContent = document.querySelector("#topBarSettingsPanel .top-bar-settings-content");
             const settingsHeader = document.querySelector("#topBarSettingsPanel .top-bar-settings-header");
             const settingsFooter = document.getElementById("topBarSettingsFooter");
@@ -4925,7 +4924,12 @@ function UHOM(Q) {
             }
         } else {
             document.body.classList.remove("song-settings-ready");
-            if (TSetting) TSetting.style.display = "none";
+            applyScorikaSettingsPage("home");
+            if (TSetting) {
+                TSetting.style.display = "";
+                var homeSettingsContent = document.querySelector("#topBarSettingsPanel .top-bar-settings-content");
+                if (homeSettingsContent) AC(homeSettingsContent, TSetting);
+            }
             if (InsList) InsList.style.display = "none";
             var MCNT = OA(document.createElement("div"), {className: "content"});
             AC(MCTR, MCNT);
