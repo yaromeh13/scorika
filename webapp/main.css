@@ -391,6 +391,16 @@ header{
     width:38px;
     height:38px;
     margin:0;
+    padding:0;
+    border:0;
+    border-radius:50%;
+    background:transparent;
+    color:#fff;
+    font:inherit;
+    font-size:24px;
+    line-height:1;
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
 }
 .top-bar-settings-header > .top-bar-settings-close {
     position:absolute;
