@@ -3892,17 +3892,26 @@ function UHOM(Q) {
         var homeTopBarClose = document.getElementById("topBarSettingsClose");
         function syncHomeSettingsClosePlacement() {
             var portraitMode = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)").matches;
+            var homeSettingsHeader = document.querySelector("#topBarSettingsPanel .top-bar-settings-header");
             if (homeSynthClose) {
                 if (portraitMode && homeSettingsFooter) {
                     homeSettingsFooter.appendChild(homeSynthClose);
                     homeSynthClose.textContent = "Close";
+                    homeSynthClose.style.display = "";
                 } else {
-                    var homeSettingsHeader = document.querySelector("#topBarSettingsPanel .top-bar-settings-header");
-                    if (homeSettingsHeader) homeSettingsHeader.appendChild(homeSynthClose);
-                    homeSynthClose.textContent = "✕";
+                    homeSynthClose.remove();
                 }
             }
-            if (homeTopBarClose) homeTopBarClose.style.display = "none";
+            if (homeTopBarClose) {
+                if (portraitMode) {
+                    homeTopBarClose.style.display = "none";
+                } else {
+                    if (homeSettingsHeader && homeTopBarClose.parentNode !== homeSettingsHeader) {
+                        homeSettingsHeader.appendChild(homeTopBarClose);
+                    }
+                    homeTopBarClose.style.display = "flex";
+                }
+            }
         }
         syncHomeSettingsClosePlacement();
         var homeSettingsPortraitQuery = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)");
@@ -4953,12 +4962,21 @@ function UHOM(Q) {
                     if (portraitMode && settingsFooter) {
                         settingsFooter.appendChild(synthCloseButton);
                         synthCloseButton.textContent = "Close";
-                    } else if (settingsHeader) {
-                        settingsHeader.appendChild(synthCloseButton);
-                        synthCloseButton.textContent = "✕";
+                        synthCloseButton.style.display = "";
+                    } else {
+                        synthCloseButton.remove();
                     }
                 }
-                if (topBarCloseButton) topBarCloseButton.style.display = "none";
+                if (topBarCloseButton) {
+                    if (portraitMode) {
+                        topBarCloseButton.style.display = "none";
+                    } else {
+                        if (settingsHeader && topBarCloseButton.parentNode !== settingsHeader) {
+                            settingsHeader.appendChild(topBarCloseButton);
+                        }
+                        topBarCloseButton.style.display = "flex";
+                    }
+                }
             }
             syncSettingsClosePlacement();
             const settingsPortraitQuery = window.matchMedia("(orientation: portrait) and (max-width: 767px) and (pointer: coarse)");
@@ -4969,7 +4987,7 @@ function UHOM(Q) {
                 TSetting.style.display = showInstruments ? "none" : "";
                 InsList.style.display = showInstruments ? "" : "none";
                 var headerBack = document.getElementById("topBarInstrumentBack");
-                if (headerBack) headerBack.hidden = !showInstruments;
+                if (headerBack) headerBack.hidden = !(showInstruments && instrumentReturnToSettings);
             };
             if (synthCloseButton) synthCloseButton.addEventListener("click", function() {
                 if (window.HMCloseSettingsSheet) window.HMCloseSettingsSheet();
@@ -4979,7 +4997,7 @@ function UHOM(Q) {
                 window.HMShowInstrumentSettings(true);
             });
             if (instrumentMenuButton) instrumentMenuButton.onclick = function() {
-                if (window.HMOpenInstrumentPanel) window.HMOpenInstrumentPanel({returnToSettings:true});
+                if (window.HMOpenInstrumentPanel) window.HMOpenInstrumentPanel({returnToSettings:false});
                 else if (window.HMOpenSettingsSheet) window.HMOpenSettingsSheet(true);
             };
 
