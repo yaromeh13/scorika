@@ -3365,6 +3365,9 @@ window.HM_RemoveSplash = function () {
     var svg_menu = "<svg fill=\"currentColor\" width=\"800px\" height=\"800px\" viewBox=\"0 0 20 20\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\"><path fill-rule=\"evenodd\" d=\"M19 4a1 1 0 01-1 1H2a1 1 0 010-2h16a1 1 0 011 1zm0 6a1 1 0 01-1 1H2a1 1 0 110-2h16a1 1 0 011 1zm-1 7a1 1 0 100-2H2a1 1 0 100 2h16z\"/></svg>";
 	var svg_play = '<svg version="1.1" width="22" height="22" viewBox="0 0 64 64" fill="currentColor" style="width:22px;height:22px"><path d="M18.4,57V7l39.3,25L18.4,57z"></path></svg>';
 	var svg_pause = '<svg version="1.1" width="22" height="22" viewBox="0 0 64 64" fill="currentColor" style="width: 20px; height: 20px;"><path d="M39.1,57V7h14.3v50H39.1z M10.6,57V7h14.3v50H10.6z"></path></svg>';
+    // Expose playback icons to the page-level controls monitor, which runs outside this scope.
+    window.ScorikaSvgPlay = svg_play;
+    window.ScorikaSvgPause = svg_pause;
 	var svg_keyboard = '<svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor" ><path d="M3.03571 2H29.9643C30.5363 2 31 2.44772 31 3V28C31 29.1046 30.0726 30 28.9286 30H4.07143C2.92741 30 2 29.1046 2 28V3C2 2.44772 2.46371 2 3.03571 2ZM30 9H25V21C25 21.5523 24.5523 22 24 22V28C24 28.5523 24.4477 29 25 29H29C29.5523 29 30 28.5523 30 28V9ZM22 9H18V21C18 21.5523 17.5523 22 17 22V28C17 28.5523 17.4477 29 18 29H22C22.5523 29 23 28.5523 23 28V22C22.4477 22 22 21.5523 22 21V9ZM15 9H11V21C11 21.5523 10.5523 22 10 22V28C10 28.5523 10.4477 29 11 29H15C15.5523 29 16 28.5523 16 28V22C15.4477 22 15 21.5523 15 21V9ZM8 9H3V28C3 28.5523 3.44772 29 4 29H8C8.55228 29 9 28.5523 9 28V22C8.44772 22 8 21.5523 8 21V9Z" /></svg>';
 	var svg_piano = '<svg version="1.1" id="Layer_2" x="0px" y="0px" viewBox="0 0 128 128" style="enable-background:new 0 0 128 128;" xml:space="preserve"><g><path style="fill:none;" d="M117.39,124H10.61C6.96,124,4,121.04,4,117.39V16h120v101.39C124,121.04,121.04,124,117.39,124z"/><g><path style="fill:#FFFFFF;" d="M27.7,116.35H12.87c-2.8,0-5.06-2.27-5.06-5.06v-85.8h24.95v85.8C32.76,114.09,30.49,116.35,27.7,116.35z"/></g><g><path style="fill:#FFFFFF;" d="M56.84,116.35H42.02c-2.8,0-5.06-2.27-5.06-5.06v-85.8H61.9v85.8C61.9,114.09,59.64,116.35,56.84,116.35z"/></g><g><path style="fill:#FFFFFF;" d="M85.98,116.35H71.16c-2.8,0-5.06-2.27-5.06-5.06v-85.8h24.95v85.8C91.04,114.09,88.78,116.35,85.98,116.35z"/></g><g><path style="fill:#FFFFFF;" d="M115.13,116.35H100.3c-2.8,0-5.06-2.27-5.06-5.06v-85.8h24.95v85.8C120.19,114.09,117.92,116.35,115.13,116.35z"/></g><path d="M124,8.47C124,6,122,4,119.53,4H8.47C6,4,4,6,4,8.47V28h22.54v52.4c0,1.21,1.15,2.2,2.56,2.2h5.75h5.75c1.42,0,2.56-0.98,2.56-2.2V28h12.51v52.4c0,1.21,1.15,2.2,2.56,2.2H64h5.75c1.42,0,2.56-0.98,2.56-2.2V28h12.51v52.4c0,1.21,1.15,2.2,2.56,2.2h5.75h5.75c1.42,0,2.56-0.98,2.56-2.2V28H124V8.47z"/><rect x="4" y="4" style="fill:#757575;" width="120" height="6.65"/><path style="fill:#757575;" d="M97.42,80.25h-8.55c-0.84,0-1.52-0.68-1.52-1.52v-7.21c0-0.84.68-1.52,1.52-1.52h8.55c.84,0,1.52.68,1.52,1.52v7.21C98.93,79.57,98.25,80.25,97.42,80.25z"/><path style="fill:#757575;" d="M68.27,80.25h-8.55c-.84,0-1.52-.68-1.52-1.52v-7.21c0-.84.68-1.52 1.52-1.52h8.55c.84 0 1.52.68 1.52 1.52v7.21C69.79 79.57 69.11 80.25 68.27 80.25z"/><path style="fill:#757575;" d="M39.13 80.25h-8.55c-.84 0-1.52-.68-1.52-1.52v-7.21c0-.84.68-1.52 1.52-1.52h8.55c.84 0 1.52.68 1.52 1.52v7.21C40.65 79.57 39.97 80.25 39.13 80.25z"/></g></svg>';
 	var svg_control = '<svg viewBox="0 0 36 36"><path fill="#CCD6DD" d="M36 32c0 2.209-1.791 4-4 4H4c-2.209 0-4-1.791-4-4V4c0-2.209 1.791-4 4-4h28c2.209 0 4 1.791 4 4v28z"/><circle fill="#67757F" cx="27" cy="20.6" r=".686"/><circle fill="#67757F" cx="30.2" cy="21.515" r=".686"/><circle fill="#67757F" cx="23.8" cy="21.515" r=".686"/><circle fill="#67757F" cx="21.514" cy="23.8" r=".686"/><circle fill="#67757F" cx="20.6" cy="27" r=".686"/><circle fill="#67757F" cx="32.486" cy="23.8" r=".686"/><circle fill="#DA2F47" cx="33.401" cy="27" r=".686"/><circle cx="27" cy="27" r="4.881"/><circle fill="#292F33" cx="27" cy="27" r="3.994"/><path fill="#E1E8ED" d="M28.182 24.118l-1.697 2.824c-.134.223-.062.512.161.646s.512.062.646-.161l1.697-2.824c.134-.223.062-.512-.161-.646-.223-.133-.512-.061-.646.161z"/><circle fill="#67757F" cx="9" cy="20.6" r=".686"/><circle fill="#67757F" cx="12.2" cy="21.515" r=".686"/><circle fill="#67757F" cx="5.8" cy="21.515" r=".686"/><circle fill="#67757F" cx="3.514" cy="23.8" r=".686"/><circle fill="#67757F" cx="2.6" cy="27" r=".686"/><circle fill="#67757F" cx="14.486" cy="23.8" r=".686"/><circle fill="#DA2F47" cx="15.401" cy="27" r=".686"/><circle cx="9" cy="27" r="4.881"/><circle fill="#292F33" cx="9.001" cy="26.999" r="3.994"/><path fill="#E1E8ED" d="M6.099 25.868l2.853 1.647c.225.13.513.053.643-.172.13-.225.053-.513-.172-.643L6.57 25.053c-.226-.13-.513-.053-.643.172-.13.225-.053.513.172.643z"/><circle fill="#67757F" cx="27" cy="3.6" r=".686"/><circle fill="#67757F" cx="30.2" cy="4.515" r=".686"/><circle fill="#67757F" cx="23.8" cy="4.515" r=".686"/><circle fill="#67757F" cx="21.514" cy="6.8" r=".686"/><circle fill="#67757F" cx="20.6" cy="10" r=".686"/><circle fill="#67757F" cx="32.486" cy="6.8" r=".686"/><circle fill="#DA2F47" cx="33.401" cy="10" r=".686"/><circle cx="27" cy="10" r="4.881"/><circle fill="#292F33" cx="27.001" cy="10" r="3.994"/><path fill="#E1E8ED" d="M25.011 7.603l1.697 2.824c.134.223.423.295.646.161.223-.134.295-.423.161-.646l-1.696-2.824c-.134-.223-.423-.295-.646-.161-.224.134-.296.424-.162.646z"/><circle fill="#67757F" cx="9" cy="3.6" r=".686"/><circle fill="#67757F" cx="12.2" cy="4.515" r=".686"/><circle fill="#67757F" cx="5.8" cy="4.515" r=".686"/><circle fill="#67757F" cx="3.514" cy="6.8" r=".686"/><circle fill="#67757F" cx="2.6" cy="10" r=".686"/><circle fill="#67757F" cx="14.486" cy="6.8" r=".686"/><circle fill="#DA2F47" cx="15.401" cy="10" r=".686"/><circle cx="9" cy="9.999" r="4.881"/><circle fill="#292F33" cx="8.999" cy="10" r="3.994"/><path fill="#E1E8ED" d="M11.431 8.053L8.578 9.7c-.225.13-.302.418-.172.643.13.225.418.302.643.172l2.853-1.647c.225-.13.302-.418.172-.643-.131-.225-.419-.302-.643-.172z"/></svg>';
@@ -8786,16 +8789,16 @@ async function startApp() {
                 HMAPI.Scheduler.reset();
                 HMAPI.Transport.play();
                 if (window.ScorikaRecordSongPlay) window.ScorikaRecordSongPlay(HMAPI.SN.currentSongId);
-                playBtn.innerHTML = svg_pause;
+                playBtn.innerHTML = window.ScorikaSvgPause;
             break;
             case "play":
                 HMAPI.Transport.pause();
-                playBtn.innerHTML = svg_play;
+                playBtn.innerHTML = window.ScorikaSvgPlay;
             break;
             case "pause":
                 HMAPI.Transport.play();
                 if (window.ScorikaRecordSongPlay) window.ScorikaRecordSongPlay(HMAPI.SN.currentSongId);
-                playBtn.innerHTML = svg_pause;
+                playBtn.innerHTML = window.ScorikaSvgPause;
             break;
         }
     };
@@ -8984,7 +8987,7 @@ async function startApp() {
             if(HMAPI.Transport.state === "stop"){
                 HMAPI.Transport.play();
                 if (window.ScorikaRecordSongPlay) window.ScorikaRecordSongPlay(HMAPI.SN.currentSongId);
-                playBtn.innerHTML = svg_pause;
+                playBtn.innerHTML = window.ScorikaSvgPause;
             }
         };
     }
@@ -9599,12 +9602,12 @@ function startControlsMonitor() {
         try {
             var playBtn = document.getElementById("playBtn");
             if (playBtn && HMAPI.Transport.state === "stop") {
-                playBtn.innerHTML = svg_play;
+                playBtn.innerHTML = window.ScorikaSvgPlay;
             }
             var mobilePlayBtn = document.querySelector(".song-mobile-play");
             if (mobilePlayBtn && playBtn) {
                 var isPlaying = HMAPI.Transport.state === "play";
-                mobilePlayBtn.innerHTML = isPlaying ? svg_pause : svg_play;
+                mobilePlayBtn.innerHTML = isPlaying ? window.ScorikaSvgPause : window.ScorikaSvgPlay;
                 mobilePlayBtn.setAttribute("aria-label", isPlaying ? "Pause" : "Play");
                 mobilePlayBtn.title = isPlaying ? "Pause" : "Play";
             }
