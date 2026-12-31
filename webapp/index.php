@@ -4242,7 +4242,7 @@ function UHOM(Q) {
                 InsList.style.display = showInstruments ? "" : "none";
                 if (TSetting) TSetting.style.display = showInstruments ? "none" : "";
             }
-            instrumentBack.hidden = !showInstruments;
+            instrumentBack.hidden = !(showInstruments && instrumentReturnToSettings);
             window.requestAnimationFrame(function() {
                 backdrop.classList.add('is-open');
             });
@@ -4943,6 +4943,7 @@ function UHOM(Q) {
 
             applyScorikaSettingsPage("song");
             const settingsContent = document.querySelector("#topBarSettingsPanel .top-bar-settings-content");
+            const settingsHeader = document.querySelector("#topBarSettingsPanel .top-bar-settings-header");
             const settingsFooter = document.getElementById("topBarSettingsFooter");
             const topBarCloseButton = document.getElementById("topBarSettingsClose");
             const instrumentSettingsButton = document.getElementById("synthInstrumentSettingsBtn");
@@ -4987,14 +4988,14 @@ function UHOM(Q) {
                 TSetting.style.display = showInstruments ? "none" : "";
                 InsList.style.display = showInstruments ? "" : "none";
                 var headerBack = document.getElementById("topBarInstrumentBack");
-                if (headerBack) headerBack.hidden = !(showInstruments && instrumentReturnToSettings);
+                if (headerBack) headerBack.hidden = !(showInstruments && arguments.length > 1 && arguments[1] === true);
             };
             if (synthCloseButton) synthCloseButton.addEventListener("click", function() {
                 if (window.HMCloseSettingsSheet) window.HMCloseSettingsSheet();
             });
             if (instrumentSettingsButton) instrumentSettingsButton.addEventListener("click", function() {
                 if (window.HMSetInstrumentPanelReturn) window.HMSetInstrumentPanelReturn(true);
-                window.HMShowInstrumentSettings(true);
+                window.HMShowInstrumentSettings(true, true);
             });
             if (instrumentMenuButton) instrumentMenuButton.onclick = function() {
                 if (window.HMOpenInstrumentPanel) window.HMOpenInstrumentPanel({returnToSettings:false});
