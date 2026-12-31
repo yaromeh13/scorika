@@ -4227,9 +4227,11 @@ function UHOM(Q) {
             backdrop.classList.remove('is-closing');
             settings.setAttribute('aria-expanded', 'true');
             document.body.classList.add('top-bar-settings-open');
-            if (document.body.classList.contains('song-settings-ready') &&
-                typeof window.HMShowInstrumentSettings === 'function') {
+            if (typeof window.HMShowInstrumentSettings === 'function') {
                 window.HMShowInstrumentSettings(!!showInstruments);
+            } else if (typeof InsList !== "undefined" && InsList) {
+                InsList.style.display = showInstruments ? "" : "none";
+                if (TSetting) TSetting.style.display = showInstruments ? "none" : "";
             }
             instrumentBack.hidden = !showInstruments;
             window.requestAnimationFrame(function() {
