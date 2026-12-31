@@ -8949,9 +8949,8 @@ async function startApp() {
             if (button.id === "synthSustainBtn") {
                 var stateLabel = button.querySelector(".sustain-state");
                 if (stateLabel) stateLabel.textContent = enabled ? "ON" : "OFF";
-            } else {
-                button.innerHTML = svg_sustian;
             }
+            // Keep the toolbar button's SVG intact; it is assigned when the button is created.
             button.setAttribute("aria-pressed", enabled ? "true" : "false");
             button.classList.toggle("blink-active", enabled);
             button.classList.toggle("btn-active", enabled);
