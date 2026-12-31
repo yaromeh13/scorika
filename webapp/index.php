@@ -651,7 +651,14 @@ h1, h2, h3, h4, h5, h6,
         line-height: 1;
         margin-bottom: 5px;
         cursor: pointer;
+		justify-items: center;
+		place-items: center;
     }
+	
+	.arrow-btn svg{
+		width: 24px;
+		height: 24px;
+	}
 
     .btn-active {
         border: 2px solid rgba(255, 255, 255, 0.2);
@@ -3356,13 +3363,17 @@ window.HM_RemoveSplash = function () {
     var svg_back_chevron = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     var svg_settings = '<svg version="1.1" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-settings shell-nav-icon" aria-hidden="true" data-variant="outline"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
     var svg_menu = "<svg fill=\"currentColor\" width=\"800px\" height=\"800px\" viewBox=\"0 0 20 20\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\"><path fill-rule=\"evenodd\" d=\"M19 4a1 1 0 01-1 1H2a1 1 0 010-2h16a1 1 0 011 1zm0 6a1 1 0 01-1 1H2a1 1 0 110-2h16a1 1 0 011 1zm-1 7a1 1 0 100-2H2a1 1 0 100 2h16z\"/></svg>";
+	var svg_keyboard = '<svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor" ><path d="M3.03571 2H29.9643C30.5363 2 31 2.44772 31 3V28C31 29.1046 30.0726 30 28.9286 30H4.07143C2.92741 30 2 29.1046 2 28V3C2 2.44772 2.46371 2 3.03571 2ZM30 9H25V21C25 21.5523 24.5523 22 24 22V28C24 28.5523 24.4477 29 25 29H29C29.5523 29 30 28.5523 30 28V9ZM22 9H18V21C18 21.5523 17.5523 22 17 22V28C17 28.5523 17.4477 29 18 29H22C22.5523 29 23 28.5523 23 28V22C22.4477 22 22 21.5523 22 21V9ZM15 9H11V21C11 21.5523 10.5523 22 10 22V28C10 28.5523 10.4477 29 11 29H15C15.5523 29 16 28.5523 16 28V22C15.4477 22 15 21.5523 15 21V9ZM8 9H3V28C3 28.5523 3.44772 29 4 29H8C8.55228 29 9 28.5523 9 28V22C8.44772 22 8 21.5523 8 21V9Z" /></svg>';
+	var svg_piano = '<svg version="1.1" id="Layer_2" x="0px" y="0px" viewBox="0 0 128 128" style="enable-background:new 0 0 128 128;" xml:space="preserve"><g><path style="fill:none;" d="M117.39,124H10.61C6.96,124,4,121.04,4,117.39V16h120v101.39C124,121.04,121.04,124,117.39,124z"/><g><path style="fill:#FFFFFF;" d="M27.7,116.35H12.87c-2.8,0-5.06-2.27-5.06-5.06v-85.8h24.95v85.8C32.76,114.09,30.49,116.35,27.7,116.35z"/></g><g><path style="fill:#FFFFFF;" d="M56.84,116.35H42.02c-2.8,0-5.06-2.27-5.06-5.06v-85.8H61.9v85.8C61.9,114.09,59.64,116.35,56.84,116.35z"/></g><g><path style="fill:#FFFFFF;" d="M85.98,116.35H71.16c-2.8,0-5.06-2.27-5.06-5.06v-85.8h24.95v85.8C91.04,114.09,88.78,116.35,85.98,116.35z"/></g><g><path style="fill:#FFFFFF;" d="M115.13,116.35H100.3c-2.8,0-5.06-2.27-5.06-5.06v-85.8h24.95v85.8C120.19,114.09,117.92,116.35,115.13,116.35z"/></g><path d="M124,8.47C124,6,122,4,119.53,4H8.47C6,4,4,6,4,8.47V28h22.54v52.4c0,1.21,1.15,2.2,2.56,2.2h5.75h5.75c1.42,0,2.56-0.98,2.56-2.2V28h12.51v52.4c0,1.21,1.15,2.2,2.56,2.2H64h5.75c1.42,0,2.56-0.98,2.56-2.2V28h12.51v52.4c0,1.21,1.15,2.2,2.56,2.2h5.75h5.75c1.42,0,2.56-0.98,2.56-2.2V28H124V8.47z"/><rect x="4" y="4" style="fill:#757575;" width="120" height="6.65"/><path style="fill:#757575;" d="M97.42,80.25h-8.55c-0.84,0-1.52-0.68-1.52-1.52v-7.21c0-0.84.68-1.52,1.52-1.52h8.55c.84,0,1.52.68,1.52,1.52v7.21C98.93,79.57,98.25,80.25,97.42,80.25z"/><path style="fill:#757575;" d="M68.27,80.25h-8.55c-.84,0-1.52-.68-1.52-1.52v-7.21c0-.84.68-1.52 1.52-1.52h8.55c.84 0 1.52.68 1.52 1.52v7.21C69.79 79.57 69.11 80.25 68.27 80.25z"/><path style="fill:#757575;" d="M39.13 80.25h-8.55c-.84 0-1.52-.68-1.52-1.52v-7.21c0-.84.68-1.52 1.52-1.52h8.55c.84 0 1.52.68 1.52 1.52v7.21C40.65 79.57 39.97 80.25 39.13 80.25z"/></g></svg>';
+	var svg_control = '<svg viewBox="0 0 36 36"><path fill="#CCD6DD" d="M36 32c0 2.209-1.791 4-4 4H4c-2.209 0-4-1.791-4-4V4c0-2.209 1.791-4 4-4h28c2.209 0 4 1.791 4 4v28z"/><circle fill="#67757F" cx="27" cy="20.6" r=".686"/><circle fill="#67757F" cx="30.2" cy="21.515" r=".686"/><circle fill="#67757F" cx="23.8" cy="21.515" r=".686"/><circle fill="#67757F" cx="21.514" cy="23.8" r=".686"/><circle fill="#67757F" cx="20.6" cy="27" r=".686"/><circle fill="#67757F" cx="32.486" cy="23.8" r=".686"/><circle fill="#DA2F47" cx="33.401" cy="27" r=".686"/><circle cx="27" cy="27" r="4.881"/><circle fill="#292F33" cx="27" cy="27" r="3.994"/><path fill="#E1E8ED" d="M28.182 24.118l-1.697 2.824c-.134.223-.062.512.161.646s.512.062.646-.161l1.697-2.824c.134-.223.062-.512-.161-.646-.223-.133-.512-.061-.646.161z"/><circle fill="#67757F" cx="9" cy="20.6" r=".686"/><circle fill="#67757F" cx="12.2" cy="21.515" r=".686"/><circle fill="#67757F" cx="5.8" cy="21.515" r=".686"/><circle fill="#67757F" cx="3.514" cy="23.8" r=".686"/><circle fill="#67757F" cx="2.6" cy="27" r=".686"/><circle fill="#67757F" cx="14.486" cy="23.8" r=".686"/><circle fill="#DA2F47" cx="15.401" cy="27" r=".686"/><circle cx="9" cy="27" r="4.881"/><circle fill="#292F33" cx="9.001" cy="26.999" r="3.994"/><path fill="#E1E8ED" d="M6.099 25.868l2.853 1.647c.225.13.513.053.643-.172.13-.225.053-.513-.172-.643L6.57 25.053c-.226-.13-.513-.053-.643.172-.13.225-.053.513.172.643z"/><circle fill="#67757F" cx="27" cy="3.6" r=".686"/><circle fill="#67757F" cx="30.2" cy="4.515" r=".686"/><circle fill="#67757F" cx="23.8" cy="4.515" r=".686"/><circle fill="#67757F" cx="21.514" cy="6.8" r=".686"/><circle fill="#67757F" cx="20.6" cy="10" r=".686"/><circle fill="#67757F" cx="32.486" cy="6.8" r=".686"/><circle fill="#DA2F47" cx="33.401" cy="10" r=".686"/><circle cx="27" cy="10" r="4.881"/><circle fill="#292F33" cx="27.001" cy="10" r="3.994"/><path fill="#E1E8ED" d="M25.011 7.603l1.697 2.824c.134.223.423.295.646.161.223-.134.295-.423.161-.646l-1.696-2.824c-.134-.223-.423-.295-.646-.161-.224.134-.296.424-.162.646z"/><circle fill="#67757F" cx="9" cy="3.6" r=".686"/><circle fill="#67757F" cx="12.2" cy="4.515" r=".686"/><circle fill="#67757F" cx="5.8" cy="4.515" r=".686"/><circle fill="#67757F" cx="3.514" cy="6.8" r=".686"/><circle fill="#67757F" cx="2.6" cy="10" r=".686"/><circle fill="#67757F" cx="14.486" cy="6.8" r=".686"/><circle fill="#DA2F47" cx="15.401" cy="10" r=".686"/><circle cx="9" cy="9.999" r="4.881"/><circle fill="#292F33" cx="8.999" cy="10" r="3.994"/><path fill="#E1E8ED" d="M11.431 8.053L8.578 9.7c-.225.13-.302.418-.172.643.13.225.418.302.643.172l2.853-1.647c.225-.13.302-.418.172-.643-.131-.225-.419-.302-.643-.172z"/></svg>';
+	var svg_gear = '<svg version="1.1" id="Layer_1" x="0px" y="0px" viewBox="0 0 128 128" style="enable-background:new 0 0 128 128;" xml:space="preserve"><g>	<path style="fill:#fff;" d="M124,71.85v-15.7c0-0.59-0.45-1.09-1.03-1.15l-17.83-1.89c-0.47-0.05-0.85-0.38-0.98-0.83   c-0.86-2.95-2.03-5.76-3.48-8.39c-0.23-0.41-0.19-0.92,0.11-1.28l11.28-13.94c0.37-0.46,0.34-1.13-0.08-1.54l-11.1-11.1   c-0.42-0.42-1.08-0.45-1.54-0.08L85.39,27.22c-0.37,0.3-0.87,0.33-1.28,0.11c-2.64-1.45-5.45-2.62-8.39-3.48   c-0.45-0.13-0.78-0.51-0.83-0.98L73,5.03C72.94,4.45,72.44,4,71.85,4h-15.7C55.56,4,55.06,4.45,55,5.03l-1.89,17.83   c-0.05,0.47-0.38,0.85-0.83,0.98c-2.95,0.86-5.76,2.03-8.39,3.48c-0.41,0.23-0.92,0.19-1.28-0.11L28.67,15.94   c-0.46-0.37-1.13-0.34-1.54,0.08l-11.1,11.1c-0.42,0.42-0.45,1.08-0.08,1.54l11.28,13.94c0.3,0.37,0.33,0.87,0.11,1.28   c-1.45,2.64-2.62,5.45-3.48,8.39c-0.13,0.45-0.51,0.78-0.98,0.83L5.03,55C4.45,55.06,4,55.56,4,56.15v15.7   c0,0.59,0.45,1.09,1.03,1.15l17.83,1.89c0.47,0.05,0.85,0.38,0.98,0.83c0.86,2.95,2.03,5.76,3.48,8.39   c0.23,0.41,0.19,0.92-0.11,1.28L15.94,99.33c-0.37,0.46-0.34,1.13,0.08,1.54l11.1,11.1c0.42,0.42,1.08,0.45,1.54,0.08l13.94-11.28   c0.37-0.3,0.87-0.33,1.28-0.11c2.64,1.45,5.45,2.62,8.39,3.48c0.45,0.13,0.78,0.51,0.83,0.98L55,122.97   c0.06,0.59,0.56,1.03,1.15,1.03h15.7c0.59,0,1.09-0.45,1.15-1.03l1.89-17.83c0.05-0.47,0.38-0.85,0.83-0.98   c2.95-0.86,5.76-2.03,8.39-3.48c0.41-0.23,0.92-0.19,1.28,0.11l13.94,11.28c0.46,0.37,1.13,0.34,1.54-0.08l11.1-11.1   c0.42-0.42,0.45-1.08,0.08-1.54l-11.28-13.94c-0.3-0.37-0.33-0.87-0.11-1.28c1.45-2.64,2.62-5.45,3.48-8.39   c0.13-0.45,0.51-0.78,0.98-0.83L122.97,73C123.55,72.94,124,72.44,124,71.85z M64,75.28c-6.23,0-11.28-5.05-11.28-11.28   S57.77,52.72,64,52.72S75.28,57.77,75.28,64S70.23,75.28,64,75.28z"/>	<path style="fill:#2F7889;" d="M80.56,49.48c3.67,4.18,5.78,9.77,5.43,15.85c-0.65,11.16-9.83,20.19-21,20.68   c-4.75,0.21-9.18-1.09-12.86-3.45c-0.28-0.18-0.58,0.2-0.34,0.44c4.46,4.55,10.85,7.22,17.85,6.67   c10.78-0.85,19.56-9.5,20.55-20.27c0.77-8.36-3.06-15.87-9.23-20.33C80.67,48.87,80.34,49.22,80.56,49.48z"/>	<g>		<path style="fill:#B9E4EA;" d="M43.87,65.32C43.2,52.17,51.7,42.53,63.88,42.53c0.65,0,1.68,0,2.48,0.92c1.01,1.18,1.1,2.6,0,3.77    c-0.81,0.86-1.95,0.92-2.53,1C51.53,49.81,48.65,57.57,48,64.99c-0.03,0.33,0.06,2.35-1.71,2.56    C44.14,67.8,43.88,65.64,43.87,65.32z"/>	</g>	<g>		<path style="fill:#94D1E0;" d="M25.24,65.87c-0.01-22.03,15.9-40.19,38.13-41.05c0.68-0.03,2.45,0,3.55,0.99    c1.01,0.91,1.38,2.51,0.79,3.82c-0.95,2.11-2.85,2.07-3.36,2.09c-18.51,0.66-34.18,15.73-34.19,33.95c0,0.29-0.05,0.58-0.15,0.84 l-0.1,0.25c-0.76,1.98-3.52,2.09-4.43,0.18l0,0C25.33,66.6,25.24,66.24,25.24,65.87z"/></g></g></svg>';
 
     function buildPhoneMenu() {
         var menu = OA(document.createElement("div"), {id: "phone-menu"});
         var items = [
             {href: "/", label: "Home", icon: svg_home},
             {label: "Search", icon: svg_search_menu, search: true},
-            {href: "/instrument", label: "Instrument", icon: svg_instrument},
+            {href: "/instrument", label: "Instrument", icon: svg_keyboard},
             {href: "/book", label: "Books", icon: svg_books},
             {href: "/song", label: "Songs", icon: svg_songs},
             {href: "/account", label: "Account", icon: svg_account}
@@ -4573,16 +4584,16 @@ function UHOM(Q) {
             var ply = OA(document.createElement("button"), {className: "arrow-btn", id: "playBtn", innerHTML: "▶"});
             var lop = OA(document.createElement("button"), {className: "arrow-btn loopBtn", id: "loopBtn", innerHTML: "<span>🔁</span>"});
             var stf = OA(document.createElement("button"), {className: "arrow-btn", id: "StaffBtn",innerHTML: "🎼"});
-            var trb = OA(document.createElement("button"), {className: "arrow-btn", id: "TrackBarBtn",innerHTML: "🎛"});
-            var trs = OA(document.createElement("button"), {className: "arrow-btn", id: "TrackBarShow",innerHTML: "🎛"});
+            var trb = OA(document.createElement("button"), {className: "arrow-btn", id: "TrackBarBtn",innerHTML: svg_control });
+            var trs = OA(document.createElement("button"), {className: "arrow-btn", id: "TrackBarShow",innerHTML: svg_control });
             var bar = OA(document.createElement("button"), {className: "arrow-btn barToggleBtn", id: "barToggleBtn",innerHTML: "<span>📊</span>"});
             var sus = OA(document.createElement("button"), {className: "arrow-btn sustain-control", id: "sustainBtn",innerHTML: "<span class=\"sustain-icon\">🎶</span>", title: "Sustain pedal", "aria-label": "Sustain pedal", "aria-pressed": "false"});
             var ins = OA(document.createElement("button"), {className: "aopen-btn arrow-btn", id: "InstrumentBtn",innerHTML: "🎷"});
             ins.onclick = function() {
                 if (window.HMOpenSettingsSheet) window.HMOpenSettingsSheet(true);
             };
-            var pno = OA(document.createElement("button"), {className: "arrow-btn", id: "PianoBtn",innerHTML: "🎹"});
-            var stg = OA(document.createElement("button"), {className: "arrow-btn", id: "SettingBtn",innerHTML: "⚙️"});
+            var pno = OA(document.createElement("button"), {className: "arrow-btn", id: "PianoBtn",innerHTML: svg_piano});
+            var stg = OA(document.createElement("button"), {className: "arrow-btn", id: "SettingBtn",innerHTML: svg_gear});
             stg.onclick = function() {
                 if (window.HMOpenSettingsSheet) window.HMOpenSettingsSheet(false);
             };
@@ -5461,7 +5472,7 @@ function UHOM(Q) {
         var items = [
             { href: '/', label: 'Home', icon: svg_home },
             { href: '', label: 'Search', search: true, icon: svg_search_menu },
-            { href: '/instrument', label: 'Instrument', icon: svg_instrument },
+            { href: '/instrument', label: 'Instrument', icon: svg_keyboard },
             { href: '/book', label: 'Books', icon: svg_books },
             { href: '/song', label: 'Songs', icon: svg_songs },
             { href: '/account', label: 'Account', icon: svg_account }
@@ -5499,7 +5510,7 @@ function UHOM(Q) {
         var items = [
             { href: '/', label: 'Home', icon: svg_home },
             { label: 'Search', icon: svg_search_menu, search: true },
-            { href: '/instrument', label: 'Instrument', icon: svg_instrument },
+            { href: '/instrument', label: 'Instrument', icon: svg_keyboard },
             { href: '/book', label: 'Books', icon: svg_books },
             { href: '/song', label: 'Songs', icon: svg_songs },
             { href: '/account', label: 'Account', icon: svg_account, id: 'nav-account' },
