@@ -397,9 +397,6 @@ header{
     right:12px;
     top:9px;
 }
-.top-bar-settings-header > .synth-settings-close {
-    display:none !important;
-}
 .top-bar-settings-content {
     width:100%;
     min-height:0;
