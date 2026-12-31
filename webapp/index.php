@@ -3313,6 +3313,7 @@ window.HM_RemoveSplash = function () {
                     '<div class="synth-settings-range"><label for="Tempo-control">Tempo</label><div><input id="Tempo-control" type="range" min="10" max="320" step="1" value="120"><span id="Tempo-value">0</span></div></div>' +
                 '</section>' +
             '</div>';
+        TSetting.classList.add("synth-settings-panel");
         TSetting.setAttribute("data-rendered", "true");
     }
 
@@ -3323,8 +3324,21 @@ window.HM_RemoveSplash = function () {
         TSetting.querySelectorAll("[data-setting-section]").forEach(function(section) {
             section.hidden = visibleSections.indexOf(section.getAttribute("data-setting-section")) === -1;
         });
+        var closeButton = TSetting.querySelector(".synth-settings-close");
+        if (closeButton) closeButton.style.display = pageName === "home" ? "none" : "";
         TSetting.setAttribute("data-settings-page", pageName);
     }
+
+    // Public page-level configuration hook: sections can be changed without
+    // rebuilding the settings markup or changing the controls' existing IDs.
+    window.ScorikaSetSettingsSections = function(pageName, sectionNames) {
+        if (!pageName || !Array.isArray(sectionNames)) return false;
+        window.ScorikaSettingsConfig[pageName] = sectionNames.slice();
+        if (TSetting && TSetting.getAttribute("data-settings-page") === pageName) {
+            applyScorikaSettingsPage(pageName);
+        }
+        return true;
+    };
 
     renderScorikaSettings();
     var InsList = $("#ins-list");
