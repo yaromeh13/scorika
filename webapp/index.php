@@ -1715,7 +1715,7 @@ window.HA_SVG = (function () {
 </div>
 <div class="ln">
     <div class="ln-app">
-            <nav class="top-bar" aria-label="Mobile top bar">
+    <nav class="top-bar" aria-label="Mobile top bar">
         <div class="top-bar-content">
             <button class="top-bar-action" id="topBarBack" type="button" aria-label="Back" title="Back"></button>
             <div class="top-bar-brand"><img src="/image/hamrah_music_logo.svg" title="Scorika" alt="همراه موزیک" height="32"></div>
