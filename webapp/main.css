@@ -382,8 +382,7 @@ header{
     border-bottom:1px solid rgba(255,255,255,.08);
 }
 .top-bar-settings-title { font-size:16px; font-weight:700; text-align:center; }
- .top-bar-settings-close,
-.synth-settings-close {
+ .synth-settings-close {
     display:flex;
     align-items:center;
     justify-content:center;
@@ -391,11 +390,6 @@ header{
     width:38px;
     height:38px;
     margin:0;
-}
-.top-bar-settings-header > .top-bar-settings-close {
-    position:absolute;
-    right:12px;
-    top:9px;
 }
 .top-bar-settings-content {
     width:100%;
