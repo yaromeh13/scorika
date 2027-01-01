@@ -112,7 +112,7 @@ h1, h2, h3, h4, h5, h6,
     </script>
     <link href="/base.css" rel="stylesheet" type="text/css" />
     <link href="/fonts.css" rel="stylesheet" type="text/css" />
-    <link id="mainStylesheet" href="/main.css?1.23" rel="stylesheet" type="text/css"
+    <link id="mainStylesheet" href="/main.css?1.24" rel="stylesheet" type="text/css"
           onload="window.HM_MODERN_CSS_READY = true; if (window.HM_RemoveSplash) window.HM_RemoveSplash();" />
     <script src="/js/telegram-web-app.js?v=8.0"></script>
 	<!-- Telegram.js -->	
@@ -3236,7 +3236,7 @@ function UHOM(Q) {
 
     function CRBP(ID){
         // book page
-        var MCNT = OA(document.createElement("div"), {className: "content"});
+        var MCNT = OA(document.createElement("div"), {className: "content book-detail-page"});
         AC(MCTR, MCNT);
         var lmn = OA(document.createElement("div"), {className: "left-menu book-page-menu"});
         var arl = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: svg_arl});
