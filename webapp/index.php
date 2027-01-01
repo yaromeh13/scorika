@@ -3161,7 +3161,7 @@ window.HM_RemoveSplash = function () {
             var target=document.getElementById(targetId);
             if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
         }
-        if((window.location.pathname||'').replace(/\\/$/,'')==='/account'){
+        if((window.location.pathname||'').replace(/\/$/,'')==='/account'){
             scrollToCategory();
             return;
         }
