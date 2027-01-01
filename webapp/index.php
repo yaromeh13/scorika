@@ -112,7 +112,7 @@ h1, h2, h3, h4, h5, h6,
     </script>
     <link href="/base.css" rel="stylesheet" type="text/css" />
     <link href="/fonts.css" rel="stylesheet" type="text/css" />
-    <link id="mainStylesheet" href="/main.css?1.16" rel="stylesheet" type="text/css"
+    <link id="mainStylesheet" href="/main.css?1.17" rel="stylesheet" type="text/css"
           onload="window.HM_MODERN_CSS_READY = true; if (window.HM_RemoveSplash) window.HM_RemoveSplash();" />
     <script src="/js/telegram-web-app.js?v=8.0"></script>
 	<!-- Telegram.js -->	
@@ -3931,10 +3931,32 @@ function UHOM(Q) {
 
     function CRAC() {
         MCTR.innerHTML='';
-        const root=OA(document.createElement('div'),{className:'content account-settings-page'});
+        const root=OA(document.createElement('div'),{className:'content account-settings-layout'});
+        const menu=OA(document.createElement('div'),{className:'left-menu home-menu'});
+        const menuBtn=OA(document.createElement('button'),{className:'arrow-btn open-toast',id:'MenuBtn',innerHTML:'☰'});
+        menuBtn.setAttribute('data-target','toastMenu');
+        const searchBtn=OA(document.createElement('button'),{className:'arrow-btn',innerHTML:svg_search});
+        const bookBtn=OA(document.createElement('button'),{className:'arrow-btn',innerHTML:'📚'});
+        const songBtn=OA(document.createElement('button'),{className:'arrow-btn',innerHTML:'🎵'});
+        const fullscreenBtn=OA(document.createElement('button'),{className:'arrow-btn',id:'fsBtn',innerHTML:'⛶',title:'Fullscreen','aria-label':'Fullscreen'});
+        AC(menu,menuBtn,searchBtn,bookBtn,songBtn,fullscreenBtn);
+        fullscreenBtn.onclick=toggleScorikaFullscreen;
+        syncFullscreenControls();
+
+        const body=OA(document.createElement('div'),{className:'rigth-content account-settings-content'});
+        const panel=OA(document.createElement('div'),{className:'left-box account-settings-page'});
         const shell=OA(document.createElement('div'),{className:'hm-account-shell'});
         const account=OA(document.createElement('div'),{});
-        AC(shell,account);AC(root,shell);AC(MCTR,root);RenderAccountTab(account);
+        AC(shell,account);AC(panel,shell);AC(body,panel);
+        const toast=OA(document.createElement('div'),{className:'toast-layer',id:'toastMenu'});
+        if(PMenu)AC(toast,PMenu);
+        AC(body,toast);
+        AC(root,menu,body);AC(MCTR,root);
+        RenderAccountTab(account);
+
+        searchBtn.onclick=function(e){e.preventDefault();CRPS.open();};
+        bookBtn.onclick=function(){chp(HB);};
+        songBtn.onclick=function(){chp(HS);};
         const settings=OA(document.createElement('section'),{className:'hm-account-card'});
         const row=OA(document.createElement('div'),{className:'setting-item focusable',role:'switch',tabIndex:0});
         const label=OA(document.createElement('span'),{innerHTML:'Load next page on scroll'});
@@ -3947,10 +3969,11 @@ function UHOM(Q) {
         function change(){save(row.getAttribute('aria-checked')!=='true');}
         apply(hmReadSettings().scrollPaging===true);row.addEventListener('click',change);
         row.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();change();}});
-        shell.append(settings);
+        panel.append(settings);
         const synth=OA(document.createElement('section'),{className:'hm-account-card'});
         synth.append(OA(document.createElement('h2'),{innerHTML:'Synthesizer'}),OA(document.createElement('div'),{className:'hm-synth-placeholder',innerHTML:'Synthesizer settings will be available here.'}));
-        shell.append(synth);
+        panel.append(synth);
+        ToastManager();
     }
     function CRNF(){
         // not found page
