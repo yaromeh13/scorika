@@ -1742,7 +1742,7 @@ window.HM_RemoveSplash = function () {
         [layout,menuLayout].forEach(function(button){button.onclick=function(){isGrid=!isGrid;draw();};});
         await load(false);
     }
-    async function CRBrowseLanding(type) {
+    async function CRBrowseLanding(type, initialLoadError) {
         var types = ['song', 'book', 'author'];
         if (types.indexOf(type) < 0) { CRNF(); return; }
         var labels = { song: 'Songs', book: 'Books', author: 'Authors' };
@@ -1761,7 +1761,9 @@ window.HM_RemoveSplash = function () {
         var tabs = OA(document.createElement('nav'), { className: 'browse-tabs', 'aria-label': 'Browse categories' });
         var layout = OA(document.createElement('button'), { className: 'arrow-btn browse-toolbar-layout', type: 'button', textContent: '▦', title: 'Switch layout', 'aria-label': 'Switch to list view' });
         var grid = OA(document.createElement('div'), { className: 'item-container favorite-landing-grid is-grid' });
-        var status = OA(document.createElement('div'), { className: 'favorite-landing-empty browse-status', textContent: 'No items found.' });
+        var status = OA(document.createElement('div'), { className: 'favorite-landing-empty browse-status', textContent: initialLoadError ? 'Unable to load items. Please try again.' : 'No items found.' });
+        var retry = OA(document.createElement('button'), { className: 'paging-button browse-retry', type: 'button', textContent: 'Retry' });
+        retry.style.display = initialLoadError ? '' : 'none';
         var isGrid = SN._browseViewMode !== false;
         var renderer = renderers[type];
         types.forEach(function(tabType) {
@@ -1772,7 +1774,7 @@ window.HM_RemoveSplash = function () {
         });
         menu.append(menuBtn, menuLayout, up, down, fullscreen);
         toolbar.append(tabs, layout);
-        panel.append(toolbar, grid, status); body.append(panel); root.append(menu, body);
+        panel.append(toolbar, grid, status, retry); body.append(panel); root.append(menu, body);
         var toast = OA(document.createElement('div'), { className: 'toast-layer', id: 'toastMenu' });
         if (PMenu) AC(toast, PMenu); root.append(toast); AC(MCTR, root);
         function updateLayoutButtons() {
@@ -1782,10 +1784,28 @@ window.HM_RemoveSplash = function () {
             grid.classList.toggle('is-grid', isGrid); grid.classList.toggle('is-list', !isGrid);
             var items = getPagedEntityList(type);
             renderPaginatedList(type, grid, renderer, type === 'song' ? sortSongsByName(items) : items);
-            status.style.display = items.length ? 'none' : ''; updateLayoutButtons(); lazyLoad();
+            status.style.display = items.length ? 'none' : '';
+            retry.style.display = !items.length && initialLoadError ? '' : 'none';
+            updateLayoutButtons(); lazyLoad();
         }
         function toggleLayout() { isGrid = !isGrid; SN._browseViewMode = isGrid; draw(); }
         layout.addEventListener('click', toggleLayout); menuLayout.addEventListener('click', toggleLayout);
+        retry.addEventListener('click', function() {
+            retry.disabled = true;
+            retry.textContent = 'Loading...';
+            loadEntityPage(type, 1).then(function() {
+                initialLoadError = null;
+                draw();
+            }).catch(function(error) {
+                initialLoadError = error;
+                status.textContent = 'Unable to load items. Please try again.';
+                console.error('Unable to retry the ' + type + ' library:', error);
+            }).then(function() {
+                retry.disabled = false;
+                retry.textContent = 'Retry';
+                retry.style.display = initialLoadError ? '' : 'none';
+            });
+        });
         up.addEventListener('click', function() { grid.scrollBy({ top: -Math.max(240, grid.clientHeight * .75), behavior: 'smooth' }); });
         down.addEventListener('click', function() { grid.scrollBy({ top: Math.max(240, grid.clientHeight * .75), behavior: 'smooth' }); });
         fullscreen.addEventListener('click', toggleScorikaFullscreen); syncFullscreenControls();
@@ -2208,8 +2228,10 @@ function UHOM(Q) {
             return ids.find(function(value) { return String(value) === id; });
         });
 
-        if (key === 'resq' && page !== null) {
-            const listKey = key + '_' + table;
+        if ((key === 'latest' || key === 'resq') && page !== null) {
+            // The canonical API list route is /{type}/latest. Keep its
+            // paginated IDs in the shared resq_{type} cache used by Browse.
+            const listKey = 'resq_' + table;
             const previous = page === 1 || !Array.isArray(SN[listKey]) ? [] : SN[listKey];
             const merged = previous.concat(uniqueIds);
             SN[listKey] = Array.from(new Map(merged.map(function(id) {
@@ -2345,7 +2367,9 @@ function UHOM(Q) {
     function loadEntityPage(type, page) {
         const loadingKey = '_' + type + 'LibraryLoading';
         if (SN[loadingKey]) return SN[loadingKey];
-        SN[loadingKey] = gjs([type, 'resq', page, LIST_PAGE_SIZE]).then(function(result) {
+        // Match the Android repositories and the canonical PHP API:
+        // /song/latest, /book/latest and /author/latest.
+        SN[loadingKey] = gjs([type, 'latest', page, LIST_PAGE_SIZE]).then(function(result) {
             SN[loadingKey] = null;
             return result;
         }, function(error) {
@@ -2459,9 +2483,15 @@ function UHOM(Q) {
         // -------- Library/list route --------
         if (!routeId) {
             if (route.type === 'book' || route.type === 'song' || route.type === 'author') {
-                try { await ensureEntityLibrary(route.type); } catch (error) {}
+                let libraryLoadError = null;
+                try {
+                    await ensureEntityLibrary(route.type);
+                } catch (error) {
+                    libraryLoadError = error;
+                    console.error('Unable to load the ' + route.type + ' library:', error);
+                }
                 if (navigationId !== chpSequence) return;
-                await CRBrowseLanding(route.type);
+                await CRBrowseLanding(route.type, libraryLoadError);
                 if (navigationId !== chpSequence) return;
                 ADE(); lazyLoad(); return;
             }
