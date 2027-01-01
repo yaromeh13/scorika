@@ -3187,8 +3187,8 @@ window.HM_RemoveSplash = function () {
         back.onclick=function(){chp('/account');};
         var menuBtn=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-menu-btn',id:'MenuBtn',type:'button',innerHTML:'☰',title:'Menu','aria-label':'Menu'});
         menuBtn.setAttribute('data-target','toastMenu');
-        var refresh=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-action',type:'button',innerHTML:svg_refresh||'↻',title:'Refresh','aria-label':'Refresh'});
-        var layout=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-action',type:'button',innerHTML:svg_grid||'▦',title:'Switch layout','aria-label':'Switch layout'});
+        var refresh=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-action',type:'button',textContent:'↻',title:'Refresh','aria-label':'Refresh'});
+        var layout=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-action',type:'button',textContent:'▦',title:'Switch layout','aria-label':'Switch layout'});
         var aru=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-arrow',type:'button',innerHTML:svg_aru,title:'Scroll up','aria-label':'Scroll up'});
         var ard=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-arrow',type:'button',innerHTML:svg_ard,title:'Scroll down','aria-label':'Scroll down'});
         var fsc=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-fullscreen',id:'fsBtn',type:'button',innerHTML:svg_full,title:'Fullscreen','aria-label':'Fullscreen'});
