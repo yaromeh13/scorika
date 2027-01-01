@@ -153,7 +153,7 @@ h1, h2, h3, h4, h5, h6,
     </script>
     <link href="/base.css" rel="stylesheet" type="text/css" />
     <link href="/fonts.css" rel="stylesheet" type="text/css" />
-    <link id="mainStylesheet" href="/main.css?1.13" rel="stylesheet" type="text/css"
+    <link id="mainStylesheet" href="/main.css?1.14" rel="stylesheet" type="text/css"
           onload="window.HM_MODERN_CSS_READY = true; if (window.HM_RemoveSplash) window.HM_RemoveSplash();" />
     <script src="/js/telegram-web-app.js?v=8.0"></script>
 	<!-- Telegram.js -->	
@@ -3195,11 +3195,26 @@ window.HM_RemoveSplash = function () {
         aru.onclick=function(){grid.scrollBy({top:-Math.max(240,grid.clientHeight*.75),behavior:'smooth'});};
         ard.onclick=function(){grid.scrollBy({top:Math.max(240,grid.clientHeight*.75),behavior:'smooth'});};
         fsc.onclick=toggleScorikaFullscreen;syncFullscreenControls();
-        menu.append(back,menuBtn,refresh,layout,aru,ard,fsc);
         var body=OA(document.createElement('div'),{className:'rigth-content favorite-landing-content'});
         var panel=OA(document.createElement('div'),{className:'left-box favorite-landing-box'});
         var toolbar=OA(document.createElement('div'),{className:'score-container favorite-landing-toolbar'});
         var title=OA(document.createElement('div'),{className:'title'});
+        var actions=OA(document.createElement('div'),{className:'favorite-landing-actions'});
+        actions.append(refresh,layout);
+        toolbar.append(title,actions);
+        menu.append(back,menuBtn,aru,ard,fsc);
+        function placeFavoriteLandingActions(){
+            if(window.matchMedia('(orientation: portrait) and (max-width: 767px) and (pointer: coarse)').matches){
+                if(actions.parentNode!==toolbar)toolbar.append(actions);
+            }else if(actions.parentNode!==menu){
+                menu.append(refresh,layout);
+            }
+        }
+        placeFavoriteLandingActions();
+        var favoriteLandingMedia=window.matchMedia('(orientation: portrait) and (max-width: 767px) and (pointer: coarse)');
+        if(favoriteLandingMedia.addEventListener)favoriteLandingMedia.addEventListener('change',placeFavoriteLandingActions);
+        else if(favoriteLandingMedia.addListener)favoriteLandingMedia.addListener(placeFavoriteLandingActions);
+
         title.append(OA(document.createElement('div'),{className:'text1',textContent:labels[type]}));toolbar.append(title);
         var grid=OA(document.createElement('div'),{className:'item-container favorite-landing-grid is-grid'});
         var empty=OA(document.createElement('div'),{className:'favorite-landing-empty',textContent:'No '+labels[type].toLowerCase()+' bookmarked yet.'});
