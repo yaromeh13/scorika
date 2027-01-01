@@ -4154,8 +4154,9 @@ function UHOM(Q) {
                 itemPath = itemPath.slice(0, -1);
             }
 
+            var isBrowseRoute = itemPath === '/song' && /^\/(song|book|author)(\/|$)/.test(path);
             if (itemPath === path ||
-                (itemPath !== '/' && path.indexOf(itemPath + '/') === 0)) {
+                (itemPath !== '/' && path.indexOf(itemPath + '/') === 0) || isBrowseRoute) {
                 items[i].classList.add(activeClass);
                 items[i].setAttribute('aria-current', 'page');
             }
