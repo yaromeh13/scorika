@@ -2492,6 +2492,8 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
 .favorite-landing-toolbar .text1{margin:0;font-size:24px;line-height:1.25;}
 .favorite-landing-action{display:flex;}
 .favorite-landing-actions{display:none;align-items:center;justify-content:center;gap:12px;width:100%;min-height:44px;}
+.favorite-landing-menu-action{display:flex;}
+.favorite-landing-menu>.favorite-landing-menu-action{margin-top:4px;}
 .favorite-landing-actions>.favorite-landing-action{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;margin:0;}
 .favorite-landing-menu-btn{display:none;}
 .favorite-landing-arrow{display:flex;}
