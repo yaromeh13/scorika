@@ -395,7 +395,7 @@
         height: 100%;
     }
 
-    #MenuBtn, #fsBtn{
+    #MenuBtn, #BrowseBtn, #fsBtn{
         display: none;
     }
 
@@ -1313,7 +1313,7 @@
             width: 100%;
             width: -webkit-fill-available;
         }
-        #MenuBtn, #fsBtn {
+        #MenuBtn, #BrowseBtn, #fsBtn {
             display: block;
         }
         
