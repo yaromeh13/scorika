@@ -365,6 +365,13 @@
     }
 
     .main-container {
+		display: flex;
+		align-items: center;
+		flex-grow: 1;
+		justify-content: flex-start;
+		flex-direction: column;
+		width: 100%;
+		height: 100vh;
         padding: 0;
         margin: 0;
         box-sizing: border-box;
@@ -383,28 +390,26 @@
     }
 
     .left-box,
-    .right-box,.left-menu {
+    .right-box {
         display: inline-block;
         vertical-align: top;
         height: 100%;
-    }
-    .left-menu {
-        text-align: center;
-        width: 7%;
-        min-width: 42px;
     }
 
     #MenuBtn, #fsBtn{
         display: none;
     }
 
-    /* css3 */
     .left-menu {
         display: flex;
         flex-direction: column;
         flex-shrink: 0;
         text-align: center;
         align-items: center;
+		height: 100%;
+        width: 7%;
+        min-width: 42px;
+		vertical-align: top;
     }
 
     .arrow-btn{
@@ -1569,16 +1574,7 @@ svg {
     font-family: Outfit, sans-serif;
 }
 
-.main-container {
-    display: flex;
-    align-items: center;
-    flex-grow: 1;
-    justify-content: flex-start;
-    flex-direction: column;
-    width: 100%;
-    height: 100vh;
-}
-    
+  
 .ln-app .header-logo {
     position: fixed;
     align-items: center;
