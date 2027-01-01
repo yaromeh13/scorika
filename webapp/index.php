@@ -2389,7 +2389,7 @@ function UHOM(Q) {
 
     async function renderByRoute(type, ID, tab) {
         switch (type) {
-            case 'book': CRBP(ID); break;
+            case 'book': await CRBP(ID); break;
             case 'song': await CRSP(ID); break;
             case 'author': CRAP(ID); break;
             case 'search': await CRSR(ID, tab); break;
@@ -3234,7 +3234,26 @@ function UHOM(Q) {
         container.appendChild(button);
     }
 
-    function CRBP(ID){
+    async function CRBP(ID){
+        // Book relations contain song IDs; make sure those songs exist in the
+        // shared cache before building the desktop/mobile song list.
+        var e = ID && SN.book && SN.book[ID];
+        if (e && Array.isArray(e.songs) && e.songs.length) {
+            var missingSongIds = e.songs.map(function(song) {
+                return song && typeof song === 'object' ? song.id : song;
+            }).filter(function(songId, index, ids) {
+                return songId != null && songId !== '' &&
+                    (!SN.song || !SN.song[songId]) &&
+                    ids.findIndex(function(value) { return String(value) === String(songId); }) === index;
+            });
+            await Promise.all(missingSongIds.map(function(songId) {
+                return gjs(['song', songId]).catch(function(error) {
+                    console.error('Unable to load book song ' + songId + ':', error);
+                    return null;
+                });
+            }));
+        }
+
         // book page
         var MCNT = OA(document.createElement("div"), {className: "content"});
         AC(MCTR, MCNT);
@@ -3254,8 +3273,8 @@ function UHOM(Q) {
         var rct = OA(document.createElement("div"), {className: "rigth-content"});
         AC(MCNT, rct);
             
-        if (ID){   
-            var e = SN.book && SN.book[ID];
+        if (ID){
+            e = SN.book && SN.book[ID];
 
             var lef = OA(document.createElement("div"), {className: "left-box"});
             if (e && e.songs && e.songs.length){
