@@ -4079,26 +4079,16 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
 @media screen and (orientation: portrait) and (max-width: 767px) and (pointer: coarse) {
     .account-settings-layout {
         display: flex !important;
-        flex-direction: row;
-        align-items: stretch;
         padding: 50px 6px 70px;
         overflow-x: hidden;
         overflow-y: auto;
     }
-    /* Account keeps its shared side navigation even on portrait phones. */
     .account-settings-layout > .left-menu {
-        display: flex !important;
-        flex: 0 0 42px;
-        width: 42px;
-        min-width: 42px;
-        height: auto;
-        align-self: stretch;
+        display: none !important;
     }
     .account-settings-layout > .account-settings-content {
-        display: flex;
-        flex: 1 1 0;
-        width: auto;
-        min-width: 0;
+        display: block;
+        width: 100%;
         height: auto;
         min-height: 100%;
         overflow: visible;
