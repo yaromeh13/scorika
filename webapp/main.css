@@ -2449,9 +2449,10 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
     font-size: 11px;
     font-variant-numeric: tabular-nums;
 }
-.hm-favorite-shortcut-song .hm-favorite-shortcut-icon { color: #e5a34b; }
-.hm-favorite-shortcut-book .hm-favorite-shortcut-icon { color: #63a9e8; }
-.hm-favorite-shortcut-author .hm-favorite-shortcut-icon { color: #d58bdc; }
+.hm-favorite-shortcut-song { background: #315C75; }
+.hm-favorite-shortcut-book { background: #6B5533; }
+.hm-favorite-shortcut-author { background: #315C58; }
+.hm-favorite-shortcut-icon { color: #fff; }
 
 #desk-home .rigth-content {
     flex-direction: column;
