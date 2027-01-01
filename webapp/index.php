@@ -112,7 +112,7 @@ h1, h2, h3, h4, h5, h6,
     </script>
     <link href="/base.css" rel="stylesheet" type="text/css" />
     <link href="/fonts.css" rel="stylesheet" type="text/css" />
-    <link id="mainStylesheet" href="/main.css?1.22" rel="stylesheet" type="text/css"
+    <link id="mainStylesheet" href="/main.css?1.23" rel="stylesheet" type="text/css"
           onload="window.HM_MODERN_CSS_READY = true; if (window.HM_RemoveSplash) window.HM_RemoveSplash();" />
     <script src="/js/telegram-web-app.js?v=8.0"></script>
 	<!-- Telegram.js -->	
@@ -1742,6 +1742,55 @@ window.HM_RemoveSplash = function () {
         [layout,menuLayout].forEach(function(button){button.onclick=function(){isGrid=!isGrid;draw();};});
         await load(false);
     }
+    async function CRBrowseLanding(type) {
+        var types = ['song', 'book', 'author'];
+        if (types.indexOf(type) < 0) { CRNF(); return; }
+        var labels = { song: 'Songs', book: 'Books', author: 'Authors' };
+        var renderers = { song: renderSongList, book: renderBookList, author: renderAuthorList };
+        var root = OA(document.createElement('div'), { className: 'content favorite-landing-page browse-page' });
+        var menu = OA(document.createElement('div'), { className: 'left-menu favorite-landing-menu' });
+        var menuBtn = OA(document.createElement('button'), { className: 'arrow-btn favorite-landing-menu-btn', id: 'MenuBtn', type: 'button', innerHTML: '☰', title: 'Menu', 'aria-label': 'Menu' });
+        menuBtn.setAttribute('data-target', 'toastMenu');
+        var menuLayout = OA(document.createElement('button'), { className: 'arrow-btn browse-menu-layout', type: 'button', textContent: '▦', title: 'Switch layout', 'aria-label': 'Switch to list view' });
+        var up = OA(document.createElement('button'), { className: 'arrow-btn favorite-landing-arrow', type: 'button', innerHTML: svg_aru, title: 'Scroll up', 'aria-label': 'Scroll up' });
+        var down = OA(document.createElement('button'), { className: 'arrow-btn favorite-landing-arrow', type: 'button', innerHTML: svg_ard, title: 'Scroll down', 'aria-label': 'Scroll down' });
+        var fullscreen = OA(document.createElement('button'), { className: 'arrow-btn favorite-landing-fullscreen', id: 'fsBtn', type: 'button', innerHTML: svg_full, title: 'Fullscreen', 'aria-label': 'Fullscreen' });
+        var body = OA(document.createElement('div'), { className: 'rigth-content favorite-landing-content' });
+        var panel = OA(document.createElement('div'), { className: 'left-box favorite-landing-box' });
+        var toolbar = OA(document.createElement('div'), { className: 'score-container favorite-landing-toolbar browse-toolbar' });
+        var tabs = OA(document.createElement('nav'), { className: 'browse-tabs', 'aria-label': 'Browse categories' });
+        var layout = OA(document.createElement('button'), { className: 'arrow-btn browse-toolbar-layout', type: 'button', textContent: '▦', title: 'Switch layout', 'aria-label': 'Switch to list view' });
+        var grid = OA(document.createElement('div'), { className: 'item-container favorite-landing-grid is-grid' });
+        var status = OA(document.createElement('div'), { className: 'favorite-landing-empty browse-status', textContent: 'No items found.' });
+        var isGrid = SN._browseViewMode !== false;
+        var renderer = renderers[type];
+        types.forEach(function(tabType) {
+            var link = OA(document.createElement('a'), { className: 'browse-tab' + (tabType === type ? ' active' : ''), href: '/' + tabType, textContent: labels[tabType] });
+            if (tabType === type) link.setAttribute('aria-current', 'page');
+            link.addEventListener('click', function(event) { event.preventDefault(); if (tabType !== type) chp('/' + tabType); });
+            tabs.append(link);
+        });
+        menu.append(menuBtn, menuLayout, up, down, fullscreen);
+        toolbar.append(tabs, layout);
+        panel.append(toolbar, grid, status); body.append(panel); root.append(menu, body);
+        var toast = OA(document.createElement('div'), { className: 'toast-layer', id: 'toastMenu' });
+        if (PMenu) AC(toast, PMenu); root.append(toast); AC(MCTR, root);
+        function updateLayoutButtons() {
+            [layout, menuLayout].forEach(function(button) { button.textContent = isGrid ? '☷' : '▦'; button.setAttribute('aria-label', isGrid ? 'Switch to list view' : 'Switch to grid view'); button.title = isGrid ? 'List view' : 'Grid view'; });
+        }
+        function draw() {
+            grid.classList.toggle('is-grid', isGrid); grid.classList.toggle('is-list', !isGrid);
+            var items = getPagedEntityList(type);
+            renderPaginatedList(type, grid, renderer, type === 'song' ? sortSongsByName(items) : items);
+            status.style.display = items.length ? 'none' : ''; updateLayoutButtons(); lazyLoad();
+        }
+        function toggleLayout() { isGrid = !isGrid; SN._browseViewMode = isGrid; draw(); }
+        layout.addEventListener('click', toggleLayout); menuLayout.addEventListener('click', toggleLayout);
+        up.addEventListener('click', function() { grid.scrollBy({ top: -Math.max(240, grid.clientHeight * .75), behavior: 'smooth' }); });
+        down.addEventListener('click', function() { grid.scrollBy({ top: Math.max(240, grid.clientHeight * .75), behavior: 'smooth' }); });
+        fullscreen.addEventListener('click', toggleScorikaFullscreen); syncFullscreenControls();
+        draw(); ToastManager();
+    }
     async function RenderHistoryTab(host){
         var card=OA(document.createElement('section'),{className:'hm-account-card'}),list=OA(document.createElement('div'),{className:'hm-account-list'}),btn=OA(document.createElement('button'),{className:'btn btn-model-3',type:'button',innerHTML:'Sync history'});
         card.append(OA(document.createElement('h3'),{innerHTML:'Playback history'}));
@@ -2001,8 +2050,7 @@ window.HM_RemoveSplash = function () {
             {href: "/", label: "Home", icon: svg_home},
             {label: "Search", icon: svg_search_menu, search: true},
             {href: "/instrument", label: "Instrument", icon: svg_keyboard},
-            {href: "/book", label: "Books", icon: svg_books},
-            {href: "/song", label: "Songs", icon: svg_songs},
+            {href: "/song", label: "Browse", icon: svg_books},
             {href: "/account", label: "Account", icon: svg_account}
         ];
         var i, item, image, label;
@@ -2411,11 +2459,11 @@ function UHOM(Q) {
         // -------- Library/list route --------
         if (!routeId) {
             if (route.type === 'book' || route.type === 'song' || route.type === 'author') {
-                try {
-                    await ensureEntityLibrary(route.type);
-                } catch (error) {
-                    // Render the local empty state when the library endpoint is unavailable.
-                }
+                try { await ensureEntityLibrary(route.type); } catch (error) {}
+                if (navigationId !== chpSequence) return;
+                await CRBrowseLanding(route.type);
+                if (navigationId !== chpSequence) return;
+                ADE(); lazyLoad(); return;
             }
             await renderByRoute(route.type);
             return;
@@ -2493,10 +2541,9 @@ function UHOM(Q) {
         var mnu = OA(document.createElement("button"), {className: "arrow-btn open-toast", id: "MenuBtn", innerHTML: "☰"});
         mnu.setAttribute("data-target","toastMenu");
         var src = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: svg_search});
-        var bok = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: "📚"});
-        var sng = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: "🎵"});
+        var bok = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: '<span class="label">Browse</span>', title: "Browse", "aria-label": "Browse"});
         var fsc = OA(document.createElement("button"), {className: "arrow-btn", id: "fsBtn",innerHTML: "⛶", title: "Fullscreen", "aria-label": "Fullscreen"});
-        AC(lmn,mnu,src,bok,sng,fsc);
+        AC(lmn,mnu,src,bok,fsc);
         fsc.onclick = toggleScorikaFullscreen;
         syncFullscreenControls();
         AC(dsk, lmn); 
@@ -3907,7 +3954,7 @@ function UHOM(Q) {
         const bookBtn=OA(document.createElement('button'),{className:'arrow-btn',innerHTML:'📚'});
         const songBtn=OA(document.createElement('button'),{className:'arrow-btn',innerHTML:'🎵'});
         const fullscreenBtn=OA(document.createElement('button'),{className:'arrow-btn',id:'fsBtn',innerHTML:'⛶',title:'Fullscreen','aria-label':'Fullscreen'});
-        AC(menu,menuBtn,searchBtn,bookBtn,songBtn,fullscreenBtn);
+        AC(menu,menuBtn,searchBtn,bookBtn,fullscreenBtn);
         fullscreenBtn.onclick=toggleScorikaFullscreen;
         syncFullscreenControls();
 
@@ -3923,8 +3970,8 @@ function UHOM(Q) {
         RenderAccountTab(account);
 
         searchBtn.onclick=function(e){e.preventDefault();CRPS.open();};
-        bookBtn.onclick=function(){chp(HB);};
-        songBtn.onclick=function(){chp(HS);};
+        bookBtn.onclick=function(){chp('/song');};
+        
         const settings=OA(document.createElement('section'),{className:'hm-account-card'});
         const row=OA(document.createElement('div'),{className:'setting-item focusable',role:'switch',tabIndex:0});
         const label=OA(document.createElement('span'),{innerHTML:'Load next page on scroll'});
@@ -4145,8 +4192,7 @@ function UHOM(Q) {
             { href: '/', label: 'Home', icon: svg_home },
             { href: '', label: 'Search', search: true, icon: svg_search_menu },
             { href: '/instrument', label: 'Instrument', icon: svg_keyboard },
-            { href: '/book', label: 'Books', icon: svg_books },
-            { href: '/song', label: 'Songs', icon: svg_songs },
+            { href: '/song', label: 'Browse', icon: svg_books },
             { href: '/account', label: 'Account', icon: svg_account }
         ];
 
@@ -4183,8 +4229,7 @@ function UHOM(Q) {
             { href: '/', label: 'Home', icon: svg_home },
             { label: 'Search', icon: svg_search_menu, search: true },
             { href: '/instrument', label: 'Instrument', icon: svg_keyboard },
-            { href: '/book', label: 'Books', icon: svg_books },
-            { href: '/song', label: 'Songs', icon: svg_songs },
+            { href: '/song', label: 'Browse', icon: svg_books },
             { href: '/account', label: 'Account', icon: svg_account, id: 'nav-account' },
             { label: 'Full View', icon: svg_full, id: 'FSBtn', fullView: true },
             { label: 'Menu', icon: svg_menu, id: 'nav-menu', target: 'toastMenu' },
