@@ -3209,7 +3209,11 @@ window.HM_RemoveSplash = function () {
         var grid=OA(document.createElement('div'),{className:'item-container favorite-landing-grid is-grid'});
         var grid=OA(document.createElement('div'),{className:'item-container favorite-landing-grid is-grid'});
         var empty=OA(document.createElement('div'),{className:'favorite-landing-empty',textContent:'No '+labels[type].toLowerCase()+' bookmarked yet.'});
-        panel.append(toolbar,grid,empty);body.append(panel);root.append(menu,body);AC(MCTR,root);
+        panel.append(toolbar,grid,empty);body.append(panel);root.append(menu,body);
+        var toastMenuLayer=OA(document.createElement('div'),{className:'toast-layer',id:'toastMenu'});
+        if(PMenu)AC(toastMenuLayer,PMenu);
+        root.append(toastMenuLayer);AC(MCTR,root);
+        ToastManager();
         var topBack=document.getElementById('topBarBack');
         if(topBack)topBack.onclick=function(){chp('/account');};
         var isGrid=true,items=[];
