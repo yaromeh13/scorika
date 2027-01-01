@@ -921,17 +921,6 @@
         display: none;
     }
 
-    .rigth-content .top-logo {
-        
-        display: none;
-        top: 0.5em;
-        left: 1em;
-        width: 120px;
-        text-align: center;
-        padding: 0px;
-        align-items: center;
-    }
-
     /* ===== BASE TOAST LAYER ===== */
     .toast-layer {
         position: absolute;
@@ -1273,16 +1262,6 @@
         
         .header-logo {
             display: none;
-        }
-        
-        .rigth-content{
-            display: flex;
-            flex-direction: column;
-            flex: 1;
-            padding-left: 7px;
-            padding-top: 10px;
-            flex-direction: row;
-            align-items: flex-start;
         }
         
         .rigth-content .left-box{
@@ -3459,6 +3438,11 @@ div.player div.logo {
     .navbar-m {
         display: none;
     }
+	#desk-home .section-carousel-container {
+		margin-top: 9rem;
+		margin-bottom: 15rem;
+	}
+	
 }
 
 /* Scorika large piano note colors and color-switch styling. */
@@ -3868,7 +3852,7 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
-    padding: 14px 12px;
+    padding: 7px;
     color: #fff;
 }
 .hm-favorite-shortcuts-grid {
@@ -3938,7 +3922,8 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
     order: 0;
 }
 #desk-home .section-carousel-container {
-    flex: 1 0 auto;
+    margin-top: 3rem;
+    margin-bottom: 8rem;
 }
 .phone-home .hm-favorite-shortcuts-home-mobile {
     margin-top: 12px;
@@ -3946,7 +3931,7 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
 }
 .account-settings-page .hm-favorite-shortcuts-account {
     margin: 0 0 14px;
-    padding: 14px 0;
+    padding: 0;
 }
 .hm-account-favorites .hm-favorite-category {
     scroll-margin-top: 18px;
@@ -4005,7 +3990,7 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
 
 
 /* Account settings — visual language aligned with Hamrahang settings. */
-.account-settings-page { display:block; width:100%; overflow:auto; padding:24px 16px 90px; }
+.account-settings-page { display:block; width:100%; height: 100%; padding:0 16px; overflow-x: hidden; overflow-y: auto;}
 .account-settings-page .section-carousel-container { width:100%; }
 .account-settings-page .setting-tabs { display:block; width:100%; padding:0 16px; white-space:nowrap; }
 .account-settings-page .setting-tabs .item { display:inline-block; vertical-align:middle; width:100px; height:100px; margin:0 20px 0 0; padding:7px; color:#fff; background:#000; text-align:center; }
@@ -4024,8 +4009,8 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
 .paging-button:disabled { opacity:.6; cursor:default; }
 
 /* Account and local user-data panels. */
-.hm-account-shell{width:100%;max-width:900px;margin:0 auto;padding:12px;box-sizing:border-box}
-.hm-account-card{background:#17191f;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:16px;margin:0 0 14px}
+.hm-account-shell{width:100%;max-width:900px;margin:0 auto;box-sizing:border-box}
+.hm-account-card{width:100%;max-width:900px;background:#17191f;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:16px;margin:0 auto 14px}
 .hm-account-card h2,.hm-account-card h3{margin:0 0 12px;color:#fff}
 .hm-account-form{display:flex;flex-direction:column;gap:10px;max-width:520px}
 .hm-account-form .input{width:100%;min-height:44px;box-sizing:border-box}
@@ -4051,17 +4036,9 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
 .account-settings-layout {
     align-items: stretch;
     justify-content: flex-start;
-    padding-top: 5em;
-    overflow: hidden;
 }
 .account-settings-layout > .left-menu {
     flex: 0 0 7%;
-}
-.account-settings-content {
-    flex: 1 1 auto;
-    min-width: 0;
-    height: 100%;
-    overflow: hidden;
 }
 .account-settings-content > .account-settings-page {
     display: block;
@@ -4072,7 +4049,6 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
-    padding: 24px 16px 90px;
 }
 @media screen and (orientation: portrait) and (max-width: 767px) and (pointer: coarse) {
     .account-settings-layout {
@@ -4096,7 +4072,7 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
         height: auto;
         min-height: 100%;
         overflow: visible;
-        padding: 12px 8px 90px;
+        padding: 12px 8px 64px;
     }
 }
 @media screen and (orientation: landscape) and (max-width: 900px) and (pointer: coarse) {
@@ -4171,6 +4147,10 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
         width: 100%;
         height: 100%;
     }
+	.account-settings-page {
+		padding-top: 7px;
+		padding-bottom: 0;
+	}
 }
 
 @media screen and (orientation: portrait) and (max-width: 767px) and (pointer: coarse) {

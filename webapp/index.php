@@ -2583,11 +2583,7 @@ function UHOM(Q) {
 
         var cnt = OA(document.createElement("div"), {className: "rigth-content"});
         AC(dsk, cnt);
-        
-        var dlg = OA(document.createElement("div"), {className: "top-logo"});
-        var lgo = OA(document.createElement("img"), {className: "logo", src:Logo});
-        AC(dlg, lgo);
-        AC(cnt, dlg);
+
         AC(cnt, hmCreateFavoriteShortcuts('home-desktop'));
 
         CRCS((SN.top_book || []).map(function(id) { return SN.book[id]; }).filter(Boolean),null,HB,cnt);
@@ -3992,7 +3988,7 @@ function UHOM(Q) {
         fullscreenBtn.onclick=toggleScorikaFullscreen;
         syncFullscreenControls();
 
-        const body=OA(document.createElement('div'),{className:'rigth-content account-settings-content'});
+        const body=OA(document.createElement('div'),{className:'rigth-content'});
         const panel=OA(document.createElement('div'),{className:'left-box account-settings-page'});
         const shell=OA(document.createElement('div'),{className:'hm-account-shell'});
         const account=OA(document.createElement('div'),{});
@@ -4052,7 +4048,7 @@ function UHOM(Q) {
     
     function CRCS(ar,au,ul,ly){
 
-        var sec = OA(document.createElement("div"), {className: "section-carousel-container m-top-6"});
+        var sec = OA(document.createElement("div"), {className: "section-carousel-container"});
         var cnt = OA(document.createElement("div"), {className: "container"});
         
         var i;
