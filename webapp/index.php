@@ -112,7 +112,7 @@ h1, h2, h3, h4, h5, h6,
     </script>
     <link href="/base.css" rel="stylesheet" type="text/css" />
     <link href="/fonts.css" rel="stylesheet" type="text/css" />
-    <link id="mainStylesheet" href="/main.css?1.24" rel="stylesheet" type="text/css"
+    <link id="mainStylesheet" href="/main.css?1.25" rel="stylesheet" type="text/css"
           onload="window.HM_MODERN_CSS_READY = true; if (window.HM_RemoveSplash) window.HM_RemoveSplash();" />
     <script src="/js/telegram-web-app.js?v=8.0"></script>
 	<!-- Telegram.js -->	
@@ -3242,11 +3242,13 @@ function UHOM(Q) {
         var arl = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: svg_arl});
         var mnu = OA(document.createElement("button"), {className: "arrow-btn", id: "MenuBtn", innerHTML: "☰"});
         mnu.setAttribute("data-target","toastMenu");
+        var brw = OA(document.createElement("button"), {className: "arrow-btn book-page-browse", innerHTML: svg_books, title: "Browse", "aria-label": "Browse"});
+        brw.onclick = function(){ chp('/song'); };
         var aru = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: svg_aru});
         var ard = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: svg_ard});
         var fsc = OA(document.createElement("button"), {className: "arrow-btn", id: "fsBtn",innerHTML: svg_full, title: "Fullscreen", "aria-label": "Fullscreen"});
 
-        AC(lmn,arl,mnu,aru,ard,fsc);
+        AC(lmn,arl,mnu,brw,aru,ard,fsc);
         fsc.onclick = toggleScorikaFullscreen;
         syncFullscreenControls();
         AC(MCNT, lmn);
