@@ -3122,6 +3122,7 @@ window.HM_RemoveSplash = function () {
         var user=SN.user,profile=OA(document.createElement('section'),{className:'hm-account-card'}),title=OA(document.createElement('h2'),{});title.textContent=[user.first_name,user.last_name].filter(Boolean).join(' ')||user.name||'Account';profile.append(title);
         hmRow(profile,'Username',user.name||'—');hmRow(profile,'Email',user.email||'Not added');hmRow(profile,'Account ID',String(user.id||'—'));
         var actions=OA(document.createElement('div'),{className:'hm-account-actions'}),edit=OA(document.createElement('button'),{className:'btn btn-model-3',type:'button',innerHTML:'Edit profile'}),change=OA(document.createElement('button'),{className:'btn btn-model-3',type:'button',innerHTML:'Change password'}),logout=OA(document.createElement('button'),{className:'btn btn-model-3',type:'button',innerHTML:'Log out'});actions.append(edit,change,logout);profile.append(actions);host.append(profile);
+        host.append(hmCreateFavoriteShortcuts('account'));
         var editBox=OA(document.createElement('section'),{className:'hm-account-card',style:'display:none'}),un=hmInput('text','Username',user.name),fn=hmInput('text','First name',user.first_name),ln=hmInput('text','Last name',user.last_name),em=hmInput('email','Email',user.email),emsg=OA(document.createElement('div'),{className:'hm-account-message'}),save=OA(document.createElement('button'),{className:'btn btn-model-1',type:'button',innerHTML:'Save changes'});
         editBox.append(OA(document.createElement('h3'),{innerHTML:'Edit profile'}),un,fn,ln,em,emsg,save);host.append(editBox);edit.onclick=function(){editBox.style.display=editBox.style.display==='none'?'':'none';};
         save.onclick=async function(){save.disabled=true;var r=await hmUal('update_profile',{username:un.value.trim(),first_name:fn.value.trim(),last_name:ln.value.trim(),email:em.value.trim()});save.disabled=false;if(!r||r.error){hmMsg(emsg,r&&r.error?r.error:'Update failed.',true);return;}user.name=r.user_name||un.value;user.first_name=r.first_name||fn.value;user.last_name=r.last_name||ln.value;user.email=r.email||user.email;PersistUserSession(user,SN.accessToken,localStorage.getItem('hm_rftk'));hmMsg(emsg,r.email_status==='verification_sent'?'Verification link sent to the new email.':'Profile updated.',false);};
@@ -3147,11 +3148,48 @@ window.HM_RemoveSplash = function () {
         });
         if(ids.length>20){var more=OA(document.createElement('div'),{className:'hm-account-meta'});more.textContent='Showing 20 of '+ids.length;container.append(more);}
     }
+    function hmFavoriteShortcutItems(){
+        return [
+            {type:'song',label:'Songs',icon:svg_songs},
+            {type:'book',label:'Books',icon:svg_books},
+            {type:'author',label:'Authors',icon:svg_account}
+        ];
+    }
+    function hmOpenFavoriteShortcut(type){
+        var targetId='hm-favorite-category-'+type;
+        function scrollToCategory(){
+            var target=document.getElementById(targetId);
+            if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
+        }
+        if((window.location.pathname||'').replace(/\\/$/,'')==='/account'){
+            scrollToCategory();
+            return;
+        }
+        chp('/account').then(function(){window.requestAnimationFrame(scrollToCategory);});
+    }
+    function hmCreateFavoriteShortcuts(context){
+        var section=OA(document.createElement('section'),{className:'hm-favorite-shortcuts hm-favorite-shortcuts-'+context});
+        var heading=OA(document.createElement('h3'),{className:'hm-favorite-shortcuts-title',textContent:'Your bookmarks'});
+        var grid=OA(document.createElement('div'),{className:'hm-favorite-shortcuts-grid'});
+        section.append(heading,grid);
+        hmFavoriteShortcutItems().forEach(function(item){
+            var count=(SN.profile.favorite&&SN.profile.favorite[item.type]||[]).length;
+            var button=OA(document.createElement('button'),{className:'hm-favorite-shortcut hm-favorite-shortcut-'+item.type,type:'button'});
+            var icon=OA(document.createElement('span'),{className:'hm-favorite-shortcut-icon',innerHTML:item.icon});
+            var label=OA(document.createElement('span'),{className:'hm-favorite-shortcut-label',textContent:item.label});
+            var total=OA(document.createElement('span'),{className:'hm-favorite-shortcut-count',textContent:String(count)});
+            button.append(icon,label,total);
+            button.setAttribute('aria-label',item.label+' bookmarks, '+count+' items');
+            button.addEventListener('click',function(){hmOpenFavoriteShortcut(item.type);});
+            grid.append(button);
+        });
+        return section;
+    }
     async function RenderFavoriteTab(host){
-        var card=OA(document.createElement('section'),{className:'hm-account-card'}),btn=OA(document.createElement('button'),{className:'btn btn-model-3',type:'button',innerHTML:'Sync favorites'});
+        var card=OA(document.createElement('section'),{className:'hm-account-card hm-account-favorites'}),btn=OA(document.createElement('button'),{className:'btn btn-model-3',type:'button',innerHTML:'Sync favorites'});
         card.append(OA(document.createElement('h3'),{innerHTML:'Favorites'}));
         ['song','book','author'].forEach(function(type){
-            var section=OA(document.createElement('div'),{}),heading=OA(document.createElement('h4'),{}),list=OA(document.createElement('div'),{className:'hm-account-list'});
+            var section=OA(document.createElement('section'),{className:'hm-favorite-category',id:'hm-favorite-category-'+type}),heading=OA(document.createElement('h4'),{}),list=OA(document.createElement('div'),{className:'hm-account-list'});
             heading.textContent=type.charAt(0).toUpperCase()+type.slice(1)+' ('+(SN.profile.favorite[type]||[]).length+')';
             section.append(heading);hmRenderUserItemList(list,type,SN.profile.favorite[type]||[]);section.append(list);card.append(section);
         });
@@ -3929,6 +3967,7 @@ function UHOM(Q) {
         var lgo = OA(document.createElement("img"), {className: "logo", src:Logo});
         AC(dlg, lgo);
         AC(cnt, dlg);
+        AC(cnt, hmCreateFavoriteShortcuts('home-desktop'));
 
         CRCS((SN.top_book || []).map(function(id) { return SN.book[id]; }).filter(Boolean),null,HB,cnt);
 
@@ -3958,7 +3997,7 @@ function UHOM(Q) {
         var MHP = OA(document.createElement("div"), {className: "phone-home", id:"phone-home"});
         var ch2 = OA(document.createElement("h2"), {innerHTML:"Enjoy The Music"});
         AC(MCNT,MHP);
-        AC(MHP,ch2,CPIANO,InsNav,SlidOct);
+        AC(MHP,ch2,CPIANO,InsNav,SlidOct,hmCreateFavoriteShortcuts('home-mobile'));
         
         
         
