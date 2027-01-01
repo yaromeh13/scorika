@@ -1749,6 +1749,8 @@ window.HM_RemoveSplash = function () {
         var renderers = { song: renderSongList, book: renderBookList, author: renderAuthorList };
         var root = OA(document.createElement('div'), { className: 'content favorite-landing-page browse-page' });
         var menu = OA(document.createElement('div'), { className: 'left-menu favorite-landing-menu' });
+        var back = OA(document.createElement('button'), { className: 'arrow-btn favorite-landing-arrow', type: 'button', innerHTML: svg_arl, title: 'Back', 'aria-label': 'Back' });
+        back.onclick = function() { smartBack('/'); };
         var menuBtn = OA(document.createElement('button'), { className: 'arrow-btn favorite-landing-menu-btn', id: 'MenuBtn', type: 'button', innerHTML: '☰', title: 'Menu', 'aria-label': 'Menu' });
         menuBtn.setAttribute('data-target', 'toastMenu');
         var menuLayout = OA(document.createElement('button'), { className: 'arrow-btn browse-menu-layout', type: 'button', textContent: '▦', title: 'Switch layout', 'aria-label': 'Switch to list view' });
@@ -1772,7 +1774,7 @@ window.HM_RemoveSplash = function () {
             link.addEventListener('click', function(event) { event.preventDefault(); if (tabType !== type) chp('/' + tabType); });
             tabs.append(link);
         });
-        menu.append(menuBtn, menuLayout, up, down, fullscreen);
+        menu.append(back, menuBtn, menuLayout, up, down, fullscreen);
         toolbar.append(tabs, layout);
         panel.append(toolbar, grid, status, retry); body.append(panel); root.append(menu, body);
         var toast = OA(document.createElement('div'), { className: 'toast-layer', id: 'toastMenu' });
