@@ -2678,8 +2678,7 @@ window.HM_RemoveSplash = function () {
                 if (ev.preventDefault) { ev.preventDefault(); }
                 if (ev.stopPropagation) { ev.stopPropagation(); }
             }
-            if (window.location.pathname.indexOf('/favorites/') === 0 && typeof chp === 'function') {
-                chp('/account');
+            if (window.location.pathname.indexOf('/favorites/') === 0) {
                 return false;
             }
             /* In-app stack only — never window.history.back() (exits TV widget) */
