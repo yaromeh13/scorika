@@ -2481,3 +2481,36 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
     .hm-favorite-shortcut { gap: 4px; padding: 7px 3px; }
     .hm-favorite-shortcut-label { font-size: 11px; }
 }
+
+
+/* Favorite landing page */
+.favorite-landing-page{justify-content:flex-start;align-items:stretch;}
+.favorite-landing-content{display:flex;flex:1;min-width:0;height:100%;padding:12px 16px;box-sizing:border-box;}
+.favorite-landing-box{display:flex;flex:1 1 100%;flex-direction:column;width:100%;min-width:0;height:100%;padding:0;}
+.favorite-landing-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin-bottom:12px;}
+.favorite-landing-toolbar>.title{min-width:0;}
+.favorite-landing-toolbar .text1{margin:0;font-size:24px;line-height:1.25;}
+.favorite-landing-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto;}
+.favorite-landing-action{display:inline-flex;align-items:center;justify-content:center;margin:0;}
+.favorite-landing-grid{position:relative;top:auto;right:auto;bottom:auto;left:auto;height:auto;flex:1;min-height:0;overflow:auto;}
+.favorite-landing-grid.is-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-content:start;gap:14px;}
+.favorite-landing-grid.is-grid>.list-item{display:block;width:100%;height:auto;min-width:0;margin:0;}
+.favorite-landing-grid.is-grid .item-inner{height:100%;box-sizing:border-box;}
+.favorite-landing-grid.is-grid .book-item .list-inner{display:flex;flex-direction:column;}
+.favorite-landing-grid.is-grid .book-item .artwork,.favorite-landing-grid.is-grid .book-item .thumb-book{width:100%;}
+.favorite-landing-grid.is-list{display:block;}
+.favorite-landing-empty{padding:28px 12px;text-align:center;color:rgba(255,255,255,.65);}
+.favorite-landing-menu .arrow-btn{margin-top:4px;}
+@media screen and (orientation:portrait) and (max-width:767px) and (pointer:coarse){
+ .favorite-landing-page{padding-top:0;}
+ .favorite-landing-menu{display:none;}
+ .favorite-landing-content{width:100%;padding:12px 8px 76px;}
+ .favorite-landing-toolbar{min-height:48px;}
+ .favorite-landing-toolbar .text1{font-size:21px;}
+ .favorite-landing-grid.is-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+}
+@media screen and (orientation:landscape) and (max-width:900px) and (pointer:coarse){
+ .favorite-landing-content{padding:8px 10px;}
+ .favorite-landing-grid.is-grid{display:flex;flex-direction:row;align-items:flex-start;gap:10px;overflow-x:auto;overflow-y:hidden;}
+ .favorite-landing-grid.is-grid>.list-item{flex:0 0 30%;width:30%;max-width:180px;}
+}
