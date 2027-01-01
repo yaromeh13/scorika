@@ -1832,8 +1832,10 @@ header{
 .top-bar-settings-backdrop.is-open .top-bar-settings-sheet { transform:translateY(0); }
 .top-bar-settings-header {
     position:relative;
-    display:flex;
+    display:grid;
     direction:ltr;
+    grid-template-columns:40px minmax(0,1fr) 40px;
+    grid-template-areas:"back title close";
     align-items:center;
     column-gap:8px;
     min-height:56px;
@@ -1843,33 +1845,20 @@ header{
     border-bottom:1px solid rgba(255,255,255,.08);
 }
 .top-bar-settings-title {
-    position:absolute;
-    left:50%;
-    transform:translateX(-50%);
-    width:calc(100% - 120px);
+    grid-area:title;
     min-width:0;
     font-size:16px;
     font-weight:700;
     text-align:center;
 }
 .top-bar-settings-close-header {
-    position:absolute;
-    right:12px;
-    left:auto;
-    top:50%;
-    transform:translateY(-50%);
-    margin-left:auto;
-    border:1px solid rgba(255,255,255,.38) !important;
-    border-radius:8px;
-    background:rgba(255,255,255,.06);
+    grid-area:close;
+    justify-self:end;
 }
 .top-bar-settings-back {
-    position:absolute;
-    left:12px;
-    right:auto;
-    top:50%;
-    transform:translateY(-50%);
-    margin-right:auto;
+    grid-area:back;
+    position:static;
+    justify-self:start;
 }
 .top-bar-settings-close {
     display:flex;
@@ -1879,7 +1868,7 @@ header{
     width:38px;
     height:38px;
     margin:0;
-    border:1px solid rgba(255,255,255,.38);
+    border:1px solid rgba(255,255,255,.28);
     border-radius:8px;
 }
 .top-bar-settings-close-footer {
