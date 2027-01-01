@@ -2392,12 +2392,6 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
     padding: 14px 12px;
     color: #fff;
 }
-.hm-favorite-shortcuts-title {
-    margin: 0 0 10px;
-    font-size: 15px;
-    font-weight: 600;
-    text-align: start;
-}
 .hm-favorite-shortcuts-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
