@@ -1749,7 +1749,7 @@ window.HM_RemoveSplash = function () {
         var renderers = { song: renderSongList, book: renderBookList, author: renderAuthorList };
         var root = OA(document.createElement('div'), { className: 'content favorite-landing-page browse-page' });
         var menu = OA(document.createElement('div'), { className: 'left-menu favorite-landing-menu' });
-        var back = OA(document.createElement('button'), { className: 'arrow-btn browse-back', type: 'button', innerHTML: svg_arl, title: 'Back', 'aria-label': 'Back' });
+        var back = OA(document.createElement('button'), { className: 'arrow-btn', type: 'button', innerHTML: svg_arl, title: 'Back', 'aria-label': 'Back' });
         back.onclick = function() { smartBack('/'); };
         var menuBtn = OA(document.createElement('button'), { className: 'arrow-btn favorite-landing-menu-btn', id: 'MenuBtn', type: 'button', innerHTML: '☰', title: 'Menu', 'aria-label': 'Menu' });
         menuBtn.setAttribute('data-target', 'toastMenu');

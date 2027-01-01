@@ -4131,10 +4131,6 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
  .browse-toolbar-layout{display:none;}
 }
 
-/* Browse back control stays visible in mobile landscape. */
-.browse-back{display:flex;}
-
-
 /* Book detail song list: keep the list inside the available panel height. */
 .book-detail-page > .rigth-content {
     min-height: 0;
