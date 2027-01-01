@@ -389,7 +389,6 @@
         padding: 5em 0em 0em 0em;
     }
 
-    .left-box,
     .right-box {
         display: inline-block;
         vertical-align: top;
@@ -3986,7 +3985,6 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
 .favorite-landing-grid.is-list{display:block;}
 .favorite-landing-empty{padding:28px 12px;text-align:center;color:rgba(255,255,255,.65);}
 @media screen and (orientation:portrait) and (max-width:767px) and (pointer:coarse){
- .favorite-landing-page{padding-top:0;}
  .favorite-landing-menu{display:none;}
  .favorite-landing-content{width:100%;padding:12px 8px 76px;}
  .favorite-landing-toolbar{min-height:48px;flex-direction:column;align-items:stretch;gap:8px;}
