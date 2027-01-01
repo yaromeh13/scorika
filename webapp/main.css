@@ -4130,3 +4130,6 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
  .browse-menu-layout{display:flex;}
  .browse-toolbar-layout{display:none;}
 }
+
+/* Browse back control stays visible in mobile landscape. */
+.browse-back{display:flex;}
