@@ -3184,16 +3184,23 @@ window.HM_RemoveSplash = function () {
         var root=OA(document.createElement('div'),{className:'content favorite-landing-page'});
         var menu=OA(document.createElement('div'),{className:'left-menu favorite-landing-menu'});
         var back=OA(document.createElement('button'),{className:'arrow-btn',type:'button',innerHTML:svg_arl,title:'Back','aria-label':'Back'});
-        back.onclick=function(){chp('/account');};menu.append(back);
+        back.onclick=function(){chp('/account');};
+        var menuBtn=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-menu-btn',id:'MenuBtn',type:'button',innerHTML:'☰',title:'Menu','aria-label':'Menu'});
+        menuBtn.setAttribute('data-target','toastMenu');
+        var refresh=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-action',type:'button',innerHTML:svg_refresh||'↻',title:'Refresh','aria-label':'Refresh'});
+        var layout=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-action',type:'button',innerHTML:svg_grid||'▦',title:'Switch layout','aria-label':'Switch layout'});
+        var aru=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-arrow',type:'button',innerHTML:svg_aru,title:'Scroll up','aria-label':'Scroll up'});
+        var ard=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-arrow',type:'button',innerHTML:svg_ard,title:'Scroll down','aria-label':'Scroll down'});
+        var fsc=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-fullscreen',id:'fsBtn',type:'button',innerHTML:svg_full,title:'Fullscreen','aria-label':'Fullscreen'});
+        aru.onclick=function(){grid.scrollBy({top:-Math.max(240,grid.clientHeight*.75),behavior:'smooth'});};
+        ard.onclick=function(){grid.scrollBy({top:Math.max(240,grid.clientHeight*.75),behavior:'smooth'});};
+        fsc.onclick=toggleScorikaFullscreen;syncFullscreenControls();
+        menu.append(back,menuBtn,refresh,layout,aru,ard,fsc);
         var body=OA(document.createElement('div'),{className:'rigth-content favorite-landing-content'});
         var panel=OA(document.createElement('div'),{className:'left-box favorite-landing-box'});
         var toolbar=OA(document.createElement('div'),{className:'score-container favorite-landing-toolbar'});
         var title=OA(document.createElement('div'),{className:'title'});
-        title.append(OA(document.createElement('div'),{className:'text1',textContent:labels[type]}));
-        var actions=OA(document.createElement('div'),{className:'favorite-landing-actions'});
-        var refresh=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-action',type:'button',textContent:'↻',title:'Refresh','aria-label':'Refresh'});
-        var layout=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-action',type:'button',textContent:'▦',title:'Switch layout','aria-label':'Switch layout'});
-        actions.append(refresh,layout);toolbar.append(title,actions);
+        title.append(OA(document.createElement('div'),{className:'text1',textContent:labels[type]}));toolbar.append(title);
         var grid=OA(document.createElement('div'),{className:'item-container favorite-landing-grid is-grid'});
         var empty=OA(document.createElement('div'),{className:'favorite-landing-empty',textContent:'No '+labels[type].toLowerCase()+' bookmarked yet.'});
         panel.append(toolbar,grid,empty);body.append(panel);root.append(menu,body);AC(MCTR,root);
@@ -4657,7 +4664,7 @@ function UHOM(Q) {
         // book page
         var MCNT = OA(document.createElement("div"), {className: "content"});
         AC(MCTR, MCNT);
-        var lmn = OA(document.createElement("div"), {className: "left-menu"});
+        var lmn = OA(document.createElement("div"), {className: "left-menu book-page-menu"});
         var arl = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: svg_arl});
         var mnu = OA(document.createElement("button"), {className: "arrow-btn", id: "MenuBtn", innerHTML: "☰"});
         mnu.setAttribute("data-target","toastMenu");
