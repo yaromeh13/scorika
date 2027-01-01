@@ -153,7 +153,7 @@ h1, h2, h3, h4, h5, h6,
     </script>
     <link href="/base.css" rel="stylesheet" type="text/css" />
     <link href="/fonts.css" rel="stylesheet" type="text/css" />
-    <link id="mainStylesheet" href="/main.css?1.14" rel="stylesheet" type="text/css"
+    <link id="mainStylesheet" href="/main.css?1.15" rel="stylesheet" type="text/css"
           onload="window.HM_MODERN_CSS_READY = true; if (window.HM_RemoveSplash) window.HM_RemoveSplash();" />
     <script src="/js/telegram-web-app.js?v=8.0"></script>
 	<!-- Telegram.js -->	
@@ -3189,6 +3189,8 @@ window.HM_RemoveSplash = function () {
         menuBtn.setAttribute('data-target','toastMenu');
         var refresh=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-action',type:'button',textContent:'↻',title:'Refresh','aria-label':'Refresh'});
         var layout=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-action',type:'button',textContent:'▦',title:'Switch layout','aria-label':'Switch layout'});
+        var menuRefresh=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-menu-action',type:'button',textContent:'↻',title:'Refresh','aria-label':'Refresh'});
+        var menuLayout=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-menu-action',type:'button',textContent:'▦',title:'Switch layout','aria-label':'Switch layout'});
         var aru=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-arrow',type:'button',innerHTML:svg_aru,title:'Scroll up','aria-label':'Scroll up'});
         var ard=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-arrow',type:'button',innerHTML:svg_ard,title:'Scroll down','aria-label':'Scroll down'});
         var fsc=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-fullscreen',id:'fsBtn',type:'button',innerHTML:svg_full,title:'Fullscreen','aria-label':'Fullscreen'});
@@ -3201,21 +3203,10 @@ window.HM_RemoveSplash = function () {
         var title=OA(document.createElement('div'),{className:'title'});
         var actions=OA(document.createElement('div'),{className:'favorite-landing-actions'});
         actions.append(refresh,layout);
+        title.append(OA(document.createElement('div'),{className:'text1',textContent:labels[type]}));
         toolbar.append(title,actions);
-        menu.append(back,menuBtn,aru,ard,fsc);
-        function placeFavoriteLandingActions(){
-            if(window.matchMedia('(orientation: portrait) and (max-width: 767px) and (pointer: coarse)').matches){
-                if(actions.parentNode!==toolbar)toolbar.append(actions);
-            }else if(actions.parentNode!==menu){
-                menu.append(refresh,layout);
-            }
-        }
-        placeFavoriteLandingActions();
-        var favoriteLandingMedia=window.matchMedia('(orientation: portrait) and (max-width: 767px) and (pointer: coarse)');
-        if(favoriteLandingMedia.addEventListener)favoriteLandingMedia.addEventListener('change',placeFavoriteLandingActions);
-        else if(favoriteLandingMedia.addListener)favoriteLandingMedia.addListener(placeFavoriteLandingActions);
-
-        title.append(OA(document.createElement('div'),{className:'text1',textContent:labels[type]}));toolbar.append(title);
+        menu.append(back,menuBtn,menuRefresh,menuLayout,aru,ard,fsc);
+        var grid=OA(document.createElement('div'),{className:'item-container favorite-landing-grid is-grid'});
         var grid=OA(document.createElement('div'),{className:'item-container favorite-landing-grid is-grid'});
         var empty=OA(document.createElement('div'),{className:'favorite-landing-empty',textContent:'No '+labels[type].toLowerCase()+' bookmarked yet.'});
         panel.append(toolbar,grid,empty);body.append(panel);root.append(menu,body);AC(MCTR,root);
@@ -3229,8 +3220,10 @@ window.HM_RemoveSplash = function () {
             else renderAuthorList(items,grid);
             grid.classList.toggle('is-grid',isGrid);grid.classList.toggle('is-list',!isGrid);
             grid.style.display=items.length?'':'none';empty.style.display=items.length?'none':'';
-            layout.textContent=isGrid?'☷':'▦';
-            layout.setAttribute('aria-label',isGrid?'Switch to list view':'Switch to grid view');
+            [layout,menuLayout].forEach(function(button){
+                button.textContent=isGrid?'☷':'▦';
+                button.setAttribute('aria-label',isGrid?'Switch to list view':'Switch to grid view');
+            });
             lazyLoad();
         }
         async function load(sync){
@@ -3245,8 +3238,8 @@ window.HM_RemoveSplash = function () {
                 draw();
             }finally{refresh.disabled=false;grid.removeAttribute('aria-busy');}
         }
-        refresh.onclick=function(){load(true);};
-        layout.onclick=function(){isGrid=!isGrid;draw();};
+        [refresh,menuRefresh].forEach(function(button){button.onclick=function(){load(true);};});
+        [layout,menuLayout].forEach(function(button){button.onclick=function(){isGrid=!isGrid;draw();};});
         await load(false);
     }
     async function RenderHistoryTab(host){
