@@ -3996,7 +3996,7 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
  .favorite-landing-content{padding:8px 10px;}
  .favorite-landing-menu-btn{display:flex;}
  .favorite-landing-arrow{display:none;}
- .book-page-menu>.arrow-btn:nth-child(3),.book-page-menu>.arrow-btn:nth-child(4){display:none;}
+ .book-page-menu>.arrow-btn:nth-child(4),.book-page-menu>.arrow-btn:nth-child(5){display:none;}
  .favorite-landing-grid.is-grid{display:flex;flex-direction:row;align-items:flex-start;gap:10px;overflow-x:auto;overflow-y:hidden;}
  .favorite-landing-grid.is-grid>.list-item{flex:0 0 30%;width:30%;max-width:180px;}
 }
