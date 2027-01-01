@@ -153,7 +153,7 @@ h1, h2, h3, h4, h5, h6,
     </script>
     <link href="/base.css" rel="stylesheet" type="text/css" />
     <link href="/fonts.css" rel="stylesheet" type="text/css" />
-    <link id="mainStylesheet" href="/main.css?1.12" rel="stylesheet" type="text/css"
+    <link id="mainStylesheet" href="/main.css?1.13" rel="stylesheet" type="text/css"
           onload="window.HM_MODERN_CSS_READY = true; if (window.HM_RemoveSplash) window.HM_RemoveSplash();" />
     <script src="/js/telegram-web-app.js?v=8.0"></script>
 	<!-- Telegram.js -->	
