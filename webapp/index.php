@@ -3130,7 +3130,6 @@ window.HM_RemoveSplash = function () {
         savePass.onclick=async function(){if(next.value.length<6||next.value!==again.value){hmMsg(pmsg,'Passwords must match and contain at least 6 characters.',true);return;}savePass.disabled=true;var r=await hmUal('change_password',{old_password:old.value,new_password:next.value});savePass.disabled=false;hmMsg(pmsg,r&&r.error?r.error:'Password updated.',!!(r&&r.error));};
         logout.onclick=async function(){logout.disabled=true;await LogoutUser();RenderAccountTab(host);};
         var devices=OA(document.createElement('section'),{className:'hm-account-card'}),devList=OA(document.createElement('div'),{className:'hm-account-list'});devices.append(OA(document.createElement('h3'),{innerHTML:'Devices'}),devList);host.append(devices);RenderDevicesTab(devList);
-        RenderFavoriteTab(host);
         RenderHistoryTab(host);
     }
     function hmRenderUserItemList(container,type,ids){
@@ -3156,16 +3155,8 @@ window.HM_RemoveSplash = function () {
         ];
     }
     function hmOpenFavoriteShortcut(type){
-        var targetId='hm-favorite-category-'+type;
-        function scrollToCategory(){
-            var target=document.getElementById(targetId);
-            if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
-        }
-        if((window.location.pathname||'').replace(/\/$/,'')==='/account'){
-            scrollToCategory();
-            return;
-        }
-        chp('/account').then(function(){window.requestAnimationFrame(scrollToCategory);});
+        if(['song','book','author'].indexOf(type)<0)return;
+        chp('/favorites/'+type);
     }
     function hmCreateFavoriteShortcuts(context){
         var section=OA(document.createElement('section'),{className:'hm-favorite-shortcuts hm-favorite-shortcuts-'+context});
@@ -3184,16 +3175,54 @@ window.HM_RemoveSplash = function () {
         });
         return section;
     }
-    async function RenderFavoriteTab(host){
-        var card=OA(document.createElement('section'),{className:'hm-account-card hm-account-favorites'}),btn=OA(document.createElement('button'),{className:'btn btn-model-3',type:'button',innerHTML:'Sync favorites'});
-        card.append(OA(document.createElement('h3'),{innerHTML:'Favorites'}));
-        ['song','book','author'].forEach(function(type){
-            var section=OA(document.createElement('section'),{className:'hm-favorite-category',id:'hm-favorite-category-'+type}),heading=OA(document.createElement('h4'),{}),list=OA(document.createElement('div'),{className:'hm-account-list'});
-            heading.textContent=type.charAt(0).toUpperCase()+type.slice(1)+' ('+(SN.profile.favorite[type]||[]).length+')';
-            section.append(heading);hmRenderUserItemList(list,type,SN.profile.favorite[type]||[]);section.append(list);card.append(section);
-        });
-        card.append(btn);host.append(card);
-        btn.onclick=async function(){btn.disabled=true;var ok=await ManualSyncFavorites();btn.disabled=false;btn.textContent=ok?'Synced':'Try again';};
+    async function CRFavoriteLanding(type){
+        if(['song','book','author'].indexOf(type)<0){CRNF();return;}
+        var labels={song:'Songs',book:'Books',author:'Authors'};
+        var root=OA(document.createElement('div'),{className:'content favorite-landing-page'});
+        var menu=OA(document.createElement('div'),{className:'left-menu favorite-landing-menu'});
+        var back=OA(document.createElement('button'),{className:'arrow-btn',type:'button',innerHTML:svg_arl,title:'Back','aria-label':'Back'});
+        back.onclick=function(){chp('/account');};menu.append(back);
+        var body=OA(document.createElement('div'),{className:'rigth-content favorite-landing-content'});
+        var panel=OA(document.createElement('div'),{className:'left-box favorite-landing-box'});
+        var toolbar=OA(document.createElement('div'),{className:'score-container favorite-landing-toolbar'});
+        var title=OA(document.createElement('div'),{className:'title'});
+        title.append(OA(document.createElement('div'),{className:'text1',textContent:labels[type]}));
+        var actions=OA(document.createElement('div'),{className:'favorite-landing-actions'});
+        var refresh=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-action',type:'button',textContent:'↻',title:'Refresh','aria-label':'Refresh'});
+        var layout=OA(document.createElement('button'),{className:'arrow-btn favorite-landing-action',type:'button',textContent:'▦',title:'Switch layout','aria-label':'Switch layout'});
+        actions.append(refresh,layout);toolbar.append(title,actions);
+        var grid=OA(document.createElement('div'),{className:'item-container favorite-landing-grid is-grid'});
+        var empty=OA(document.createElement('div'),{className:'favorite-landing-empty',textContent:'No '+labels[type].toLowerCase()+' bookmarked yet.'});
+        panel.append(toolbar,grid,empty);body.append(panel);root.append(menu,body);AC(MCTR,root);
+        var topBack=document.getElementById('topBarBack');
+        if(topBack)topBack.onclick=function(){chp('/account');};
+        var isGrid=true,items=[];
+        function draw(){
+            grid.innerHTML='';
+            if(type==='song')renderSongList(items,grid);
+            else if(type==='book')renderBookList(items,grid);
+            else renderAuthorList(items,grid);
+            grid.classList.toggle('is-grid',isGrid);grid.classList.toggle('is-list',!isGrid);
+            grid.style.display=items.length?'':'none';empty.style.display=items.length?'none':'';
+            layout.textContent=isGrid?'☷':'▦';
+            layout.setAttribute('aria-label',isGrid?'Switch to list view':'Switch to grid view');
+            lazyLoad();
+        }
+        async function load(sync){
+            refresh.disabled=true;grid.setAttribute('aria-busy','true');
+            try{
+                if(sync)await ManualSyncFavorites();
+                var ids=(SN.profile.favorite&&SN.profile.favorite[type]||[]).slice();
+                var table=SN[type]||{};
+                await Promise.all(ids.map(function(id){return table[id]?Promise.resolve():gjs([type,id]).catch(function(){return null;});}));
+                items=ids.map(function(id){return (SN[type]||{})[id];}).filter(Boolean);
+                if(type==='song')items=sortSongsByName(items);
+                draw();
+            }finally{refresh.disabled=false;grid.removeAttribute('aria-busy');}
+        }
+        refresh.onclick=function(){load(true);};
+        layout.onclick=function(){isGrid=!isGrid;draw();};
+        await load(false);
     }
     async function RenderHistoryTab(host){
         var card=OA(document.createElement('section'),{className:'hm-account-card'}),list=OA(document.createElement('div'),{className:'hm-account-list'}),btn=OA(document.createElement('button'),{className:'btn btn-model-3',type:'button',innerHTML:'Sync history'});
@@ -3722,6 +3751,7 @@ function UHOM(Q) {
             case 'author':
             case 'instrument':
             case 'account':
+            case 'favorites':
             case 'info':
             case 'search':
             case 'verify':
@@ -3763,6 +3793,7 @@ function UHOM(Q) {
             case 'author': CRAP(ID); break;
             case 'search': await CRSR(ID, tab); break;
             case 'account': CRAC(); break;
+            case 'favorites': await CRFavoriteLanding(ID); break;
             case 'verify': CRVerifyEmail(ID); break;
             case 'reset': CRReset(ID); break;
             case 'link-email': CRLinkEmail(ID); break;
@@ -3820,6 +3851,13 @@ function UHOM(Q) {
             ADE();
             lazyLoad();
             return;
+        }
+
+        // -------- Favorite landing route --------
+        if (route.type === 'favorites') {
+            await renderByRoute('favorites', routeId);
+            if (navigationId !== chpSequence) return;
+            ADE(); lazyLoad(); return;
         }
 
         // -------- Unified search route --------
