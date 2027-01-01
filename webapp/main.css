@@ -2492,11 +2492,10 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
 .favorite-landing-toolbar .text1{margin:0;font-size:24px;line-height:1.25;}
 .favorite-landing-action{display:flex;}
 .favorite-landing-actions{display:none;align-items:center;justify-content:center;gap:12px;width:100%;min-height:44px;}
-.favorite-landing-menu-action{display:flex;}
-.favorite-landing-menu>.favorite-landing-menu-action{margin-top:4px;}
+
 .favorite-landing-actions>.favorite-landing-action{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;margin:0;}
 .favorite-landing-menu-btn{display:none;}
-.favorite-landing-arrow{display:flex;}
+
 .favorite-landing-fullscreen{display:flex;}
 .favorite-landing-grid{position:relative;top:auto;right:auto;bottom:auto;left:auto;height:auto;flex:1;min-height:0;overflow:auto;}
 .favorite-landing-grid.is-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-content:start;gap:14px;}
@@ -2506,7 +2505,6 @@ body[data-piano-active-colors="on"] #Piano .piano-key__black.active[data-color="
 .favorite-landing-grid.is-grid .book-item .artwork,.favorite-landing-grid.is-grid .book-item .thumb-book{width:100%;}
 .favorite-landing-grid.is-list{display:block;}
 .favorite-landing-empty{padding:28px 12px;text-align:center;color:rgba(255,255,255,.65);}
-.favorite-landing-menu .arrow-btn{margin-top:4px;}
 @media screen and (orientation:portrait) and (max-width:767px) and (pointer:coarse){
  .favorite-landing-page{padding-top:0;}
  .favorite-landing-menu{display:none;}
