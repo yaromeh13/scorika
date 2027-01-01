@@ -2542,6 +2542,7 @@ function UHOM(Q) {
         mnu.setAttribute("data-target","toastMenu");
         var src = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: svg_search});
         var bok = OA(document.createElement("button"), {className: "arrow-btn",innerHTML: '<span class="label">Browse</span>', title: "Browse", "aria-label": "Browse"});
+        bok.onclick = function () { chp('/song'); };
         var fsc = OA(document.createElement("button"), {className: "arrow-btn", id: "fsBtn",innerHTML: "⛶", title: "Fullscreen", "aria-label": "Fullscreen"});
         AC(lmn,mnu,src,bok,fsc);
         fsc.onclick = toggleScorikaFullscreen;
@@ -3951,8 +3952,7 @@ function UHOM(Q) {
         const menuBtn=OA(document.createElement('button'),{className:'arrow-btn open-toast',id:'MenuBtn',innerHTML:'☰'});
         menuBtn.setAttribute('data-target','toastMenu');
         const searchBtn=OA(document.createElement('button'),{className:'arrow-btn',innerHTML:svg_search});
-        const bookBtn=OA(document.createElement('button'),{className:'arrow-btn',innerHTML:'📚'});
-        const songBtn=OA(document.createElement('button'),{className:'arrow-btn',innerHTML:'🎵'});
+        const bookBtn=OA(document.createElement('button'),{className:'arrow-btn',innerHTML:'<span class="label">Browse</span>',title:'Browse','aria-label':'Browse'});
         const fullscreenBtn=OA(document.createElement('button'),{className:'arrow-btn',id:'fsBtn',innerHTML:'⛶',title:'Fullscreen','aria-label':'Fullscreen'});
         AC(menu,menuBtn,searchBtn,bookBtn,fullscreenBtn);
         fullscreenBtn.onclick=toggleScorikaFullscreen;
