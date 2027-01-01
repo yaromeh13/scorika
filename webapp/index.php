@@ -3169,9 +3169,8 @@ window.HM_RemoveSplash = function () {
     }
     function hmCreateFavoriteShortcuts(context){
         var section=OA(document.createElement('section'),{className:'hm-favorite-shortcuts hm-favorite-shortcuts-'+context});
-        var heading=OA(document.createElement('h3'),{className:'hm-favorite-shortcuts-title',textContent:'Your bookmarks'});
         var grid=OA(document.createElement('div'),{className:'hm-favorite-shortcuts-grid'});
-        section.append(heading,grid);
+        section.append(grid);
         hmFavoriteShortcutItems().forEach(function(item){
             var count=(SN.profile.favorite&&SN.profile.favorite[item.type]||[]).length;
             var button=OA(document.createElement('button'),{className:'hm-favorite-shortcut hm-favorite-shortcut-'+item.type,type:'button'});
